@@ -91,6 +91,7 @@ static void *g_contig_high = NULL;   /* (2.0.3) XBOX_CONTIG_HIGH_BASE */
 #define XBOX_NV2A_BASE 0xFD000000u
 #define XBOX_NV2A_SIZE (16u * 1024u * 1024u)
 static void *g_nv2a_memory = NULL;
+int xbox_pb_trueget(void);   /* (nv2a_pb_scan.c: RECOMP_GPU_TRUEGET) */
 
 /* MCPX southbridge register span: APU 0xFE800000 through NIC 0xFEF00000. */
 #define XBOX_MCPX_BASE 0xFE800000u
@@ -927,9 +928,17 @@ void xbox_Nv2aKickNow(void)
     put = *(volatile uint32_t *)(regs + NV2A_USER_DMA_PUT);
     get = *(volatile uint32_t *)(regs + NV2A_USER_DMA_GET);
     nv2a_pb_run(put, get);
-    *(volatile uint32_t *)(regs + NV2A_USER_DMA_GET) = nv2a_pb_get() ? nv2a_pb_get() : put;
+    if (!xbox_pb_trueget())   /* (RECOMP_GPU_TRUEGET: the render thread moves GET) */
+        *(volatile uint32_t *)(regs + NV2A_USER_DMA_GET) = nv2a_pb_get() ? nv2a_pb_get() : put;
     *(volatile uint32_t *)(regs + NV2A_PFIFO_DMA_SUBROUTINE) = nv2a_pb_subr();
     pb_unlock();
+}
+/* (split screen, The128ReBits) RECOMP_GPU_TRUEGET: the render thread, having executed up to the end of a run,
+ * publishes the GET that run was scanned to. Not under pb_lock: a title spinning on GET may hold it. */
+void xbox_Nv2aSetGet(uint32_t get)
+{
+    char *regs = (char *)g_nv2a_memory;
+    if (regs) *(volatile uint32_t *)(regs + NV2A_USER_DMA_GET) = get;
 }
 
 /* A runtime service thread (device polling, display, audio mixing) never
@@ -1066,7 +1075,8 @@ static DWORD WINAPI nv2a_ack_thread(LPVOID param)
                     extern uint32_t nv2a_pb_get(void);
                     extern uint32_t nv2a_pb_subr(void);
                     pb_lock();
-                    *get = nv2a_pb_get() ? nv2a_pb_get() : put;
+                    if (!xbox_pb_trueget())   /* (RECOMP_GPU_TRUEGET: the render thread moves GET) */
+                        *get = nv2a_pb_get() ? nv2a_pb_get() : put;
                     /* Inside a call, D3D reads where the GPU will return
                      * to from PFIFO's DMA_SUBROUTINE (bit 0 = active). */
                     *(volatile uint32_t *)((char *)regs + NV2A_PFIFO_DMA_SUBROUTINE) = nv2a_pb_subr();

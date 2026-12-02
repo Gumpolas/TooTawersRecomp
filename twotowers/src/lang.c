@@ -416,6 +416,69 @@ int tt_lang_on(void)
 const char *tt_lang_code(void) { tt_lang_on(); return s_code; }
 int tt_lang_rtl(void) { return tt_lang_on() && s_rtl; }
 
+#include "mode_i18n.h"   /* (C36L) */
+static int tt_mode_cmp(const void *k, const void *e) { return strcmp((const char *)k, *(const char *const *)e); }
+/* (C36L) the German/Italian/French text for an English mode text, or NULL (TT_VS_OLDC36L=1: off) */
+static const char *tt_mode_i18n_get(const char *english)
+{
+    const char *c = tt_lang_code(); int col; const char *const *r;
+    static int off = -1;
+    if (off < 0) off = getenv("TT_VS_OLDC36L") != NULL;
+    if (!english || off) return NULL;
+    col = !_strnicmp(c, "de", 2) ? 1 : !_strnicmp(c, "it", 2) ? 2 : !_strnicmp(c, "fr", 2) ? 3 : 0;
+    if (!col) return NULL;
+    r = (const char *const *)bsearch(english, tt_mode_i18n, sizeof tt_mode_i18n / sizeof tt_mode_i18n[0], sizeof tt_mode_i18n[0], tt_mode_cmp);
+    return r ? r[col] : NULL;
+}
+
+/* Built-in labels for screens that can run without an installed language pack. */
+const char *tt_vs_mode_label(int mode)
+{
+    static const char *const en[] = { "Deathmatch", "Troll Battle", "Survival", "Conquest" };
+    static const char *const es[] = { "Combate a muerte", "Batalla de trolls", "Supervivencia", "Conquista" };
+    if (mode < 0 || mode >= 4) return "";
+    { const char *x = tt_mode_i18n_get(en[mode]); if (x) return x; }   /* (C36L) */
+    return !_strnicmp(tt_lang_code(), "es", 2) ? es[mode] : en[mode];
+}
+
+const char *tt_mode_text(const char *english, const char *spanish)
+{
+    const char *x = tt_mode_i18n_get(english);   /* (C36L) */
+    if (x) return x;
+    return !_strnicmp(tt_lang_code(), "es", 2) ? spanish : english;
+}
+
+static const char *tt_mode_fallback(const char *english)
+{
+    static const struct { const char *english, *spanish; } words[] = {
+        { "Start Match", "Empezar partida" }, { "Players:", "Jugadores:" },
+        { "Arena:", "Arena:" }, { "Rounds:", "Rondas:" }, { "Mode:", "Modo:" },
+        { "Camera:", "Camara:" }, { "Wave:", "Oleada:" },
+        { "Follow player", "Seguir jugador" }, { "Whole fight", "Toda la arena" },
+        { "Human", "Jugador" }, { "CPU - Easy", "CPU - Facil" },
+        { "CPU - Normal", "CPU - Normal" }, { "CPU - Hard", "CPU - Dificil" },
+        { "CPU - Expert", "CPU - Experto" }, { "Random", "Al azar" },
+        { "Not playing", "Sin jugar" }, { "Ready", "Listo" }, { "Waiting", "En espera" },
+        { "Choosing", "Eligiendo" }, { "Hero", "Heroe" }, { "Villain", "Villano" },
+        { "Giant", "Gigante" }, { "Heroes", "Heroes" }, { "Villains", "Villanos" },
+        { "First to {1}", "Gana {1} rondas" }, { "Start: wave {1}", "Inicio: oleada {1}" },
+        { "VICTORY", "VICTORIA" }, { "DEFEAT", "DERROTA" }, { "DRAW", "EMPATE" },
+        { "PROMOTED TO HERO", "ASCENDIDO A HEROE" },
+        { "CONTESTED A", "EN DISPUTA A" }, { "CONTESTED B", "EN DISPUTA B" },
+        { "CONTESTED C", "EN DISPUTA C" },
+        { "FALLEN... BACK ELSEWHERE IN A MOMENT", "CAIDO... REAPARECIENDO" },
+        { "REACHED WAVE {1} ({2} OF {3} KILLS)", "OLEADA {1} ({2} DE {3} BAJAS)" },
+        { "WAVE {1}   KILLS {2} / {3}   LIVES {4}", "OLEADA {1}   BAJAS {2} / {3}   VIDAS {4}" },
+        { "WAVE {1}   KILLS {2} / {3}", "OLEADA {1}   BAJAS {2} / {3}" }
+    };
+    size_t i;
+    { const char *x = tt_mode_i18n_get(english); if (x) return x; }   /* (C36L) */
+    if (!english || _strnicmp(tt_lang_code(), "es", 2)) return english;
+    for (i = 0; i < sizeof words / sizeof words[0]; ++i)
+        if (!strcmp(english, words[i].english)) return words[i].spanish;
+    return english;
+}
+
 /* (research) TT_LANGMISS=file: each key the pack has no text for, once, in that file (what is left to translate) */
 static int s_miss_off;
 static void lang_miss(const char *key)
@@ -433,12 +496,12 @@ const char *tt_tr(const char *en)
 {
     char k[600];
     Str8 q, *r;
-    if (!en || !tt_lang_on() || !s_nt) return en;
+    if (!en || !tt_lang_on() || !s_nt) return tt_mode_fallback(en);
     snprintf(k, sizeof k, "P:%s", en);
     q.key = k;
     r = (Str8 *)bsearch(&q, s_t, (size_t)s_nt, sizeof *s_t, cmp_t);
     if (!r) lang_miss(k);
-    return r ? r->v : en;
+    return r ? r->v : tt_mode_fallback(en);
 }
 /* ...and in the game's own characters (for the game's fonts): the units, 0-ended,
  * in out (max units); English as it is (Latin-1) without a translation */
@@ -450,7 +513,10 @@ int tt_tr16(const char *en, uint16_t *out, int max)
     if (max <= 0) return 0;
     if (en && tt_lang_on()) { snprintf(k, sizeof k, "P:%s", en); r = find_g(k); }
     if (r) { n = r->n < max - 1 ? r->n : max - 1; memcpy(out, r->v, 2 * (size_t)n); }
-    else if (en) { if (tt_lang_on()) lang_miss(k); for (; en[n] && n < max - 1; n++) out[n] = (uint8_t)en[n]; }
+    else if (en) {
+        const char *text = tt_mode_fallback(en); if (tt_lang_on()) lang_miss(k);
+        for (; text[n] && n < max - 1; n++) out[n] = (uint8_t)text[n];
+    }
     out[n] = 0;
     return n;
 }
@@ -477,7 +543,8 @@ int tt_tr16n(const char *en, uint16_t *out, int max)
     int na = 0, o = 2, i;
     const Str16 *r;
     if (max <= 0) return 0;
-    if (!en || !tt_lang_on()) return tt_tr16(en, out, max);
+    if (!en) return tt_tr16(en, out, max);
+    tt_lang_on();
     k[0] = 'P'; k[1] = ':';
     for (i = 0; en[i] && o < (int)sizeof k - 4; ) {
         if (en[i] >= '0' && en[i] <= '9' && na < 9) {
@@ -491,7 +558,15 @@ int tt_tr16n(const char *en, uint16_t *out, int max)
     }
     k[o] = 0;
     if (!na) return tt_tr16(en, out, max);
-    if (!(r = find_g(k))) { { char k2[600]; snprintf(k2, sizeof k2, "P:%s", en); if (!find_g(k2)) lang_miss(k); } s_miss_off++; { int rr = tt_tr16(en, out, max); s_miss_off--; return rr; } }
+    r = find_g(k);
+    if (!r) { lang_miss(k);
+        const char *fallback = tt_mode_fallback(k + 2);
+        uint16_t translated[600];
+        if (fallback == k + 2) return tt_tr16(en, out, max);
+        for (i = 0; fallback[i] && i < 599; ++i) translated[i] = (uint8_t)fallback[i];
+        translated[i] = 0;
+        return put_tmpl(translated, i, (const char (*)[48])args, na, out, max);
+    }
     return put_tmpl(r->v, r->n, (const char (*)[48])args, na, out, max);
 }
 /* ...and a text with a name in it: tmpl's {1} the name (a device's: Latin-1 as it is) */

@@ -878,7 +878,7 @@ static D3D11_STENCIL_OP gl_sop(uint32_t op)
  * (clear, present, debug marks) calls gpu_sh_reset. */
 static struct {
     ID3D11RenderTargetView *rtv; ID3D11DepthStencilView *dsv; int tg;
-    float vw, vh; D3D11_RECT sc; int sc_ok;
+    float vw, vh, vx, vy; D3D11_RECT sc; int sc_ok;   /* (vx, vy: split screen, a view's corner) */
     ID3D11BlendState *bs; float bf[4]; int bs_ok;
     ID3D11DepthStencilState *ds; UINT sref; int ds_ok;
     ID3D11RasterizerState *rs;
@@ -1572,14 +1572,37 @@ static int gpu_bind_targets(int need_depth)
         ID3D11DeviceContext_OMSetRenderTargets(g_ctx, 1, &g_cur_rt->rtv, g_sh.dsv);
         g_sh.tex_ok = 0;   /* D3D unbinds any texture that is now a target */
     }
-    if (g_sh.vw != (float)g_cur_rt->pw || g_sh.vh != (float)g_cur_rt->ph) {
-        vp.TopLeftX = 0; vp.TopLeftY = 0; vp.Width = (float)g_cur_rt->pw; vp.Height = (float)g_cur_rt->ph;
-        vp.MinDepth = 0; vp.MaxDepth = 1;
-        ID3D11DeviceContext_RSSetViewports(g_ctx, 1, &vp);
-        g_sh.vw = vp.Width; g_sh.vh = vp.Height;
+    {
+        /* (split screen, The128ReBits) a view's rectangle (nv2a_pb_exec.c, s_split_vp): the whole frame's
+         * coordinates go into that part of it, and nothing outside it is touched. Only on the frame itself
+         * (at least 640x480), never on a smaller target drawn to make a texture. */
+        int split = s_split_vp_on && g_cur_rt->w >= 640 && g_cur_rt->h >= 480
+                 && s_split_vp[0] + s_split_vp[2] <= g_cur_rt->w && s_split_vp[1] + s_split_vp[3] <= g_cur_rt->h;
+        float vx = 0, vy = 0, vw = (float)g_cur_rt->pw, vh = (float)g_cur_rt->ph;
+        { static int lg = -1, k; if (lg < 0) lg = getenv("RECOMP_SPLITVP_LOG") != NULL;
+          if (lg && s_split_vp_on && k++ < 40) fprintf(stderr, "  [SPLITVP] draw on %ux%u (%ux%u px): split %d\n", g_cur_rt->w, g_cur_rt->h,
+                                                       g_cur_rt->pw, g_cur_rt->ph, split); }
+        if (split) {
+            vx = (float)SX(g_cur_rt, s_split_vp[0]); vy = (float)SY(g_cur_rt, s_split_vp[1]);
+            vw = (float)SX(g_cur_rt, s_split_vp[0] + s_split_vp[2]) - vx; vh = (float)SY(g_cur_rt, s_split_vp[1] + s_split_vp[3]) - vy;
+        }
+        if (g_sh.vw != vw || g_sh.vh != vh || g_sh.vx != vx || g_sh.vy != vy) {
+            vp.TopLeftX = vx; vp.TopLeftY = vy; vp.Width = vw; vp.Height = vh;
+            vp.MinDepth = 0; vp.MaxDepth = 1;
+            ID3D11DeviceContext_RSSetViewports(g_ctx, 1, &vp);
+            g_sh.vw = vw; g_sh.vh = vh; g_sh.vx = vx; g_sh.vy = vy;
+        }
+        sc.left = (LONG)SX(g_cur_rt, s_gpu.clip_x); sc.top = (LONG)SY(g_cur_rt, s_gpu.clip_y);
+        sc.right = (LONG)SX(g_cur_rt, s_gpu.clip_x + s_gpu.clip_w); sc.bottom = (LONG)SY(g_cur_rt, s_gpu.clip_y + s_gpu.clip_h);
+        if (split) {
+            if (sc.left < (LONG)vx) sc.left = (LONG)vx;
+            if (sc.top < (LONG)vy) sc.top = (LONG)vy;
+            if (sc.right > (LONG)(vx + vw)) sc.right = (LONG)(vx + vw);
+            if (sc.bottom > (LONG)(vy + vh)) sc.bottom = (LONG)(vy + vh);
+            if (sc.right < sc.left) sc.right = sc.left;
+            if (sc.bottom < sc.top) sc.bottom = sc.top;
+        }
     }
-    sc.left = (LONG)SX(g_cur_rt, s_gpu.clip_x); sc.top = (LONG)SY(g_cur_rt, s_gpu.clip_y);
-    sc.right = (LONG)SX(g_cur_rt, s_gpu.clip_x + s_gpu.clip_w); sc.bottom = (LONG)SY(g_cur_rt, s_gpu.clip_y + s_gpu.clip_h);
     if (!g_sh.sc_ok || memcmp(&g_sh.sc, &sc, sizeof sc)) {
         ID3D11DeviceContext_RSSetScissorRects(g_ctx, 1, &sc);
         g_sh.sc = sc; g_sh.sc_ok = 1;
@@ -2625,7 +2648,7 @@ static void gpu_batch(void)
         if (hud < 0) hud = getenv("RECOMP_HUD_STRETCH") == NULL;
         if (dbg < 0) dbg = getenv("RECOMP_BATCH_SHAPES") || getenv("RECOMP_BIGTRI") || getenv("RECOMP_GPU_SPLIT_VI");
         if (nul < 0) nul = getenv("RECOMP_GPU_NULL") != NULL;
-        if (!dbg && !nul && !(hud && g_wide_prev && s_vpd_len <= 3 && g_aspect > 1.34f)) {
+        if (!dbg && !nul && !(hud && g_wide_prev && s_vpd_len <= 3 && g_aspect > 1.34f) && !(s_vpd_len <= 3 && hud_split_on())) {
             uint32_t va0 = s_gpu.attr[0].offset | 0x80000000u;
             HwVp *hv = (xbox_gpu_cpu_hi && va0 >= xbox_gpu_cpu_lo && va0 < xbox_gpu_cpu_hi) ? NULL : hwvp_lookup();
             if (hv) {
@@ -2673,11 +2696,15 @@ static void gpu_batch(void)
     g_pt_old_n++;
     if (!g_nidx) return;
     if (s_3d.mode == 2 && s_vpd_len > 3) g_frame_3d = 1;
-    if (g_wide_prev && s_3d.mode == 2 && s_vpd_len <= 3 && g_aspect > 1.34f) {
+    {
+    int split2d = s_3d.mode == 2 && s_vpd_len <= 3 && hud_split_on() && !s_split_vp_on;   /* (PD2: each player's HUD into his view; PD3: not a piece drawn inside a view's rectangle, already placed for it) */
+    int wide2d = g_wide_prev && s_3d.mode == 2 && s_vpd_len <= 3 && g_aspect > 1.34f;
+    if (wide2d || split2d) {
         static int hud = -1;
         if (hud < 0) hud = getenv("RECOMP_HUD_STRETCH") == NULL;
-        if (hud) {
-            uint32_t k; float mnx = 1e9f, mxx = -1e9f, mny = 1e9f, mxy = -1e9f, kk = g_aspect / (4.0f / 3.0f);
+        if (!hud) wide2d = 0;
+        if (wide2d || split2d) {
+            uint32_t k; float mnx = 1e9f, mxx = -1e9f, mny = 1e9f, mxy = -1e9f, kk = wide2d ? g_aspect / (4.0f / 3.0f) : 1.0f;
             gpu_transform_all(nverts);
             gpu_drop_bad_tris(nverts);
             if (!g_nidx) return;
@@ -2700,6 +2727,15 @@ static void gpu_batch(void)
             if (!samples_frame && (mxx - mnx) < 400.0f && (mxx - mnx) * (mxy - mny) < 0.2f * 640.0f * 480.0f
                 && g_cur_rt && g_cur_rt->w >= 640)
             {
+                int sb = split2d ? hud_split_find((mnx + mxx) * 0.5f, (mny + mxy) * 0.5f) : -1;
+                if (sb >= 0) {   /* (PD2) moved and shrunk into its player's view; widened frames: its shape kept about its own centre */
+                    float a = xbox_hud_split[sb][4], bx = xbox_hud_split[sb][5], by = xbox_hud_split[sb][6], cx = a * (mnx + mxx) * 0.5f + bx;
+                    for (k = 0; k < nverts; k++) if (g_vok[k]) {
+                        float w = g_verts[k].p[3], x = a * g_verts[k].p[0] / w + bx, y = a * g_verts[k].p[1] / w + by;
+                        if (wide2d) x = cx + (x - cx) / kk;
+                        g_verts[k].p[0] = x * w; g_verts[k].p[1] = y * w;
+                    }
+                } else if (wide2d) {
                 s_hud_own = n > 0 && hud_own_piece(vertex_color(s_gpu.idx[0]), mnx, mxx, mny, mxy);
                 hud_note(mnx, mxx, mny, mxy);
                 for (k = 0; k < nverts; k++) if (g_vok[k]) {
@@ -2707,9 +2743,11 @@ static void gpu_batch(void)
                     g_verts[k].p[0] = hud_wide_x(x, (mnx + mxx) * 0.5f, (mny + mxy) * 0.5f, kk) * w;
                 }
                 s_hud_own = 0;   /* (the overlay's quads use hud_wide_x too) */
+                }
             }
             goto cpu_verts_ready;
         }
+    }
     }
     if (getenv("RECOMP_BATCH_SHAPES")) {
         /* testing: program length and window-space bounds of each batch */
@@ -3189,12 +3227,21 @@ static void gpu_draw_overlays(GSurf *s, int wide)
             ID3D11DeviceContext_UpdateSubresource(g_ctx, (ID3D11Resource *)g_ovl[i].tex, 0, NULL, q[i].px, (UINT)q[i].w * 4, 0);
             g_ovl[i].ver = q[i].ver;
         }
+        if (hud_split_on()) {   /* (PD2) into its player's view, as the 2D pieces */
+            int sb = hud_split_find(q[i].x + q[i].dw * 0.5f, q[i].y + q[i].dh * 0.5f);
+            if (sb >= 0) { float a = xbox_hud_split[sb][4];
+                q[i].x = a * q[i].x + xbox_hud_split[sb][5]; q[i].y = a * q[i].y + xbox_hud_split[sb][6]; q[i].dw *= a; q[i].dh *= a;
+                x0 = q[i].x + q[i].dw * 0.5f; x1 = q[i].dw * 0.5f / k;
+                vp.TopLeftX = (x0 - x1) * (float)s->pw / (float)s->w; vp.Width = 2.0f * x1 * (float)s->pw / (float)s->w;
+                goto ovl_placed; }
+        }
         /* HUD art keeps its 4:3 shape in a widened frame (as the game's own) */
         x0 = ovl_wide_x(q[i].x, q[i].x + q[i].dw * 0.5f, q[i].y + q[i].dh * 0.5f, k, q[i].ver);
         x1 = ovl_wide_x(q[i].x + q[i].dw, q[i].x + q[i].dw * 0.5f, q[i].y + q[i].dh * 0.5f, k, q[i].ver);
         vp.TopLeftX = x0 * (float)s->pw / (float)s->w;
-        vp.TopLeftY = q[i].y * (float)s->ph / (float)s->h;
         vp.Width = (x1 - x0) * (float)s->pw / (float)s->w;
+    ovl_placed:
+        vp.TopLeftY = q[i].y * (float)s->ph / (float)s->h;
         vp.Height = q[i].dh * (float)s->ph / (float)s->h;
         vp.MinDepth = 0; vp.MaxDepth = 1;
         ID3D11DeviceContext_RSSetViewports(g_ctx, 1, &vp);
@@ -3208,6 +3255,59 @@ static void gpu_draw_overlays(GSurf *s, int wide)
         ID3D11DeviceContext_PSSetShaderResources(g_ctx, 0, 1, &none);
     }
     ID3D11DeviceContext_OMSetBlendState(g_ctx, NULL, NULL, 0xFFFFFFFFu);
+    gpu_sh_reset();
+}
+
+/* (The128ReBits, split screen PD2) the black bars between the views (xbox_split_bars, 640x480 frame units, as the
+ * views themselves: not narrowed in a widened frame), drawn on the finished frame with a 1x1 black texture */
+static void gpu_draw_split_bars(GSurf *s)
+{
+    static ID3D11Texture2D *tex; static ID3D11ShaderResourceView *srv; static int failed;
+    int i, any = 0;
+    if (!s || !s->rtv1 || !hud_split_on()) return;
+    for (i = 0; i < 4; i++) if (xbox_split_bars[i][4] != 0.0f) any = 1;
+    if (!any || failed) return;
+    if (!tex) {
+        static const uint32_t black = 0xFF000000u; D3D11_TEXTURE2D_DESC td; D3D11_SUBRESOURCE_DATA sd;
+        memset(&td, 0, sizeof td); memset(&sd, 0, sizeof sd);
+        td.Width = 1; td.Height = 1; td.MipLevels = 1; td.ArraySize = 1; td.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
+        td.SampleDesc.Count = 1; td.Usage = D3D11_USAGE_DEFAULT; td.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+        sd.pSysMem = &black; sd.SysMemPitch = 4;
+        if (FAILED(ID3D11Device_CreateTexture2D(g_dev, &td, &sd, &tex)) || FAILED(ID3D11Device_CreateShaderResourceView(g_dev, (ID3D11Resource *)tex, NULL, &srv))) { failed = 1; return; }
+    }
+    gpu_sh_reset();
+    ID3D11DeviceContext_OMSetRenderTargets(g_ctx, 1, &s->rtv1, NULL);
+    {
+        D3D11_RECT sc = { 0, 0, (LONG)s->pw, (LONG)s->ph };
+        ID3D11DeviceContext_RSSetScissorRects(g_ctx, 1, &sc);
+        ID3D11DeviceContext_RSSetState(g_ctx, NULL);
+    }
+    ID3D11DeviceContext_OMSetBlendState(g_ctx, NULL, NULL, 0xFFFFFFFFu);
+    ID3D11DeviceContext_OMSetDepthStencilState(g_ctx, NULL, 0);
+    ID3D11DeviceContext_IASetInputLayout(g_ctx, NULL);
+    ID3D11DeviceContext_IASetPrimitiveTopology(g_ctx, D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    ID3D11DeviceContext_VSSetShader(g_ctx, g_vs_present, NULL, 0);
+    ID3D11DeviceContext_PSSetShader(g_ctx, g_ps_copy, NULL, 0);
+    ID3D11DeviceContext_PSSetSamplers(g_ctx, 0, 1, &g_present_smp);
+    ID3D11DeviceContext_PSSetShaderResources(g_ctx, 0, 1, &srv);
+    for (i = 0; i < 4; i++) {
+        D3D11_VIEWPORT vp; float cb[4] = { 1, 1, 0, 0 };
+        if (xbox_split_bars[i][4] == 0.0f) continue;
+        vp.TopLeftX = xbox_split_bars[i][0] * (float)s->pw / (float)s->w;
+        vp.Width = (xbox_split_bars[i][1] - xbox_split_bars[i][0]) * (float)s->pw / (float)s->w;
+        vp.TopLeftY = xbox_split_bars[i][2] * (float)s->ph / (float)s->h;
+        vp.Height = (xbox_split_bars[i][3] - xbox_split_bars[i][2]) * (float)s->ph / (float)s->h;
+        vp.MinDepth = 0; vp.MaxDepth = 1;
+        if (vp.Width <= 0.0f || vp.Height <= 0.0f) continue;
+        ID3D11DeviceContext_RSSetViewports(g_ctx, 1, &vp);
+        ID3D11DeviceContext_UpdateSubresource(g_ctx, (ID3D11Resource *)g_cb_cl, 0, NULL, cb, 0, 0);
+        ID3D11DeviceContext_VSSetConstantBuffers(g_ctx, 2, 1, &g_cb_cl);
+        ID3D11DeviceContext_Draw(g_ctx, 3, 0);
+    }
+    {
+        ID3D11ShaderResourceView *none = NULL;
+        ID3D11DeviceContext_PSSetShaderResources(g_ctx, 0, 1, &none);
+    }
     gpu_sh_reset();
 }
 
@@ -3328,6 +3428,7 @@ static void gpu_present(uint32_t base, uint32_t pitch)
     {
         extern int xbox_MoviePlaying(void);
         int wide = g_aspect > 1.34f && g_frame_3d && !xbox_MoviePlaying() && g_ws_cam_tick != 0;
+        gpu_draw_split_bars(s);   /* (PD2: under the overlays, over the views) */
         gpu_draw_overlays(s, wide);
     }
     /* this frame's texture set becomes "last frame" */

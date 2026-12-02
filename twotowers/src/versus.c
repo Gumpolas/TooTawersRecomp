@@ -18,6 +18,9 @@ static unsigned long vs_ticks(void) { extern uint32_t tt_sim_tick(void); return 
 static unsigned long vs_ticks(void) { extern uint32_t tt_sim_tick(void); return tt_sim_tick(); }   /* (2.1: online, the game's clock) */
 #endif
 extern void tt_dbg(const char *fmt, ...);
+/* (C3c) the TT_... switches through tt_getenv's cache (tt_env.h); TT_ENV_OLDC3C=1: the CRT's getenv every time */
+const char *tt_getenv(const char *name); int tt_env_old_c3c(void);
+#define getenv(n) (tt_env_old_c3c() ? (getenv)(n) : tt_getenv(n))
 static int strncasecmp_vs(const char *a, const char *b) { while (*b) { int x = *a++, y = *b++; if (x >= 'a' && x <= 'z') x -= 32; if (y >= 'a' && y <= 'z') y -= 32; if (x != y) return 1; } return 0; }
 
 typedef struct { char name[32]; int16_t *pcm; uint32_t bytes, ch, rate; int slot, tried; } VsSnd;
@@ -419,6 +422,39 @@ static VsVox *vox_get_named(const char *xwb, const char *name)
     free(nm); free(en); free(w); fclose(f); return v;
 fail:
     free(nm); free(en); free(w); fclose(f); tt_dbg("[VS] voice %s's %s: not found or not mono Xbox ADPCM\n", xwb, name); return 0;
+}
+/* B32: bridge to the PRIVATE named-bank decoder; no foreign-bank fallback. */
+int tt_vs_sv32_vox(int event)
+{
+    static const char *const levels[14] = { "00ISUL1", "01WEAT1", "02GATE2", "04BALIN1", "13AMON1", "14FANG2", "16ROHAN2", "16ROHAN1", "16ROHAN3", "17TOP1", "18HOLE1", "20YARD1", "21ORTH1", "21ORTH2" };
+    static const char *const names[3] = { "Ent_01", "Ent_02", "Ent_03" };
+    static int slot = -1, attempted;
+    static uint32_t last;
+    extern uint32_t tt_vs_level_index(void);
+    extern int tt_vs_survival(void);
+    uint32_t li = tt_vs_level_index(), now = (uint32_t)vs_ticks();
+    const char *off = getenv("TT_VS_SVNOVOX");
+    char bank[32]; VsVox *x = 0; APUMixerVoice *v; int ok = 0;
+    if (!tt_vs_on() || !tt_vs_survival() || (off && atoi(off) == 1) || event < 0 || event > 2) return 0;
+    if (attempted && now - last < 8000u) return -1;
+    attempted = 1; last = now;
+    if (li == 5u) {
+        snprintf(bank, sizeof bank, "S_WB_%s", levels[li]);
+        /* Only Fangorn's three names are evidenced in the source. Do not
+         * poison the decoder's name-only cache by probing other banks. */
+        x = vox_get_named(bank, names[event]);
+    }
+    if (x && x->pcm && x->n && x->rate) {
+        if (slot < 0) slot = apu_mixer_alloc_voice();
+        if (slot >= 0 && (v = apu_mixer_get_voice(slot))) {
+            apu_mixer_stop(slot);
+            v->pcm_data = x->pcm; v->pcm_bytes = x->n * 2;
+            v->num_channels = 1; v->sample_rate = x->rate; v->volume = 0.85f;
+            apu_mixer_set_position(slot, 0); apu_mixer_play(slot, 0); ok = 1;
+        }
+    }
+    if (getenv("TT_VS_SVLOG")) tt_dbg("[SV32] vox %s %s\n", names[event], ok ? "ok" : "missing");
+    return ok;
 }
 /* who: a skin name ("aragorn", "nazgul", ...); slot as tt_heroes_voice_src; 1 if it played */
 int tt_vs_voice(const char *who, int slot, float vol)

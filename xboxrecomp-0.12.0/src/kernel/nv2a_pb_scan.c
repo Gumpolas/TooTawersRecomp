@@ -345,6 +345,44 @@ static int s_async = -1;
 static volatile LONG s_rt_sleeping, s_pb_waiting;   /* (1.9.3) events signalled only to a waiting thread */
 static int s_mark_pending;   /* a run began; its marker not yet in the ring */
 volatile long long g_perf_rt_ticks;   /* the render thread's time executing, for [PERF] */
+/* (split screen, The128ReBits) RECOMP_GPU_TRUEGET=1: the DMA_GET the title reads is where the render thread has
+ * got to, not where the kick's scan stopped. D3D frees pushbuffer space (and whatever it keeps there) by GET; told
+ * the scan's GET, it rewrites memory the render thread has not read yet once a frame is long enough (four views of
+ * the world). Each run's end is a checkpoint (ring position, the GET it scanned to); the render thread publishes a
+ * checkpoint's GET once it has executed up to it, and owns the register while this is on. */
+#define PB_CPS 4096
+static int s_trueget = -1;
+static struct { LONG tail; uint32_t get; } s_cp[PB_CPS];
+static volatile LONG s_cp_w, s_cp_r;
+int xbox_pb_trueget(void)
+{
+    if (s_trueget < 0) s_trueget = getenv("RECOMP_GPU_TRUEGET") != NULL;
+    return s_trueget > 0 && s_async > 0;
+}
+static void cp_advance(LONG h)
+{
+    extern void xbox_Nv2aSetGet(uint32_t get);
+    LONG r = s_cp_r, w = s_cp_w, pend = (s_ring_tail - h) & (PB_RING - 1);
+    uint32_t g = 0; int any = 0;
+    while (r != w) {
+        LONG d = (s_cp[r & (PB_CPS - 1)].tail - h) & (PB_RING - 1);
+        if (d != 0 && d <= pend) break;   /* (still ahead of the render thread) */
+        g = s_cp[r & (PB_CPS - 1)].get; any = 1; r++;
+    }
+    if (any) { s_cp_r = r; if (g) xbox_Nv2aSetGet(g); }
+}
+static void cp_push(void)
+{
+    LONG w = s_cp_w;
+    if (w - s_cp_r >= PB_CPS) {   /* (full: the newest checkpoint moves up to here, so the last GET still arrives) */
+        s_cp[(w - 1) & (PB_CPS - 1)].get = nv2a_pb_get();
+        s_cp[(w - 1) & (PB_CPS - 1)].tail = s_ring_tail_local;
+        return;
+    }
+    s_cp[w & (PB_CPS - 1)].tail = s_ring_tail_local;
+    s_cp[w & (PB_CPS - 1)].get = nv2a_pb_get();
+    InterlockedExchange(&s_cp_w, w + 1);
+}
 static DWORD WINAPI pb_render_thread(LPVOID p)
 {
     extern void xbox_UnpinServiceThread(void);
@@ -355,8 +393,9 @@ static DWORD WINAPI pb_render_thread(LPVOID p)
         LONG h = s_ring_head, t = s_ring_tail, done = 0;
         LARGE_INTEGER a, b;
         if (h == t) {
+            if (s_cp_r != s_cp_w) cp_advance(h);   /* (a run with nothing new for the ring) */
             InterlockedExchange(&s_rt_sleeping, 1);
-            if (s_ring_tail == h) WaitForSingleObject(s_ring_wake, 2);
+            if (s_ring_tail == h && s_cp_r == s_cp_w) WaitForSingleObject(s_ring_wake, 2);
             InterlockedExchange(&s_rt_sleeping, 0);
             continue;
         }
@@ -416,9 +455,10 @@ static DWORD WINAPI pb_render_thread(LPVOID p)
             }
             else nv2a_pb_exec_method(sm >> 16, sm & 0xFFFFu, pr);
             h = (h + 1) & (PB_RING - 1);
-            if (++done >= 1024) { done = 0; InterlockedExchange(&s_ring_head, h); if (s_pb_waiting) SetEvent(s_ring_space); }
+            if (++done >= 1024) { done = 0; InterlockedExchange(&s_ring_head, h); if (s_cp_r != s_cp_w) cp_advance(h); if (s_pb_waiting) SetEvent(s_ring_space); }
         }
         InterlockedExchange(&s_ring_head, h);
+        if (s_cp_r != s_cp_w) cp_advance(h);
         if (s_pb_waiting) SetEvent(s_ring_space);
         QueryPerformanceCounter(&b);
         g_perf_rt_ticks += b.QuadPart - a.QuadPart;
@@ -522,6 +562,7 @@ static void pb_emit_block(uint32_t hdr, const uint32_t *w, uint32_t n)
 }
 /* nothing recorded is still to be executed (the title's GPU-wait watchdog) */
 int xbox_PbRingEmpty(void) { return !s_async || s_ring_head == s_ring_tail; }
+long xbox_pb_ring_fill(void) { return s_async > 0 ? (long)((s_ring_tail_local - s_ring_head) & (PB_RING - 1)) : 0; }   /* (RECOMP_VTX_DIAG) */
 /* (1.9.5) A wait for the render thread to get further, instead of spinning:
  * woken when it has run what it was given (or at most ms later). The game's
  * waits for the GPU (D3D's block-on-time) used to yield in a loop and kept a
@@ -557,7 +598,7 @@ void nv2a_pb_run(uint32_t put_phys, uint32_t init_get_phys)
     if (s_exec_enabled) pb_async();
     s_mark_pending = 1;   /* (the run's start goes in before its first command: see pb_emit) */
     nv2a_pb_run_(put_phys, init_get_phys);
-    if (s_async > 0) pb_publish();
+    if (s_async > 0) { pb_publish(); if (xbox_pb_trueget()) cp_push(); }
     QueryPerformanceCounter(&b);
     g_perf_pb_ticks += b.QuadPart - a.QuadPart;
     if (cs) { extern volatile long long g_cpustat_pb_ns; g_cpustat_pb_ns += xbox_thread_cpu_ns() - ca; }
