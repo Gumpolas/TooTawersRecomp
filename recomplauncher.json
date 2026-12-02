@@ -1,0 +1,696 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "The Two Towers Recompiled",
+  "repo": "Gumpolas/TooTawersRecomp",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your copy of The Lord of the Rings: The Two Towers for the original Xbox, USA release: its disc image (.iso), or its extracted folder with default.xbe.",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "iso",
+            "xiso"
+          ]
+        },
+        {
+          "type": "folder"
+        }
+      ],
+      "check": {
+        "file": "default.xbe",
+        "xdvdfs": "default.xbe"
+      },
+      "into": "game_files",
+      "contains": [
+        "default.xbe"
+      ],
+      "extract": "xdvdfs"
+    }
+  ],
+  "start": {
+    "program": [
+      "twotowers_recomp.exe",
+      "TwoTowers-Recompiled-x86_64.AppImage",
+      "TwoTowers.sh",
+      "TwoTowers.command"
+    ]
+  },
+  "config": [
+    {
+      "id": "main",
+      "format": "ini",
+      "file": [
+        {
+          "path": "{install}/twotowers_recomp.ini"
+        }
+      ],
+      "always": {
+        "Paths/game_dir": ""
+      }
+    }
+  ],
+  "settings": [
+    {
+      "id": "fps",
+      "label": "Frame rate",
+      "group": "Display",
+      "help": "30 is the Xbox's own. Higher rates are smoother; Unlocked is experimental.",
+      "choices": [
+        {
+          "label": "30 fps (as on the Xbox)",
+          "set": {
+            "Display/fps": "30"
+          }
+        },
+        {
+          "label": "60 fps",
+          "set": {
+            "Display/fps": "60"
+          }
+        },
+        {
+          "label": "120 fps",
+          "set": {
+            "Display/fps": "120"
+          }
+        },
+        {
+          "label": "144 fps",
+          "set": {
+            "Display/fps": "144"
+          }
+        },
+        {
+          "label": "165 fps",
+          "set": {
+            "Display/fps": "165"
+          }
+        },
+        {
+          "label": "240 fps",
+          "set": {
+            "Display/fps": "240"
+          }
+        },
+        {
+          "label": "300 fps",
+          "set": {
+            "Display/fps": "300"
+          }
+        },
+        {
+          "label": "Unlocked (experimental)",
+          "set": {
+            "Display/fps": "unlocked"
+          }
+        }
+      ],
+      "defaults": {
+        "Display/fps": "30"
+      }
+    },
+    {
+      "id": "fullscreen",
+      "label": "Display mode",
+      "group": "Display",
+      "help": "Alt+Enter or F11 switches in game too.",
+      "choices": [
+        {
+          "label": "Windowed",
+          "set": {
+            "Display/fullscreen": "0"
+          }
+        },
+        {
+          "label": "Full screen (borderless)",
+          "set": {
+            "Display/fullscreen": "1"
+          }
+        },
+        {
+          "label": "Exclusive full screen",
+          "set": {
+            "Display/fullscreen": "2"
+          }
+        }
+      ],
+      "defaults": {
+        "Display/fullscreen": "0"
+      }
+    },
+    {
+      "id": "render_scale",
+      "label": "Internal resolution",
+      "group": "Display",
+      "help": "What the game draws at. 1x is the original 640 x 480; higher is sharper and costs GPU time.",
+      "choices": [
+        {
+          "label": "1x (640 x 480, original)",
+          "set": {
+            "Display/render_scale": "1"
+          }
+        },
+        {
+          "label": "2x (1280 x 960)",
+          "set": {
+            "Display/render_scale": "2"
+          }
+        },
+        {
+          "label": "3x (1920 x 1440)",
+          "set": {
+            "Display/render_scale": "3"
+          }
+        },
+        {
+          "label": "4x (2560 x 1920)",
+          "set": {
+            "Display/render_scale": "4"
+          }
+        },
+        {
+          "label": "4.5x (2160 lines, 4K at 16:9)",
+          "set": {
+            "Display/render_scale": "4.5"
+          }
+        },
+        {
+          "label": "6x (3840 x 2880)",
+          "set": {
+            "Display/render_scale": "6"
+          }
+        },
+        {
+          "label": "8x (5120 x 3840)",
+          "set": {
+            "Display/render_scale": "8"
+          }
+        }
+      ],
+      "defaults": {
+        "Display/render_scale": "1"
+      }
+    },
+    {
+      "id": "aspect",
+      "label": "Aspect ratio",
+      "group": "Display",
+      "help": "Wider than 4:3 widens the 3D view; the HUD keeps its shape.",
+      "choices": [
+        {
+          "label": "4:3 (original)",
+          "set": {
+            "Display/aspect": "4:3"
+          }
+        },
+        {
+          "label": "16:9 widescreen",
+          "set": {
+            "Display/aspect": "16:9"
+          }
+        },
+        {
+          "label": "16:10",
+          "set": {
+            "Display/aspect": "16:10"
+          }
+        },
+        {
+          "label": "21:9 ultrawide",
+          "set": {
+            "Display/aspect": "21:9"
+          }
+        },
+        {
+          "label": "32:9 super ultrawide",
+          "set": {
+            "Display/aspect": "32:9"
+          }
+        }
+      ],
+      "defaults": {
+        "Display/aspect": "4:3"
+      }
+    },
+    {
+      "id": "antialiasing",
+      "label": "Anti-aliasing",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "Display/antialiasing": "off"
+          }
+        },
+        {
+          "label": "FXAA",
+          "set": {
+            "Display/antialiasing": "fxaa"
+          }
+        },
+        {
+          "label": "MSAA 2x",
+          "set": {
+            "Display/antialiasing": "msaa2"
+          }
+        },
+        {
+          "label": "MSAA 4x",
+          "set": {
+            "Display/antialiasing": "msaa4"
+          }
+        },
+        {
+          "label": "MSAA 8x",
+          "set": {
+            "Display/antialiasing": "msaa8"
+          }
+        },
+        {
+          "label": "MSAA 4x + FXAA",
+          "set": {
+            "Display/antialiasing": "msaa4+fxaa"
+          }
+        },
+        {
+          "label": "MSAA 8x + FXAA",
+          "set": {
+            "Display/antialiasing": "msaa8+fxaa"
+          }
+        }
+      ],
+      "defaults": {
+        "Display/antialiasing": "off"
+      }
+    },
+    {
+      "id": "anisotropic",
+      "label": "Anisotropic filtering",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "Display/anisotropic": "1"
+          }
+        },
+        {
+          "label": "2x",
+          "set": {
+            "Display/anisotropic": "2"
+          }
+        },
+        {
+          "label": "4x",
+          "set": {
+            "Display/anisotropic": "4"
+          }
+        },
+        {
+          "label": "8x",
+          "set": {
+            "Display/anisotropic": "8"
+          }
+        },
+        {
+          "label": "16x",
+          "set": {
+            "Display/anisotropic": "16"
+          }
+        }
+      ],
+      "defaults": {
+        "Display/anisotropic": "1"
+      }
+    },
+    {
+      "id": "vsync",
+      "label": "VSync",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "Display/vsync": "0"
+          }
+        },
+        {
+          "label": "On (no tearing)",
+          "set": {
+            "Display/vsync": "1"
+          }
+        }
+      ],
+      "defaults": {
+        "Display/vsync": "0"
+      }
+    },
+    {
+      "id": "ultra_textures",
+      "label": "Ultra textures",
+      "group": "Display",
+      "help": "Sharper menus and HUD; every texture with the GameCube GLOS69 pack, downloaded separately and put beside the game.",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "Display/ultra_textures": "0"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "Display/ultra_textures": "1"
+          }
+        }
+      ],
+      "defaults": {
+        "Display/ultra_textures": "0"
+      }
+    },
+    {
+      "id": "wide_scenes",
+      "label": "Widescreen cutscenes",
+      "group": "Display",
+      "help": "On shows the in-engine cutscenes wide too; the sky's edges can show.",
+      "choices": [
+        {
+          "label": "Off (4:3, side bars)",
+          "set": {
+            "Display/wide_scenes": "0"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "Display/wide_scenes": "1"
+          }
+        }
+      ],
+      "defaults": {
+        "Display/wide_scenes": "0"
+      }
+    },
+    {
+      "id": "renderer",
+      "label": "Renderer",
+      "group": "Display",
+      "advanced": true,
+      "help": "Windows only. Vulkan uses the DXVK in the dxvk folder.",
+      "choices": [
+        {
+          "label": "Direct3D 11",
+          "set": {
+            "Display/renderer": "d3d11"
+          }
+        },
+        {
+          "label": "Vulkan (DXVK)",
+          "set": {
+            "Display/renderer": "vulkan"
+          }
+        }
+      ],
+      "defaults": {
+        "Display/renderer": "d3d11"
+      }
+    },
+    {
+      "id": "brightness",
+      "label": "Brightness",
+      "group": "Picture",
+      "choices": [
+        {
+          "label": "Darker",
+          "set": {
+            "Display/brightness": "0.85"
+          }
+        },
+        {
+          "label": "Original",
+          "set": {
+            "Display/brightness": "1"
+          }
+        },
+        {
+          "label": "Brighter",
+          "set": {
+            "Display/brightness": "1.15"
+          }
+        },
+        {
+          "label": "Brighter +",
+          "set": {
+            "Display/brightness": "1.3"
+          }
+        },
+        {
+          "label": "Brightest",
+          "set": {
+            "Display/brightness": "1.45"
+          }
+        }
+      ],
+      "defaults": {
+        "Display/brightness": "1"
+      }
+    },
+    {
+      "id": "colour",
+      "label": "Colour",
+      "group": "Picture",
+      "choices": [
+        {
+          "label": "Original",
+          "set": {
+            "Display/colour": "1"
+          }
+        },
+        {
+          "label": "Vivid",
+          "set": {
+            "Display/colour": "1.25"
+          }
+        },
+        {
+          "label": "Muted",
+          "set": {
+            "Display/colour": "0.8"
+          }
+        }
+      ],
+      "defaults": {
+        "Display/colour": "1"
+      }
+    },
+    {
+      "id": "sharpening",
+      "label": "Sharpening",
+      "group": "Picture",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "Display/sharpening": "0"
+          }
+        },
+        {
+          "label": "Low",
+          "set": {
+            "Display/sharpening": "0.4"
+          }
+        },
+        {
+          "label": "Medium",
+          "set": {
+            "Display/sharpening": "0.7"
+          }
+        },
+        {
+          "label": "High",
+          "set": {
+            "Display/sharpening": "1"
+          }
+        }
+      ],
+      "defaults": {
+        "Display/sharpening": "0"
+      }
+    },
+    {
+      "id": "prompts",
+      "label": "Button prompts",
+      "group": "Controls",
+      "choices": [
+        {
+          "label": "Automatic",
+          "set": {
+            "Input/prompts": "auto"
+          }
+        },
+        {
+          "label": "Xbox",
+          "set": {
+            "Input/prompts": "xbox"
+          }
+        },
+        {
+          "label": "Xbox One",
+          "set": {
+            "Input/prompts": "xboxone"
+          }
+        },
+        {
+          "label": "PlayStation",
+          "set": {
+            "Input/prompts": "playstation"
+          }
+        },
+        {
+          "label": "Keyboard and mouse",
+          "set": {
+            "Input/prompts": "keyboard"
+          }
+        }
+      ],
+      "defaults": {
+        "Input/prompts": "auto"
+      }
+    },
+    {
+      "id": "mouse_aim",
+      "label": "Mouse aiming",
+      "group": "Controls",
+      "help": "Hold the ranged button and move the mouse to aim.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "Input/mouse_aim": "1"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "Input/mouse_aim": "0"
+          }
+        }
+      ],
+      "defaults": {
+        "Input/mouse_aim": "1"
+      }
+    },
+    {
+      "id": "extra_heroes",
+      "label": "Extra heroes",
+      "group": "Mods",
+      "help": "Thirteen extra playable heroes. Four-player co-op needs them.",
+      "choices": [
+        {
+          "label": "Off (four heroes, as retail)",
+          "set": {
+            "Mods/extra_heroes": "0"
+          }
+        },
+        {
+          "label": "Unlock through play",
+          "set": {
+            "Mods/extra_heroes": "1"
+          }
+        },
+        {
+          "label": "Unlocked from the start",
+          "set": {
+            "Mods/extra_heroes": "3"
+          }
+        }
+      ],
+      "defaults": {
+        "Mods/extra_heroes": "3"
+      }
+    },
+    {
+      "id": "e3_hud",
+      "label": "ECTS 2002 HUD",
+      "group": "Mods",
+      "help": "The HUD of the ECTS 2002 demo (experimental).",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "Mods/e3_hud": "0"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "Mods/e3_hud": "1"
+          }
+        }
+      ],
+      "defaults": {
+        "Mods/e3_hud": "0"
+      }
+    },
+    {
+      "id": "e3_pickups",
+      "label": "Orange health pickups",
+      "group": "Mods",
+      "help": "As shown in pre-release and making-of videos.",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "Mods/e3_pickups": "0"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "Mods/e3_pickups": "1"
+          }
+        }
+      ],
+      "defaults": {
+        "Mods/e3_pickups": "0"
+      }
+    }
+  ],
+  "saves": [
+    "{install}/saves",
+    "{install}/achievements.txt"
+  ],
+  "folders": {
+    "saves": [
+      {
+        "path": "{install}/saves"
+      }
+    ],
+    "game": [
+      {
+        "path": "{install}/game_files"
+      }
+    ]
+  },
+  "system": {
+    "windows": {
+      "version": "10",
+      "graphics": {
+        "d3d11": "10_0"
+      }
+    },
+    "linux": {
+      "glibc": "2.27",
+      "graphics": {
+        "opengl": "3.3"
+      }
+    },
+    "macos": {
+      "version": "10.15"
+    }
+  }
+}

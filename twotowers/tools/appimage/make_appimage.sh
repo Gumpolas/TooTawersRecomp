@@ -15,6 +15,7 @@ mkdir -p "$APPDIR/usr/share/twotowers" "$APPDIR/usr/lib"
 cp -Rp "$PKG/." "$APPDIR/usr/share/twotowers/"
 cp "$SDL" "$APPDIR/usr/lib/libSDL2-2.0.so.0"
 cp "$HERE/AppRun" "$APPDIR/AppRun"
+[ -f "$PKG/recomplauncher.json" ] && cp "$PKG/recomplauncher.json" "$APPDIR/recomplauncher.json"   # (RecompLauncher reads it from the image's root)
 cp "$HERE/twotowers-recompiled.desktop" "$APPDIR/"
 cp "$PKG/twotowers.png" "$APPDIR/twotowers.png"
 ln -s twotowers.png "$APPDIR/.DirIcon"

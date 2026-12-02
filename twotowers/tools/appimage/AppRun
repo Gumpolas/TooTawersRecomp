@@ -15,6 +15,11 @@ PAYLOAD="$HERE/usr/share/twotowers"
 
 if [ -n "$TT_HOME" ]; then
     DATA="$TT_HOME"
+elif [ -n "$RECOMPLAUNCHER" ] && [ -z "$APPIMAGE" ]; then
+    # RecompLauncher: the AppImage unpacked into the game's own folder, started from there. The game's
+    # files go in that folder too (not beside it, outside what the launcher looks after), next to the
+    # unpacked AppImage: its game_files, settings and saves where recomplauncher.json says
+    DATA="$HERE"
 else
     DATA="$(dirname "${APPIMAGE:-$HERE}")/TwoTowers-Recompiled"
     if ! mkdir -p "$DATA" 2>/dev/null || [ ! -w "$DATA" ]; then
