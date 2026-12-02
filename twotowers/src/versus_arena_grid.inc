@@ -4,7 +4,7 @@
  * height (vs_union_walk_z), the level's start test (vs_spot_ok), the room over it (a ray 4 up) and a wall to the next cell
  * east and north (rays 1.2 over the ground). [ARENAGRID] lines, read by arena_grid_b6.py; and the level's own points
  * ([ARENAPT]). Nothing is moved: no change to the game. */
-/* (block 6) once: the TT_VS* variables set (TOGGLES_VS.md has them all, what each does and whether it is still needed) */
+/* (block 6) once: the TT_VS* variables set (docs/modding/SWITCHES.md lists them all) */
 static void vs_toggles_log(void)
 {
     static int done; char line[900]; int n = 0, len = 0;
@@ -21,7 +21,7 @@ static void vs_toggles_log(void)
 #else
     if (done) return; done = 1; line[0] = 0;
 #endif
-    tt_dbg("[VS] TOGGLES%s%s (%d set; TOGGLES_VS.md)\n", line, n ? "" : " none", n);
+    tt_dbg("[VS] TOGGLES%s%s (%d set; docs/modding/SWITCHES.md)\n", line, n ? "" : " none", n);
 }
 static void vs_arena_grid(void)
 {

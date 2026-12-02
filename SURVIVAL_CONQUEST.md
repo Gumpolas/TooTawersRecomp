@@ -4,7 +4,7 @@ This mod adds two modes on top of the port's 2.0.3 code: **Survival (SV)** and *
 
 ## 1. Where the code is
 
-All of it lives in `twotowers/src/` beside the port's own files. The two modes are `.inc` files included into `versus.c`.
+All of it lives in `twotowers/src/` beside the port's own files. The two modes are `.inc` files `#include`d into `twotowers_manual.c` (lines ~9251 and ~9955-9960; the CPU-player blocks near line 19690). The full, detailed guides are in [`docs/modding/`](docs/modding/README.md).
 
 | File | What it holds |
 |---|---|
