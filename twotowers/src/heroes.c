@@ -119,6 +119,10 @@ typedef struct {
 static const uint8_t s_map_troll[56] = { 2, 2, 2, 2, 5, 4, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 12, 13, 13, 14, 9, 10, 10, 11, 15, 40, 16, 16, 30, 31, 33, 33, 34, 33, 33, 33, 33, 33, 37, 21, 22, 24, 24, 24, 24, 25, 28, 24, 24, 24, 40, 40, 40, 40, 40, 39 };
 static const uint8_t s_map_saruman[90] = { 2,2,2,2,4,5,2,2,2,2,9,10,9,9,9,9,9,11,12,13,12,12,12,12,12,14,15,16,16,16,21,22,21,21,21,21,24,22,22,22,22,22,22,24,24,24,25,24,24,24,24,28,24,24,30,31,30,30,30,30,33,31,31,31,31,31,31,34,33,33,33,37,39,39,39,40,40,39,39,39,39,40,40,39,39,39,39,39,39,39 };   /* (1.9.9, tools/rig/chain.py on 21ORTH2) */
 static const uint8_t s_map_urukcap[49] = { 2, 2, 2, 2, 4, 5, 2, 2, 2, 2, 2, 2, 9, 10, 11, 12, 13, 14, 15, 16, 16, 16, 21, 22, 24, 24, 24, 25, 24, 28, 24, 24, 40, 40, 40, 40, 40, 39, 39, 30, 31, 33, 34, 33, 33, 33, 33, 33, 37 };
+/* (B14) the Helm's Deep Uruk-hai: his skeleton as the captain's, the same map (b14_map.py) */
+/* (B15) the Amon Hen Uruk-hai archer: 76 bones onto Aragorn's 51 (b14_map.py) */
+static const uint8_t s_map_urukarcher[76] = { 2, 2, 2, 2, 4, 5, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 9, 10, 10, 11, 12, 13, 13, 14, 15, 16, 16, 16, 21, 22, 24, 24, 24, 25, 24, 25, 28, 24, 24, 24, 24, 40, 40, 39, 40, 40, 40, 40, 39, 39, 40, 39, 39, 30, 31, 33, 34, 33, 33, 33, 33, 33, 33, 33, 34, 37 };
+static const uint8_t s_map_urukhai[49] = { 2, 2, 2, 2, 4, 5, 2, 2, 2, 2, 2, 2, 9, 10, 11, 12, 13, 14, 15, 16, 16, 16, 21, 22, 24, 24, 24, 25, 24, 28, 24, 24, 40, 40, 40, 40, 40, 39, 39, 30, 31, 33, 34, 33, 33, 33, 33, 33, 37 };
 /* (1.9.9) the Ent: Fangorn Forest's Treebeard (TreebeardObj there: mesh 4B2413DE, set F0B6229A, texture 7DED492E -- the
  * placement record's +0x44..+0x4C), 41 bones (tools/rig/chain.py's build against Aragorn's) */
 static const uint8_t s_map_ent[41] = { 2, 2, 2, 2, 4, 5, 9, 5, 11, 12, 14, 16, 15, 15, 40, 30, 21, 40, 40, 21, 22, 24, 28, 24, 24, 30, 31, 33, 33, 37, 33, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40 };
@@ -179,6 +183,24 @@ static Skin s_skins[] = {
      * drawn (skin_weapon); his own stance and walk, the hero's swings and falls fitted to him; he throws, as the Uruk-hai */
     { "ent", "Ent", W("14FANG2.bfa"), 0x4B2413DEu, 0xF0B6229Au, 0x7DED492Eu, MAP(s_map_ent), W("04BALIN1.bfa"), 0x830B7594u, 0xC941444Eu, 1,
       NULL, NULL, 0, NULL, 0, 0, NULL, 0, 0, 0, 1, 0 },
+    /* (B14) Versus only: the Helm's Deep Uruk-hai (UrukHaiMeleeObj in 17TOP1, 34 of them), his sword (weaponObj65 there,
+     * placed before each: prop F7C09988, texture A2399431); no bow (he throws, as the Berserker) */
+    { "urukhai", "Uruk-hai", W("17TOP1.bfa"), 0x7C716634u, 0xBAAA1E1Bu, 0xFC022ED6u, MAP(s_map_urukhai), W("17TOP1.bfa"), 0xF7C09988u, 0xA2399431u, 1,
+      NULL, NULL, 0, NULL, 0, 0, NULL, 0, 0, 0, 1, 0 },
+    /* (B15) Versus only: the Amon Hen Uruk-hai archer (UrukHaiArcherObj in 13AMON1); his bow (weaponObj64 there, prop
+     * 77760CF4, texture 3B6EEB8E) in the bow's hand and his blade (weaponObj63, prop 801F087C, texture 80372C9C) in the
+     * sword's -- Lurtz's way */
+    { "urukarcher", "Uruk Archer", W("13AMON1.bfa"), 0x563DAB38u, 0x015C85A1u, 0x684633D0u, MAP(s_map_urukarcher), W("13AMON1.bfa"), 0x77760CF4u, 0x3B6EEB8Eu, 0,
+      NULL, NULL, 0, W("13AMON1.bfa"), 0x801F087Cu, 0x80372C9Cu },
+    /* (B17) Versus only: the Plains of Rohan's Rohan warrior (RohanWarrior_George in 16ROHAN1), his sword (weaponObj
+     * there, prop 27CA6034, texture 766868AA); Eomer's bones (the same chains) and Eomer's way: he throws */
+    { "rohanwarrior", "Rohan Warrior", W("16ROHAN1.bfa"), 0x6F495616u, 0x26EE05EEu, 0xE10E639Fu, MAP(s_map_eomer), W("16ROHAN1.bfa"), 0x27CA6034u, 0x766868AAu, 1,
+      NULL, NULL, 0, NULL, 0, 0, NULL, 0, 0, 0, 1, 0 },
+    /* (B17) Versus only: the Hornburg yard's Rohan archer (RohanArcherObj in 20YARD1); his bow (weaponObj120 there, prop
+     * 77760CF4, texture 3B6EEB8E) in the bow's hand and the Rohirrim's sword (prop 27CA6034, texture 766868AA) in the
+     * sword's -- the Uruk archer's way; Eomer's bones (the same chains) */
+    { "rohanarcher", "Rohan Archer", W("20YARD1.bfa"), 0xCA9BD81Au, 0x2FE9C8F4u, 0xEA51BCB3u, MAP(s_map_eomer), W("20YARD1.bfa"), 0x77760CF4u, 0x3B6EEB8Eu, 0,
+      NULL, NULL, 0, W("20YARD1.bfa"), 0x27CA6034u, 0x766868AAu },
     /* co-op only (player 2, the character select): the retail heroes from their own level variants -- the hero
      * record's mesh / animation set / texture (the same keys in every level, local/re/hero_keys.py) and the weapon
      * the level script attaches to them for the sword's hand (@AttachToBone, observed in Balin's Tomb). Their
@@ -202,7 +224,7 @@ static Skin s_skins[] = {
 #define UPG_FIG_KEY 9u   /* the upgrade screen's 3D figure (upgbigi.BFF: mesh 1050 / texture 1150 key 9) */
 #define MENU_SWORD_KEY 2u      /* Aragorn's sword in the character select (types 1200/1250) */       /* the character select's Aragorn: the guests' moves there */
 #define N_SEL 7                /* in the carousel (the character select, its menus, voices there, unlocks, records): the seven guests (1.9.9: Saruman is Versus-only again, a playtest) */
-#define N_EXTRA 16             /* (1.9.9: 15 with the other troll, player 2's in Troll Battle; 16 with the Ent) */ /* the guests: those and Versus' own seven (1.9.9: the cave troll, the Uruk captain, Saruman, the elven warrior; the Nazgul, the shield orc, Eomer) */
+#define N_EXTRA 20             /* (1.9.9: 15 with the other troll, player 2's in Troll Battle; 16 with the Ent; B14: 17 with the Uruk-hai; B15: 18 with the archer; B17: 20 with the Rohirrim) */ /* the guests: those and Versus' own seven (1.9.9: the cave troll, the Uruk captain, Saruman, the elven warrior; the Nazgul, the shield orc, Eomer) */
 #define SK_TROLL 9             /* the cave troll's skin (heroes_weapon_profile.h and the build's troll patches name 9 too) */
 /* (1.9.9) the cave troll's shots: Fangorn's trolls' log -- projectile 8, drawn (the level's dynamicProjectileObj, entry 8)
  * with prop 899C9984, the same log in every level, which only Fangorn Forest textures as bark (545EE9C8); elsewhere it
@@ -222,7 +244,7 @@ static const int s_retail_hero[4] = { 1, 2, 3, 4 };   /* aragorn, legolas, gimli
 /* the keys the player's guest model, texture and moves go in under in a
  * level (not the guest's own: the level's own copy of him keeps those) */
 #define PLAYER_KEY(k) (getenv("TT_SAMEKEYS") ? (uint32_t)(k) : ((uint32_t)(k) ^ 0x3C5A0000u) + 0x00007E57u)
-#define HEROES_BUILD 152u     /* bump when the level rebuild changes (1.9.9: Saruman, the troll's throw; the roster without the archer and the Rohan captain) */
+#define HEROES_BUILD 155u /* (FIN11T) 154 -> 155: the soldiers' attacks were 0 ms */     /* bump when the level rebuild changes (1.9.9: Saruman, the troll's throw; the roster without the archer and the Rohan captain) */
 
 /* skin sk's own weapon for script weapon slot (0 bow's hand, 1 sword's), or 0 */
 static int skin_weapon(int sk, int slot, const char **src, uint32_t *mesh, uint32_t *tex)
@@ -323,16 +345,25 @@ static int s_coop_skin;
 uint32_t tt_coop_skin_pairs[8][2]; int tt_coop_skin_n;
 /* (2.1) co-op players 3 and 4: each extra player's pairs (slot 0 player 2's, as above; 1 and 2 players 3 and 4), put in
  * place by twotowers_manual.c as it builds each one's twin */
-static uint32_t s_slot_pairs[3][8][2]; static int s_slot_npairs[3], s_slot_at;
-static int s_px_skin[2] = { -1, -1 };   /* (2.1) players 3 and 4's skins this level (-1: a copy of player 1's hero, or not in play) */
+static uint32_t s_slot_pairs[7][8][2]; static int s_slot_npairs[7], s_slot_at;   /* (C2k: slots 3-6 players 5-8) */
+static int s_px_skin[6] = { -1, -1, -1, -1, -1, -1 };   /* (2.1) players 3 and 4's skins this level (-1: a copy of player 1's hero, or not in play) */
 static void coop_pairs_apply(const uint32_t *hero, const uint32_t *to, int sk);
 static int s_pairs_nth;   /* (2.1) which of the level's hero lists coop_pairs_apply patches: 0 player 2's, then 1, 2 */
 void tt_heroes_coop_slot(int k)
 {
-    if (k < 0 || k > 2 || k == s_slot_at) return;
+    if (k < 0 || k > 6 || k == s_slot_at) return;
     memcpy(s_slot_pairs[s_slot_at], tt_coop_skin_pairs, sizeof tt_coop_skin_pairs); s_slot_npairs[s_slot_at] = tt_coop_skin_n;
     memcpy(tt_coop_skin_pairs, s_slot_pairs[k], sizeof tt_coop_skin_pairs); tt_coop_skin_n = s_slot_npairs[k];
     s_slot_at = k;
+}
+/* (C2k) players 5-8 (slots 3-6): P1's copy, then player 2's, 3's and 4's pairs (with slot 0 in place) */
+static void c2k_pairs_mirror(void)
+{
+    if (s_slot_at != 0) return;
+    memset(s_slot_pairs[3], 0, sizeof s_slot_pairs[3]); s_slot_npairs[3] = 0;
+    memcpy(s_slot_pairs[4], tt_coop_skin_pairs, sizeof tt_coop_skin_pairs); s_slot_npairs[4] = tt_coop_skin_n;
+    memcpy(s_slot_pairs[5], s_slot_pairs[1], sizeof s_slot_pairs[1]); s_slot_npairs[5] = s_slot_npairs[1];
+    memcpy(s_slot_pairs[6], s_slot_pairs[2], sizeof s_slot_pairs[2]); s_slot_npairs[6] = s_slot_npairs[2];
 }
 static int playas(void)
 {
@@ -352,11 +383,11 @@ static int playas(void)
     return s_playas;
 }
 /* (2.1) the co-op player in place's own skin: player 2's (slot 0), or player 3's or 4's in theirs (-1: a copy of player 1's hero) */
-static int coop_ctx_skin(void) { extern int coop_slot_cur; if (coop_slot_cur >= 1 && coop_slot_cur <= 2) return s_px_skin[coop_slot_cur - 1]; return s_coop_skin ? s_playas : -1; }
+static int coop_ctx_skin(void) { extern int coop_slot_cur; if (coop_slot_cur >= 1 && coop_slot_cur <= 6) return s_px_skin[coop_slot_cur - 1]; return s_coop_skin ? s_playas : -1; }
 /* the skin of the hero being played, or -1 */
 static int active_skin(void)
 {
-    { extern int coop_slot_cur; if (coop_slot_cur >= 1 && coop_slot_cur <= 2 && s_px_skin[coop_slot_cur - 1] >= 0 && !(G8(HERO_BYTE) == 4 && LVG >= 0)) return s_px_skin[coop_slot_cur - 1]; }   /* (2.1: player 3's or 4's, in his context) */
+    { extern int coop_slot_cur; if (coop_slot_cur >= 1 && coop_slot_cur <= 6 && s_px_skin[coop_slot_cur - 1] >= 0 && !(G8(HERO_BYTE) == 4 && LVG >= 0)) return s_px_skin[coop_slot_cur - 1]; }   /* (2.1: player 3's or 4's, in his context) */
     if (s_coop_skin && s_playas >= 0 && !(G8(HERO_BYTE) == 4 && LVG >= 0)) return s_playas;   /* co-op: player 2's, on any hero's variant */
     if (G8(HERO_BYTE) == 4 && LVG >= 0) return LVG;
     if (G8(HERO_BYTE) == 1 && playas() >= 0) return s_playas;
@@ -653,6 +684,13 @@ static void remap_bones(unsigned char *m, size_t len, const uint8_t *map, int nm
  * scaled to the guest's motion). Which motion: his own for that slot, else
  * one from his attacks for the hero's (speed, fierce, ranged, ...). */
 enum { AC_IDLE, AC_MOVE, AC_SPEED, AC_FIERCE, AC_PARRY, AC_RANGED, AC_HIT, AC_KNOCK, AC_DEATH, AC_KICK, AC_N };
+/* The128ReBits: FFA KO uses a real prone/death motion, not Nazgul's flight. */
+static int heroes_ko3_mode(void)
+{
+    extern int tt_vs_n(void),tt_vs_troll_mode(void);const char *old=getenv("TT_VS_OLD3");
+    return tt_vs_on() && tt_vs_n()>2 && !tt_vs_troll_mode() && !(old && atoi(old)==1);
+}
+static int heroes_ko3(int g) {return g>=0 && g<N_EXTRA && !strcmp(s_skins[g].name,"nazgul") && heroes_ko3_mode();}
 static int anim_class(int s)
 {
     switch (s) {
@@ -722,6 +760,20 @@ static const AnimPools s_pools[] = {
     /* (1.9.9) the Ent: his set has four motions -- 0 his walk, 33 and 34 his stance, 171 (a scene's) -- so his own stance and walk,
      * and the hero's swings, parry, kick, throw and falls fitted to his skeleton; a blow taken: his stance (no flinch of his own) */
     { "ent", { "34,33", "0", "", "", "", "", "33", "", "", "" }, 1.0f, "sfkrpn" },
+    /* (B14) the Uruk-hai: his set has all the captain's motions (and more, b14_mots.py): the captain's pool, with the
+     * Berserker's swing (104) among the heavy ones */
+    { "urukhai", { "34,33", "9", "41", "172,69,104", "20", "20", "20,21", "27", "24", "20" }, 1.0f, "krp" },
+    /* (B15) the Uruk archer: his set's melee (the scouts' 41, 43, 69), his stance, walk, flinches and falls; the hero's
+     * bow shot, kick and parry fitted to him */
+    { "urukarcher", { "34,33", "9", "41", "43,69", "20", "20", "20,21", "27", "24", "20" }, 1.0f, "krp" },
+    /* (B17) the Rohan warrior: his set's 69 for both swings (his own 41 has no weapon peak: two of them froze in
+     * state 20, b17_e03 -> e04) */
+    /* (C7A) ...and the hero's swings and combos fitted to him (s, f): with his one 69 in every step of every combo he
+     * looked poor and stuck between blows (Conquest's playtest); his 69 stays his kick */
+    { "rohanwarrior", { "34,33", "9", "69,41", "43", "20", "41", "20,21", "27", "24", "69" }, 1.0f, "kr" },   /* (C7S) sword and shield: his own swings (A 69, 41; Y 43, the lunge), his own shield guard 20; only the kick and the throw the hero's */
+    /* (B17) the Rohan archer: his set has no 43 / 69 and his 41 no weapon peak -- the hero's own swings fitted to him
+     * (s, f), and the hero's bow shot, kick and parry (b17_e05) */
+    { "rohanarcher", { "34,33", "9", "41", "41", "20", "20", "20,21", "27", "24", "20" }, 1.0f, "sfkrp" },
 };
 static int pool_pick(const char *list, int n, const uint32_t *gtab, uint32_t gns)
 {
@@ -748,10 +800,12 @@ static const char *pool_list(int g, int cls)
         buf[cls][i] = 0;
         return buf[cls];
     }
+    if(heroes_ko3(g) && (cls==AC_KNOCK || cls==AC_DEATH))return "";
     return s_pools[g].pools[cls];
 }
 static uint32_t s_cyc[64][3], s_ncyc, s_comp_size;
 static int s_compose_menu;
+static uint32_t s_n160;   /* (C7I2) the composed stance's size */
 static uint32_t s_compose_hkey = 1u;   /* the hero's set (type 1100) in a menu file: the select's Aragorn, or the upgrade figure's Isildur */
 static int s_fe_native;   /* the character select's guests on their own skeletons */
 static const char *s_menu_moves[N_SEL][3] = {   /* stance, chosen pose, confirm */
@@ -768,7 +822,15 @@ static void hudammo_path(int sk, char *p2, size_t n);
 static uint32_t anims_hash(int g)
 {
     char ev[64]; const char *e; uint32_t h = 0;
-    if (g < 0 || g >= N_SEL) return 0;
+    if (g < 0) return 0;
+    if (g >= N_SEL) {   /* (C7A) the extras: their swing kinds (own or TT_RTCLASSES), else a changed rtcls reused the old set */
+        const char *rc = getenv("TT_RTCLASSES");
+        if (!rc && g < (int)(sizeof s_pools / sizeof s_pools[0])) rc = s_pools[g].rtcls;
+        for (; rc && *rc; rc++) h = h * 37u + (unsigned char)*rc;
+        if (getenv("TT_TSCAN")) h += 0x7575u ^ GetTickCount();   /* (FIN11T, testing) */
+        if (getenv("TT_OLDFIN11T")) h += 0x11F7u;   /* (FIN11T) */
+        return h;
+    }
     snprintf(ev, sizeof ev, "TT_ANIMS_%s", s_pools[g].name);
     for (e = getenv(ev); e && *e; e++) h = h * 31u + (unsigned char)*e;
     if (getenv("TT_ANIMCYCLE") || getenv("TT_CYCSLOTS")) h ^= GetTickCount();
@@ -810,6 +872,8 @@ static uint32_t anims_hash(int g)
     if (getenv("TT_OWNROOT")) h += 0x6565u;
     if (getenv("TT_NOEASE")) h += 0x7979u;
     if (getenv("TT_NOAIM")) h += 0x3939u;
+    if (getenv("TT_TSCAN")) h += 0x7575u ^ GetTickCount();   /* (FIN11T, testing: composed anew so the scan runs) */
+    if (getenv("TT_OLDFIN11T")) h += 0x11F7u;   /* (FIN11T) the old 0 ms attacks: their own cache */
     { const char *w2 = getenv("TT_W2"); for (; w2 && *w2; w2++) h = h * 41u + (unsigned char)*w2; }
     if (getenv("TT_HITBONE")) h += 113u * (uint32_t)atoi(getenv("TT_HITBONE"));
     /* 126: la opcion cambia el banco generado; separar ambas caches para
@@ -944,7 +1008,7 @@ static uint32_t skel_point_bone(const unsigned char *S, size_t len, int k);
  * either side; Sauron's only square on -- turned, as Aragorn's. Elrond,
  * Gandalf, Lurtz and the Uruk-hai fell it as Aragorn does or wider, and
  * from further off (Elrond 4.5 back, where Aragorn's misses). */
-static const float s_kickyaw[N_EXTRA] = { -30.0f, 0, 0, 0, 0, -30.0f, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+static const float s_kickyaw[N_EXTRA] = { -30.0f, 0, 0, 0, 0, -30.0f, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
 /* (a cutscene's clips, cine_clips_build: 255) the most rotation
  * keys a bone gets, and root position keys kept */
 static int s_rt_maxnt = 96, s_rt_maxpos = 64;
@@ -1403,8 +1467,8 @@ static int shot_kind(int g)
     if (!strcmp(s_skins[g].name, "gandalf") && getenv("TT_GANDALF_SHOTSND")) return 0;   /* (1.8: his is the bow's again, as asked) */
     if (!strcmp(s_skins[g].name, "sauron")) return 1;
     if (!strcmp(s_skins[g].name, "frodo")) return 2;
-    if (!strcmp(s_skins[g].name, "uruk") || !strcmp(s_skins[g].name, "troll")) return 3;
-    if (!strcmp(s_skins[g].name, "nazgul") || !strcmp(s_skins[g].name, "orc") || !strcmp(s_skins[g].name, "eomer")) return 2;   /* (Versus' three: a stone) */
+    if (!strcmp(s_skins[g].name, "uruk") || !strcmp(s_skins[g].name, "troll") || !strcmp(s_skins[g].name, "urukhai")) return 3;
+    if (!strcmp(s_skins[g].name, "nazgul") || !strcmp(s_skins[g].name, "orc") || !strcmp(s_skins[g].name, "eomer") || !strcmp(s_skins[g].name, "rohanwarrior")) return 2;   /* (Versus' three: a stone; B17 the Rohan warrior) */
     return -1;
 }
 /* the composed set into out (cap bytes); its size, or 0 */
@@ -1446,7 +1510,7 @@ static size_t compose_anims(const unsigned char *A, size_t alen, const unsigned 
             if ((ovr[s] = read_all(pth, &l2)) && (l2 < 0x40 || memcmp(ovr[s], "anim", 4))) { free(ovr[s]); ovr[s] = NULL; }
             if(!ovr[s]&&!s_compose_menu&&!getenv("TT_TROLL_LEGACY_KNOCK")&&at[s])
                 ovr[s]=npc_troll_reaction(g,s,A+at[s],alen-at[s],G,glen,&l2);
-            if(!ovr[s]&&!s_compose_menu&&!getenv("TT_LEGACY_GROUND")&&at[s])
+            if(!ovr[s]&&!s_compose_menu&&!getenv("TT_LEGACY_GROUND")&&!heroes_ko3(g)&&at[s])
                 ovr[s]=npc_ground_hold(g,s,A+at[s],alen-at[s],G,glen,&l2);
             if(!ovr[s]&&!s_compose_menu&&g==SK_TROLL&&at[s]&&anim_class((int)s)==AC_RANGED)   /* (1.9.9) his own throw */
                 ovr[s]=troll_throw_rec(G,glen,&l2);
@@ -1496,8 +1560,9 @@ static size_t compose_anims(const unsigned char *A, size_t alen, const unsigned 
                 && !(s == 48 && !strcmp(s_pools[g].name, "uruk") && !getenv("TT_NORISING"))) {   /* (the Uruk-hai's rising attack: his own getting up, below) */
                 int c = anim_class((int)s);
                 const char *rc = getenv("TT_RTCLASSES") ? getenv("TT_RTCLASSES") : s_pools[g].rtcls;   /* testing: s f k r */
-                if (action_needed || (c == AC_SPEED && strchr(rc, 's')) || (c == AC_FIERCE && strchr(rc, 'f')) || (c == AC_KICK && (strchr(rc, 'k') || kick_all)) || (c == AC_RANGED && strchr(rc, 'r')) || (c == AC_PARRY && (strchr(rc, 'p') || kick_all)) || (c == AC_KNOCK && strchr(rc, 'n')) || (c == AC_DEATH && kick_all) || special || stab) {
+                if (action_needed || (c == AC_SPEED && strchr(rc, 's')) || (c == AC_FIERCE && strchr(rc, 'f')) || (c == AC_KICK && (strchr(rc, 'k') || kick_all)) || (c == AC_RANGED && strchr(rc, 'r')) || (c == AC_PARRY && (strchr(rc, 'p') || kick_all)) || (c == AC_KNOCK && (strchr(rc, 'n') || heroes_ko3(g))) || (c == AC_DEATH && kick_all) || special || stab) {
                     ovr[s] = retarget_rec(A, alen, s, G, glen, s_skins[g].map, s_skins[g].nmap, s_pools[g].rtscale > 0 ? s_pools[g].rtscale : 1.0f, &l2);
+                    if(heroes_ko3(g) && (c==AC_KNOCK || c==AC_DEATH))tt_dbg("[HEROES] KO3 Nazgul slot=%u retargeted=%d class=%d\n",s,ovr[s]!=NULL,c);
                     if (!ovr[s]) tt_dbg("[HEROES]   slot %u: could not retarget\n", s);
                     else if (getenv("TT_RTDUMP")) {   /* testing */
                         FILE *df; snprintf(pth, sizeof pth, "%s/heroes/rt_%s_%u.bin", s_dir, s_pools[g].name, s);
@@ -1738,7 +1803,8 @@ static size_t compose_anims(const unsigned char *A, size_t alen, const unsigned 
             /* (1.9.7) the Versus heroes (the Nazgul, the Shield Orc, Eomer):
              * their own walks turn as they go (the orc's spun him round on a
              * stick held one way) -- every move of theirs is the hero's */
-            int vsg = !strcmp(s_pools[g].name, "orc") || !strcmp(s_pools[g].name, "eomer") || !strcmp(s_pools[g].name, "nazgul");
+            int vsg = !strcmp(s_pools[g].name, "orc") || !strcmp(s_pools[g].name, "eomer") || !strcmp(s_pools[g].name, "nazgul")
+                || !strcmp(s_pools[g].name, "rohanwarrior") || !strcmp(s_pools[g].name, "rohanarcher");   /* (B17) the Rohirrim: Eomer's set's walks */
             if (hl > 1.0f && (vsg || gl < 0.3f * hl || (hx * gx + hy * gy) < 0.7f * hl * gl)) {
                 size_t l2;
                 ovr[s] = retarget_rec(A, alen, s, G, glen, s_skins[g].map, s_skins[g].nmap, 1.0f, &l2);
@@ -1939,6 +2005,8 @@ static size_t compose_anims(const unsigned char *A, size_t alen, const unsigned 
         }
         if (rd32(a, 0x2C)) wr32(out + pos, 0x2C, newtail + (rd32(a, 0x2C) - a10));
         if (rd32(a, 0x24) != 0xFFFFu) wr32(out + pos, 0x24, strike_map(rd32(a, 0x24), scale, sh, sg, rd32(a, 8), target));
+        if (getenv("TT_TSCAN") && !s_compose_menu && (!target || !g2 || !rd32(a, 8)))   /* testing (FIN11T) */
+            tt_dbg("[TSCAN] compose slot %u cls %d src %u: target %u his %u hero %u back %d exit %d ovr %d troll %d\n", s, cls, src, target, g2, rd32(a, 8), backstep, troll_exit, ovr[s] != NULL, native_troll);
         wr32(out + pos, 8, target);
         wr32(out + pos, 0x14, n);
         wr32(out + pos, 0x1C, gev);
@@ -1971,7 +2039,50 @@ static size_t compose_anims(const unsigned char *A, size_t alen, const unsigned 
             tt_dbg("[ZSCAN] slot %u class %d src %u%s: his root low %.2f (over lowest %.2f)  hero %.2f (%.2f)\n", s, cls, src, ovr[s] ? " (retargeted)" : "", mr, mg, hr, hg);
         }
         at[s] = pos;
+        if (s == 160) s_n160 = n;   /* (C7I2) */
         pos += n;
+    }
+    if (!s_compose_menu && g >= 0 && g < N_SKINS && s_skins[g].map && !getenv("TT_NOIDLEFILL")
+        && ((getenv("TT_IDLEFILL") && !strcmp(getenv("TT_IDLEFILL"), "all"))
+            || !strcmp(s_pools[g].name, "rohanwarrior") || !strcmp(s_pools[g].name, "urukhai"))) {
+        /* (C7I1) always a motion: an empty slot played held him in the T-pose, waiting for an end that never came */
+        /* (C7I2) his composed stance (slot 160), fitted to the hero's skeleton: the guest's raw records stood him in an M */
+        uint32_t ns = ans, ncopy = 0, nshare = 0, src160 = ans > 160 ? at[160] : 0, n = s_n160;
+        char lst[400]; int ll = 0;
+        lst[0] = 0;
+        if (!src160 || !n || src160 + n > pos) tt_dbg("[HEROES]   idle fill (C7I2): no composed stance (160 at %u, %u bytes)\n", src160, n);
+        else for (s = 0; s < ns; s++) {
+            if (at[s]) continue;
+            pos = (pos + 15) & ~15u;
+            if (pos + n + 4 * ns + 0x100 > cap) { at[s] = src160; nshare++; continue; }
+            memcpy(out + pos, out + src160, n);
+            at[s] = pos; pos += n; ncopy++;
+            if (ll < (int)sizeof lst - 8) ll += snprintf(lst + ll, sizeof lst - ll, " %u", s);
+        }
+        tt_dbg("[HEROES]   idle fill (C7I2): %u slots, %u copies and %u shared of his stance (160, %u bytes):%s\n", ans, ncopy, nshare, n, lst);
+        s_n160 = 0;
+    }
+    if (getenv("TT_TSCAN") && !s_compose_menu) {   /* testing (FIN11T): each composed motion's arm span against the bind pose's (the T-pose), and its bones with no keys */
+        static float PT[128][3], BP[128][3]; float bx0 = 1e9f, bx1 = -1e9f, cx; int nbb = (int)rd32(out, 0x40 + 8), b5, nout = 0; unsigned char outer[128];
+        if (nbb < 1 || nbb > 128) nbb = 0;
+        for (b5 = 0; b5 < nbb; b5++) { skel_bind_pos(out, (uint32_t)b5, BP[b5]); if (BP[b5][0] < bx0) bx0 = BP[b5][0]; if (BP[b5][0] > bx1) bx1 = BP[b5][0]; }
+        cx = 0.5f * (bx0 + bx1);
+        for (b5 = 0; b5 < nbb; b5++) { outer[b5] = fabsf(BP[b5][0] - cx) > 0.3f * (bx1 - bx0); nout += outer[b5]; }
+        tt_dbg("[TSCAN] bind span %.2f, %d bones, %d out along the arms\n", bx1 - bx0, nbb, nout);
+        for (s = 0; s < ans && nout; s++) {
+            uint32_t r5 = at[s], du5, bt5, nokey = 0, nokey_out = 0; float t5, dmin = 1e9f, tmin = 0;
+            if (!r5 || r5 + 0x40 > cap) continue;
+            du5 = rd32(out + r5, 8); bt5 = rd32(out + r5, 0x20);
+            if (bt5 + 4u * (uint32_t)nbb <= cap - r5) for (b5 = 0; b5 < nbb; b5++) if (!rd32(out + r5, bt5 + 4u * (uint32_t)b5)) { nokey++; nokey_out += outer[b5]; }
+            for (t5 = 0; t5 <= (float)du5; t5 += du5 > 330 ? (float)du5 / 10.0f : 33.0f) {
+                int nb5 = rt_pose(out, cap, out + r5, cap - r5, t5, PT); float sum = 0;
+                if (nb5 != nbb) break;
+                for (b5 = 0; b5 < nbb; b5++) if (outer[b5]) { float dx = (PT[b5][0] - PT[0][0]) - (BP[b5][0] - BP[0][0]), dy = (PT[b5][1] - PT[0][1]) - (BP[b5][1] - BP[0][1]), dz = (PT[b5][2] - PT[0][2]) - (BP[b5][2] - BP[0][2]); sum += sqrtf(dx * dx + dy * dy + dz * dz); }
+                if (sum / (float)nout < dmin) { dmin = sum / (float)nout; tmin = t5; }
+                if (!du5) break;
+            }
+            tt_dbg("[TSCAN] slot %u arms off the bind pose %.2f (at %.0f of %u ms) nokey %u (arms %u)%s\n", s, dmin, tmin, du5, nokey, nokey_out, dmin < 0.35f ? " T?" : "");
+        }
     }
     if (getenv("TT_SLOTSCAN")) {   /* testing: each motion's top (the highest bone) at its start and end, his and the hero's */
         int w2;
@@ -2871,7 +2982,7 @@ static int build_file(const char *target, const Add *adds, int nadds, const char
         if (!res_find(s[k], sl[k], adds[k].src_key, -1, &a, &e2, &ty)) { tt_dbg("[HEROES] %08X not in %s\n", adds[k].src_key, adds[k].src); goto done; }
         ov[k] = res_override(s[k], sl[k], adds[k].src_key, &ovl[k]);
         cap += e2 - a + 0x2000 + (ov[k] ? ovl[k] : 0);
-        if (adds[k].compose) cap += 0x200000;
+        if (adds[k].compose) cap += 0x400000;   /* (B15) 2 MB was short: the Uruk archer's are 2.4 MB */
     }
     cap += cine_clips_build(t, tl, rd32(t, 4), s_build_skin);
     o = (unsigned char *)calloc(1, cap);
@@ -2916,6 +3027,9 @@ static int build_file(const char *target, const Add *adds, int nadds, const char
             pos += got;
             if (!repoint[k]) extra++;
             continue;
+        }
+        if (pos + (ov[k] ? ovl[k] : (size_t)(e2 - a)) + 0x10000 > cap) {   /* (B15) never past the buffer's end */
+            tt_dbg("[HEROES] %08X does not fit (%u of %u bytes used)\n", adds[k].src_key, (unsigned)pos, (unsigned)cap); goto done;
         }
         if (ov[k]) {   /* made for him (heroes\<name>\res_<key>.bin) */
             a = 0; e2 = (uint32_t)ovl[k];   /* at the source's offset in its page (a texture's data on a page start) */
@@ -3064,7 +3178,7 @@ static const char *cached(const char *sub, const char *xtarget, const char *outn
     char tgt[600];
     FILE *f;
     paths();
-    snprintf(out, sizeof out, "%s/heroes/%s/%s", s_dir, sub, outname);
+    snprintf(out, sizeof out, "%s/heroes/%s%s/%s", s_dir, sub, heroes_ko3_mode()?"_ko3death1":"", outname);
     if ((f = fopen(out, "rb"))) { fclose(f); return out; }
     if (!host_path(xtarget, tgt, sizeof tgt)) return NULL;
     mkdirs(out);
@@ -3509,6 +3623,19 @@ static uint32_t *fig_tex(const unsigned char *T, size_t tl, int *w, int *h)
     uint32_t *p;
     if (tl < 0x88) return NULL;
     *w = (int)rd32(T, 4); *h = (int)rd32(T, 8);
+    if ((rd32(T, 0xC) & 0xFF) == 0x0C && *w >= 4 && *h >= 4 && *w <= 1024 && *h <= 1024 && 0x80 + (size_t)*w * *h * 2 <= tl) {
+        /* (U203) 16-bit swizzled (Saruman's: the NV format 2 A1R5G5B5, 3 X1R5G5B5, 4 A4R4G4B4, 5 R5G6B5) */
+        uint32_t nf = (rd32(T, 0x38) >> 8) & 0xFFu, x, y, q, r, g2, b;
+        if (nf < 2 || nf > 5 || !(p = (uint32_t *)malloc((size_t)*w * *h * 4))) return NULL;
+        for (y = 0; y < (uint32_t)*h; y++) for (x = 0; x < (uint32_t)*w; x++) {
+            q = rd16(T, 0x80 + 2 * swz_index(x, y, (uint32_t)*w, (uint32_t)*h));
+            if (nf == 5) { r = (q >> 11) & 31; g2 = (q >> 5) & 63; b = q & 31; r = r * 255 / 31; g2 = g2 * 255 / 63; b = b * 255 / 31; }
+            else if (nf == 4) { r = ((q >> 8) & 15) * 17; g2 = ((q >> 4) & 15) * 17; b = (q & 15) * 17; }
+            else { r = ((q >> 10) & 31) * 255 / 31; g2 = ((q >> 5) & 31) * 255 / 31; b = (q & 31) * 255 / 31; }
+            p[y * (uint32_t)*w + x] = r << 16 | g2 << 8 | b;
+        }
+        return p;
+    }
     if ((rd32(T, 0xC) & 0xFF) != 0x11 || *w < 4 || *h < 4 || *w > 1024 || *h > 1024 || 0x80 + (size_t)*w * *h / 2 > tl) return NULL;
     if ((p = (uint32_t *)malloc((size_t)*w * *h * 4)) != NULL) dxt1_decode(T + 0x80, *w, *h, p);
     return p;
@@ -3530,14 +3657,19 @@ static void fig_turn(float *X, float *Nv, uint32_t a, uint32_t b, const float *G
         }
     }
 }
-static uint32_t *figure_render(int g)
+/* (U203 portraits) where the last figure's head is in its picture: the highest bone of the bind pose, and the figure's height */
+static float s_fig_hx, s_fig_hy, s_fig_hgt; static int s_fig_head_ok;
+static uint32_t *figure_render_wh(int g, int W, int H);
+static uint32_t *figure_render(int g) { return figure_render_wh(g, 128, 256); }
+static uint32_t *figure_render_wh(int g, int W, int H)
 {
     char hp[700];
     unsigned char *f, *wf = NULL, *mov = NULL, *tov = NULL;
     const unsigned char *M, *TX, *P = NULL;
     size_t fl, wl = 0, ml, txl, movl = 0, tovl = 0;
     uint32_t mo, me, ao, ae, to, te, ty, nb, mo2, po, vc, vo, ic, io, c, i, nw = 0, pioff = 0, pinb = 0, pa = 0, pe = 0;
-    int W = 128, H = 256, tw = 0, th = 0, wtw = 0, wth = 0, hb = -1, posed = 0;
+    int tw = 0, th = 0, wtw = 0, wth = 0, hb = -1, posed = 0;
+    s_fig_head_ok = 0;
     uint32_t *img = NULL, *tex = NULL, *wtex = NULL;
     float *X = NULL, *zb = NULL, *Nv = NULL, *UV = NULL;
     float (*bp)[3] = NULL;
@@ -3740,6 +3872,14 @@ static uint32_t *figure_render(int g)
             if (X[3 * i + 2] < v.mnz) v.mnz = X[3 * i + 2]; if (X[3 * i + 2] > mxz) mxz = X[3 * i + 2];
         }
         v.sc = (W - 10) / (v.mxx - v.mnx); if ((H - 8) / (mxz - v.mnz) < v.sc) v.sc = (H - 8) / (mxz - v.mnz);
+        if (!posed && nb > 0) {   /* (U203) the head: the bind pose's highest bone, turned as the figure */
+            uint32_t b, hbn = 0;
+            for (b = 1; b < nb; b++) if (bp[b][2] > bp[hbn][2]) hbn = b;
+            s_fig_hx = ((cy * bp[hbn][0] - sy * bp[hbn][1]) - (v.mnx + v.mxx) * 0.5f) * v.sc + W * 0.5f;
+            s_fig_hy = H - 4 - (bp[hbn][2] - v.mnz) * v.sc;
+            s_fig_hgt = (mxz - v.mnz) * v.sc;
+            s_fig_head_ok = 1;
+        }
         for (i = 0; i < (uint32_t)(W * H); i++) zb[i] = -1e9f;
         fig_strip(&v, M + io, ic, 0, vc, X, Nv, UV, tex, tw, th);
         if (nw) fig_strip(&v, P + pa + pioff, pinb / 2, vc, nw, X, Nv, UV, wtex, wtw, wth);
@@ -4188,6 +4328,22 @@ static const Voice s_voice[N_EXTRA] = {
     { { VA("04BALIN1", 1406, 1.0f, 1.6f), VA("04BALIN1", 1408, 1.0f, 1.6f), VA("04BALIN1", 1406, 0.94f, 1.6f), VA("04BALIN1", 1408, 0.94f, 1.6f),
         VA("04BALIN1", 1409, 1.0f, 1.4f), VA("04BALIN1", 1410, 1.0f, 1.4f), VA("04BALIN1", 1409, 0.92f, 1.4f), VA("04BALIN1", 1412, 1.0f, 2.2f), VA("04BALIN1", 1414, 1.0f, 2.4f) },
       VA("04BALIN1", 1406, 1.0f, 2.2f), 0.3f },
+    /* the Ent: none of his own (his set has no sounds) */
+    { { { 0 } } },
+    /* (B15) the Uruk-hai (B14) and the Uruk archer: the Uruk-hai's (the Deeping Wall's), the archer a little higher */
+    { { VA("17TOP1", 826, 1.0f, 1.3f), VA("17TOP1", 827, 1.0f, 1.3f), VA("17TOP1", 826, 1.08f, 1.3f), VA("17TOP1", 827, 1.08f, 1.3f),
+        VA("17TOP1", 811, 1.0f, 1.0f), VA("17TOP1", 812, 1.0f, 1.0f), VA("17TOP1", 834, 1.0f, 1.0f), VA("17TOP1", 814, 1.0f, 1.6f), VA("17TOP1", 817, 1.0f, 1.8f) },
+      VA("17TOP1", 826, 1.0f, 2.2f), 0.3f },
+    { { VA("17TOP1", 826, 1.06f, 1.3f), VA("17TOP1", 827, 1.06f, 1.3f), VA("17TOP1", 826, 1.12f, 1.3f), VA("17TOP1", 827, 1.12f, 1.3f),
+        VA("17TOP1", 811, 1.06f, 1.0f), VA("17TOP1", 812, 1.06f, 1.0f), VA("17TOP1", 834, 1.06f, 1.0f), VA("17TOP1", 814, 1.06f, 1.6f), VA("17TOP1", 817, 1.06f, 1.8f) },
+      VA("17TOP1", 826, 1.06f, 2.2f), 0.3f },
+    /* (B17) the Rohan warrior and archer: Eomer's, the Rohirrim's -- the warrior a little deeper, the archer higher */
+    { { VA("16ROHAN2", 2101, 0.95f, 1.3f), VA("16ROHAN2", 2102, 0.95f, 1.3f), VA("16ROHAN2", 2103, 0.95f, 1.3f), VA("16ROHAN2", 2101, 0.92f, 1.3f),
+        VA("16ROHAN2", 2105, 0.95f, 1.0f), VA("16ROHAN2", 2106, 0.95f, 1.0f), VA("16ROHAN2", 2105, 0.92f, 1.0f), VA("16ROHAN2", 2109, 0.95f, 1.6f), VA("16ROHAN2", 2107, 0.95f, 1.6f) },
+      VA("16ROHAN2", 2101, 0.95f, 2.0f), 0.0f },
+    { { VA("16ROHAN2", 2101, 1.08f, 1.3f), VA("16ROHAN2", 2102, 1.08f, 1.3f), VA("16ROHAN2", 2103, 1.08f, 1.3f), VA("16ROHAN2", 2101, 1.12f, 1.3f),
+        VA("16ROHAN2", 2105, 1.08f, 1.0f), VA("16ROHAN2", 2106, 1.08f, 1.0f), VA("16ROHAN2", 2105, 1.12f, 1.0f), VA("16ROHAN2", 2109, 1.08f, 1.6f), VA("16ROHAN2", 2107, 1.08f, 1.6f) },
+      VA("16ROHAN2", 2101, 1.08f, 2.0f), 0.0f },
 };
 #undef VA
 /* (Versus) a hero's voice for our own sounds (versus.c tt_vs_voice): slot 0-3 his efforts, 4-6 blows taken, 7 the
@@ -4341,6 +4497,9 @@ static int16_t *bank_wave(const char *bank, const char *level, uint32_t id, cons
     }
 }
 
+/* (C6V) a voice line of a streamed bank by name (the caller keeps it: malloc'd PCM, mono), and a path beside the exe */
+int16_t *tt_bank_voice(const char *level, const char *name, size_t *n, uint32_t *rate) { char b[24]; snprintf(b, sizeof b, "S:%s", level); return bank_wave(b, NULL, 0, name, n, rate); }
+int tt_c6v_file(const char *rel, char *out, size_t n) { paths(); if (!s_dir[0]) return 0; snprintf(out, n, "%s/%s", s_dir, rel); return 1; }
 /* the source's wave made ready: trimmed (a fade at the end), lead
  * silence before; ADPCM with its format */
 static unsigned char *voice_make(const VSrc *v, const char *level, float lead, size_t most, uint32_t *fmt, size_t *len)
@@ -4821,6 +4980,121 @@ static void name_set(const char *title);
 static void upn_set(int g);
 static void rec_switch(int g);
 int tt_heroes_unlocked_count(void) { int g, n = 0, w; if (!tt_heroes_on()) return 0; w = isildur_wins(); for (g = 0; g < N_SEL; g++) n += w >= s_unlock_at[g]; return n; }   /* (earned: not the test switch) */
+/* (The128ReBits v2) Versus with three or four: players 3 and 4's own heroes. Each level holds player 1's and player 2's;
+ * a third and a fourth hero of their own (the Versus menu's P3 / P4 Hero) go into the level's rebuild as player 2's does
+ * (model, moves, texture, weapons under PLAYER_KEYs) and wear them as player 2's twin does his (vsx_apply: the pairs).
+ * how: 0 player 1's copy (his own hero, a troll, no such skin), 1 their own, 2 player 2's (the same hero), 3 player 3's.
+ * TT_VS_NOEXTRASKIN: copies as before */
+static int s_vsx[2] = { -1, -1 }, s_vsx_how[2];
+static uint32_t s_vsx_pairs[2][8][2]; static int s_vsx_n[2];
+static int s_cq_party;
+static uint32_t s_cq_party_pack[2];
+static uint32_t s_cq_party_replaced[2][3];
+/* (CQX) Amon Hen's Conquest from scratch: its Rohan soldiers need the rohanwarrior hero's model in the level. Player 1's
+ * own when he plays him; else added in player 3's place (Conquest has no player 3 there) */
+static int cqx_wants_rohan(const char *level)
+{
+    extern int tt_vs_n(void); extern int tt_vs_conquest(void); extern const char *tt_vs_hero_name(int pl); extern int tt_cq_player_villain(void);
+    const char *p1 = tt_vs_hero_name(0);
+    return tt_vs_on() && tt_vs_conquest() && !_strnicmp(level, "13amon1.", 8) && !getenv("TT_VS_OLDCQX") && !tt_cq_player_villain()
+        && tt_vs_n() <= 2 && !(p1 && !_stricmp(p1, "rohanwarrior")) && skin_by_name("rohanwarrior") >= 0;
+}
+int tt_cqx_rohan_weapon(uint32_t *m, uint32_t *t)   /* (C34W) the rohanwarrior hero's sword: model, texture */
+{
+    int q = skin_by_name("rohanwarrior"), sl; const char *ws; uint32_t wm, wt;
+    for (sl = 1; sl >= 0; sl--) if (skin_weapon(q, sl, &ws, &wm, &wt) && wm != EMPTY_PROP_KEY) { *m = wm; *t = wt; return 1; }
+    return 0;
+}
+int tt_cqx_skin_keys(uint32_t k[3])
+{
+    int q = skin_by_name("rohanwarrior");
+    if (q < 0 || s_vsx[0] != q || s_vsx_how[0] != 1) return 0;
+    k[0] = PLAYER_KEY(s_skins[q].mesh); k[1] = PLAYER_KEY(s_skins[q].anim); k[2] = PLAYER_KEY(s_skins[q].tex);
+    return 1;
+}
+static void vsx_decide(const char *level)
+{
+    extern int tt_vs_n(void); extern int tt_vs_conquest(void); extern const char *tt_vs_hero_name(int pl);
+    extern int tt_vs_cq_party(void);
+    static const char *const hw[4] = { "player 1's copy", "his own", "player 2's", "player 3's" };
+    static const char *const fellowship[] = { "aragorn", "legolas", "gimli" };
+    int j, party_pick = 0;
+    s_cq_party = tt_vs_conquest() && !_strnicmp(level, "18hole1.", 8) &&
+        (getenv("TT_VS_CQPARTYPILOT") || tt_vs_cq_party());
+    for (j = 0; j < 2; j++) {
+        const char *c; int k, h = 0;
+        s_vsx[j] = -1; s_vsx_how[j] = 0; s_vsx_n[j] = 0;
+        s_cq_party_pack[j] = 0;
+        memset(s_cq_party_replaced[j], 0, sizeof s_cq_party_replaced[j]);
+        if (s_cq_party) {
+            const char *player = tt_vs_hero_name(0);
+            while (party_pick < 3 && player && !_stricmp(player, fellowship[party_pick])) ++party_pick;
+            if (party_pick < 3) {
+                s_vsx[j] = skin_by_name(fellowship[party_pick++]);
+                s_vsx_how[j] = s_vsx[j] >= 0;
+            }
+            continue;
+        }
+        if (j == 0 && cqx_wants_rohan(level)) {   /* (CQX) Amon Hen's Rohan soldiers wear the rohanwarrior hero: into the level as player 3's would */
+            s_vsx[0] = skin_by_name("rohanwarrior"); s_vsx_how[0] = s_vsx[0] >= 0;
+            tt_dbg("[CQX] the rohanwarrior hero added to the level for the Rohan soldiers (%d)\n", s_vsx[0]); continue; }
+        if (!tt_vs_on() || tt_vs_n() <= j + 2 || getenv("TT_VS_NOEXTRASKIN")) continue;
+        c = tt_vs_hero_name(j + 2); k = c ? skin_by_name(c) : -1;
+        if (k < 0 || k == SK_TROLL || k == SK_TROLL2) h = 0;
+        else if (skin_retail(k) && s_retail_hero[k - N_EXTRA] == (int)G8(HERO_BYTE) && !(G8(HERO_BYTE) == 4 && LVG >= 0)) h = 0;
+        else if (G8(HERO_BYTE) == 4 && LVG >= 0 && k == LVG) h = 0;
+        else if (s_coop_skin && k == s_playas) h = 2;
+        else if (j == 1 && s_vsx_how[0] == 1 && k == s_vsx[0]) h = 3;
+        else { h = 1; s_vsx[j] = k; }
+        s_vsx_how[j] = h;
+        tt_dbg("[HEROES] Versus: player %d is %s (%s)\n", j + 3, c ? c : "?", hw[h]);
+    }
+}
+static int vsx_put(Add *a, int na, int cap, const char *src, uint32_t src_key, uint32_t type, uint32_t key, const uint8_t *map, int nmap, int compose, int empty)
+{
+    int q;
+    if (na >= cap) return na;
+    for (q = 0; q < na; q++) if (a[q].type == type && a[q].key == key) return na;   /* (in already: player 1's, player 2's, the other's) */
+    memset(&a[na], 0, sizeof a[na]);
+    a[na].src = src; a[na].src_key = src_key; a[na].type = type; a[na].key = key; a[na].map = map; a[na].nmap = nmap; a[na].compose = compose; a[na].empty = empty;
+    return na + 1;
+}
+/* players 3 and 4's own heroes into the rebuild: each on his own skeleton with his own moves (as player 2's), his weapons
+ * and his ranged weapon */
+static int vsx_adds(Add *a, int na, int cap)
+{
+    int j;
+    for (j = 0; j < 2; j++) {
+        int q = s_vsx[j], sl; const char *ws; uint32_t wm, wt;
+        if (s_vsx_how[j] != 1 || q < 0) continue;
+        na = vsx_put(a, na, cap, s_skins[q].src, s_skins[q].mesh, 100, PLAYER_KEY(s_skins[q].mesh), s_idmap, 256, 0, 0);
+        na = vsx_put(a, na, cap, s_skins[q].src, s_skins[q].tex, 300, PLAYER_KEY(s_skins[q].tex), NULL, 0, 0, 0);
+        na = vsx_put(a, na, cap, s_skins[q].src, s_skins[q].anim, 150, PLAYER_KEY(s_skins[q].anim), NULL, 0, q < N_EXTRA ? q + 1 : 0, 0);
+        for (sl = 0; sl < 2; sl++) {
+            if (!skin_weapon(q, sl, &ws, &wm, &wt)) continue;
+            if (wm == EMPTY_PROP_KEY) na = vsx_put(a, na, cap, ws, s_skins[q].wmesh, 200, wm, NULL, 0, 0, 1);
+            else na = vsx_put(a, na, cap, ws, wm, 200, wm, NULL, 0, 0, 0);
+            na = vsx_put(a, na, cap, ws, wt, 300, wt, NULL, 0, 0, 0);
+            if (weapon_tex2(wm)) na = vsx_put(a, na, cap, ws, weapon_tex2(wm), 300, weapon_tex2(wm), NULL, 0, 0, 0);
+        }
+        if (skin_p2_ranged(q, &ws, &wm, &wt)) { na = vsx_put(a, na, cap, ws, wm, 200, wm, NULL, 0, 0, 0); na = vsx_put(a, na, cap, ws, wt, 300, wt, NULL, 0, 0, 0); }
+        tt_dbg("[HEROES] Versus: player %d's %s added to the level\n", j + 3, s_skins[q].name);
+    }
+    if (na >= cap) tt_dbg("[HEROES] Versus: the rebuild's list full (%d): players 3 / 4 may lack a part\n", na);
+    return na;
+}
+static void vsx_sub(char *sub, size_t sz)
+{
+    int j; size_t L;
+    for (j = 0; j < 2; j++) if (s_vsx_how[j] == 1 && s_vsx[j] >= 0) { L = strlen(sub); snprintf(sub + L, sz - L, "_x%s", s_skins[s_vsx[j]].name); }
+}
+/* (B18) the yard troll (20YARD1's TrollYardObj): his model and texture, 56 bones laid out as the cave troll's, in the
+ * cave troll's place under the cave troll's keys (the actor's record names model, moves and texture apart): the cave
+ * troll's moves and rules, the yard troll's look. pl: 0 player 1, 1 player 2 (players 3 / 4: the cave troll's look) */
+#define YARD_SRC W("20YARD1.bfa")
+#define YARD_MESH 0x669E2FBEu
+#define YARD_TEX 0x7197A35Eu
+static int yard_on(int pl) { extern int tt_vs_hero_yard(int pl); return tt_vs_on() && tt_vs_hero_yard(pl); }
 static const char *redirect(const char *xp)
 {
     { extern void tt_ach_file(const char *xp); tt_ach_file(xp); }   /* (1.9.7: achievements see each file the game opens) */
@@ -4949,13 +5223,25 @@ static const char *redirect(const char *xp)
                 if (kx >= 0 && k < 0) kx = -1;   /* (player 2 a copy: the level is not rebuilt, so a copy too) */
                 s_px_skin[j] = kx;
                 if (cx) tt_dbg("[HEROES] co-op: player %d in %s is %s%s\n", j + 3, base, cx, kx >= 0 ? "" : " (a copy of player 1's hero)"); }
+            { int j7; s_px_skin[2] = -1; s_px_skin[3] = s_coop_skin ? s_playas : -1; s_px_skin[4] = s_px_skin[0]; s_px_skin[5] = s_px_skin[1];   /* (C2k) players 5-8 */
+              for (j7 = 3; j7 < 7; j7++) tt_coop_px_char(j7, base); }
         }
+        vsx_decide(base);
     }
     sk = -1;
     if (ends_with(xp, ".bfi") && G8(HERO_BYTE) == 4 && LVG >= 0) sk = LVG;   /* player 1 a guest: his rebuild (player 2's skin added to it, below) */
     else if (s_coop_skin && s_playas >= 0 && (ends_with(xp, ".bfa") || ends_with(xp, ".bfl") || ends_with(xp, ".bfg") || ends_with(xp, ".bfi"))) sk = s_playas;   /* co-op: player 2's skin into player 1's variant */
     else if (ends_with(xp, ".bfi") && G8(HERO_BYTE) == 4) sk = LVG;
     else if (ends_with(xp, ".bfa") && G8(HERO_BYTE) == 1) sk = playas();
+    if (sk < 0 && (s_vsx_how[0] == 1 || s_vsx_how[1] == 1) && (ends_with(xp, ".bfa") || ends_with(xp, ".bfl") || ends_with(xp, ".bfg") || ends_with(xp, ".bfi"))) {
+        /* (v2) player 1's own hero, player 2 his copy, players 3 / 4 of their own: player 1's variant with theirs alone */
+        Add a[40]; char sub[160]; const char *r2; int na = vsx_adds(a, 0, 40);
+        snprintf(sub, sizeof sub, "vsx_b%u", HEROES_BUILD); vsx_sub(sub, sizeof sub);
+        s_build_skin = -1;
+        r2 = cached(sub, xp, base, a, na);
+        hero_size_prepare(NULL, -1);
+        return r2;
+    }
     if (sk < 0) return NULL;
     {
         /* re-rigged guests keep the hero's animations; others bring theirs */
@@ -4968,12 +5254,16 @@ static const char *redirect(const char *xp)
          * Gandalf or Lurtz -- an ally or a foe there -- keeps his model, his
          * texture and his moves */
         const int p2only = s_coop_skin && sk == s_playas, p2too = s_coop_skin && s_playas >= 0 && sk == LVG && s_playas != LVG;
-        Add a[48] = { { s_skins[sk].src, s_skins[sk].mesh, 100, PLAYER_KEY(s_skins[sk].mesh), gv ? s_skins[sk].lmap : s_skins[sk].map, gv ? s_skins[sk].nlmap : s_skins[sk].nmap },
+        Add a[64] = { { s_skins[sk].src, s_skins[sk].mesh, 100, PLAYER_KEY(s_skins[sk].mesh), gv ? s_skins[sk].lmap : s_skins[sk].map, gv ? s_skins[sk].nlmap : s_skins[sk].nmap },
                      { s_skins[sk].src, s_skins[sk].tex,  300, PLAYER_KEY(s_skins[sk].tex), NULL, 0 },
                      { s_skins[sk].src, s_skins[sk].anim, 150, PLAYER_KEY(s_skins[sk].anim), NULL, 0 } };
-        char sub[160];
+        char sub[160]; int ymask = 0;
         int na = (s_skins[sk].map && !nat && !getenv("TT_ADDANIM")) ? 2 : 3;
         if (nat) { a[0].map = s_idmap; a[0].nmap = 256; if (sk < N_EXTRA) a[2].compose = sk + 1; }   /* (a retail hero's set is whole: nothing composed) */
+        if (sk == SK_TROLL && (sk == LVG ? yard_on(0) : p2only && yard_on(1))) {   /* (B18) the yard troll's look */
+            a[0].src = a[1].src = YARD_SRC; a[0].src_key = YARD_MESH; a[1].src_key = YARD_TEX; ymask |= sk == LVG ? 1 : 2;
+            tt_dbg("[HEROES] player %d: the yard troll's model and texture\n", sk == LVG ? 1 : 2);
+        }
         {   /* his weapons: model (a prop) and texture */
             int sl;
             for (sl = 0; sl < 3; sl++) {
@@ -4999,9 +5289,10 @@ static const char *redirect(const char *xp)
             }
         }
         if (p2too) {   /* player 2's character too (player 1 a guest): his model, texture, moves and weapons under his own keys */
-            int q2 = s_playas, sl;
-            a[na].src = s_skins[q2].src; a[na].src_key = s_skins[q2].mesh; a[na].type = 100; a[na].key = PLAYER_KEY(s_skins[q2].mesh); a[na].map = q2 == SK_TROLL2 ? s_map_fang2cave : s_idmap; a[na].nmap = q2 == SK_TROLL2 ? 56 : 256; a[na].compose = 0; a[na].empty = 0; a[na].tint = 0; na++;
+            int q2 = s_playas, sl, y2 = (q2 == SK_TROLL || q2 == SK_TROLL2) && yard_on(1);   /* (B18: the yard troll on the cave troll's skeleton as is) */
+            a[na].src = s_skins[q2].src; a[na].src_key = s_skins[q2].mesh; a[na].type = 100; a[na].key = PLAYER_KEY(s_skins[q2].mesh); a[na].map = q2 == SK_TROLL2 && !y2 ? s_map_fang2cave : s_idmap; a[na].nmap = q2 == SK_TROLL2 && !y2 ? 56 : 256; a[na].compose = 0; a[na].empty = 0; a[na].tint = 0; na++;
             a[na].src = s_skins[q2].src; a[na].src_key = s_skins[q2].tex; a[na].type = 300; a[na].key = PLAYER_KEY(s_skins[q2].tex); a[na].map = NULL; a[na].nmap = 0; a[na].compose = 0; a[na].empty = 0; a[na].tint = 0; na++;
+            if (y2) { a[na - 2].src = a[na - 1].src = YARD_SRC; a[na - 2].src_key = YARD_MESH; a[na - 1].src_key = YARD_TEX; ymask |= 2; tt_dbg("[HEROES] co-op: player 2 the yard troll's model and texture\n"); }
             if (s_skins[q2].anim != s_skins[sk].anim) {   /* (the other troll: player 1's set, already in) */
             a[na].src = s_skins[q2].src; a[na].src_key = s_skins[q2].anim; a[na].type = 150; a[na].key = PLAYER_KEY(s_skins[q2].anim); a[na].map = NULL; a[na].nmap = 0; a[na].compose = q2 < N_EXTRA ? q2 + 1 : 0; a[na].empty = 0; a[na].tint = 0; na++; }
             for (sl = 0; sl < 2 && na < 22; sl++) {
@@ -5043,6 +5334,7 @@ static const char *redirect(const char *xp)
         if ((sk == SK_TROLL || (s_coop_skin && (s_playas == SK_TROLL || s_playas == SK_TROLL2))) && na < 46 && !getenv("TT_TROLLROCK")) {   /* (1.9.9) his log's bark (troll_log_patch) */
             a[na].src = W("14FANG2.bfa"); a[na].src_key = a[na].key = TROLL_LOG_TEX; a[na].type = 300; a[na].map = NULL; a[na].nmap = 0; a[na].compose = 0; a[na].empty = 0; a[na].tint = 0; na++;
         }
+        na = vsx_adds(a, na, 64);   /* (v2) players 3 and 4's own heroes, Versus with three or four */
         snprintf(x, sizeof x, "%.*s%s", (int)(strlen(xp) - 4), xp, gv ? s_skins[sk].lvar : p2only ? xp + strlen(xp) - 4 : ".bfa");   /* (co-op: player 1's own variant) */
         s_remap_noshadow = gv;   /* (torn volumes on Gimli's skeleton too) */   /* Aragorn's variant (or Gimli's) */
         base[strlen(base) - 4] = 0;
@@ -5061,6 +5353,8 @@ static const char *redirect(const char *xp)
             snprintf(sub, sizeof sub, "%s%s%s%s%s%s_b%u_%08X", s_skins[sk].name, nat ? "_own" : "", p2only ? "_c2" : "",   /* (2.1: _c2, the levels built with player 1's icon patched by mistake not used again) */ p2too ? s_skins[s_playas].name : "", (p2only || p2too) && s_px_skin[0] >= 0 ? s_skins[s_px_skin[0]].name : "", (p2only || p2too) && s_px_skin[1] >= 0 ? s_skins[s_px_skin[1]].name : "", HEROES_BUILD,
                      (s_skins[sk].mesh ^ s_skins[sk].tex * 3u ^ s_skins[sk].wmesh * 5u ^ s_skins[sk].wtex * 7u ^ s_skins[sk].w2mesh * 17u ^ s_skins[sk].xmesh * 23u ^ (uint32_t)na * 11u ^ (uint32_t)gv * 13u ^ (uint32_t)nat * 19u) + HEROES_BUILD + anims_hash(sk));
         else snprintf(sub, sizeof sub, "%s", s_skins[sk].name);
+        if (ymask) { size_t yl = strlen(sub); snprintf(sub + yl, sizeof sub - yl, "_yard%d", ymask); }   /* (B18) */
+        vsx_sub(sub, sizeof sub);   /* (v2: players 3 and 4's own heroes in it) */
         {
             const char *r2;
             s_build_skin = sk;
@@ -5147,6 +5441,26 @@ static const UpgName s_upn_sauron[] = {
 static const UpgName s_upn_uruk[] = {
     { "Isildur's Swift Terror", "Berserker Frenzy" }, { "Isildur's Deliverance", "Torch of the Deep" }, { "Isildur's Death Charge", "Deeping Wall Charge" }, { "Isildur's Gambit", "Berserker Gambit" }, { "Isildur's War Rush", "Siege Rush" }, { "Isildur's Judgment", "Wrath of the Pits" }, { "Fired like the Dunedain Bow, the barbed arrows of the Rohirrim do serious damage.", "Thrown like Crag Rocks, these rocks from the pits do serious damage." }, { "The iron arrows of Gondor do terrible damage.  (Requires Rohan Bow)", "Molten rocks do terrible damage.  (Requires War Rocks)" }, { "Fire with the A button", "Hurl with the A button" }, { "Isildur's", "Berserker's" }, { "Ranger Fury", "Berserker Fury" }, { "Sword Parry", "Blade Parry" }, { "Dunedain Bow", "Crag Rocks" }, { "Rohan Bow", "War Rocks" }, { "Gondor Bow", "Lava Rocks" }, { "Strength of the Stewards", "Strength of Isengard" }, { "Strength of Isildur", "Might of the Pits" }, { "Strength of Elendil", "Strength of Saruman" }, { "Strength of the Argonath", "Strength of the Berserker" }, { "Wilderness Rage", "Berserker Rage" }, { "Master Swordsman", "Master Berserker" }, { "Wrath of Numenor", "Wrath of Orthanc" }, { NULL, NULL } };
 #include "heroes_ampliacion_textos.inc"
+static const UpgName s_upn_urukhai[] = {   /* (B14) the Helm's Deep Uruk-hai */
+    { "Isildur's Swift Terror", "Uruk-hai Swift Strike" }, { "Isildur's Deliverance", "Deeping Wall Guard" },
+    { "Isildur's Death Charge", "Uruk-hai Charge" }, { "Isildur's Gambit", "Uruk-hai Gambit" },
+    { "Isildur's War Rush", "Uruk-hai War Rush" }, { "Isildur's Judgment", "Uruk-hai Judgment" },
+    { "Isildur's", "Uruk-hai's" }, { NULL, NULL } };
+static const UpgName s_upn_urukarcher[] = {   /* (B15) the Amon Hen Uruk archer */
+    { "Isildur's Swift Terror", "Uruk Archer Swift Strike" }, { "Isildur's Deliverance", "Amon Hen Ambush" },
+    { "Isildur's Death Charge", "Uruk Archer Charge" }, { "Isildur's Gambit", "Uruk Archer Gambit" },
+    { "Isildur's War Rush", "Uruk Archer War Rush" }, { "Isildur's Judgment", "Uruk Archer Judgment" },
+    { "Isildur's", "Uruk Archer's" }, { NULL, NULL } };
+static const UpgName s_upn_rohanwarrior[] = {   /* (B17) the Rohan warrior */
+    { "Isildur's Swift Terror", "Rohirrim Swift Strike" }, { "Isildur's Deliverance", "Riders of Rohan" },
+    { "Isildur's Death Charge", "Rohirrim Charge" }, { "Isildur's Gambit", "Rohirrim Gambit" },
+    { "Isildur's War Rush", "Rohirrim War Rush" }, { "Isildur's Judgment", "Rohirrim Judgment" },
+    { "Isildur's", "Rohirrim" }, { NULL, NULL } };
+static const UpgName s_upn_rohanarcher[] = {   /* (B17) the Rohan archer */
+    { "Isildur's Swift Terror", "Rohan Archer Swift Strike" }, { "Isildur's Deliverance", "Hornburg Volley" },
+    { "Isildur's Death Charge", "Rohan Archer Charge" }, { "Isildur's Gambit", "Rohan Archer Gambit" },
+    { "Isildur's War Rush", "Rohan Archer War Rush" }, { "Isildur's Judgment", "Rohan Archer Judgment" },
+    { "Isildur's", "Rohan Archer's" }, { NULL, NULL } };
 /* (1.9.9) the Nazgul (Versus): his own move names, his thrown darts in place of the bow (each no longer than the original) */
 static const UpgName s_upn_nazgul[] = {
     { "Isildur's Swift Terror", "Morgul Blade Fury" }, { "Isildur's Deliverance", "Witch-king's Will" }, { "Isildur's Death Charge", "Black Rider Charge" }, { "Isildur's Gambit", "Wraith's Gambit" }, { "Isildur's War Rush", "Minas Morgul Rush" }, { "Isildur's Judgment", "Cry of the Nazgul" },
@@ -5156,7 +5470,7 @@ static const UpgName *upn_list(int g)
 {
     static const struct { const char *n; const UpgName *l; } L[] = {
         { "boromir", s_upn_boromir }, { "gandalf", s_upn_gandalf }, { "frodo", s_upn_frodo }, { "lurtz", s_upn_lurtz },
-        { "elrond", s_upn_elrond }, { "sauron", s_upn_sauron }, { "uruk", s_upn_uruk }, { "saruman", s_upn_saruman }, { "urukcap", s_upn_urukcap_nuevo }, { "troll", s_upn_troll_nuevo }, { "troll2", s_upn_troll_nuevo }, { "ent", s_upn_ent_nuevo }, { "orc", s_upn_orc_nuevo }, { "elvenwarrior", s_upn_elvenwarrior_nuevo }, { "nazgul", s_upn_nazgul } };
+        { "elrond", s_upn_elrond }, { "sauron", s_upn_sauron }, { "uruk", s_upn_uruk }, { "saruman", s_upn_saruman }, { "urukcap", s_upn_urukcap_nuevo }, { "urukhai", s_upn_urukhai }, { "urukarcher", s_upn_urukarcher }, { "rohanwarrior", s_upn_rohanwarrior }, { "rohanarcher", s_upn_rohanarcher }, { "troll", s_upn_troll_nuevo }, { "troll2", s_upn_troll_nuevo }, { "ent", s_upn_ent_nuevo }, { "orc", s_upn_orc_nuevo }, { "elvenwarrior", s_upn_elvenwarrior_nuevo }, { "nazgul", s_upn_nazgul } };
     int k;
     if (g < 0 || g >= N_SKINS) return NULL;
     for (k = 0; k < (int)(sizeof L / sizeof L[0]); k++) if (!strcmp(L[k].n, s_skins[g].name)) return L[k].l;
@@ -5317,7 +5631,7 @@ static int hl_set(int g)
  * as "Aragorn's Swift Terror"). 0: nothing to change */
 uint32_t tt_heroes_name_for_slot(uint32_t tp)
 {
-    extern const char *tt_coop_p2_char_now; extern int coop_slot_cur; static uint32_t buf_[3]; const int bs_ = coop_slot_cur >= 0 && coop_slot_cur < 3 ? coop_slot_cur : 0;
+    extern const char *tt_coop_p2_char_now; extern int coop_slot_cur; static uint32_t buf_[7]; const int bs_ = coop_slot_cur >= 0 && coop_slot_cur < 7 ? coop_slot_cur : 0;
     static const UpgName to_ar[] = { { "Isildur's", "Aragorn's" }, { NULL, NULL } }, to_le[] = { { "Isildur's", "Legolas'" }, { "Aragorn's", "Legolas'" }, { NULL, NULL } }, to_gi[] = { { "Isildur's", "Gimli's" }, { "Aragorn's", "Gimli's" }, { NULL, NULL } }, to_is[] = { { "Aragorn's", "Isildur's" }, { NULL, NULL } };
     const char *c = tt_coop_p2_char_now; const UpgName *L; char t[512], o[512]; int k, j, g; uint32_t buf;
     if (!c || tp < 0x10000u || getenv("TT_NOP2UPN")) return 0;
@@ -5340,8 +5654,8 @@ uint32_t tt_heroes_name_for_slot(uint32_t tp)
 }
 uint32_t tt_heroes_p2_popup_text(uint32_t tp)
 {
-    extern const char *tt_coop_p2_char_now; extern int coop_slot_cur; static uint32_t buf_[3]; uint32_t buf; char t[512], o[512]; const UpgName *L = NULL; int i, k, j, l;   /* (2.0.1: one buffer per extra player -- players 3 and 4's names kept while shown) */
-    const int bs_ = coop_slot_cur >= 0 && coop_slot_cur < 3 ? coop_slot_cur : 0;
+    extern const char *tt_coop_p2_char_now; extern int coop_slot_cur; static uint32_t buf_[7]; uint32_t buf; char t[512], o[512]; const UpgName *L = NULL; int i, k, j, l;   /* (2.0.1: one buffer per extra player -- players 3 and 4's names kept while shown) */
+    const int bs_ = coop_slot_cur >= 0 && coop_slot_cur < 7 ? coop_slot_cur : 0;
     const char *c = tt_coop_p2_char_now; int p2 = c ? skin_by_name(c) : -1;
     static const UpgName ret_ar[] = { { "Isildur's", "Aragorn's" }, { NULL, NULL } }, ret_le[] = { { "Isildur's", "Legolas'" }, { NULL, NULL } }, ret_gi[] = { { "Isildur's", "Gimli's" }, { NULL, NULL } };
     if (getenv("TT_NOP2UPN") || !c || s_upn_n <= 0) return 0;
@@ -5830,8 +6144,107 @@ static void skin_apply(void)
                 if (j == 1 && q3 == s_px_skin[0]) { memcpy(s_slot_pairs[2], s_slot_pairs[1], sizeof s_slot_pairs[1]); s_slot_npairs[2] = s_slot_npairs[1]; continue; }
                 to3[0] = PLAYER_KEY(s_skins[q3].mesh); to3[1] = PLAYER_KEY(s_skins[q3].anim); to3[2] = PLAYER_KEY(s_skins[q3].tex);
                 tt_heroes_coop_slot(j + 1); s_pairs_nth = ++nth; coop_pairs_apply(hero, to3, q3); s_pairs_nth = 0; tt_heroes_coop_slot(0);
-                tt_dbg("[HEROES] co-op: player 1 a guest: player %d's pairs (%s, hero list %d)\n", j + 3, s_skins[q3].name, nth); } }
+                tt_dbg("[HEROES] co-op: player 1 a guest: player %d's pairs (%s, hero list %d)\n", j + 3, s_skins[q3].name, nth); } c2k_pairs_mirror(); }
     }
+}
+/* (v2) players 3 and 4's own heroes: their pairs (the hero's record's keys as they are now -> theirs) for their twins, and
+ * their resources named on a list (only what a list names gets loaded, coop_pairs_apply). The hero's list has room on no
+ * level, but holds the level's characters' sets ({.., tex, n, anim, n, mesh}): with three or four in Versus the level's
+ * cast is not made (no enemies, companions or cut-scenes, twotowers_manual.c), so one of theirs carries the player's --
+ * a repeated one first (its character listed still), on the player's pack (0E01E39C) first, then any. None: player 1's copy */
+static void vsx_apply(void)
+{
+    static uint32_t keyt[4096][2];
+    uint32_t n, cnt, nk, i, va, hero[3] = { 0, 0, 0 }, avoid[8]; int na = 0, j;
+    if ((s_vsx_how[0] != 1 && s_vsx_how[1] != 1) || !find_level_buffer()) { if (s_vsx_how[0] == 1 || s_vsx_how[1] == 1) tt_dbg("[HEROES] Versus: no level buffer for players 3 / 4\n"); return; }
+    n = G32(s_buf + 4); cnt = G32(s_buf + n); nk = cnt < 4096 ? cnt : 4096;
+    for (i = 0; i < nk; i++) { keyt[i][0] = G32(s_buf + n + 4 + 12 * i + 8); keyt[i][1] = G32(s_buf + n + 4 + 12 * i); }
+    qsort(keyt, nk, sizeof keyt[0], cmp_key);
+    for (va = s_buf + 8; va + 12 < s_buf + n && !hero[0]; va += 4) {   /* the hero's record (as skin_apply_one finds it) */
+        uint32_t a = G32(va), b, c, z, jj;
+        if (key_type(keyt, nk, a) != 100) continue;
+        b = G32(va + 4); c = G32(va + 8);
+        if (key_type(keyt, nk, b) != 150 || key_type(keyt, nk, c) != 300) continue;
+        for (jj = 4; jj < 0x80 && !hero[0]; jj++) {
+            char nm[40]; uint32_t q = va - jj;
+            if (G8(q) < 'A' || G8(q - 1) != 0) continue;
+            for (z = 0; z < 39 && G8(q + z) >= 32 && G8(q + z) < 127; z++) nm[z] = (char)G8(q + z);
+            nm[z] = 0;
+            if (z >= 4 && (strstr(nm, "Hero") || strstr(nm, "hero"))) { hero[0] = a; hero[1] = b; hero[2] = c; }
+        }
+    }
+    if (!hero[0]) { tt_dbg("[HEROES] Versus: no hero record: players 3 / 4 player 1's copies\n"); s_vsx_how[0] = s_vsx_how[0] == 1 ? 0 : s_vsx_how[0]; s_vsx_how[1] = s_vsx_how[1] == 1 || s_vsx_how[1] == 3 ? 0 : s_vsx_how[1]; return; }
+    avoid[na++] = hero[2];
+    if (s_coop_skin && s_playas >= 0) avoid[na++] = PLAYER_KEY(s_skins[s_playas].tex);
+    if (LVG >= 0) avoid[na++] = PLAYER_KEY(s_skins[LVG].tex);
+    for (j = 0; j < 2; j++) {
+        int q = s_vsx[j], pass, k; uint32_t to[3], pick = 0;
+        const char *ws; uint32_t wm, wt;
+        if (s_vsx_how[j] != 1 || q < 0) continue;
+        to[0] = PLAYER_KEY(s_skins[q].mesh); to[1] = PLAYER_KEY(s_skins[q].anim); to[2] = PLAYER_KEY(s_skins[q].tex);
+        for (pass = 0; pass < 4 && !pick; pass++) {   /* 0 a repeated set on the player's pack, 1 any there, 2 a repeated one anywhere, 3 any */
+            if (s_cq_party && (pass & 1)) continue; /* Conquest keeps the existing armies. */
+            uint32_t e;
+            for (e = 0; e < cnt && !pick; e++) {
+                uint32_t ty = G32(s_buf + n + 4 + 12 * e), of = G32(s_buf + n + 8 + 12 * e), pkk = G32(s_buf + n + 12 + 12 * e), end = n, f;
+                if (ty != 500 || (pass < 2 && pkk != 0x0E01E39Cu)) continue;
+                for (f = 0; f < cnt; f++) { uint32_t o2 = G32(s_buf + n + 8 + 12 * f); if (o2 > of && o2 < end) end = o2; }
+                for (va = s_buf + of + 16; va + 0x14 <= s_buf + end && !pick; va += 4) {
+                    uint32_t t = G32(va), an = G32(va + 8), m = G32(va + 16), vb; int bad = 0, rep = 0;
+                    if (G32(va - 4) >= 0x100u || G32(va + 4) >= 0x100u || G32(va + 12) >= 0x100u) continue;
+                    if (key_type(keyt, nk, t) != 300 || key_type(keyt, nk, an) != 150 || key_type(keyt, nk, m) != 100) continue;
+                    if (an == hero[1] || m == hero[0]) continue;
+                    for (k = 0; k < na; k++) if (t == avoid[k]) bad = 1;
+                    if (s_cq_party && j > 0 && t == s_cq_party_replaced[0][0] &&
+                        an == s_cq_party_replaced[0][1] && m == s_cq_party_replaced[0][2]) bad = 1;
+                    if (bad) continue;
+                    if (!(pass & 1)) {
+                        for (vb = s_buf + of + 16; vb + 0x14 <= s_buf + end; vb += 4)
+                            if (vb != va && G32(vb) == t && (!s_cq_party ||
+                                (G32(vb + 8) == an && G32(vb + 16) == m))) { rep = 1; break; }
+                        if (!rep) continue;
+                    }
+                    pick = va;
+                    if (s_cq_party) {
+                        s_cq_party_pack[j] = pkk;
+                        s_cq_party_replaced[j][0] = t;
+                        s_cq_party_replaced[j][1] = an;
+                        s_cq_party_replaced[j][2] = m;
+                    }
+                    tt_dbg("[HEROES] Versus: player %d's %s on the list at +%X (pack %08X), in place of the set %08X %08X %08X%s\n", j + 3, s_skins[q].name, va - s_buf, pkk, m, an, t, rep ? " (listed again there)" : "");
+                }
+            }
+        }
+        if (!pick) { tt_dbg("[HEROES] Versus: no list set for player %d's %s: player 1's copy\n", j + 3, s_skins[q].name); s_vsx_how[j] = 0; if (j == 0 && s_vsx_how[1] == 3) s_vsx_how[1] = 0; continue; }
+        G32(pick) = to[2]; G32(pick + 8) = to[1]; G32(pick + 16) = to[0];
+        if (na < 8) avoid[na++] = to[2];
+        s_vsx_n[j] = 0;
+        for (k = 0; k < 3; k++) if (to[k] != hero[k]) { s_vsx_pairs[j][s_vsx_n[j]][0] = hero[k]; s_vsx_pairs[j][s_vsx_n[j]][1] = to[k]; s_vsx_n[j]++; }
+        if (skin_weapon(q, 1, &ws, &wm, &wt)) {   /* (his sword-hand weapon for Aragorn's sword, as player 2's) */
+            s_vsx_pairs[j][s_vsx_n[j]][0] = 0x4586A62Cu; s_vsx_pairs[j][s_vsx_n[j]][1] = wm; s_vsx_n[j]++;
+            s_vsx_pairs[j][s_vsx_n[j]][0] = 0xFFFFFFFFu; s_vsx_pairs[j][s_vsx_n[j]][1] = wt; s_vsx_n[j]++; }
+        for (k = 0; k < s_vsx_n[j]; k++) tt_dbg("[HEROES] Versus: player %d pair %d: %08X -> %08X\n", j + 3, k, s_vsx_pairs[j][k][0], s_vsx_pairs[j][k][1]);
+    }
+}
+/* players 3 and 4 (j 0, 1): how they look this level (s_vsx_how); their own: his name and pairs */
+int tt_heroes_vsx(int j, const char **name, uint32_t (*pairs)[2], int *np)
+{
+    if (j < 0 || j > 1) return 0;
+    if (s_vsx_how[j] == 1 && s_vsx[j] >= 0) { *name = s_skins[s_vsx[j]].name; memcpy(pairs, s_vsx_pairs[j], sizeof s_vsx_pairs[j]); *np = s_vsx_n[j]; }
+    return s_vsx_how[j];
+}
+
+int tt_cq_party_resources(int slot, const char **name, uint32_t keys[4])
+{
+    int skin;
+    if (!s_cq_party || slot < 0 || slot >= 2 || s_vsx_how[slot] != 1 || !s_cq_party_pack[slot]) return 0;
+    skin = s_vsx[slot];
+    *name = s_skins[skin].name;
+    keys[0] = PLAYER_KEY(s_skins[skin].mesh);
+    keys[1] = PLAYER_KEY(s_skins[skin].anim);
+    keys[2] = PLAYER_KEY(s_skins[skin].tex);
+    keys[3] = s_cq_party_pack[slot];
+    return 1;
 }
 static void skin_apply_one(void)
 {
@@ -5873,7 +6286,7 @@ static void skin_apply_one(void)
             to3[0] = PLAYER_KEY(s_skins[q3].mesh); to3[1] = (s_skins[q3].map && !s_native) ? hero[1] : PLAYER_KEY(s_skins[q3].anim); to3[2] = PLAYER_KEY(s_skins[q3].tex);
             tt_heroes_coop_slot(j + 1); s_pairs_nth = ++nth; coop_pairs_apply(hero, to3, q3); s_pairs_nth = 0; tt_heroes_coop_slot(0);
             tt_dbg("[HEROES] co-op: player %d's pairs (%s, hero list %d)\n", j + 3, s_skins[q3].name, nth); }
-        return; }
+        c2k_pairs_mirror(); return; }
     {
         int hits = 0, kept = 0;
         for (va = s_buf + 8; va + 4 <= s_buf + n; va += 4) {
@@ -7604,14 +8017,14 @@ void tt_sweep(uint32_t a0, double res)
  * by the vector transform sub_000FF13D (out, v, m) -- the guests' swings
  * pass a little off the hero's (their arms are not his), so their blade's
  * samples reach further: {0, y * reach, 0} for the player's weapon (id 1). */
-static const float s_wreach[N_EXTRA] = { 1.35f, 1.35f, 1.0f, 1.65f, 1.35f, 1.4f, 2.25f, 1.35f, 1.5f, 1.35f, 1.35f, 1.6f, 1.35f, 1.5f, 1.35f, 2.0f };   /* Frodo: DB privada ajustada a la geometria de Dardo. */   /* the Uruk's great sword long (sampled 8 along, the hero's 4: his heavy blows found
+static const float s_wreach[N_EXTRA] = { 1.35f, 1.35f, 1.0f, 1.65f, 1.35f, 1.4f, 2.25f, 1.35f, 1.5f, 1.35f, 1.35f, 1.6f, 1.35f, 1.5f, 1.35f, 2.0f, 1.5f, 1.35f, 1.5f, 1.5f };   /* Frodo: DB privada ajustada a la geometria de Dardo. */   /* the Uruk's great sword long (sampled 8 along, the hero's 4: his heavy blows found
  * the enemies, who stand further from him, half as often as the hero's -- 9 to 13% of the hit tests at 1.65 and 1.9, Aragorn's 15 to 18%) */
 /* and lower: Gandalf's and Sauron's own swings carry their weapon high
  * (Sauron is half again as tall as the heroes), over the heads of the
  * orcs they strike at -- measured at the hit tests, their weapon's tip
  * about 2 and 2.7 higher than Aragorn's. Their samples taken that much
  * lower, so a blow that looks to land does. */
-static const float s_wdrop[N_EXTRA] = { 0, 3.2f, 0, 0, 0, 3.6f, 0, 3.2f, 0, 3.0f, 0, 0, 0, 0, 3.0f, 3.0f };
+static const float s_wdrop[N_EXTRA] = { 0, 3.2f, 0, 0, 0, 3.6f, 0, 3.2f, 0, 3.0f, 0, 0, 0, 0, 3.0f, 3.0f, 0, 0, 0, 0 };
 /* 128: primero la consulta nativa; solo si falla, cuatro sondas sobre
  * cinco cortes de la envolvente convexa de la cabeza 830B7594. Mango, reloj,
  * matrices, pose y lista de victimas nativos. Sin estirar/bajar el arma.
@@ -7872,7 +8285,7 @@ int tt_hk(int id, int phase, uint32_t *r)
      * propia: la cadena de Moria no tiene una en sus clips NPC) */
     if (id == 22 && phase == 0 && tt_heroes_on() && G8(HERO_BYTE) == 4 && s_guest >= 0 && !s_launch_p2
         && (!strcmp(s_skins[s_guest].name, "uruk") || !strcmp(s_skins[s_guest].name, "troll")
-            || !strcmp(s_skins[s_guest].name, "nazgul") || !strcmp(s_skins[s_guest].name, "orc") || !strcmp(s_skins[s_guest].name, "eomer") || !strcmp(s_skins[s_guest].name, "ent"))   /* (and Versus' three: they throw as he does; 1.9.9 the Ent a log, as the troll) */
+            || !strcmp(s_skins[s_guest].name, "nazgul") || !strcmp(s_skins[s_guest].name, "orc") || !strcmp(s_skins[s_guest].name, "eomer") || !strcmp(s_skins[s_guest].name, "ent") || !strcmp(s_skins[s_guest].name, "urukhai") || !strcmp(s_skins[s_guest].name, "rohanwarrior"))   /* (and Versus' three: they throw as he does; 1.9.9 the Ent a log, as the troll) */
         && shot_res_is(G32(g_esp + 4), s_bow_res, EMPTY_PROP_KEY)) {
         int pj = getenv("TT_URUKPROJ") ? atoi(getenv("TT_URUKPROJ")) : !strcmp(s_skins[s_guest].name, "troll") && !getenv("TT_TROLLROCK") ? TROLL_LOG_PROJ : 10;   /* (1.9.9) the troll: Fangorn's trolls' log */
         /* (1.9.1) at the Gates of Moria too: his rock (and its upgrades), struck
@@ -8185,7 +8598,7 @@ int tt_hk(int id, int phase, uint32_t *r)
             tt_dbg("%s\n", line);
         }
     }
-    if (id == 10 && phase == 0 && s_last_kind == 0) { keyswap_apply(); skin_apply(); }
+    if (id == 10 && phase == 0 && s_last_kind == 0) { keyswap_apply(); skin_apply(); vsx_apply(); }
     if (id == 10 && phase == 0 && getenv("TT_UPGALL")) {   /* testing: every upgrade bought, every hero */
         uint32_t h, i;
         for (h = 0; h < 4; h++) for (i = 0; i < 0x28; i++) G8(0x4AC600u + h * 0x50u + i) = 1;
@@ -8314,7 +8727,7 @@ int tt_hk(int id, int phase, uint32_t *r)
         if (p2 && G32(g_esp + 0x18) == p2) {
             static const struct { const char *who; uint32_t pj; } own[] = { { "aragorn", 13 }, { "legolas", 19 }, { "gimli", 16 }, { "isildur", 15 },
                 { "frodo", 10 }, { "uruk", 10 }, { "gandalf", 15 }, { "sauron", 15 }, { "nazgul", 10 }, { "orc", 10 }, { "eomer", 10 },
-                { "troll", TROLL_LOG_PROJ }, { "elvenwarrior", 19 }, { "saruman", 15 }, { "urukcap", 10 }, { "ent", 10 }, { "troll2", TROLL_LOG_PROJ } };   /* (1.9.9) */
+                { "troll", TROLL_LOG_PROJ }, { "elvenwarrior", 19 }, { "saruman", 15 }, { "urukcap", 10 }, { "ent", 10 }, { "troll2", TROLL_LOG_PROJ }, { "urukhai", 10 }, { "rohanwarrior", 10 } };   /* (1.9.9) */
             const char *c = tt_coop_p2_char_now; uint32_t pj = G32(g_esp + 16), to = pj; int q;
             /* (1.9.9) a retail hero's pick kept: in his context the game picks it from his own hero's bow upgrades (17-20, asked by
              * 0x9BC30 for him, coop_moves_hero_swap): Legolas with upgrade 20 fires 23, the glowing arrow, and this put it back to 19 --
@@ -8706,12 +9119,197 @@ int tt_vs_image_pixels(const char *file, uint32_t *out, float k)
     tt_dbg("[VS] picture %s: %d x %d\n", p, w, h);
     return 1;
 }
+
+/* (The128ReBits v2, Versus) a hero's picture for the Versus menu's grid (options.c, vg_tex): 64 x 64, swizzled 32-bit.
+ * The player's own versus\portraits\<name>.bmp (24/32-bit) first; else the game's own art -- the four heroes' upgrade
+ * pictures (UI\upgbig?.BFF: the face as the HUD medallion takes it, e3hud_face.inc), the seven guests' upgrade-screen
+ * pictures (upg_picture: a film still, or the cameo from the face texture). 0: none (the menu shows the name) */
+/* (U203) a portrait for a hero with no picture of his own: his model drawn (figure_render_wh, 256 x 512, the bind pose
+ * with the arms lowered, a quarter turn) and his head and shoulders cut from it, on the grid's dark panel with a soft
+ * light behind; out 64 x 64 linear ARGB. The square: P_SIDE of his height around his highest bone, P_DOWN below it;
+ * per hero a nudge (dx, dy in the square's sides, zoom). TT_VS_NOFIGPORT=1: none (his name, as before) */
+static int fig_portrait(int g, const char *name, uint32_t *out)
+{
+    static const struct { const char *n; float dx, dy, zoom; } T[] = {
+        { "troll", 0.00f, 0.10f, 1.30f }, { "yardtroll", 0.00f, 0.10f, 1.30f }, { "ent", 0.00f, 0.05f, 1.00f },
+        { "nazgul", 0.00f, 0.02f, 1.00f }, { "saruman", 0.00f, 0.00f, 0.55f } };   /* (his face is his model's second part, not drawn here: wider -- the white robe, the hood, the staff) */
+    const float P_SIDE = 0.22f, P_DOWN = 0.0f;   /* (a playtest of the grid: 0.30 / 0.10 showed the chest, the head cut at the top) */
+    uint32_t *img; int W = 256, H = 512, x, y, k, ytop = -1, ybot = -1;
+    float hx, hy, hgt, side, x0, y0, dx = 0, dy = 0, zoom = 1;
+    if (getenv("TT_VS_NOFIGPORT") || !(img = figure_render_wh(g, W, H))) return 0;
+    for (y = 0; y < H && ytop < 0; y++) for (x = 0; x < W; x++) if (img[y * W + x] >> 24) { ytop = y; break; }
+    for (y = H - 1; y >= 0 && ybot < 0; y--) for (x = 0; x < W; x++) if (img[y * W + x] >> 24) { ybot = y; break; }
+    if (ytop < 0 || ybot <= ytop) { free(img); return 0; }
+    if (s_fig_head_ok && s_fig_hy >= ytop - 8 && s_fig_hy < ytop + 0.4f * (ybot - ytop)) { hx = s_fig_hx; hy = s_fig_hy; hgt = s_fig_hgt; }
+    else {   /* (no bone to go by: the middle of the top tenth's pixels) */
+        float sx = 0; int n = 0, yb = ytop + (ybot - ytop) / 10 + 1;
+        for (y = ytop; y < yb; y++) for (x = 0; x < W; x++) if (img[y * W + x] >> 24) { sx += x; n++; }
+        hx = n ? sx / n : W * 0.5f; hy = (float)ytop + 0.06f * (ybot - ytop); hgt = (float)(ybot - ytop);
+    }
+    for (k = 0; k < (int)(sizeof T / sizeof T[0]); k++) if (!_stricmp(name, T[k].n)) { dx = T[k].dx; dy = T[k].dy; zoom = T[k].zoom; }
+    side = P_SIDE * hgt / zoom;
+    if (side < 24) side = 24;
+    x0 = hx - side * 0.5f + dx * side; y0 = hy + P_DOWN * hgt - side * 0.5f + dy * side;
+    y0 = ytop - 0.10f * side + dy * side;   /* (the crown at the top, a little room above it; the head bone gives the middle across) */
+    for (y = 0; y < 64; y++) for (x = 0; x < 64; x++) {
+        float r = 0, gg = 0, b = 0, a = 0, ddx = (x - 31.5f) / 32.0f, ddy = (y - 26.0f) / 40.0f, glow = 1.0f - (ddx * ddx + ddy * ddy);
+        int q;
+        uint32_t bgc[3];
+        if (glow < 0) glow = 0;
+        bgc[0] = (uint32_t)(0x1C + 0x2A * glow); bgc[1] = (uint32_t)(0x18 + 0x22 * glow); bgc[2] = (uint32_t)(0x14 + 0x16 * glow);   /* (the panel, warmer behind the head) */
+        for (q = 0; q < 4; q++) {   /* four samples a pixel */
+            float sx = x0 + (x + 0.25f + 0.5f * (q & 1)) * side / 64.0f, sy = y0 + (y + 0.25f + 0.5f * (q >> 1)) * side / 64.0f;
+            int ix = (int)sx, iy = (int)sy; uint32_t c;
+            if (ix < 0 || iy < 0 || ix >= W || iy >= H) continue;
+            c = img[iy * W + ix];
+            if (!(c >> 24)) continue;
+            r += (c >> 16) & 255; gg += (c >> 8) & 255; b += c & 255; a += 1;
+        }
+        r = (r + (4 - a) * bgc[2]) / 4; gg = (gg + (4 - a) * bgc[1]) / 4; b = (b + (4 - a) * bgc[0]) / 4;
+        out[y * 64 + x] = 0xFF000000u | (uint32_t)r << 16 | (uint32_t)gg << 8 | (uint32_t)b;
+    }
+    tt_dbg("[VS] picture for %s from his model: head %.0f,%.0f (%s), height %.0f, square %.0f at %.0f,%.0f\n", name, hx, hy, s_fig_head_ok ? "bone" : "pixels", hgt, side, x0, y0);
+    if (getenv("TT_VS_FIGDUMP")) {   /* (U203) test runs: the whole render as fig_<name>.bmp, its numbers in fig_dump.txt, beside the exe */
+        char fp[MAX_PATH]; FILE *f; unsigned char hd[54] = { 'B', 'M' }; uint32_t v;
+        snprintf(fp, sizeof fp, "fig_%s.bmp", name);
+        if ((f = fopen(fp, "wb")) != NULL) {
+            v = 54u + (uint32_t)(W * H * 4); memcpy(hd + 2, &v, 4); v = 54; memcpy(hd + 10, &v, 4); v = 40; memcpy(hd + 14, &v, 4);
+            v = (uint32_t)W; memcpy(hd + 18, &v, 4); v = (uint32_t)(-H); memcpy(hd + 22, &v, 4); hd[26] = 1; hd[28] = 32;
+            fwrite(hd, 1, 54, f); fwrite(img, 4, (size_t)(W * H), f); fclose(f);
+        }
+        if ((f = fopen("fig_dump.txt", "a")) != NULL) {
+            fprintf(f, "%s head %.0f,%.0f %s hgt %.0f ytop %d ybot %d side %.0f at %.0f,%.0f\n", name, hx, hy, s_fig_head_ok ? "bone" : "pixels", hgt, ytop, ybot, side, x0, y0);
+            fclose(f);
+        }
+    }
+    free(img);
+    return 1;
+}
+int tt_vs_portrait_pixels(const char *name, uint32_t *out)
+{
+    static const struct { const char *n; char c; float x, y, r; } R[4] = {
+        { "aragorn", 'a', 76, 112, 60 }, { "legolas", 'l', 66, 110, 56 }, { "gimli", 'g', 68, 106, 52 }, { "isildur", 'i', 93, 94, 42 } };
+    static const struct { float x, y, h; } G[N_SEL] = {   /* the guests: the square taken from the PIC_W x 256 picture (centre, half side) */
+        { 135, 141, 92 }, { 140, 100, 100 }, { 140, 100, 100 }, { 140, 100, 100 }, { 135, 141, 92 }, { 135, 141, 92 }, { 140, 100, 100 } };
+    uint32_t *src = NULL; int sw = 0, sh = 0, k, x, y; float cx = 0, cy = 0, half = 0;
+    char p[700];
+    if (!name) return 0;
+    paths();
+    snprintf(p, sizeof p, "%s/versus/portraits/%s.bmp", s_dir, name);
+    if ((src = bmp_load_argb(p, &sw, &sh, NULL)) != NULL) { cx = sw * 0.5f; cy = sh * 0.5f; half = (sw < sh ? sw : sh) * 0.5f; tt_dbg("[VS] picture for %s: %s\n", name, p); }
+    for (k = 0; !src && k < 4; k++) if (!_stricmp(name, R[k].n)) {
+        char xp[64], hp[600]; unsigned char *f; size_t fl;
+        snprintf(xp, sizeof xp, "\\Device\\CdRom0\\UI\\upgbig%c.BFF", R[k].c);
+        if (host_path(xp, hp, sizeof hp) && (f = read_all(hp, &fl)) != NULL) {
+            if (fl >= 0x1000 + 0x10000 && (src = (uint32_t *)malloc(512 * 256 * 4)) != NULL) { dxt1_decode(f + 0x1000, 512, 256, src); sw = 512; sh = 256; cx = R[k].x; cy = R[k].y + 8; half = R[k].r * 1.12f; }
+            free(f);
+        }
+    }
+    if (!src) {
+        int g = skin_by_name(name);
+        if (g >= 0 && g < N_SEL && (src = (uint32_t *)malloc(PIC_W * 256 * 4)) != NULL) {
+            if (upg_picture(g, "\\Device\\CdRom0\\UI", src)) { sw = PIC_W; sh = 256; cx = G[g].x; cy = G[g].y; half = G[g].h; }
+            else { free(src); src = NULL; }
+        }
+    }
+    if (!src) {   /* (U203) none: his own model's head */
+        static uint32_t lin[64 * 64];
+        int g = skin_by_name(!_stricmp(name, "yardtroll") ? "troll" : name);
+        if (g < 0 || !fig_portrait(g, name, lin)) return 0;
+        for (y = 0; y < 64; y++) for (x = 0; x < 64; x++) out[swz_index((uint32_t)x, (uint32_t)y, 64, 64)] = lin[y * 64 + x];
+        return 1;
+    }
+    for (y = 0; y < 64; y++) for (x = 0; x < 64; x++) {
+        float sx = cx - half + (x + 0.5f) * 2.0f * half / 64.0f - 0.5f, sy = cy - half + (y + 0.5f) * 2.0f * half / 64.0f - 0.5f;
+        out[swz_index((uint32_t)x, (uint32_t)y, 64, 64)] = 0xFF000000u | (bilerp(src, sw, sh, sx, sy) & 0xFFFFFFu);
+    }
+    free(src);
+    return 1;
+}
+/* (The128ReBits v2, block 7) an arena's picture for the Versus menu's map selector (options.c, vg_atex): 64 x 64,
+ * swizzled 32-bit, opaque. The player's own versus\arenas\<level>.bmp (24/32-bit) first; else the game's own art: the
+ * level select's coloured medallions (UI\mainmenu.BFF, type 350, key 68 + level, 128 x 128 DXT5; levels 0-11), for
+ * Orthanc and its summit (12, 13: no medallion) the film still of Isengard (UI\stills2.BFF key 9, 640 x 448 linear: the
+ * tower in its ring; the tower's top), for Random (level -1) the sepia medallion of the Eye (key 93). The medallions'
+ * alpha (their oval and frame) laid on the menu's dark panel. 0: none (the menu shows the name) */
+static void dxt5_decode(const unsigned char *d, int w, int h, uint32_t *out)
+{
+    int bx, by, i, k;
+    for (by = 0; by < h; by += 4)
+        for (bx = 0; bx < w; bx += 4, d += 16) {
+            unsigned al[8], a0 = d[0], a1 = d[1];
+            unsigned long long abits = 0;
+            uint16_t c0 = (uint16_t)(d[8] | d[9] << 8), c1 = (uint16_t)(d[10] | d[11] << 8);
+            uint32_t bits = rd32(d, 12), pal[4];
+            int ca[3], cb[3], c[3];
+            for (i = 0; i < 6; i++) abits |= (unsigned long long)d[2 + i] << (8 * i);
+            al[0] = a0; al[1] = a1;
+            if (a0 > a1) { for (k = 2; k < 8; k++) al[k] = ((unsigned)(8 - k) * a0 + (unsigned)(k - 1) * a1) / 7u; }
+            else { for (k = 2; k < 6; k++) al[k] = ((unsigned)(6 - k) * a0 + (unsigned)(k - 1) * a1) / 5u; al[6] = 0; al[7] = 255; }
+            c565(c0, ca); c565(c1, cb);
+            for (k = 0; k < 4; k++) {   /* (DXT5's colour: always the four-colour block) */
+                for (i = 0; i < 3; i++) c[i] = k == 0 ? ca[i] : k == 1 ? cb[i] : k == 2 ? (2 * ca[i] + cb[i]) / 3 : (ca[i] + 2 * cb[i]) / 3;
+                pal[k] = (uint32_t)c[0] << 16 | (uint32_t)c[1] << 8 | (uint32_t)c[2];
+            }
+            for (i = 0; i < 16; i++) out[(by + i / 4) * w + bx + i % 4] = (uint32_t)al[(abits >> (3 * i)) & 7u] << 24 | pal[(bits >> (2 * i)) & 3u];
+        }
+}
+int tt_vs_arena_pixels(int level, uint32_t *out)
+{
+    static const uint32_t bg[3] = { 0x1C, 0x18, 0x14 };   /* (the grid's dark panel, 0xFF14181C as the game's A B G R) */
+    char p[700], hp[600]; unsigned char *f; size_t fl = 0; uint32_t off, end, ty, *src = NULL;
+    int sw = 0, sh = 0, x, y, i, j, u, v, ns; float cx = 0, cy = 0, half = 0; const char *how = "";
+    paths();
+    snprintf(p, sizeof p, "%s/versus/arenas/%d.bmp", s_dir, level);
+    if (level >= 0 && (src = bmp_load_argb(p, &sw, &sh, NULL)) != NULL) {
+        cx = sw * 0.5f; cy = sh * 0.5f; half = (sw < sh ? sw : sh) * 0.5f; how = "the player's own picture";
+        for (i = 0; i < sw * sh; i++) src[i] |= 0xFF000000u;
+    }
+    if (!src && level <= 11 && host_path("\\Device\\CdRom0\\UI\\mainmenu.BFF", hp, sizeof hp) && (f = read_all(hp, &fl)) != NULL) {
+        uint32_t key = level < 0 ? 93u : 68u + (uint32_t)level;
+        if (res_find(f, fl, key, 350, &off, &end, &ty) && (size_t)off + 0x80u + 128u * 128u <= fl && rd32(f, off + 4) == 128u && rd32(f, off + 8) == 128u
+            && ((rd32(f, off + 0x38) >> 8) & 0xFFu) == 0x0Fu && (src = (uint32_t *)malloc(128 * 128 * 4)) != NULL) {
+            dxt5_decode(f + off + 0x80, 128, 128, src);
+            for (i = 0; i < 128 * 128; i++) {   /* (on the dark panel by its alpha) */
+                uint32_t c = src[i], a = c >> 24, r = 0;
+                for (j = 0; j < 3; j++) r |= ((((c >> (16 - 8 * j)) & 255u) * a + bg[j] * (255u - a)) / 255u) << (16 - 8 * j);
+                src[i] = 0xFF000000u | r;
+            }
+            sw = sh = 128; cx = cy = 64.0f; half = 64.0f;
+            how = level < 0 ? "the Eye's sepia medallion (mainmenu key 93)" : "its medallion (mainmenu key 68 + level)";
+        }
+        free(f);
+    }
+    if (!src && (level == 12 || level == 13) && host_path("\\Device\\CdRom0\\UI\\stills2.BFF", hp, sizeof hp) && (f = read_all(hp, &fl)) != NULL) {
+        if (res_find(f, fl, 9, 350, &off, &end, &ty) && rd32(f, off + 4) == 640u && rd32(f, off + 8) == 448u && (size_t)off + 0x80u + 640u * 448u * 4u <= fl
+            && (src = (uint32_t *)malloc(640 * 448 * 4)) != NULL) {
+            for (i = 0; i < 640 * 448; i++) src[i] = 0xFF000000u | (rd32(f, off + 0x80 + (size_t)i * 4) & 0xFFFFFFu);
+            sw = 640; sh = 448; cx = 324.0f; cy = level == 12 ? 200.0f : 118.0f; half = level == 12 ? 150.0f : 52.0f;
+            how = level == 12 ? "the still of Isengard (stills2 key 9)" : "the still of Isengard, the tower's top (stills2 key 9)";
+        }
+        free(f);
+    }
+    if (!src) { tt_dbg("[B7] arena picture %d: none\n", level); return 0; }
+    ns = (int)(half / 64.0f + 0.999f); if (ns < 1) ns = 1; if (ns > 4) ns = 4;   /* (a shrink: ns x ns samples a pixel) */
+    for (y = 0; y < 64; y++) for (x = 0; x < 64; x++) {
+        uint32_t acc[3] = { 0, 0, 0 };
+        for (v = 0; v < ns; v++) for (u = 0; u < ns; u++) {
+            float sx = cx - half + (x + (u + 0.5f) / ns) * 2.0f * half / 64.0f - 0.5f, sy = cy - half + (y + (v + 0.5f) / ns) * 2.0f * half / 64.0f - 0.5f;
+            uint32_t c = bilerp(src, sw, sh, sx, sy);
+            for (j = 0; j < 3; j++) acc[j] += (c >> (16 - 8 * j)) & 255u;
+        }
+        out[swz_index((uint32_t)x, (uint32_t)y, 64, 64)] = 0xFF000000u | (acc[0] / (uint32_t)(ns * ns)) << 16 | (acc[1] / (uint32_t)(ns * ns)) << 8 | acc[2] / (uint32_t)(ns * ns);
+    }
+    free(src);
+    tt_dbg("[B7] arena picture %d: %s (%d x %d, centre %.0f,%.0f, side %.0f)\n", level, how, sw, sh, cx, cy, 2.0f * half);
+    return 1;
+}
 /* co-op: the script state (resource 400) of the level in this hero's variant, in guest memory (twotowers_manual.c:
  * coop_machine_from_file); 0 when that variant holds no player machine of his (00ISUL1 and 01WEAT1 have no .bfl) */
 uint32_t tt_heroes_hero_script(const char *hero, unsigned *size)
 {
     extern uint32_t xbox_ContiguousAlloc(uint32_t size, uint32_t alignment);
-    static uint32_t mem_[3], cap_[3]; extern int coop_slot_cur; const int ss_ = coop_slot_cur >= 0 && coop_slot_cur < 3 ? coop_slot_cur : 0;   /* (2.0.1) one per extra player: the state is fixed up and run in place,
+    static uint32_t mem_[7], cap_[7]; extern int coop_slot_cur; const int ss_ = coop_slot_cur >= 0 && coop_slot_cur < 7 ? coop_slot_cur : 0;   /* (2.0.1) one per extra player: the state is fixed up and run in place,
         * and player 3's copy read over player 2's -- both on one machine, player 3 Gimli stuck in his hit reactions and never swinging, a playtest */
     uint32_t mem = mem_[ss_], cap = cap_[ss_];
     const char *ext = !_stricmp(hero, "legolas") ? ".bfl" : !_stricmp(hero, "gimli") ? ".bfg" : !_stricmp(hero, "aragorn") ? ".bfa" : NULL;

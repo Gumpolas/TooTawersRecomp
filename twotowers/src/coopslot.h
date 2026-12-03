@@ -17,7 +17,7 @@
 #endif
 #define COOP_PS static __attribute__((used, section(COOP_SLOT_SEC)))   /* a static (file scope or in a function): one per extra player */
 #define COOP_PSG __attribute__((used, section(COOP_SLOT_SEC)))         /* the same for an external variable */
-#define COOP_MAXX 3   /* extra players: 2, 3 and 4 */
+#define COOP_MAXX 7   /* extra players: 2, 3 and 4 (C2k: 5-8 too, Versus' CPU: slots 3-6) */
 extern int coop_slot_cur;          /* the slot in place (0 player 2, 1 player 3, 2 player 4) */
 extern int tt_coop_nplayers(void); /* players in this co-op game: 2 to 4 */
 void coop_slot_set(int k);

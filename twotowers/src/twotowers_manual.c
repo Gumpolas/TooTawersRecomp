@@ -181,6 +181,8 @@ void sub_000E3AF0(void)
  * and moves a few retail elements around it and draws its own text elements
  * -- in the game's own fonts -- right after. */
 extern void sub_000CF450_gen(void);
+extern int tt_vs_cq_party(void);
+static void vs4_swords_post(void);
 void sub_000CF450(void)
 {
     extern int tt_e3hud_predraw(void);
@@ -191,6 +193,7 @@ void sub_000CF450(void)
     { extern void tt_coop_frame(void); tt_coop_frame(); }   /* (coop-anything prototype: TT_COOP) */
     { extern volatile unsigned long long tt_hud_drawn_ms; extern __declspec(dllimport) unsigned long long __stdcall GetTickCount64(void); extern unsigned long long tt_sim_tick64(void); tt_hud_drawn_ms = tt_sim_tick64(); }
     { extern void tt_coop_hud_pre(void); tt_coop_hud_pre(); }   /* (coop-anything: player 2's health sword, after the E3 HUD took its slot) */
+    if (tt_vs_cq_party() && !getenv("TT_VS_CQOLDHUD")) vs4_swords_post();
     sub_000CF450_gen();
     { extern void tt_coop_hud_post(void); tt_coop_hud_post(); }
     if (on) tt_e3hud_postdraw();
@@ -198,6 +201,15 @@ void sub_000CF450(void)
 /* 0x0008FB60 (thiscall on an actor): "does the player need a power-up" --
  * the level scripts drop health power-ups when it says yes. TT_FORCE_PICKUPS
  * (testing) makes it always yes. */
+/* B30: bridges for wrappers preceding versus_survival.inc. */
+static int sv30_enabled(const char *off);
+static int sv30_drop(void);
+static void sv30_xp(uint32_t e, uint32_t r, float before);
+static void sv30_observe(uint32_t blk, uint32_t id, uint32_t ret);
+static const char *sv30_banner(void);
+static int sv30_text16(const char *t, uint16_t *u, int max);
+static int sv26_on(void);
+static int sv26_active(uint32_t e);
 extern void sub_0008FB60_gen(void);
 void sub_0008FB60(void)
 {
@@ -205,6 +217,7 @@ void sub_0008FB60(void)
     if (force < 0) force = getenv("TT_FORCE_PICKUPS") != NULL;
     sub_0008FB60_gen();
     if (force) eax = 1;
+    if (eax && !sv30_drop()) eax = 0;
 }
 
 /* 0x000CCA50 draws the health sword's bars; the code before it sets the
@@ -681,6 +694,10 @@ __declspec(dllimport) int __stdcall SwitchToThread(void);
  * TT_NO_MSCARRY=1: as the game did it. */
 extern void sub_000E3350_gen(void);
 static void tt_frametime(void);
+static float vs_feel_timek(void); static void vs_feel_frame(uint32_t now); static void vs_feel_draw(uint32_t tmpl); static uint32_t vs_feel_tagcol(int w, uint32_t c);   /* (hits block 2, versus_hit_feel.inc) */
+static uint32_t vs10_p2col(void); static uint32_t vs10_col(int w); static void vs10_names_draw(uint32_t tmpl); static int vs10_tag34(uint32_t e, int w);
+static void vs10_feed_draw(uint32_t tmpl); static void vs10_feed_add(int v, int k, int fell); static int vs10_banner(uint32_t e, const char *vb);   /* (B10a, versus_ui10.inc) */
+static void vs10e_draw(int *n, uint32_t tmpl);   /* (B10b, versus_end10.inc) */
 /* (1.9.5) The game's own clock: the sum of the whole-ms frame times it was
  * given (testing: RECOMP_PAD_GAMETIME presses a pad script's buttons by it;
  * TT_DUMP_GAME_MS=n writes a picture every n ms of it to TT_DUMP_DIR -- so
@@ -690,7 +707,9 @@ static volatile uint32_t tt_game_ms, tt_lvl_ms;
 volatile uint32_t tt_net_ms;   /* (2.1, online play) every step's time, whole ms -- the clock lockstep play keeps time by */
 extern int tt_net_lockstep(void);
 uint32_t tt_net_seed_v = 0x5EED1234u;   /* (online: the host's, for every machine's "random" choices) */
-uint32_t tt_sim_tick(void) { extern __declspec(dllimport) tt_dword __stdcall GetTickCount(void); return tt_net_lockstep() ? tt_net_ms + 1000000u : (uint32_t)GetTickCount(); }
+uint32_t tt_sim_tick(void) { extern __declspec(dllimport) tt_dword __stdcall GetTickCount(void); static int old_ = -1; uint32_t t_ = tt_net_lockstep() ? tt_net_ms + 1000000u : (uint32_t)GetTickCount();
+    if (old_ < 0) old_ = getenv("TT_OLDCLOCK") != 0;
+    return old_ ? t_ : t_ | 1u; }   /* (REV2) always odd: the `now | 1u` stamps all over never run ahead of the clock (they did at 160 fps and every timer fired at once) */
 unsigned long long tt_sim_tick64(void) { extern __declspec(dllimport) unsigned long long __stdcall GetTickCount64(void); return tt_net_lockstep() ? (unsigned long long)tt_net_ms + 1000000ull : GetTickCount64(); }
 static uint32_t tt_rand_time(void) { return tt_net_lockstep() ? tt_net_seed_v ^ (tt_net_ms * 2246822519u) : tt_sim_tick(); }   /* (a seed: the time, or online the same on every machine) */
 /* (2.1) the co-op code's own "random" numbers: the same on every machine online (the C library's rand() is not the same
@@ -843,6 +862,11 @@ static void tt_frametime(void)
             if (MEM32(0x4B8BACu)) { f = (float)tot; memcpy(&w, &f, 4); MEM32(0x4B8BACu) = w; }
             if (MEM32(0x4B8BA4u)) { f = (float)(tot * 1000.0); memcpy(&w, &f, 4); MEM32(0x4B8BA4u) = w; }
         }
+    }
+    {   /* (hits block 2) Versus: a blow's hit-stop -- the world's time slowed a moment (versus_hit_feel.inc) */
+        float k = vs_feel_timek();
+        if (k >= 0.0f && k < 1.0f) { uint32_t w = MEM32(0x4B8B98u); float x; memcpy(&x, &w, 4); x *= k; memcpy(&w, &x, 4); MEM32(0x4B8B98u) = w;
+            w = MEM32(0x4B8BA0u); memcpy(&x, &w, 4); x *= k; memcpy(&w, &x, 4); MEM32(0x4B8BA0u) = w; }
     }
     if (off < 0) off = getenv("TT_NO_MSCARRY") != NULL;
     if (off) return;
@@ -1086,6 +1110,15 @@ void sub_0004E890(void)
             MEMF(esp + 8) = a * k; g_ws_cam_tick = GetTickCount64();
             if (++n < 5 || n % 500 == 0) tt_dbg("  [WIDE] camera %u widened at %llu ms\n", n, g_ws_cam_tick);
         }
+    }
+    {   /* (split screen, The128ReBits, split_probe.inc) each view's shape: half as wide side by side, twice as wide one
+         * above the other; gameplay cameras only, never the in-engine scenes */
+        extern float tt_split_aspect, tt_split_aspect_applied; extern int tt_in_scene(void);
+        uint32_t scr = MEM32(0x4AD050u);
+        float a = MEMF(esp + 8), a0 = a / k;
+        if ((scr == 6 || scr == 8) && !tt_in_scene() && a0 > 1.2f && a0 < 1.5f) { MEMF(esp + 8) = a * tt_split_aspect; tt_split_aspect_applied = tt_split_aspect;
+            { extern float tt_split_near, tt_split_near_applied;   /* (PD4) the view's near plane out to just short of its player: the trees and leaves between are cut */
+              tt_split_near_applied = tt_split_near; if (tt_split_near > MEMF(esp + 12) && tt_split_near < MEMF(esp + 16) * 0.5f) MEMF(esp + 12) = tt_split_near; } }
     }
     sub_0004E890_gen();
 }
@@ -1777,7 +1810,8 @@ void sub_00169845(void)
     if (log < 0) log = getenv("TT_RUMBLE_LOG") != NULL;
     if (h >= 0xFEED0001u && h < 0xFEED0001u + 3u) {   /* (2.0.1: players 3 and 4's too, 0xFEED0002 / 3, to their ports) */ /* player 2's virtual pad: his record's motors (the game's rumble for player 2, port record 1) to the PC's
         * second controller (1.9.9: a playtest asked for player 2's rumble in co-op and Versus). TT_COOP_NOP2RUMBLE: dropped */
-        if (fb && !getenv("TT_COOP_NOP2RUMBLE")) { uint16_t l = MEM16(fb + 0x42), r = MEM16(fb + 0x44); static int said;
+        if (fb && h > 0xFEED0003u) MEM32(fb) = 0;   /* (B12: players 5-8, the CPU: no controller, the request done) */
+        else if (fb && !getenv("TT_COOP_NOP2RUMBLE")) { uint16_t l = MEM16(fb + 0x42), r = MEM16(fb + 0x44); static int said;
             if (!said && (l || r)) { said = 1; tt_dbg("  [INPUT] rumble for player 2 (left %u, right %u): passed to his controller\n", l, r); }
             if (log && n < 400 && (l || r)) { n++; tt_dbg("[RUMBLE] P%u SetState L=%u R=%u\n", 2u + (h - 0xFEED0001u), l, r); }
             xbox_InputSetVibrationDeferred(1u + (h - 0xFEED0001u), l, r); MEM32(fb) = 0; }
@@ -2125,16 +2159,21 @@ void sub_00025980(void)
     eax = r[0];
 }
 
+int tt_vs_survival(void); static int sv_foe_dmg(uint32_t be, int victim); static void sv_note_hit(int victim);   /* (B19) Survival, versus_survival.inc */
+static int vs_b4_on(void);static void vs_b4_launch_pre(uint32_t sp);static void vs_b4_launched(uint32_t p,uint32_t sh);static int vs_b4_contact(uint32_t p,uint32_t q);static int vs_b4_target(uint32_t a);static void vs_b4_frame(uint32_t now);
+static void vs_b4_trace_pre(uint32_t sp);static void vs_b4_trace_launch(uint32_t p,uint32_t sh,uint32_t pid);static void vs_b4_trace_hit(uint32_t p,uint32_t q);static void vs_b4_trace_step(uint32_t p);
 /* a projectile's launch (this: the projectile) */
 extern void sub_000D9460_gen(void);
 void sub_000D9460(void)
 {
     uint32_t r[4] = { eax, ecx, edx, esp };
-    uint32_t pj = MEM32(esp + 0x18), pid = MEM32(esp + 0x10);   /* (the shooter, the projectile's id) */
+    uint32_t projectile=ecx;uint32_t pj = MEM32(esp + 0x18), pid = MEM32(esp + 0x10);   /* (the shooter, the projectile's id) */
     { extern void coop_launch_pre(uint32_t sp); coop_launch_pre(esp); }   /* (co-op: player 2's shot from his own hand) */
-    if (!tt_hk(22, 0, r)) sub_000D9460_gen(); else { eax = r[0]; esp = r[3]; }
+    if (!tt_hk(22, 0, r)) {vs_b4_trace_pre(esp);vs_b4_launch_pre(esp);sub_000D9460_gen();} else { eax = r[0]; esp = r[3]; }
     r[0] = eax; r[1] = ecx; r[2] = edx; r[3] = esp;
     tt_hk(22, 1, r);
+    vs_b4_launched(projectile,pj);
+    vs_b4_trace_launch(projectile,pj,pid);
     { extern void tt_vs_shot_launched(uint32_t pj, uint32_t pid); tt_vs_shot_launched(pj, pid); }
     eax = r[0];
 }
@@ -2142,6 +2181,8 @@ void sub_000D9460(void)
 extern void sub_000DA180_gen(void);
 void sub_000DA180(void)
 {
+    vs_b4_trace_hit(ecx,MEM32(esp+8));
+    if(vs_b4_contact(ecx,MEM32(esp+8))){esp+=12;return;}
     uint32_t r[4] = { eax, ecx, edx, esp };
     { extern int coop_proj_pass(void); if (coop_proj_pass()) { esp += 12; return; } }   /* (co-op: a hero's projectile through characters it isn't meant for) */
     /* (Versus) a hero's arrow or thrown axe: the update skips any character of the shooter's side (roles 1, 2, 0x17)
@@ -2177,7 +2218,7 @@ void sub_000FF13D(void)
 
 /* a script callback (OnBreakShield, OnKillingBlow, ...): testing counts */
 static int coop_twin_ev, coop_depth;   /* (defined below) */
-uint32_t coop_fm, coop_fm_l, coop_fm_x[3], coop_fm_lx[3];   /* (coop_machine_from_file; 2.0.1: each extra player's own, _x by slot) */
+uint32_t coop_fm, coop_fm_l, coop_fm_x[COOP_MAXX], coop_fm_lx[COOP_MAXX];   /* (coop_machine_from_file; 2.0.1: each extra player's own, _x by slot) */
 extern void sub_0009E9D0_gen(void);
 extern void tt_cbev(uint32_t obj, uint32_t ev);
 static const char *coop_nm(uint32_t a);
@@ -2195,7 +2236,7 @@ void sub_0009E9D0(void)
         if (cls <= 3 && ev < 64) { static unsigned dd[4][4]; dd[cls][(coop_depth ? 1 : 0) + (coop_twin_ev ? 2 : 0)]++; if (tt_game_ms - lt > 9900u) tt_dbg("[EV9E] class %d: plain %u depth %u twin-ev %u both %u\n", cls, dd[cls][0], dd[cls][1], dd[cls][2], dd[cls][3]); }
         if (tt_game_ms - lt > 10000u) { int a, b, e; lt = tt_game_ms; for (a = 0; a < 8; a++) for (b = 0; b < 3; b++) { char t[400]; int o = 0; for (e = 0; e < 64; e++) if (c[a][b][e]) o += snprintf(t + o, sizeof t - o, " ev%d:%u", e, c[a][b][e]); if (o) tt_dbg("[EV9E] class %d slot %d:%s\n", a, b, t); } }
         (void)st; }
-    { int k_; for (k_ = 0; k_ < 3; k_++) if (coop_fm_x[k_] && MEM32(esp + 4) == coop_fm_x[k_] && MEM32(0x43B438u) != coop_fm_lx[k_]) { uint32_t l1 = MEM32(0x43B438u); int pv_ = -1;
+    { int k_; for (k_ = 0; k_ < COOP_MAXX; k_++) if (coop_fm_x[k_] && MEM32(esp + 4) == coop_fm_x[k_] && MEM32(0x43B438u) != coop_fm_lx[k_]) { uint32_t l1 = MEM32(0x43B438u); int pv_ = -1;
         if (k_ != coop_slot_cur && k_ < coop_nx() && !getenv("TT_COOP_FMNOSLOT")) { pv_ = coop_slot_cur; coop_slot_set(k_); }   /* (2.0.1) and his slot in place: player 3's machine's events ran on player 2's (a playtest) */
         MEM32(0x43B438u) = coop_fm_lx[k_]; sub_0009E9D0_gen(); MEM32(0x43B438u) = l1; if (pv_ >= 0) coop_slot_set(pv_); return; } }   /* (a machine built from another variant's script state: its own events there) */
     sub_0009E9D0_gen();
@@ -2731,9 +2772,11 @@ extern __declspec(dllimport) tt_dword __stdcall GetTickCount(void);
 static int coop_probe_on(void) { static int on = -1; if (on < 0) on = getenv("TT_COOPPROBE") != NULL; return on; }
 static uint32_t coop_ms(void) { static uint32_t t0; uint32_t t = GetTickCount(); if (!t0) t0 = t; return t - t0; }
 
+static int vs_army_owns_death(void);
 extern void sub_000F1230_gen(void);
 void sub_000F1230(void)
 {
+    { extern int cq_block_end(uint32_t); if ((MEM32(esp + 4) == 5u && vs_army_owns_death()) || cq_block_end(MEM32(esp + 4))) { esp += 8; return; } } /* ret 4: pop return address + one argument; eax unchanged. */
     { extern int coop_end_seen; if (MEM32(esp + 4) == 5) coop_end_seen = 1; }
     if (coop_probe_on() || getenv("TT_COOP")) {
         uint32_t mm = ecx;
@@ -2783,6 +2826,11 @@ extern void sub_000A3DE0_gen(void); void sub_000A3DE0(void)   /* @AllowDeathCam:
 extern void sub_00069130_gen(void);
 void sub_00069130(void)
 {
+    if (vs_army_owns_death()) {
+        if (coop_probe_on()) tt_dbg("[COOP] mode handled player death without campaign camera\n");
+        esp += 4;
+        return;
+    }
     if (coop_probe_on() || getenv("TT_COOP"))
         tt_dbg("[COOP] %7u ms  camera player-died: cam %08X deathcam %u\n", coop_ms(), ecx, MEM8(ecx + 0x18B));
     sub_00069130_gen();
@@ -2943,6 +2991,7 @@ void sub_000C5E20(void)
  * Logged as [COOP2] lines. */
 #define COOP_VPAD 0xFEED0001u
 #define COOP_PADREC(port) (0x6B2758u + 0x14Cu * (port))
+#define VS_MAXP 8   /* (B12) Versus' players at most: 5 to 8 the CPU, a probe (TT_VS_N=5..8; TT_VS_NO8P: 4 at most, as before) */
 extern unsigned coop_herohits[2];
 /* co-op on: TT_COOP (testing: from the start, for every level) or the main menu's Co-op (menus.c sets tt_coop_menu_on
  * when it is chosen, clears it for a solo New Game or Load Game). Off: every co-op hook stands aside (solo as retail). */
@@ -2987,6 +3036,44 @@ static float coop_hp_scale(void)
 COOP_PS uint32_t coop_p2, coop_p2_ally, coop_p2_t0;
 static unsigned coop_level_n;   /* levels loaded (coop_level_reset): once-a-level code compares it */
 static int coop_depth;
+/* (The128ReBits v2, Versus for 3 and 4 players: the end of the file) whose identity player 2's machinery has in place: 1 player 2, 2 player 3, 3 player 4 */
+#define vs_cur_slot (coop_slot_cur + 1)   /* (C2) 2.0.1's slot in place, as our absolute player (1 player 2, 2 player 3, 3 player 4) */
+extern int tt_coop_skin_on(void);
+int vs_slot_swap(int k); static int vs_nslots(void); static int vs_ai_n(void); static void *vs_slot_var(int p, void *live); static const char *vs_skin_abs(int p); static int vs_down_abs(int p);
+static void vs4_frame(uint32_t now); static void vs4_round_end(uint32_t now); static void vs4_round_start(void); static void vs4_banner_round(void);
+static int vs4_place_all;   /* (v2, B5) every player 3 and 4 set again at the round's start (a restart, or one built late), not only the downed */
+static int vs4_ready(uint32_t now);   /* (v2, B5) every player's hero built: the countdown waits for it */
+static int vs4_set[VS_MAXP], vs4_late;   /* (v2, B5) players 3 and 4 handled at the round's start; the late ones only (a mask) */
+static float vs4_tgt[VS_MAXP][3]; static int vs4_tgt_n[VS_MAXP];   /* (v2, B5) where each was put at the round's start; the times put there again (-1: not put) */
+static void vs4_settle(uint32_t now);
+static float vs4_reach(int p); static float vs4_body(int p);   /* (v2, AI: for the CPU's contact) */
+static void v8_swing(int who, int dmg, int k2, int k4); static void vs4_shot(uint32_t o, uint32_t pid); static int vs4_slot_of(uint32_t o);
+static int vs_b3_old(void);static int vs_b3_native(void);static int vs_b3_guard_damage(uint32_t actor,int32_t hp,int dmg);static uint32_t vs_twin_of(int p);static void vs_show(uint32_t h,int on);
+static int sv_fix25(const char *off);
+static int sv_p2_block25(uint32_t e, const char *where);
+static int cq43_solo(void);
+static int cq44_cpu_goal(float *p);
+static int cq48_cpu_waypoint(float *p, uint32_t now);
+static int cq14n_clear_melee(uint32_t actor, uint32_t rival);
+static int cq14p_party_goal(uint32_t actor, int slot, uint32_t now, float *p);
+static int cq14ag_party_short_clear(uint32_t actor, int slot, const float *goal, uint32_t now);
+static int cq48_stick[4];
+static void sv_p2_hide25(uint32_t e);
+static void sv_allies25(void);
+static int sv_ally25(uint32_t e);
+static int sv_variant_kind25(const char *name);
+static int sv_variant_actor25(uint32_t e);
+static int sv_variant_ok25(uint32_t e);
+static void sv_variants25(void);
+static void vs_b3_ko_step(int p,uint32_t now);static int vs_b3_ko_frozen(uint32_t actor);static int vs_b3_ko_hidden(int p);static void vs_b3_unko_all(void);
+static uint32_t vs4_other(int me, uint32_t a, uint32_t dflt); static void vs4_cam_mid(float *x, float *y, float *z); static float vs4_cam_sep(void);
+static uint32_t vs4_tag_col(int w); static uint32_t vs_actor(int p);
+static void vs4_tag_text(int w, uint32_t a, char *t, size_t sz); static float vs4_cam_pull(void); static int vs4_big_extra(void); static void vs4_results(int *n, uint32_t tmpl);
+static int vs_pick_foe(int me, uint32_t prev, uint32_t *foe);
+uint32_t tt_vs_take_port(void);
+int tt_coop_enter(uint32_t self, uint32_t fn); int tt_coop_enter_weapon(uint32_t self); int tt_coop_enter_weapon2(uint32_t self, uint32_t fn); void tt_coop_leave(void);
+static uint8_t vs_pad_was[2]; extern uint8_t tt_vs_lt[2];
+/* a pass of player 2's machinery for each extra player too, his identity swapped in (no return or break out of it) */
 static int coop_triglog_on(void) { static int tl = -1; if (tl < 0) { tl = getenv("TT_COOP_TRIGLOG") != NULL; } return tl; }   /* (or a file triglog.on in the game folder: a playtest) */
 COOP_PS uint32_t coop_p2_wpnarg_ent, coop_p2_wpnarg_k, coop_p2_wpnarg_v; static uint32_t coop_p2_wpnarg_p1, coop_p2_wpnarg_learn; static unsigned coop_p2_wpnarg_lk;   /* (2.0.1: player 1's weapon name one for all -- it was player 2's slot's alone, and players 3 and 4's swings that named no weapon (a companion's machine: Gimli's at Amon Hen) made no attack box, a playtest) */   /* (coop_replay: player 2's weapon argument while it is patched) */
 static uint32_t coop_lurtz_hit; COOP_PSG uint32_t coop_lurtz_p2_hits;   /* (sub_000849F0: player 2's hit on Lurtz, handled as player 1's) */
@@ -3006,6 +3093,7 @@ void sub_0009CAB0(void)
     static int on = -1; static uint32_t seen[128]; static int ns; uint32_t blk = ecx, it = MEM32(esp + 4), ret = MEM32(esp);
     if (on < 0) on = getenv("TT_COOP_BOWLOG") ? 2 : getenv("TT_COOP_MOVELOG") != 0;   /* (TT_COOP_BOWLOG: every kind of ask, below, and MOVELOG's) */
     sub_0009CAB0_gen();
+    sv30_observe(blk, it, ret);
     if (!tt_vs_on() && coop_depth && coop_mode() == 3 && blk >= 0x4AC5B0u + 0x50u && blk < 0x4AC5B0u + 5u * 0x50u && !getenv("TT_COOP_P1UPGRADES")) {
         /* (2.0.1) in an extra player's context, every upgrade asked is his own hero's -- an extra hero's too (players 3 and 4 as Gandalf did
          * combos he had not bought, a playtest; heroes.c tt_heroes_upg_of) */
@@ -3013,8 +3101,8 @@ void sub_0009CAB0(void)
         if (v >= 0 && (int)(eax & 0xFFu ? 1 : 0) != v) { COOP_PS int n; if (n++ < 20) tt_dbg("[COOPMOVES] player %d (%s): upgrade %u is %s, not hero %u's %u\n", coop_slot_cur + 2, tt_coop_p2_char_now ? tt_coop_p2_char_now : "?", it & 0xFFu, v ? "his" : "not his", (blk - 0x4AC5B0u) / 0x50u, eax & 0xFFu); }
         if (v >= 0) eax = (eax & ~0xFFu) | (uint32_t)v;
     }
-    if (tt_vs_on() && blk >= 0x4AC5B0u && blk < 0x4AC800u && !getenv("TT_VS_OWNUPGRADES")) eax = (eax & ~0xFFu) | 1u;
-    if (getenv("TT_COOP_TESTALLMOVES") && blk >= 0x4AC5B0u && blk < 0x4AC800u) eax = (eax & ~0xFFu) | 1u;   /* (test) every move bought, both heroes */   /* (Versus: fixed loadouts -- every hero with every move bought) */
+    if (tt_vs_on() && !sv30_enabled("TT_VS_SVNOSHOP") && blk >= 0x4AC5B0u && blk < 0x4AC800u && !getenv("TT_VS_OWNUPGRADES")) eax = (eax & ~0xFFu) | 1u;
+    if (!sv30_enabled("TT_VS_SVNOSHOP") && getenv("TT_COOP_TESTALLMOVES") && blk >= 0x4AC5B0u && blk < 0x4AC800u) eax = (eax & ~0xFFu) | 1u;   /* (test) every move bought, both heroes */   /* (Versus: fixed loadouts -- every hero with every move bought) */
     if (on > 1 && blk >= 0x4AC5B0u && blk < 0x4AC800u) { static int nb; static uint32_t sk[400]; static int nsk; uint32_t r2 = MEM32(esp + 0x2C), k2 = ret << 12 ^ (it & 0xFF) << 4 ^ (uint32_t)coop_depth << 1 ^ (eax & 1u), q2; for (q2 = 0; q2 < (uint32_t)nsk && sk[q2] != k2; q2++) ; if (q2 < (uint32_t)nsk || nsk >= 400) nb = 1000; else { sk[nsk++] = k2; nb = 0; }   /* (research) each kind of upgrade ask (caller, upgrade, context, answer), once */
         if (nb++ < 300) tt_dbg("[BOWUPG] t %lu hero %u upgrade %u = %u (from %06X, %06X) in %s context, player %08X\n", GetTickCount(), (blk - 0x4AC5B0u) / 0x50u, it & 0xFF, eax & 0xFF, ret, r2, coop_depth ? "player 2's" : "player 1's", MEM32(0x43B15Cu)); }
     if (on && coop_depth && blk >= 0x4AC5B0u && blk < 0x4AC800u && ns < 128) {
@@ -3105,8 +3193,11 @@ void tt_coop_p1_pre(uint32_t self, uint32_t fn)
     }
     if (coop_p1d < 64) {   /* player 2's health guard (slot 42 = the hit): see tt_coop_p1_post */
         coop_hpg[coop_p1d].self = 0; coop_hps[coop_p1d].self = 0;
-        extern int coop_hero_down(int);   /* player 1 too, while player 2 is up (with both down his death is the game's own: game over) */
-        if (fn == 0x00084220u && coop_p2 && self >= 0x10000u && (self == coop_p2 || (self == coop_p1_actor() && (coop_nx() > 1 ? coop_x_up_any() : !coop_hero_down(1)))) && coop_mode() == 3 && !getenv("TT_COOP_NOHPGUARD")) {
+        extern int coop_hero_down(int); extern uint32_t coop_p1_actor(void);   /* player 1 too, while player 2 is up (with both down his death is the game's own: game over) */
+        int cq_respawns = (cq43_solo() && !getenv("TT_VS_CQNOGUARD")) || (tt_vs_on() && tt_vs_survival());
+        if (fn == 0x00084220u && self >= 0x10000u && coop_mode() == 3 && !getenv("TT_COOP_NOHPGUARD") &&
+            ((cq_respawns && self == coop_p1_actor()) ||
+            (coop_p2 && (self == coop_p2 || (self == coop_p1_actor() && (coop_nx() > 1 ? coop_x_up_any() : !coop_hero_down(1))))))) {
             coop_hpg[coop_p1d].self = self; coop_hpg[coop_p1d].hp = (int32_t)MEM32(self + 0x2FC);
             MEM32(self + 0x2FC) = (uint32_t)(coop_hpg[coop_p1d].hp + 100000); }
         else if (fn == 0x00084220u && coop_p2 && self >= 0x10000u && self == coop_p1_actor() && (coop_nx() > 1 ? !coop_x_up_any() : coop_hero_down(1)) && !coop_hero_down(0) && coop_mode() == 3) {
@@ -3134,19 +3225,22 @@ void tt_coop_p1_post(void)
         if (dmg > 0) { int32_t d0 = dmg; dmg = (int32_t)(dmg * coop_dmg_scale() + 0.5f); if (dmg < 1) dmg = 1;
             { COOP_PS int n; if (d0 != dmg && n++ < 6) tt_dbg("[COOPLEVEL] enemy damage %d -> %d (x%.2f)\n", d0, dmg, coop_dmg_scale()); } } }
         int w = a == coop_p2, foe = 0;
-        { extern int tt_vs_hit_by_foe(int victim, int *dmg); foe = tt_vs_hit_by_foe(w, &dmg); }   /* (1.9.9) an enemy's blow: a player's damage, not the other's hit */
+        { extern int tt_vs_hit_by_foe(int victim, int *dmg); foe = cq43_solo() && !w ? 1 : tt_vs_hit_by_foe(w, &dmg); }   /* A solo Conquest hit on P1 never comes from the hidden player slot. */
         { extern int tt_vs_round_live(void); extern int tt_vs_on(void); if (tt_vs_on() && !tt_vs_round_live() && !getenv("TT_VS_FOEPREROUND")) dmg = 0; }   /* (1.9.9: no blow counts before the round begins) */
+        if (!foe && tt_vs_on() && tt_vs_survival()) dmg = 0;   /* (B19) Survival: the partner's blow does nothing */
         if (!foe) { extern void tt_vs_real_hit(int victim); if (dmg > 0) tt_vs_real_hit(w); }   /* (a hit of 0: the arena's hero takes none -- judged instead) */
         { extern int tt_vs_no_blows(void); extern int tt_vs_dmg_scale_pct(int victim); extern int tt_vs_shield_take(int victim, int dmg); if (tt_vs_no_blows()) dmg = 0; else { extern int tt_vs_tdm(void); int sw = w; if (tt_vs_tdm()) { int pl = tt_coop_player_of(a); if (pl >= 1 && pl <= 4) sw = pl - 1; }   /* (2.1: the shield of whoever he is, 1-4) */
+            { extern int tt_vs_hero_dmg(int p, int dmg, const char *path); extern int tt_vs_guess_attacker(int v); if (!foe) dmg = tt_vs_hero_dmg(tt_vs_guess_attacker(sw), dmg, "game"); }   /* (C2j) */
             dmg = tt_vs_shield_take(sw, dmg * tt_vs_dmg_scale_pct(w) / 100); } }
         {   /* (1.9.7) a kick (the knock back, B) all but harmless: it throws him back, the blows do the harm -- at most
              * TT_VS_KICKPCT (2) per cent of his health a kick, whatever the game's contact said (Eomer's felled the
              * Uruk-hai at a blow, reported) */
             extern int tt_vs_on(void); extern int tt_vs_last_box_kick(int who);
-            if (tt_vs_on() && dmg > 0 && !foe && tt_vs_last_box_kick(w ^ 1)) { int32_t mx = (int32_t)MEM32(a + 0x300), cap = mx * (getenv("TT_VS_KICKPCT") ? atoi(getenv("TT_VS_KICKPCT")) : 2) / 100;
+            if (tt_vs_on() && !vs_b3_native() && dmg > 0 && !foe && tt_vs_last_box_kick(w ^ 1)) { int32_t mx = (int32_t)MEM32(a + 0x300), cap = mx * (getenv("TT_VS_KICKPCT") ? atoi(getenv("TT_VS_KICKPCT")) : 2) / 100;
                 if (dmg > cap) { COOP_PS int n; if (n++ < 10) tt_dbg("[VS] P%d: a kick's %d held to %d\n", w + 1, dmg, cap); dmg = cap; } }
         }
         { extern int tt_vs_absorb(int v); if (!foe && tt_vs_absorb(w)) { COOP_PS int n; if (n++ < 10) tt_dbg("[VS] P%d: the game's hit of a bolt (%d) not counted: ours is\n", w + 1, dmg); dmg = 0; } }
+        if(vs_b3_native())dmg=vs_b3_guard_damage(a,h0,dmg);
         h = coop_hero_down(w) ? h0 : h0 - dmg;   /* while down: no damage */
         { extern void tt_vs_note_hit(int victim, int dmg, int ranged); extern int tt_vs_on(void); if (tt_vs_on() && !coop_hero_down(w)) { if (foe) { extern void tt_vs_note_foe_hit(int victim, int dmg); tt_vs_note_foe_hit(w, dmg); } else tt_vs_note_hit(w, dmg, 0); } }
         { COOP_PS int n; if (n++ < 12 || (h <= 0 && n < 40)) tt_dbg("[COOPDEATH] hit on P%d: health %d, damage %d -> %d%s\n", w ? coop_slot_cur + 2 : 1, h0, dmg, h, h <= 0 ? " (down at 1)" : ""); }
@@ -3241,6 +3335,10 @@ static uint32_t coop_now(void) { return tt_sim_tick(); }   /* (2.1: lockstep -- 
 
 /* -- player 2's pad -- */
 typedef struct { uint16_t buttons; uint8_t analog[8]; int16_t lx, ly, rx, ry; } CoopPad;
+static void c7k_pad(CoopPad *pad);
+static void cq_soldier_pad(int who, uint32_t st);   /* (C7W) versus_conquest.inc */
+static int vs_b4_probe_pad(CoopPad *o,int me,uint32_t now);static void vs_b4_capture(int who,uint32_t st);
+static int vs_b5_sweep_pad(CoopPad *o, int me, uint32_t now); static void vs_b5_swing_seen(int me, int fi, float df, float reach, int old, uint32_t now); static void vs_b5_inp(uint32_t a, uint32_t in);   /* (The128ReBits, block 5: log-only traces, versus_ai_probe.inc) */
 typedef struct { uint32_t packet; CoopPad pad; } CoopHostState;
 static uint32_t coop_pathmap(uint32_t actor); static int coop_pm_cell(uint32_t pm, int c, int r); static void coop_hero_state(uint32_t a, uint32_t st); int coop_hero_down(int who);
 static struct { uint32_t a, b; char what[8]; int v; } coop_ps[256];
@@ -3390,7 +3488,7 @@ static int coop_pm_line(uint32_t pm, int c0, int r0, int c1, int r1)   /* the ce
     for (i = 0; i <= n; i++) { int c = c0 + (n ? (c1 - c0) * i / n : 0), r = r0 + (n ? (r1 - r0) * i / n : 0); if (!COOP_PM_WALK(coop_pm_cell(pm, c, r))) return 0; }
     return 1;
 }
-static int coop_bot_route(uint32_t hero, float gx, float gy, float *wx, float *wy)
+static int coop_bot_route(uint32_t hero, float gx, float gy, float *wx, float *wy, int detour)
 {
     enum { B = 64, H = B / 2 };
     static short prev[B * B]; static int q[B * B];
@@ -3399,7 +3497,8 @@ static int coop_bot_route(uint32_t hero, float gx, float gy, float *wx, float *w
     /* (player 2 straight at his goal, off the companions' pathmaps: a playtest, Gates of Moria and Amon Hen, "remove p2 bot from
      * the npc pathmaps and revert the bot to simply follow p1 group radius and p1 when alone"; TT_COOP_BOTPATH: routed as before.
      * The test bots for player 1 keep the route) */
-    if (hero == coop_p2 && !getenv("TT_COOP_BOTPATH")) return 0;
+    if (hero == coop_p2 && !detour && !getenv("TT_COOP_BOTPATH") && !(tt_vs_on() && !getenv("TT_VS_BOTNOPATH"))) return 0;   /* ((v2) Versus: the way round, for the CPU) */
+    if (hero != coop_p2 && tt_vs_on() && getenv("TT_VS_BOTNOPATH")) return 0;
     if (!pm || getenv("TT_COOP_BOTNOPATH") || getenv("TT_COOP_BOTFOOTSTEPS")) return 0;   /* (TT_COOP_BOTFOOTSTEPS: player 1's footsteps instead, coop_steps -- tried, the owner went back to this) */
     ox = MEMF(pm + 0x48u); oy = MEMF(pm + 0x4Cu); sz = (float)(int)MEM32(pm + 0x68u);
     c0 = (int)floorf((MEMF(hero + 0xF0) - ox) / sz); r0 = (int)floorf((MEMF(hero + 0xF4) - oy) / sz);
@@ -3508,13 +3607,23 @@ static int coop_steps_next(float bx, float by, float *gx, float *gy)
 }
 static float coop_bot_go(CoopSeek *k, CoopPad *o, uint32_t hero, float gx, float gy, float R)
 {
-    static struct { uint32_t hero, t; float wx, wy, lgx, lgy; int how; } rs[2]; COOP_PS int nlog;   /* (a route per bot: player 2's, player 1's test bot) */
+    static struct { uint32_t hero, t, level; float wx, wy, lgx, lgy; int how; } rs[COOP_MAXX + 3];
+    COOP_PS int nlog;
     int b = hero == coop_p2 ? 0 : 1;
+    if (!getenv("TT_VS_OLDCQ14S")) {
+        /* The extra slots each become coop_p2 during their pad poll. */
+        if (hero == coop_p2 && coop_slot_cur >= 0 && coop_slot_cur < COOP_MAXX) b = 2 + coop_slot_cur;
+        else b = COOP_MAXX + 2;
+    }
     float dx = gx - MEMF(hero + 0xF0), dy = gy - MEMF(hero + 0xF4), d = sqrtf(dx * dx + dy * dy);
     if (d <= R) return d;
-    if (rs[b].hero != hero || coop_now() - rs[b].t >= 250u || fabsf(gx - rs[b].lgx) + fabsf(gy - rs[b].lgy) > 2.0f) {
-        rs[b].hero = hero; rs[b].t = coop_now(); rs[b].lgx = gx; rs[b].lgy = gy; rs[b].how = coop_bot_route(hero, gx, gy, &rs[b].wx, &rs[b].wy);
-        if (rs[b].how == 2 && nlog++ < 40) tt_dbg("[P2BOT] %s round an obstacle: goal %.1f %.1f, by %.1f %.1f\n", b ? "(player 1's test bot)" : "", gx, gy, rs[b].wx, rs[b].wy);
+    if (rs[b].hero != hero || (b >= 2 && rs[b].level != coop_level_n) || coop_now() - rs[b].t >= 250u ||
+        fabsf(gx - rs[b].lgx) + fabsf(gy - rs[b].lgy) > 2.0f) {
+        int new_actor = rs[b].hero != hero;
+        rs[b].hero = hero; rs[b].t = coop_now(); rs[b].level = coop_level_n; rs[b].lgx = gx; rs[b].lgy = gy;
+        rs[b].how = coop_bot_route(hero, gx, gy, &rs[b].wx, &rs[b].wy, 0);
+        if (new_actor && b >= 2 && getenv("TT_VS_B5LOG")) tt_dbg("[CQ14S] t %u route slot %d actor %08X\n", rs[b].t, b, hero);
+        if (rs[b].how == 2 && nlog++ < 40) tt_dbg("[P2BOT] %s round an obstacle: goal %.1f %.1f, by %.1f %.1f\n", hero != coop_p2 ? "(player 1's test bot)" : "", gx, gy, rs[b].wx, rs[b].wy);
     }
     if (rs[b].how == 2) { coop_bot_steer(k, o, hero, rs[b].wx, rs[b].wy, 0.4f); return d; }
     coop_bot_steer(k, o, hero, gx, gy, R);
@@ -4079,6 +4188,40 @@ static int coop_bot_ranged(BotView *v, CoopPad *o)
 /* 3d. melee: he walks right up to the enemy and swings only beside it (coop_bot_beside: no swings at the air), with
  * now and then a block (coop_bot_defend). Out of the circle with none near him and ammo left he goes back in first,
  * to shoot from there (not a long walk to a melee, which "seems too far" in play). 1 = the frame is his */
+static float vs_ray(float ax, float ay, float az, float bx, float by, float bz);
+
+/* CQ14V: companions check the wall before committing to melee. For a blocked
+ * enemy, take a real detour or give the next enemy a chance. */
+static int coop14v_melee_detour(BotView *v, CoopPad *o, float distance)
+{
+    COOP_PS uint32_t last_hero, last_enemy, checked;
+    COOP_PS unsigned last_level;
+    COOP_PS int result;
+    COOP_PS float x, y;
+    if (distance > 8.0f || tt_vs_on() || v->bossfight || coop_boss_kind(v->foe) || getenv("TT_VS_OLDCQ14V")) return 0;
+    if (last_hero != v->p2 || last_enemy != v->foe || last_level != coop_level_n || v->now - checked >= 250u) {
+        float ex = MEMF(v->foe + 0xF0u), ey = MEMF(v->foe + 0xF4u), z = MEMF(v->p2 + 0xF8u), ez = MEMF(v->foe + 0xF8u);
+        last_hero = v->p2;
+        last_enemy = v->foe;
+        last_level = coop_level_n;
+        checked = v->now;
+        result = 0;
+        if (fabsf(z - ez) > 3.0f) result = -1;
+        else if (vs_ray(v->bx, v->by, z + 1.5f, ex, ey, ez + 1.5f) < 0.9f)
+            result = coop_bot_route(v->p2, ex, ey, &x, &y, 1) == 2 ? 1 : -1;
+        if (result && getenv("TT_VS_B5LOG")) tt_dbg("[CQ14V] t %u P%d enemy %08X at %.1f u: %s\n",
+            v->now, coop_slot_cur + 2, v->foe, distance, result > 0 ? "melee detour" : "wait for a clear target");
+    }
+    if (result > 0) {
+        coop_bot_steer(&s_bk, o, v->p2, x, y, 0.4f);
+        s_bot_how = ", walking around a wall";
+    } else if (result < 0) {
+        coop_bot_unreach_set(v->foe, v->now);
+        v->foe = 0;
+    }
+    return result;
+}
+
 static int coop_bot_melee(BotView *v, CoopPad *o)
 {
     float df;
@@ -4087,6 +4230,7 @@ static int coop_bot_melee(BotView *v, CoopPad *o)
     s_bot_why = v->near ? "melee: an enemy near him" : "melee: walking up (no shot: no ammo, or nothing to shoot)";
     df = sqrtf(v->bd);
     v->mode = 2; s_bot_following = 0;
+    { int detour = coop14v_melee_detour(v, o, df); if (detour) return detour > 0; }
     if (coop_bot_beside(o, v->p2, v->foe, df, v->now)) { s_bot_how = ", beside it: swinging"; if (!coop_bot_defend(o, v->p2, v->now)) coop_bot_attack(o, v->now); }   /* (he stops walking here: a playtest) */
     else { coop_bot_go(&s_bk, o, v->p2, MEMF(v->foe + 0xF0), MEMF(v->foe + 0xF4), 1.2f); s_bot_how = ", walking to it"; }
     return 1;
@@ -4180,6 +4324,762 @@ static void coop_bot_follow(BotView *v, CoopPad *o)
     }
 }
 
+/* (The128ReBits v2) the Versus CPU: one per side -- player 2 through his virtual pad (coop_p2bot), player 1 through his pad's
+ * read (sub_001697D9) -- at the Versus menu's level (options.c tt_vs_cpu: 1 Easy .. 4 Expert; 0, the Co-op menu's P2 Bot, plays
+ * as Normal, the 1.9.9 bot's numbers). What the levels change:
+ *  - reaction: how stale the bot's idea of where the other is (it walks to where he was that long ago) and how long it takes
+ *    to raise its guard once he swings;
+ *  - aggression and attack rate: its beat (a decision each beat) and the chance in a beat to attack;
+ *  - defence: the chance to block a swing it sees coming (after its reaction), and to block or step off once hit;
+ *  - distance: a step back after each blow it lands, and at the higher levels a side step round the other in reach;
+ *  - ranged: a shot now and then from afar (10 a round at most, as the rules, never where the level has no bow), more for the
+ *    heroes whose ranged weapon is their own (Legolas, Saruman, Gandalf...), less for the trolls and the Ent;
+ *  - the blows in a row: after its 1 (Easy, Normal) or 2 (Hard, Expert) blows land it rests (1.0-2.6 s, 0.8 s more in a Troll
+ *    Battle) and steps off, so the other always comes out of his stagger and gets his turn -- never stunned on one spot.
+ * Navigation: the pathmap's way round what stands between them (coop_bot_route, Versus only; TT_VS_BOTNOPATH straight), a side
+ * step when it gets no closer for 1.2 s, and "contact" (the bodies pushing, the distance held) counts as reach, so the big ones
+ * (the trolls, the Ent) swing at what their bodies stop them at. Everything times in milliseconds (coop_now): the same at any FPS.
+ * Logged as [VSCPU] every 3 s. TT_VS_OLDBOT: 1.9.9's bot for player 2 */
+typedef struct { const char *name; uint32_t react_ms, beat_ms, rest_ms; int attack_pct, block_pct, ranged_pct, strafe_pct, chain_max, hit_block_pct; } VsCpuLevel;
+static const VsCpuLevel vs_cpu_levels[5] = {
+    /* ((v2) a playtest: "the bots look dumb, they should go straight in and use their combos flat out" -- the beats shorter,
+     * attacking nearly every beat, the rests after a string shorter and the strings longer; Easy still holds back a quarter) */
+    { "Normal", 300,  700,  900, 85, 22, 18,  8, 3, 15 },   /* (0: the Co-op menu's P2 Bot in Versus -- as Normal) */
+    { "Easy",   450,  900, 1300, 72, 10, 10,  5, 2,  5 },
+    { "Normal", 300,  700,  900, 85, 22, 18,  8, 3, 15 },
+    { "Hard",   200,  550,  600, 92, 38, 22,  6, 4, 30 },
+    { "Expert", 130,  450,  400, 96, 55, 25,  4, 5, 45 } };
+/* (The128ReBits, block 5: the published table -- Easy 500-700 ms to react, a tenth of its guard, a long rest, never idle (its
+ * hold turned into circling); Normal 300-400 ms, a quarter; Hard 180-250 ms, 40 per cent, no rest; Expert 100-150 ms, 55, no
+ * rest. TT_VS_OLD5: the table above) */
+static const VsCpuLevel vs_b5_levels[5] = {
+    { "Normal", 350,  700,  900, 85, 25, 18,  8, 3, 15 },
+    { "Easy",   600,  900, 1300, 80, 10, 10, 15, 2,  5 },
+    { "Normal", 350,  700,  900, 85, 25, 18,  8, 3, 15 },
+    { "Hard",   200,  550,    0, 92, 40, 22,  6, 4, 30 },
+    { "Expert", 120,  450,    0, 96, 55, 25,  4, 5, 45 } };
+typedef struct {
+    CoopSeek k; uint32_t seed, beat, vlog; int act, plan;            /* plan: 0 hold, 1 attack, 2 shoot, 3 strafe */
+    const char *c; int ck, cur; uint32_t next, hold, last;            /* the combo */
+    int32_t foe_hp, my_hp; uint32_t hit_t, rest_until; int chain;     /* blows landed in a row, the rest after them */
+    uint32_t foe_atk, react_at, block_until; int will_block;          /* the other's swing seen, the guard */
+    uint32_t lt_t, lt_last, fire_until, shot_t; int shots, round;     /* the ranged shot */
+    uint32_t chk_t, side_until; float chk_d, cx, cy; int side;        /* no closer: a side step */
+    uint32_t gt, path_until; float gx, gy;                            /* where the other is (every frame), the pathmap way after a stuck */
+    uint32_t ct; float cd;                                            /* contact: the distance held while it pushes */
+    int strafe_dir; uint32_t live_t;
+    uint32_t turn_t, stuck_t; int stuck_n, nfront, nturn;              /* (v2, AI) turning to him before a string; stucks in a row */
+    uint32_t edge_lt; int nedge;                                       /* (v2, AI) the ground ahead: its log's last, the times it turned or stood */
+    uint32_t block_cool, dodge_until, pt; int dodge_dir, counter;     /* (v2) the guard's cool-down, the step off a knock back, the counter after */
+    float px, py, vx, vy;                                             /* (v2) the other's last place and his speed (units/ms): where he is going */
+    int32_t foe_hp0; uint32_t samp_t, rush_n; float g_rate, b_rate;   /* (v2) his health at the round's start; what it learns of him: how often
+                                                                       * his guard is up when it swings, how often his swings are knock backs */
+    uint32_t foe_obj;                                                 /* (4 players) whom it fights */
+    int ci, waitk; int32_t cv; uint32_t step_t, acc_t;                /* (v2) the timed string: its tracker, under way, the furthest step seen, the last press,
+                                                                       * when the game took it (the pace) */
+    uint32_t cmb_done, cmb_broke, cmb_late, aw0;                          /* (v2) strings the game took whole, broke, never took (logged) */
+} VsCpu;
+static VsCpu vs_cpu[2];
+static int vs_b5_off(void); static int vs_b5_pick(int me, uint32_t prev, uint32_t *foe, int lvl); static int vs_b5_cue(int me, int fi, float df, float reach);   /* (The128ReBits, block 5: versus_ai5.inc) */
+/* (The128ReBits, block 5: the game takes no stick under ~30 % -- a push to turn on him, 25 degrees off him or more, goes to 61 %;
+ * TT_VS_OLD5 / TT_VS_NODZ: as it was) */
+static char vs_b5_why[VS_MAXP];   /* (block 5, log only: each frame's way out of vs_cpu_drive, [B5] IDLE) */
+static float vs_b5_dz(float m, float fcos, int ma)
+{
+    if (m >= 20000.0f || fcos >= 0.9f || vs_b5_off() || getenv("TT_VS_NODZ")) return m;   /* (25 degrees off him) */
+    { static int n; if (n++ < 12) tt_dbg("[B5] DZ P%d: push %.0f%% -> 61%% to turn on him (facing %.2f) -- under ~30%% the game takes no stick\n", ma + 1, m / 327.67f, fcos); }
+    return 20000.0f;
+}
+static int vs_b5_strgo(VsCpu *c, int ma, int fi, float df, float reach, float clim); static int vs_b5_norest(int ma, int lvl, int chain); static void vs_b5_hit1(int victim, int dmg, int ranged); static void vs_b5_round1(int win, uint32_t ms); static void vs_b5_stab(int a, int w);
+static int vs_b5_tech_run(VsCpu *c, CoopPad *o, int ma, int fi, uint32_t self, uint32_t now);
+static int vs_b5_guard(VsCpu *c, int ma, int fi, int lvl, float df, float reach, int midstr, int bp, uint32_t now);
+static int vs_b5_tech_pick(VsCpu *c, CoopPad *o, int ma, int fi, int lvl, uint32_t self, uint32_t foe, float df, float reach, float fcos, int midstr, int fgnd, uint32_t f_sw, uint32_t f_gd, uint32_t now);
+static int vs_b5_bow_ok(int ma, uint32_t now); static int vs_b5_bow_quit(VsCpu *c, int ma, int *locked, uint32_t cm, uint32_t now); static void vs_b5_flank(VsCpu *c, int ma, int fi, uint32_t self, float approach); static int vs_b5_drop(VsCpu *c, int ma, uint32_t self, uint32_t foe, uint32_t now);   /* (block 5, build 24) */
+static int vs9_counts(int me, int q); static int vs9_full(int me, int p, int lvl, int on, int cap5, int hu, int hp, int mx); static float vs9_guard(int me, int p, int lvl); static float vs9_finish(int lvl, int hp, int mx);   /* (The128ReBits, block 9: versus_ai9.inc) */
+static void vs9_sep(CoopPad *o, int ma, uint32_t self, int fi, int midstr, uint32_t now); static int vs9_retreat(VsCpu *c, CoopPad *o, int ma, int lvl, uint32_t self, float df, float reach, int32_t mhp, int midstr, uint32_t now);
+static int vs9_cue_lvl(VsCpu *c, int ma, int lvl, float df); static int vs9_cue_on(int lvl); static int vs9_hold(CoopPad *o, int ma, int lvl, float dx, float dy, float df, float approach, uint32_t now); static float vs9_rp(int ma, int fi, const char *nm);
+static void vs9_swing(int who); static void vs9_stats_frame(uint32_t now); static void vs9_upfix(uint32_t now);
+static uint32_t vs_atk_t[2];   /* (below: each player's last press of a fighting button) */
+static uint32_t vs_swing_t[2];   /* ((v2) each player's last new press of an attack button -- A, B, X, Y: not the guard -- the CPU's cue to block) */
+static uint32_t vs_swing_b_t[2], vs_guard_t[2];   /* ((v2) each player's last new knock back (B) press, and the last frame his guard (White) was held) */
+static int vs_round;           /* (below: the round) */
+static const char *vs_skin_name(int w);
+static int now_edge_log(VsCpu *c) { uint32_t t = coop_now(); if (t - c->edge_lt < 250u) return 0; c->edge_lt = t; return 1; }
+static uint32_t vs_cpu_rand(VsCpu *c) { c->seed = c->seed * 1103515245u + 12345u; return c->seed >> 8; }
+static int vs_b5_me; static float vs_b5_want[2][3];   /* ((block 5, log only) the CPU driving now; the way its stick last asked for, the push) */
+static void vs_cpu_stick(CoopPad *o, float wx, float wy, float mag)   /* the stick toward a way on the ground (camera-relative) */
+{
+    uint32_t cm = MEM32(0x43B164u); float wn = sqrtf(wx * wx + wy * wy), fx, fy, fn;
+    if (cm < 0x10000u || wn < 1e-3f) return;
+    vs_b5_want[vs_b5_me][0] = wx / wn; vs_b5_want[vs_b5_me][1] = wy / wn; vs_b5_want[vs_b5_me][2] = mag;
+    fx = MEMF(cm + 0x40) - MEMF(cm + 0x50); fy = MEMF(cm + 0x44) - MEMF(cm + 0x54); fn = sqrtf(fx * fx + fy * fy);
+    if (fn < 1e-3f) return;
+    wx /= wn; wy /= wn; fx /= fn; fy /= fn;
+    o->ly = (int16_t)((wx * fx + wy * fy) * mag); o->lx = (int16_t)((wx * fy - wy * fx) * mag);
+}
+/* (v2) each hero's fighting style, for the Versus CPU. The combos are the game's own: its combo trackers (0x43B264..0x43B280,
+ * moved by the two attack handlers 0x99EF0 and 0x99FE0 that the attack moves call, broken by the other handler, reset when a
+ * blow lands, 0x9A140) complete on these strings -- A A A, Y Y, A A Y, Y A A Y, A Y A A -- and the matcher (0x9A1F0) then raises
+ * the hero's combo (INP_COMBO1-5) if he has its upgrade. (Read from the code, not yet confirmed one by one in a run: the
+ * strings before, AAAA, AYAY..., mostly ran past what the trackers take.) What else differs by hero:
+ *  - ranged: how much his fight is his ranged weapon (his bow, his staff's bolt, his throws);
+ *  - aggr / guard: added to his level's attack and guard chances (Gimli and the Uruks press on and guard little, Aragorn
+ *    and Elrond guard well, the trolls and the Ent hardly guard);
+ *  - kite: from Normal up, the chance in a beat an archer steps off from close in to use his bow (Legolas, the wizards);
+ *  - closer: how close he likes to stand to swing (a staff a little further, Frodo's short blade closer);
+ *  - press_ms: the gap between his presses (the quick ones faster, the heavy weapons slower);
+ *  - the combos, weighted by the hero's way (a string twice is twice as likely) */
+/*  - (v2) rest_pct / chain_add: its rest after a string (percent of its level's) and blows more before it (Easy: neither
+ *    below 100 % nor above 0 -- Easy keeps its breathers whoever it is); pol: the policy's name, for the log.
+ * (v2) The enemy characters fight to an ADAPTED policy (our design, not the game's own brains, which are not driven here):
+ * from the game's enemy table (ENEMYDB 0x6C270: HP / attackerRange +0xDC / linkedBlockTime +0x138) only the shape is taken --
+ * a long reach stands further off, a block time of 0 never guards, 2 seldom, 5 often. Health and mass are NOT copied (a
+ * Versus hero's health is the round's). Berserker (uruk; 300 / 22 / 2): presses on, hardly guards, short rests, a blow more
+ * per string. Orc Shield (orc; 250 / 15 / 5): close in, guards most (his shield, vs_shield_hits), counters after it.
+ * Uruk Captain (urukcap; 200 / 32 / 5, the Uruk melee's 250 / 20 / 5): steady, guards a little. Lurtz (1000 / 32 / 5, his bow
+ * LurtzBow): a longer reach, his bow more, a blow more per string. Cave Troll (troll; 700 / 25 / 0): never guards, slow
+ * heavy blows, longer rests. Ringwraith (nazgul; 600 / 32 / 5): further off, presses. The Ent: no enemy of his in the
+ * table -- the troll's shape (heavy, no guard), derived. The heroes keep their own styles (pol "hero") */
+typedef struct { const char *name; float ranged; int aggr, guard, kite; float closer; uint32_t press_ms; const char *combos[7]; int rest_pct, chain_add; const char *pol; } VsStyle;
+static const VsStyle vs_styles[] = {
+    { "aragorn",      1.0f,   0,  10,  0,  0.0f, 160, { "AAY", "AAA", "YAAY", "AYAA", "YY", "AAY", 0 }, 100, 0, "hero" },
+    { "legolas",      2.0f,  -5,   0, 35,  0.0f, 140, { "AAA", "AYAA", "AAA", "AAY", "AYAA", "YY", 0 }, 100, 0, "hero" },
+    { "gimli",        1.0f,   8, -10,  0, -0.2f, 190, { "YY", "YAAY", "YY", "AAY", "YAAY", "AAA", 0 }, 100, 0, "hero" },
+    { "isildur",      1.0f,   5,   5,  0,  0.0f, 160, { "AAY", "YAAY", "AAA", "AYAA", "YY", 0 }, 100, 0, "hero" },
+    { "boromir",      0.7f,   8,   5,  0,  0.0f, 175, { "YY", "AAY", "YAAY", "YY", "AAA", 0 }, 100, 0, "hero" },
+    { "gandalf",      1.7f,  -5,   5, 25,  0.3f, 170, { "AAY", "YY", "AYAA", "YAAY", "AAA", 0 }, 100, 0, "hero" },
+    { "frodo",        0.9f,   0,  -5,  0, -0.4f, 140, { "AAA", "AYAA", "AAY", "AAA", "YY", 0 }, 100, 0, "hero" },
+    { "lurtz",        1.5f,  10,   5, 15,  0.2f, 180, { "YY", "YAAY", "AAY", "YY", "AAA", 0 }, 90, 1, "Lurtz" },
+    { "elrond",       0.7f,   0,  15,  0,  0.0f, 150, { "AAA", "AYAA", "AAY", "YAAY", "AYAA", 0 }, 100, 0, "hero" },
+    { "sauron",       0.7f,  12, -15,  0,  0.5f, 210, { "YY", "YAAY", "YY", "AAY", 0 }, 100, 0, "hero" },
+    { "uruk",         0.6f,  15, -15,  0,  0.1f, 175, { "YY", "AAY", "YAAY", "YY", "AAA", 0 }, 70, 1, "Berserker" },
+    { "troll",        0.8f,  10, -40,  0,  0.0f, 230, { "YY", "AAY", "YY", "AAA", 0 }, 130, 0, "Cave Troll" },
+    { "urukcap",      0.7f,   8,   8,  0,  0.1f, 185, { "YY", "YAAY", "AAY", "AAA", 0 }, 100, 0, "Uruk Captain" },
+    { "saruman",      1.7f,  -5,   5, 30,  0.3f, 170, { "AAY", "YY", "AYAA", "YAAY", "AAA", 0 }, 100, 0, "hero" },
+    { "elvenwarrior", 1.3f,   0,   5, 20,  0.0f, 145, { "AAA", "AYAA", "AAY", "AAA", "YY", 0 }, 100, 0, "hero" },
+    { "nazgul",       0.7f,  10,   5,  0,  0.3f, 175, { "YY", "YAAY", "AAY", "AAA", "YY", 0 }, 90, 0, "Ringwraith" },
+    { "orc",          0.6f,   0,  25,  0, -0.3f, 150, { "AAA", "AAY", "AAA", "YY", 0 }, 100, 0, "Orc Shield" },
+    { "eomer",        0.7f,   5,   5,  0,  0.2f, 160, { "AAY", "AAA", "YAAY", "YY", "AYAA", 0 }, 100, 0, "hero" },
+    { "ent",          0.8f,   5, -30,  0,  0.0f, 240, { "YY", "AAY", "YY", "AAA", 0 }, 130, 0, "Ent (troll-derived)" },
+    { "urukhai",      0.6f,  12,   0,  0,  0.1f, 180, { "YY", "AAY", "YAAY", "AAA", "YY", 0 }, 90, 0, "Uruk-hai (captain-derived)" },   /* (B14) */
+    { "urukarcher",   1.8f,  -5,   0, 30,  0.2f, 150, { "AAY", "AAA", "YY", "AAY", 0 }, 100, 0, "Uruk archer (bow, keeps off)" },   /* (B15) */
+    { "rohanwarrior", 0.7f,   5,   5,  0,  0.2f, 160, { "AAY", "AAA", "YAAY", "YY", "AYAA", 0 }, 100, 0, "hero (Eomer's)" },   /* (B17) */
+    { "rohanarcher",  1.8f,  -5,   0, 30,  0.2f, 150, { "AAY", "AAA", "YY", "AAY", 0 }, 100, 0, "Rohan archer (bow, keeps off)" } };   /* (B17) */
+static const VsStyle vs_style_any = { "?", 0.7f, 0, 0, 0, 0.0f, 165, { "AAY", "AAA", "YAAY", "AYAA", "YY", 0 }, 100, 0, "hero" };
+static const VsStyle *vs_style(const char *n)
+{
+    unsigned i;
+    if (n) for (i = 0; i < sizeof vs_styles / sizeof vs_styles[0]; i++) if (!strcmp(n, vs_styles[i].name)) return &vs_styles[i];
+    return &vs_style_any;
+}
+/* (v2) a string's combo tracker (0x43B264 + 4 i: the five strings the trackers complete, read from 0x99EF0 / 0x99FE0): after its
+ * k-th button taken the tracker holds k; the last one taken pays the string and puts the trackers to 100 (0x98B70). -1: none */
+static int vs_combo_ix(const char *c)
+{
+    static const char *const k[6] = { "AAA", "YY", "AAY", "YAAY", 0, "AYAA" }; int i;
+    for (i = 0; c && i < 6; i++) if (k[i] && !strcmp(c, k[i])) return i;
+    return -1;
+}
+static int32_t vs_combo_ctr(int me, int i);   /* (below the per-player blocks: player me's tracker i, wherever his state is) */
+/* its strings: the state the side's own. (v2) Timed as the game takes them: one press per button, the next while the move
+ * is still under way (the game keeps it and takes it at the move's own point -- that is when the tracker moves -- so a press
+ * after the tracker has moved is too late: a trace showed every such string lapse). The gap is the level's: Codex's sweep
+ * (one 90 ms pulse a button, a still rival) took all five strings at 300 ms, three at 160 ms and only some at 600 ms, so
+ * Easy 420 (slower, often not whole), Normal 340, Hard 300, Expert 280. The player's own tracker (0x43B264 + 4 i) is then
+ * read every frame to tell what the game made of it: whole (the step before the last seen, then the trackers at 100),
+ * broken (some steps seen, then not the end) or not taken at all -- it does not pace the presses. Easy lets a string go
+ * after a button now and then (35 %; Normal 10 %). The guard break's strings (B first: no tracker) and TT_VS_BLINDCOMBO's
+ * are timed by the style, as before. TT_VS_COMBOGAP sets the gap (ms) for tuning */
+/* (v2) a timed string, all its buttons pressed: what the game made of it (every frame, from the drive too -- a guard or a
+ * step off does not lose it). Whole: the game's own award for it (0x99C60 -> 0xCCB30, counted per player there: vs_award_*);
+ * the trackers alone cannot tell, the last accept pays, sets them to 100 and the move's end puts them back to 0 in the same
+ * frame (Codex's sweep: AAA's award with the trackers read 2 then 0). Broken: some steps seen, then back to 0 with no award.
+ * Not taken: no step in 1.2 s. 1: decided (the string let go) */
+uint32_t vs_award_n[VS_MAXP], vs_award_id[VS_MAXP];
+static int vs_award_str(uint32_t id) { return id == 2 || id == 3 || id == 27 || id == 28 || id == 30; }   /* (the strings' awards: Codex's sweep) */
+static int vs_cpu_judge(VsCpu *c, uint32_t now, const char *nm)
+{
+    int me = (int)(c - vs_cpu), len, r = 0, sl = me ? vs_cur_slot : 0; int32_t v;
+    if (!c->waitk || !c->c || c->ci < 0) return 0;
+    len = (int)strlen(c->c); v = vs_combo_ctr(me, c->ci);
+    if (v >= 1 && v < len && v > c->cv) c->cv = v;   /* (cv: the furthest step seen) */
+    if (sl >= 0 && sl < VS_MAXP && vs_award_n[sl] != c->aw0 && !vs_award_str(vs_award_id[sl])) c->aw0 = vs_award_n[sl];   /* (another award) */
+    if (sl >= 0 && sl < VS_MAXP && vs_award_n[sl] != c->aw0) {   /* the game paid a string: whole when it is this one's own award */
+        static const uint32_t own[6] = { 2, 3, 27, 28, 0, 30 }; int ok = c->ci < 6 && vs_award_id[sl] == own[c->ci];
+        if (ok) c->cmb_done++; else c->cmb_broke++;
+        r = 1;
+        if (c->cmb_done + c->cmb_broke <= 16 && getenv("TT_VS_COMBOLOG")) tt_dbg("[VSCOMBO] P%d %s: %s %s (the game's award %u, %u ms after its last button)\n", sl + 1, nm ? nm : "?", c->c, ok ? "taken whole" : "paid as another string", vs_award_id[sl], now - c->step_t);
+    } else if (c->ck < len) return 0;
+    else if ((c->cv > 0 && v == 0 && now - c->step_t > 150u) || now - c->step_t > (c->cv > 0 || v > 0 ? 2000u : 1200u)) {   /* lapsed, broken, or never taken */
+        if (c->cv > 0) c->cmb_broke++; else c->cmb_late++;
+        r = 1;
+        if (getenv("TT_VS_COMBOLOG") && c->cmb_broke + c->cmb_late <= 12) tt_dbg("[VSCOMBO] P%d %s: %s %s (furthest step %d, tracker %d)\n", sl + 1, nm ? nm : "?", c->c, c->cv > 0 ? "broken" : "not taken", c->cv, v);
+    }
+    if (r) { c->waitk = 0; c->c = 0; c->hold = 0; }
+    return r;
+}
+static void vs_cpu_attack(VsCpu *c, CoopPad *o, uint32_t now, const char *nm, int lvl)
+{
+    static const uint32_t pause_lo[5] = { 250, 450, 250, 120, 60 }, pause_rnd[5] = { 200, 300, 200, 180, 140 }, kgap[5] = { 340, 420, 340, 300, 280 };
+    static int blind = -1, gap_env, pace = -1;
+    const VsStyle *S = vs_style(nm); uint32_t n = 0, gap = S->press_ms + (lvl == 1 ? 60u : 0u);
+    int L = lvl < 0 || lvl > 4 ? 0 : lvl, me = (int)(c - vs_cpu);
+    if (blind < 0) { const char *e = getenv("TT_VS_COMBOGAP"), *p = getenv("TT_VS_PACE"); blind = getenv("TT_VS_BLINDCOMBO") != NULL; gap_env = e ? atoi(e) : 0; pace = p ? atoi(p) : -1; }
+    while (n < 7 && S->combos[n]) n++;
+    if (now - c->last > 400u && !(c->waitk && c->c && c->ck >= (int)strlen(c->c))) { c->c = 0; c->next = 0; c->hold = 0; c->waitk = 0; }
+    c->last = now;
+    if (me == 0 && getenv("TT_VS_COMBOTRACE")) {   /* (tuning: player 1's trackers against his presses) */
+        static int32_t pv[6]; static uint32_t pf, ph; int32_t t[6]; int i, ch = 0; uint32_t fl = MEM32(0x1B1078u);
+        for (i = 0; i < 6; i++) { t[i] = vs_combo_ctr(0, i); ch |= t[i] != pv[i]; }
+        if (ch || fl != pf || (c->hold != ph && now < c->hold)) tt_dbg("[VSTRACE] %u %s ck %d wait %d %s | %d %d %d %d %d %d | flag %u\n", now, c->c ? c->c : "-", c->ck, c->waitk, c->hold != ph && now < c->hold ? "PRESS" : "", t[0], t[1], t[2], t[3], t[4], t[5], fl);
+        memcpy(pv, t, sizeof t); pf = fl; ph = c->hold;
+    }
+    if (c->waitk && c->c && c->ck >= (int)strlen(c->c)) {   /* (all pressed: waiting on the game's verdict, vs_cpu_judge) */
+        if (now < c->hold) o->analog[c->cur] = 255;
+        if (!vs_cpu_judge(c, now, nm)) return;
+        c->next = now + pause_lo[L] + vs_cpu_rand(c) % pause_rnd[L]; return;
+    }
+    if (now < c->hold) { o->analog[c->cur] = 255; return; }
+    if (now < c->next) return;
+    if (pace >= 0 && c->c && c->ck > 0 && c->c[c->ck] && c->ci >= 0 && c->waitk) {   /* (the pace: the next once the game took the last) */
+        int32_t v = vs_combo_ctr(me, c->ci);
+        if (v >= c->ck && v < 100) { if (!c->acc_t) c->acc_t = now | 1u; if (now - c->acc_t < (uint32_t)pace) return; }
+        else if (now - c->step_t < 1000u) return; }
+    if (c->c && !c->c[c->ck]) { c->c = 0; c->next = now + pause_lo[L] + vs_cpu_rand(c) % pause_rnd[L]; return; }
+    if (c->c && c->ck > 0 && c->waitk && ((L == 1 && vs_cpu_rand(c) % 100u < 35u) || (L == 2 && vs_b5_off() && vs_cpu_rand(c) % 100u < 10u))) {   /* (Easy, Normal: let it go) */
+        c->waitk = 0; c->c = 0; c->next = now + pause_lo[L] + vs_cpu_rand(c) % pause_rnd[L]; return; }
+    if (!c->c) { int t; c->c = S->combos[vs_cpu_rand(c) % (n ? n : 1)]; c->ck = 0;
+        for (t = 0; t < 8 && strlen(c->c) > 3 && !getenv("TT_VS_LONGSTR"); t++) c->c = S->combos[vs_cpu_rand(c) % (n ? n : 1)];   /* (v2, AI: YAAY, AYAA never paid whole) */
+        if (strlen(c->c) > 3 && !getenv("TT_VS_LONGSTR")) c->c = "AAY";
+        if (getenv("TT_VS_FORCESTR")) c->c = getenv("TT_VS_FORCESTR"); }
+    if (!c->ck) { c->ci = blind ? -1 : vs_combo_ix(c->c); c->cv = 0; c->waitk = c->ci >= 0; c->aw0 = vs_award_n[me ? vs_cur_slot & 7 : 0]; }
+    c->cur = c->c[c->ck] == 'A' ? 0 : c->c[c->ck] == 'B' ? 1 : 3;
+    c->ck++; c->hold = now + 90u; c->step_t = now; c->acc_t = 0; o->analog[c->cur] = 255;
+    if (c->waitk && pace >= 0) c->next = now + 120u;   /* (the pace: no sooner than this, then the tracker) */
+    else if (c->waitk) c->next = now + (gap_env > 0 ? (uint32_t)gap_env : kgap[L]) - 15u + vs_cpu_rand(c) % 30u;
+    else c->next = now + gap - 20u + vs_cpu_rand(c) % 50u;
+}
+
+static float vs_cpu_ranged_pref(const char *n) { return vs_style(n)->ranged; }   /* how much a hero's fight is his ranged weapon */
+static int vs_cpu_big(const char *n) { return n && (!strcmp(n, "troll") || !strcmp(n, "ent")); }
+static int vs_cpu_paused(void) { uint32_t pl = MEM32(0x4AD054u); return pl >= 0x10000u && pl < 0x04000000u && (MEM32(pl + 0x4DDCu) & 0xFFu) != 0; }
+int tt_vs_cpu_shots(int me) { return me >= 0 && me < 2 ? vs_cpu[me].shots : 0; }
+static int vs_union_walk(float x, float y); static int vs_union_rim_z(float x, float y, float z);
+static int vs_edge_ok(float x, float y, float z, int rim) { return vs_union_walk(x, y) == 1 && !(rim && vs_union_rim_z(x, y, z)); }
+/* (v2, AI) the CPU kept on the ground: the stick's way (back from camera-relative) probed on the level's pathmaps 1.2 and 2.4
+ * units on; walled or off them, the nearest way that is open (30-degree steps either side, to 120), else it stands. Only from
+ * open ground (off it already, it has no say). A playtest video: 21 falls into Amon Hen's river, all the CPUs' own */
+static void vs_cpu_edge(VsCpu *c, CoopPad *o, float sx, float sy, float sz, int ma)
+{
+    uint32_t cm = MEM32(0x43B164u); float fx, fy, fn, wx, wy, wn, m; int k, rim = !getenv("TT_VS_NORIM"), onrim, pass;
+    if (cm < 0x10000u || (!o->lx && !o->ly) || vs_union_walk(sx, sy) != 1) return;
+    onrim = rim && vs_union_rim_z(sx, sy, sz);
+    fx = MEMF(cm + 0x40) - MEMF(cm + 0x50); fy = MEMF(cm + 0x44) - MEMF(cm + 0x54); fn = sqrtf(fx * fx + fy * fy);
+    if (fn < 1e-3f) return;
+    fx /= fn; fy /= fn;
+    wx = (float)o->ly * fx + (float)o->lx * fy; wy = (float)o->ly * fy - (float)o->lx * fx; wn = sqrtf(wx * wx + wy * wy);
+    if (wn < 1e-3f) return;
+    m = wn > 32767.0f ? 32767.0f : wn; wx /= wn; wy /= wn;
+    for (pass = 0; pass < (onrim ? 2 : 1); pass++)   /* on the rim: off it (to 180), else the open ground only */
+    for (k = 0; k < (onrim ? 13 : 9); k++) {   /* 0, +30, -30, +60, ... degrees */
+        float a = (float)((k + 1) / 2) * 0.5235988f * (k & 1 ? 1.0f : -1.0f), ca = cosf(a), sa = sinf(a), ex = wx * ca - wy * sa, ey = wx * sa + wy * ca;
+        int rm = rim && !pass;
+        if (onrim ? (vs_union_walk(sx + ex * 1.2f, sy + ey * 1.2f) != 1 || !vs_edge_ok(sx + ex * 2.4f, sy + ey * 2.4f, sz, rm))
+                  : (!vs_edge_ok(sx + ex * 1.2f, sy + ey * 1.2f, sz, rm) || !vs_edge_ok(sx + ex * 2.4f, sy + ey * 2.4f, sz, rm))) continue;
+        if (!k) return;
+        o->ly = (int16_t)((ex * fx + ey * fy) * m); o->lx = (int16_t)((ex * fy - ey * fx) * m);
+        c->nedge++; if (getenv("TT_VS_EDGELOG") && now_edge_log(c)) tt_dbg("[VSCPU] P%d at %.1f %.1f %.1f%s: the ground ends ahead -- turned %d degrees\n", ma + 1, sx, sy, sz, onrim ? " (rim)" : "", (k & 1 ? 1 : -1) * 30 * ((k + 1) / 2));
+        return;
+    }
+    o->lx = 0; o->ly = 0; c->nedge++;
+    if (getenv("TT_VS_EDGELOG") && now_edge_log(c)) tt_dbg("[VSCPU] P%d at %.1f %.1f %.1f%s: the ground ends every way ahead -- it stands\n", ma + 1, sx, sy, sz, onrim ? " (rim)" : "");
+}
+/* CQ14R: a close XY distance across a wall or a floor is not melee contact. */
+static float vs_ray(float ax, float ay, float az, float bx, float by, float bz);
+static int vs14r_has_barrier(int slot, uint32_t actor, uint32_t rival, uint32_t now)
+{
+    static struct { uint32_t actor, rival, stamp; unsigned level; int blocked; } cache[VS_MAXP];
+    float x = MEMF(actor + 0xF0u), y = MEMF(actor + 0xF4u), z = MEMF(actor + 0xF8u);
+    float bx = MEMF(rival + 0xF0u), by = MEMF(rival + 0xF4u), bz = MEMF(rival + 0xF8u);
+    int i = slot & 7;
+    if (cache[i].actor != actor || cache[i].rival != rival || cache[i].level != coop_level_n || now - cache[i].stamp >= 200u) {
+        cache[i].actor = actor;
+        cache[i].rival = rival;
+        cache[i].level = coop_level_n;
+        cache[i].stamp = now;
+        cache[i].blocked = fabsf(z - bz) > 4.0f || vs_ray(x, y, z + 2.0f, bx, by, bz + 2.0f) < 0.94f;
+    }
+    return cache[i].blocked;
+}
+
+/* one frame of side me's CPU at level lvl into o (zeroed by the caller). 1: the frame is the CPU's */
+static int vs_b5_drive_in(CoopPad *o, int me, int lvl)
+{
+    extern int tt_vs_round_live(void); extern int tt_vs_troll_mode(void); extern int tt_vs_no_ranged(void); extern int tt_vs_enemies_on(void);
+    extern int tt_cq_player_villain(void);
+    VsCpu *c = (vs_b5_me = me & 1, vs_b5_want[me & 1][2] = 0, &vs_cpu[me & 1]); const VsCpuLevel *L = &(vs_b5_off() ? vs_cpu_levels : vs_b5_levels)[lvl < 0 || lvl > 4 ? 0 : lvl];
+    uint32_t now = coop_now(), self = me ? coop_p2 : coop_first_char, foe = 0; int ma = me ? vs_cur_slot : 0, fi = vs_b5_pick(ma, c->foe_obj, &foe, lvl);   /* (4 players: block 5's score, vs_b5_pick; TT_VS_OLD5 the nearest of the other side) */
+    const char *nm = vs_skin_name(me), *fnm = vs_skin_abs(fi); const VsStyle *S = vs_style(nm);
+    int s_aggr = lvl == 1 && S->aggr > 0 ? S->aggr / 2 : S->aggr, s_guard = lvl == 1 && S->guard > 0 ? S->guard / 2 : S->guard;   /* (v2: Easy, half the policy's edge) */
+    uint32_t rest_ms = L->rest_ms * (uint32_t)(lvl == 1 && S->rest_pct < 100 ? 100 : S->rest_pct) / 100u; int chain_max = L->chain_max + (lvl == 1 ? 0 : S->chain_add);
+    float sx, sy, fx, fy, dx, dy, df, approach, reach, clim, fcos = 1.0f; int32_t fhp, mhp; int inreach, contact, allin, midstr, fgnd;
+    uint32_t f_sw = fi <= 0 ? vs_swing_t[0] : *(uint32_t *)vs_slot_var(fi, &vs_swing_t[1]), f_swb = fi <= 0 ? vs_swing_b_t[0] : *(uint32_t *)vs_slot_var(fi, &vs_swing_b_t[1]),
+             f_gd = fi <= 0 ? vs_guard_t[0] : *(uint32_t *)vs_slot_var(fi, &vs_guard_t[1]);   /* (the other's cues, wherever his identity is) */
+    uint8_t f_lt = fi <= 0 ? tt_vs_lt[0] : *(uint8_t *)vs_slot_var(fi, &tt_vs_lt[1]); int f_dn = fi <= 0 ? coop_hero_down(0) : vs_down_abs(fi);
+    if (lvl >= 3 && !vs_b5_off() && !tt_vs_survival() && !cq43_solo()) rest_ms = rest_ms * 2u / 3u;
+    if (cq43_solo()) {
+        float goal[3], best = 36.0f, ex = 0.0f, ey = 0.0f; uint32_t enemy = 0; int q;
+        if (me && ma >= 2 && tt_vs_cq_party()) {
+            int routes = !getenv("TT_VS_OLDCQ14P"), safe = !getenv("TT_VS_OLDCQ14Y"), following = 0;
+            if (!tt_vs_round_live() || vs_cpu_paused() || coop_hero_down(1) || !coop_va_ok(self, 0x500u)) return 1;
+            for (q = 0; q < coop_nchars; ++q) {
+                uint32_t actor = coop_chars[q];
+                float dx, dy, distance;
+                if (!coop_va_ok(actor, 0x500u) || MEM32(actor + 0x114u) != 3u ||
+                    (int32_t)MEM32(actor + 0x2FCu) <= 0 || (MEM32(actor + 0x49Cu) & 0x40u) ||
+                    (MEM32(actor + 0x110u) & 0x200000u) || fabsf(MEMF(actor + 0xF8u) - MEMF(self + 0xF8u)) >= 4.0f) continue;
+                dx = MEMF(actor + 0xF0u) - MEMF(self + 0xF0u);
+                dy = MEMF(actor + 0xF4u) - MEMF(self + 0xF4u);
+                distance = dx * dx + dy * dy;
+                if (distance < best && (!routes || cq14n_clear_melee(self, actor))) {
+                    best = distance; enemy = actor; ex = dx; ey = dy;
+                }
+            }
+            if (enemy) {
+                c->foe_obj = enemy;
+                vs_cpu_stick(o, ex, ey, best > 25.0f ? 20000.0f : 6000.0f);
+                if (best <= 30.25f) vs_cpu_attack(c, o, now, nm, lvl);
+            } else if (routes) {
+                if (cq14p_party_goal(self, ma, now, goal)) {
+                    following = 1;
+                    float dx = goal[0] - MEMF(self + 0xF0u), dy = goal[1] - MEMF(self + 0xF4u);
+                    float d = dx * dx + dy * dy;
+                    if (!safe || d >= 0.36f) vs_cpu_stick(o, dx, dy, safe && d < 12.25f ? 16000.0f : 26000.0f);
+                }
+            } else {
+                float dx = MEMF(coop_first_char + 0xF0u) - MEMF(self + 0xF0u);
+                float dy = MEMF(coop_first_char + 0xF4u) - MEMF(self + 0xF4u);
+                if (dx * dx + dy * dy > 16.0f) vs_cpu_stick(o, dx, dy, 26000.0f);
+            }
+            if (safe && !getenv("TT_VS_NOEDGE") && (o->lx || o->ly)) {
+                int previous = c->nedge;
+                vs_cpu_edge(c, o, MEMF(self + 0xF0u), MEMF(self + 0xF4u), MEMF(self + 0xF8u), ma);
+                if (previous != c->nedge && following && cq14ag_party_short_clear(self, ma, goal, now)) {
+                    vs_cpu_stick(o, goal[0] - MEMF(self + 0xF0u), goal[1] - MEMF(self + 0xF4u), 14500.0f);
+                    c->nedge = previous;
+                    if (getenv("TT_VS_CQLOG") && now_edge_log(c))
+                        tt_dbg("[CQ14AG] t %u ally P%d takes safe short step to %.2f %.2f %.2f\n", now, ma + 1, goal[0], goal[1], goal[2]);
+                }
+                if (previous != c->nedge && getenv("TT_VS_CQLOG") && now_edge_log(c))
+                    tt_dbg("[CQ14Y] t %u companion P%d steers away from edge at %.2f %.2f %.2f\n",
+                        now, ma + 1, MEMF(self + 0xF0u), MEMF(self + 0xF4u), MEMF(self + 0xF8u));
+            }
+            return 1;
+        }
+        if (me || !tt_vs_round_live() || vs_cpu_paused() || coop_hero_down(0)
+            || !coop_va_ok(self, 0x500u)) return 1;
+        if (!c->seed) {
+            const char *fixed = getenv("TT_VS_CPUSEED");
+            c->seed = 0x9E3779B9u * (uint32_t)(ma + 1) ^ (fixed ? (uint32_t)strtoul(fixed, NULL, 0) : now);
+            if (!c->seed) c->seed = 1u;
+        }
+        {
+            uint32_t state = MEM32(self + 0x408u);
+            if (state == 47u || state == 48u || state == 49u || state == 52u) return 1;
+        }
+        for (q = 0; q < coop_nchars && q < COOP_MAXCHARS; ++q) {
+            uint32_t e = coop_chars[q]; float x, y, d;
+            uint32_t side = coop_va_ok(e, 0x500u) ? MEM32(e + 0x114u) : 0u;
+            if (!side || e == self || e == coop_p2 || (tt_cq_player_villain() ? side != 2u && side != 23u : side != 3u)
+                || (int32_t)MEM32(e + 0x2FCu) <= 0 || (MEM32(e + 0x49Cu) & 0x40u)
+                || (MEM32(e + 0x110u) & 0x200000u)
+                || fabsf(MEMF(e + 0xF8u) - MEMF(self + 0xF8u)) >= 4.0f) continue;
+            x = MEMF(e + 0xF0u) - MEMF(self + 0xF0u); y = MEMF(e + 0xF4u) - MEMF(self + 0xF4u);
+            d = x * x + y * y;
+            if (d < best) { best = d; enemy = e; ex = x; ey = y; }
+        }
+        { int duty46 = cq44_cpu_goal(goal);
+        if (duty46) {
+            float dx46, dy46;
+            if (cq48_cpu_waypoint(goal, now)) duty46 = 1;
+            dx46 = goal[0] - MEMF(self + 0xF0u); dy46 = goal[1] - MEMF(self + 0xF4u);
+            if (duty46 != 2) vs_cpu_stick(o, dx46, dy46, 32767.0f);
+            /* Face the attacker before swinging. Keep the capture route once
+             * the immediate threat falls out of reach. */
+            if (enemy && best <= 30.25f) {
+                static uint32_t fight46, last46;
+                if (now - last46 > 1000u) fight46 = now;
+                last46 = now;
+                if (duty46 == 2 || now - fight46 < 5000u) {
+                    c->foe_obj = enemy;
+                    if (!getenv("TT_VS_CQOLDCPUAIM"))
+                        vs_cpu_stick(o, ex, ey, duty46 == 2 ? 4500.0f : 10000.0f);
+                    vs_cpu_attack(c, o, now, nm, lvl);
+                }
+            }
+        } else if (enemy) {
+            c->foe_obj = enemy;
+            vs_cpu_stick(o, ex, ey, best > 30.25f ? 20000.0f : 6000.0f);
+            if (best <= 30.25f) vs_cpu_attack(c, o, now, nm, lvl);
+        }
+        }
+        if (!getenv("TT_VS_NOEDGE")) vs_cpu_edge(c, o, MEMF(self + 0xF0u), MEMF(self + 0xF4u), MEMF(self + 0xF8u), ma);
+        cq48_stick[0] = o->lx; cq48_stick[1] = o->ly;
+        cq48_stick[2] = (int)MEM32(self + 0x408u); cq48_stick[3] = (int)now;
+        vs_b5_why[ma & 7] = enemy ? 'E' : 'P';
+        return 1;
+    }
+    if (fi < 0 && vs_nslots() > 2) { vs_b5_why[ma & 7] = 'N'; return 1; }   /* (no one of the other side standing) */
+    if (!tt_vs_on() || self < 0x10000u || foe < 0x10000u || self == foe) return 0;
+    {   /* (block 5) the calls per slot, every 10 s: player 1's come from his pad poll, the others' from coop_p2bot */
+        static uint32_t nc[VS_MAXP], nd[VS_MAXP], t0[VS_MAXP], lastnow[VS_MAXP]; int k = ma & 7;
+        nc[k]++; if (now != lastnow[k]) { nd[k]++; lastnow[k] = now; }
+        if (!t0[k]) t0[k] = now;
+        else if (now - t0[k] >= 10000u) { if (getenv("TT_VS_B5LOG")) tt_dbg("[B5] DRIVE P%d: %u calls (%u distinct ms) in %u ms\n", k + 1, nc[k], nd[k], now - t0[k]); nc[k] = nd[k] = 0; t0[k] = now; } }
+    if (foe != c->foe_obj) { c->foe_obj = foe; c->live_t = 0; }   /* (another opponent: what it knew of him starts again) */
+    if (!c->seed) {const char *fixed=getenv("TT_VS_CPUSEED");c->seed=0x9E3779B9u*(uint32_t)(ma+1)^(fixed?(uint32_t)strtoul(fixed,NULL,0):now);
+        if(fixed)tt_dbg("[COMBAT3] CPUSEED P%d=%u base=%s\n",ma+1,c->seed,fixed);}
+    if (!tt_vs_round_live() || vs_cpu_paused() || coop_hero_down(me)) { c->live_t = 0; c->rest_until = 0; c->chain = 0; c->block_until = 0; c->fire_until = 0; vs_b5_why[ma & 7] = 'R'; return 1; }   /* (nothing pressed outside a round) */
+    if(vs_b4_probe_pad(o,ma,now))return 1;
+    if (vs_b5_sweep_pad(o, ma, now)) return 1;
+    {   /* (v2, AI) thrown down (falling, lying, getting up): it got up swinging every time -- attack held through its fall is the
+         * game's rising attack -- and two CPUs threw each other down by turns. Now, once a fall, its level's chance of the rising
+         * attack (Easy 10, Normal 20, Hard 35, Expert 50 per cent); else no button till it stands. TT_VS_CPURISE: as before */
+        static uint32_t dn_t[VS_MAXP]; static int dn_rise[VS_MAXP]; static const int pct[5] = { 0, 10, 20, 35, 50 };
+        uint32_t ms = MEM32(self + 0x408); int k = ma & 7;
+        if ((ms == 47u || ms == 48u || ms == 49u || ms == 52u) && !getenv("TT_VS_CPURISE")) {
+            if (!dn_t[k]) { dn_t[k] = now | 1u; dn_rise[k] = (int)(vs_cpu_rand(c) % 100u) < pct[lvl < 0 || lvl > 4 ? 0 : lvl];
+                if (getenv("TT_VS_SWINGLOG")) tt_dbg("[VSCPU] P%d thrown down: %s\n", ma + 1, dn_rise[k] ? "the rising attack" : "gets up"); }
+            if (!dn_rise[k]) { c->chain = 0; c->c = 0; c->waitk = 0; vs_b5_why[ma & 7] = 'D'; return 1; }
+        } else dn_t[k] = 0;
+    }
+    if (tt_vs_survival()) {   /* (B19) Survival: the other hero his partner -- the orcs his foes. The partner down: to his side
+                              * (standing by him revives him); else the orc that scores best (near him, nearer still if it is on
+                              * the partner); low on health with one close: back to the partner; blocks some blows by its level */
+        uint32_t pa = me ? coop_first_char : coop_p2, be = 0; float bs = 1e9f, sx0 = MEMF(self + 0xF0), sy0 = MEMF(self + 0xF4), px = MEMF(pa + 0xF0) - sx0, py = MEMF(pa + 0xF4) - sy0, pd = sqrtf(px * px + py * py); int i;
+        static uint32_t sb_t[2]; static int sb_on[2]; int k2 = me & 1; extern int tt_vs_sv_solo(void); int solo = tt_vs_sv_solo();   /* (B20) alone: no partner */
+        if (solo) { px = py = 0; pd = 0; }
+        int local_path = !getenv("TT_VS_OLDCQ14AC");
+        if (!solo && coop_hero_down(me ^ 1)) {
+            if (pd > 2.0f) {
+                if (local_path && vs14r_has_barrier(ma, self, pa, now)) {
+                    static uint32_t aid[2];
+                    coop_bot_go(&c->k, o, self, sx0 + px, sy0 + py, 1.5f);
+                    if (!getenv("TT_VS_NOEDGE")) vs_cpu_edge(c, o, sx0, sy0, MEMF(self + 0xF8u), ma);
+                    if (getenv("TT_VS_SVLOG") && (!aid[k2] || now - aid[k2] >= 2000u)) {
+                        aid[k2] = now;
+                        tt_dbg("[CQ14AC] t %u Survival P%d paths to fallen P%d\n", now, ma + 1, me ? 1 : 2);
+                    }
+                } else vs_cpu_stick(o, px, py, 32767.0f);
+            }
+            vs_b5_why[ma & 7] = 'V';
+            return 1;
+        }
+        for (i = 0; i < coop_nchars; i++) { uint32_t e = coop_chars[i]; float ex, ey, qx, qy, s;
+            if (e == self || e == pa || MEM32(e) != 0x1741C0u || MEM32(e + 0x114) != 3u || (int32_t)MEM32(e + 0x2FC) <= 0 || (MEM32(e + 0x49C) & 0x40u)) continue;
+            if (!getenv("TT_VS_SVOLDBOTTARGET") &&
+                ((MEM32(e + 0x110u) & 0x200000u) || fabsf(MEMF(e + 0xF8u) - MEMF(self + 0xF8u)) >= 4.0f ||
+                 (sv26_on() && !sv26_active(e)))) continue;
+            ex = MEMF(e + 0xF0) - sx0; ey = MEMF(e + 0xF4) - sy0; qx = MEMF(e + 0xF0) - MEMF(pa + 0xF0); qy = MEMF(e + 0xF4) - MEMF(pa + 0xF4);
+            s = sqrtf(ex * ex + ey * ey) + (solo ? 0.0f : 0.5f * sqrtf(qx * qx + qy * qy));
+            if (s < bs) { bs = s; be = e; } }
+        if (be) { float ex = MEMF(be + 0xF0) - sx0, ey = MEMF(be + 0xF4) - sy0, d = sqrtf(ex * ex + ey * ey); int strk = d < 5.0f && (MEM32(be + 0x49C) & 0x400u);
+            if (!getenv("TT_VS_SVOLDBOTTARGET")) c->foe_obj = be;
+            if (local_path && d < 8.0f && vs14r_has_barrier(ma, self, be, now)) {
+                static uint32_t wall[2];
+                c->c = NULL; c->ck = 0; c->waitk = 0; sb_t[k2] = 0;
+                coop_bot_go(&c->k, o, self, sx0 + ex, sy0 + ey, 0.7f);
+                if (!getenv("TT_VS_NOEDGE")) vs_cpu_edge(c, o, sx0, sy0, MEMF(self + 0xF8u), ma);
+                if (getenv("TT_VS_SVLOG") && (!wall[k2] || now - wall[k2] >= 2000u)) {
+                    wall[k2] = now;
+                    tt_dbg("[CQ14AC] t %u Survival P%d paths around wall to %08X at %.1f u\n", now, ma + 1, be, d);
+                }
+                vs_b5_why[ma & 7] = 'P';
+                return 1;
+            }
+            if (getenv("TT_VS_OLD20") && atoi(getenv("TT_VS_OLD20")) == 1) { if (strk && !sb_t[k2]) { sb_t[k2] = now | 1u; sb_on[k2] = (int)(vs_cpu_rand(c) % 100u) < 15 + 12 * (lvl < 0 ? 0 : lvl > 4 ? 4 : lvl); } else if (!strk) sb_t[k2] = 0; }
+            else if (strk && (!sb_t[k2] || now - sb_t[k2] > 1500u)) { sb_t[k2] = now | 1u; sb_on[k2] = (int)(vs_cpu_rand(c) % 100u) < 15 + 12 * (lvl < 0 ? 0 : lvl > 4 ? 4 : lvl); }   /* (B20) one roll per 1.5 s: a crowd's strikes kept it blocking */
+            if (strk && sb_on[k2] && now - sb_t[k2] < 900u) { o->analog[5] = 255; vs_cpu_stick(o, ex, ey, 5000.0f); vs_b5_why[ma & 7] = 'B'; return 1; }
+            if (!solo && (int32_t)MEM32(self + 0x2FC) * 4 < (int32_t)MEM32(self + 0x300) && d < 5.0f && pd > 4.0f) { vs_cpu_stick(o, px, py, 32767.0f); vs_b5_why[ma & 7] = 'H'; return 1; }
+            if (d > (getenv("TT_VS_OLD20") && atoi(getenv("TT_VS_OLD20")) == 1 ? 4.5f : 5.5f)) vs_cpu_stick(o, ex, ey, d > 10.0f ? 32767.0f : 20000.0f); else { vs_cpu_stick(o, ex, ey, 6000.0f); vs_cpu_attack(c, o, now, nm, lvl); }   /* (B20: from 5.5 -- an orc's bulk kept it at 4.6) */
+            vs_b5_why[ma & 7] = 'S'; return 1; }
+        if (pd > 6.0f) vs_cpu_stick(o, px, py, 26000.0f);
+        vs_b5_why[ma & 7] = 's'; return 1;
+    }
+    if (!c->live_t) { c->live_t = now; c->foe_hp = (int32_t)MEM32(foe + 0x2FC); c->my_hp = (int32_t)MEM32(self + 0x2FC); c->gt = 0; c->beat = 0; c->foe_atk = f_sw; c->chk_t = now; c->chk_d = 1e9f; c->foe_hp0 = c->foe_hp; }
+    if (c->round != vs_round) { c->round = vs_round; c->shots = 0; }
+    fhp = (int32_t)MEM32(foe + 0x2FC); mhp = (int32_t)MEM32(self + 0x2FC);
+    if (f_dn || fhp <= 0) { c->foe_hp = fhp; vs_b5_why[ma & 7] = 'F'; return 1; }   /* (the other down: the round is over) */
+    sx = MEMF(self + 0xF0); sy = MEMF(self + 0xF4); fx = MEMF(foe + 0xF0); fy = MEMF(foe + 0xF4);
+    dx = fx - sx; dy = fy - sy; df = sqrtf(dx * dx + dy * dy);
+    approach = (vs_cpu_big(nm) || vs_cpu_big(fnm) ? 4.2f : 3.2f) + S->closer; reach = approach + 1.1f;   /* (the hero's own distance: a staff further, a short blade closer) */
+    /* (v2, AI) contact counts only where a blow reaches: 3-4 players, the judge's reach (vs4_reach) and his body; two, its own
+     * reach and a little (the big ones' bodies more). A playtest log had it at 6-7 units: a tree, or two CPUs holding off
+     * each other, and both swinging at the air while the stuck check never ran */
+    clim = vs_nslots() > 2 ? vs4_reach(ma) + vs4_body(fi) - 0.1f : reach + (vs_cpu_big(nm) || vs_cpu_big(fnm) ? 2.0f : 0.7f);
+    if (df < clim + 2.0f && !getenv("TT_VS_OLDCQ14R") && vs14r_has_barrier(ma, self, foe, now)) {
+        static uint32_t logged[VS_MAXP];
+        int slot = ma & 7;
+        c->ct = 0; c->c = NULL; c->ck = 0; c->waitk = 0;
+        if (!getenv("TT_VS_OLDCQ14Z")) {
+            /* If the pathmap has no usable detour, give the wall-follow
+             * sidestep a chance, even when the rival is within sword range. */
+            if (now - c->chk_t >= 800u) {
+                float mx = sx - c->cx, my = sy - c->cy;
+                if (mx * mx + my * my < 0.16f) {
+                    c->side ^= 1;
+                    c->side_until = now + 650u;
+                    if (getenv("TT_VS_B5LOG")) tt_dbg("[CQ14Z] t %u P%d searches sideways for P%d at %.1f u\n",
+                        now, ma + 1, fi + 1, df);
+                }
+                c->chk_t = now; c->chk_d = df; c->cx = sx; c->cy = sy;
+            }
+            if (now < c->side_until) {
+                float ux = df > 0.01f ? dx / df : MEMF(self + 0x70u);
+                float uy = df > 0.01f ? dy / df : MEMF(self + 0x74u);
+                vs_cpu_stick(o, (c->side ? -uy : uy) * 2.5f + 0.5f * ux,
+                    (c->side ? ux : -ux) * 2.5f + 0.5f * uy, 24500.0f);
+            } else coop_bot_go(&c->k, o, self, fx, fy, 0.6f);
+        } else coop_bot_go(&c->k, o, self, fx, fy, 0.6f);
+        if (!getenv("TT_VS_NOEDGE")) vs_cpu_edge(c, o, sx, sy, MEMF(self + 0xF8u), ma);
+        if ((!logged[slot] || now - logged[slot] >= 1500u) && getenv("TT_VS_B5LOG")) {
+            logged[slot] = now;
+            tt_dbg("[CQ14R] t %u P%d routes around barrier to P%d at %.1f u\n", now, ma + 1, fi + 1, df);
+        }
+        vs_b5_why[slot] = 'P';
+        return 1;
+    }
+    { float hx = MEMF(self + 0x70), hy = MEMF(self + 0x74), hn = sqrtf(hx * hx + hy * hy); if (hn > 1e-3f && df > 1e-3f) fcos = (hx * dx + hy * dy) / (hn * df); }   /* (its facing on him) */
+    /* (v2) all in: from Normal up, his health under a quarter of the round's start -- no holding back, no circling, no bow */
+    allin = lvl != 1 && c->foe_hp0 > 0 && fhp * 4 < c->foe_hp0;
+    /* (v2) a timed string under way (its buttons going in, and 1 s after the last: the game takes each a gap late): the beat, the rest, the walk up, the guard
+     * and the guard break wait for its end -- a player in a string is committed to it; traces showed them cutting nearly every
+     * string after its first button (the blow itself knocks him a step off) */
+    if (vs_cpu_judge(c, now, nm)) c->next = now + 200u + vs_cpu_rand(c) % 200u;
+    midstr = c->c && c->ci >= 0 && c->ck > 0 && (c->ck < (int)strlen(c->c) || (c->waitk && now - c->step_t < 1000u)) && now - c->last < 400u;
+    /* (v2, AI) him on the ground (falling, lying): the string under way ends there, as it does once he is well out of reach --
+     * the blows after a throw down went at the air or at a body lying (a fallen one is not hit, vs_on_ground). TT_VS_STRKEEP:
+     * as before */
+    { uint32_t fs = MEM32(foe + 0x408); fgnd = !getenv("TT_VS_HITDOWN") && (fs == 47u || fs == 48u); }
+    {   static uint32_t bh_t[VS_MAXP]; int k = ma & 7, behind;   /* (v2, AI: behind it 300 ms on end -- not a spin of the move, or a new target) */
+        if (fcos < -0.3f && midstr) { if (!bh_t[k]) bh_t[k] = now | 1u; } else bh_t[k] = 0;
+        behind = bh_t[k] && now - bh_t[k] >= 300u && c->c && c->ck < (int)strlen(c->c);   /* (all pressed: the verdict is waited on) */
+    if (midstr && (fgnd || df > clim + 2.0f || behind) && !getenv("TT_VS_STRKEEP")) {
+        if (getenv("TT_VS_SWINGLOG")) tt_dbg("[VSCPU] P%d ends its string: %s (P%d %.1f away, facing %.2f, its target %u ms, %s %d of %d, state %u)\n", ma + 1, fgnd ? "he is down" : behind ? "he is behind it" : "he is out of reach",
+                                               fi + 1, df, fcos, now - c->live_t, c->c ? c->c : "-", c->ck, c->c ? (int)strlen(c->c) : 0, MEM32(self + 0x408));
+        c->c = 0; c->ck = 0; c->waitk = 0; midstr = 0; bh_t[k] = 0; }
+    }
+    /* its blows landing: in a row, then the rest (anti-stun) */
+    if (fhp < c->foe_hp && (df < reach + 1.5f || now - c->shot_t < 2500u)) {   /* (only its own: the level's orcs hit him too, tt_vs_enemies_on) */
+        if (now - c->hit_t > 1500u) c->chain = 0;
+        c->hit_t = now | 1u; c->chain++;
+    }
+    if (c->chain >= chain_max && !midstr && now - c->hit_t < 1500u) {   /* (v2: the rest once the string is over) */
+        if (vs_b5_norest(ma, lvl, c->chain)) c->chain = 0;   /* (block 5) */
+        else if (!getenv("TT_VS_BOTNOREST")) { c->rest_until = now + rest_ms + (tt_vs_troll_mode() ? 800u : 0u); c->chain = 0; c->c = 0; c->waitk = 0; }
+    }
+    c->foe_hp = fhp;
+    if (mhp < c->my_hp && !midstr && now >= c->block_until && (int)(vs_cpu_rand(c) % 100u) < L->hit_block_pct + s_guard / 2) { c->react_at = now + L->react_ms; c->will_block = 1; }   /* (hit: the guard up, after its reaction) */
+    c->my_hp = mhp;
+    /* the other's swing seen: the guard, after its reaction, at its level's chance. (v2) A playtest against Expert ("I beat it
+     * nearly every time"): every press of his raised its guard again (blocking a third of the match) and it never hit back,
+     * and his knock backs (B) broke the guard. Now the guard is short with a cool-down after it, from Hard up a knock back
+     * is stepped off instead of blocked, and after either it goes straight back at him (the counter). Lower on its health
+     * than he is, Hard and Expert guard more. (v2) The hero's own guard on top (Aragorn and Elrond more, the heavy ones less);
+     * it learns how often his swings are knock backs (b_rate), and once they are many, Normal steps them off too. From Hard
+     * up, a swing of his from out of reach (a miss) is its cue to run in on him while he is still in it */
+    if (f_sw != c->foe_atk) {
+        int bp = L->block_pct + s_guard + (lvl >= 3 && mhp * 2 < fhp ? 20 : 0);
+        c->foe_atk = f_sw;
+        c->b_rate += ((now - f_swb < 80u ? 1.0f : 0.0f) - c->b_rate) * 0.12f;
+        vs_b5_swing_seen(ma, fi, df, reach, lvl >= 3 && df >= reach + 0.8f && df < reach + 6.0f && !allin && c->plan != 2 && c->plan != 4, now);   /* (block 5: log only) */
+        if (vs9_cue_on(lvl) && df >= reach + 0.8f && df < reach + 6.0f && !allin && c->plan != 2 && c->plan != 4 && vs_b5_cue(ma, fi, df, reach) && vs9_cue_lvl(c, ma, lvl, df)) {   /* (block 5: a swing at no one; block 9: Normal too, vs9_cue_lvl) */
+            c->plan = 1; c->beat = now; c->rest_until = 0;
+            if (lvl >= 3 && (c->rush_n++ < 10 || getenv("TT_VS_COMBATLOG"))) tt_dbg("[VSCPU] P%d: his swing missed (%.1f away) -- in on him\n", ma + 1, df);
+        }
+        else if (vs_b5_off() ? df < reach + 2.0f && !midstr && !c->will_block && now >= c->block_cool && (int)(vs_cpu_rand(c) % 100u) < bp
+                             : vs_b5_guard(c, ma, fi, lvl, df, reach, midstr, bp, now)) { c->will_block = 1; c->react_at = now + L->react_ms; }   /* (block 5: the guard, versus_ai5.inc) */
+    }
+    if (c->will_block && now >= c->react_at) { c->will_block = 0;
+        if (df < reach + 1.5f) {
+            if ((lvl >= 3 || (lvl == 2 && c->b_rate > 0.4f)) && now - f_swb < 450u) { c->dodge_until = now + 380u; c->dodge_dir = (int)(vs_cpu_rand(c) & 1u); c->block_cool = c->dodge_until + 600u; }
+            else { c->block_until = now + 260u + vs_cpu_rand(c) % (lvl >= 3 ? 160u : 300u); c->block_cool = c->block_until + (lvl >= 3 ? 500u : 900u); }
+            c->counter = 1;
+        } }
+    if (vs_b5_tech_run(c, o, ma, fi, self, now)) { vs_b5_why[ma & 7] = 'T'; goto out; }   /* (block 5: a technique under way) */
+    if (now < c->block_until) { o->analog[5] = 255; vs_cpu_stick(o, dx, dy, 5000.0f); vs_b5_why[ma & 7] = 'B'; goto out; }
+    if (now < c->dodge_until) { float ux = dx / (df > 1e-3f ? df : 1.0f), uy = dy / (df > 1e-3f ? df : 1.0f);   /* (a step off to a side and back) */
+        vs_cpu_stick(o, (c->dodge_dir ? -uy : uy) - ux, (c->dodge_dir ? ux : -ux) - uy, 32767.0f); vs_b5_why[ma & 7] = 'O'; goto out; }
+    if (c->counter) { c->counter = 0; c->rest_until = 0; c->plan = 1; c->beat = now; c->c = 0; c->next = 0; c->waitk = 0; }   /* (the counter: straight back in) */
+    /* where he is: every frame -- (v2) it always knows (a playtest: "as if it has to look for him", above all player 2) -- and
+     * where he is going: his speed, smoothed, so from Normal up it runs to where he will be, not where he was */
+    if (c->pt && now - c->pt >= 30u && now - c->pt < 500u) { float k = 0.3f, iv = 1.0f / (float)(now - c->pt);
+        c->vx += ((fx - c->px) * iv - c->vx) * k; c->vy += ((fy - c->py) * iv - c->vy) * k; }
+    if (!c->pt || now - c->pt >= 30u) { if (!c->pt || now - c->pt >= 500u) c->vx = c->vy = 0.0f; c->pt = now; c->px = fx; c->py = fy; }
+    c->gt = now; c->gx = fx; c->gy = fy;
+    { float lead = lvl == 1 ? 0.0f : lvl >= 4 ? 450.0f : lvl == 3 ? 350.0f : 220.0f, lx = c->vx * lead, ly = c->vy * lead, ln = sqrtf(lx * lx + ly * ly);
+        if (ln > df * 0.6f && ln > 1e-3f) { lx *= df * 0.6f / ln; ly *= df * 0.6f / ln; }   /* (never past him) */
+        c->gx = fx + lx; c->gy = fy + ly; }
+    vs_b5_flank(c, ma, fi, self, approach);   /* (build 24: two on one foe, round him) */
+    /* resting after its blows: off a step, no swing */
+    if (now < c->rest_until && !midstr) { if (df < 6.0f) vs_cpu_stick(o, -dx, -dy, 26000.0f); c->plan = 0; vs_b5_why[ma & 7] = 'r'; goto out; }
+    if (vs9_retreat(c, o, ma, lvl, self, df, reach, mhp, midstr, now)) { vs_b5_why[ma & 7] = '9'; goto out; }   /* (block 9: low health, to its team mate) */
+    /* (1.9.9's orcs on some arenas) one at its side and nearer than the other: that one first */
+    if (tt_vs_enemies_on()) {
+        uint32_t best = 0; float bd = 4.5f * 4.5f; int i;
+        for (i = 0; i < coop_nchars && i < COOP_MAXCHARS; i++) { uint32_t a = coop_chars[i]; float ex, ey;
+            if (a == self || a == foe || MEM32(a) != 0x1741C0u || MEM32(a + 0x114) != 3 || (int32_t)MEM32(a + 0x2FC) <= 0) continue;
+            ex = MEMF(a + 0xF0) - sx; ey = MEMF(a + 0xF4) - sy;
+            if (ex * ex + ey * ey < bd && fabsf(MEMF(a + 0xF8) - MEMF(self + 0xF8)) < 4.0f) { bd = ex * ex + ey * ey; best = a; } }
+        if (best && sqrtf(bd) < df * 0.7f) {
+            vs_cpu_stick(o, MEMF(best + 0xF0) - sx, MEMF(best + 0xF4) - sy, 6000.0f); vs_cpu_attack(c, o, now, nm, lvl);
+            if (now - c->vlog > 3000u) { c->vlog = now; tt_dbg("[VSCPU] P%d %s (%s): an orc %.1f away first (the other %.1f), hp %d\n", ma + 1, nm ? nm : "?", L->name, sqrtf(bd), df, mhp); }
+            vs_b5_why[ma & 7] = 'E'; return 1;
+        }
+    }
+    /* its beat: what to do next -- (v2) not while it shoots or backs off for the bow (the beats got shorter than the bow takes
+     * to come up, and a playtest's Expert Legolas never loosed an arrow) */
+    if (midstr) c->plan = 1;
+    else if ((!c->beat || now - c->beat >= L->beat_ms) && !((c->plan == 2 || c->plan == 4) && now < c->fire_until)) {
+        uint32_t r = vs_cpu_rand(c) % 100u; float rp = (float)L->ranged_pct * vs_cpu_ranged_pref(nm) * vs9_rp(ma, fi, nm);   /* (block 9: vs9_rp) */
+        c->beat = now;
+        if (allin) c->plan = 1;
+        else if (df > 7.0f && c->shots < 10 && !tt_vs_no_ranged() && vs_b5_bow_ok(ma, now) && (float)(vs_cpu_rand(c) % 100u) < rp) { c->plan = 2; c->fire_until = now + 1400u + 500u * (uint32_t)(lvl > 1 ? lvl - 1 : 0); c->lt_t = now; }
+        /* (an archer close in: off a few steps first, then the bow -- the hero's kite chance, Hard and Expert all of it) */
+        else if (lvl != 1 && S->kite && df <= 7.0f && c->shots < 10 && !tt_vs_no_ranged() && vs_b5_bow_ok(ma, now) && (int)(vs_cpu_rand(c) % 100u) < (lvl >= 3 ? S->kite : S->kite * 2 / 3)) { c->plan = 4; c->fire_until = now + 1300u; }
+        else if ((int)r < L->attack_pct + s_aggr) c->plan = 1;
+        else if ((int)r < L->attack_pct + s_aggr + L->strafe_pct) { c->plan = 3; c->strafe_dir = (int)(vs_cpu_rand(c) & 1u); }
+        else c->plan = 0;
+    }
+    /* contact: pushing toward him with the distance held 0.4 s (the bodies stop each other) */
+    if (df < clim && fabsf(df - c->cd) < 0.06f) { if (!c->ct) c->ct = now | 1u; } else { c->ct = 0; c->cd = df; }
+    contact = c->ct && now - c->ct >= 400u;
+    inreach = df <= reach || contact;
+    if (c->plan == 4) {   /* backing off for the bow: away from him till 8 off, or the time's up */
+        if (df > 8.0f) { c->plan = 2; c->fire_until = now + 1400u + 500u * (uint32_t)(lvl > 1 ? lvl - 1 : 0); c->lt_t = now; }
+        else if (now >= c->fire_until) {   /* (C2g) he kept up: an archer 5 or more off shoots from there, not the sword */
+            if (df >= 5.0f && c->shots < 10 && !getenv("TT_VS_OLDC2G")) { c->plan = 2; c->fire_until = now + 1400u + 500u * (uint32_t)(lvl > 1 ? lvl - 1 : 0); c->lt_t = now; }
+            else c->plan = 1; }
+        else { vs_cpu_stick(o, -dx, -dy, 32767.0f); vs_b5_why[ma & 7] = '4'; goto out; }
+    }
+    if (c->plan == 2) {   /* the ranged shot: LT held at him, A once his lock is on the other and the bow is up */
+        uint32_t cm = MEM32(self + 0x494); int locked = cm >= 0x10000u && MEM32(cm + 0x98) == foe;
+        if (now >= c->fire_until || df < (S->kite && !getenv("TT_VS_OLDC2G") ? 3.8f : 5.0f) || c->shots >= 10 || tt_vs_no_ranged() || vs_b5_bow_quit(c, ma, &locked, cm, now)) c->plan = 0;   /* (C2g: an archer holds his shot closer) */   /* (build 24: vs_b5_bow_quit) */
+        else {
+            vs_cpu_stick(o, dx, dy, 20000.0f); o->analog[6] = 255;
+            if (self == coop_p2) coop_bot_aim_until = now + 250u;
+            if (now - c->lt_t >= 450u && locked && now - c->shot_t >= 1100u) { c->shot_t = now; c->shots++; }
+            if (now - c->shot_t < 160u) o->analog[0] = 255;
+            vs_b5_why[ma & 7] = '2'; goto out;
+        }
+    }
+    if (!inreach && !(midstr && vs_b5_strgo(c, ma, fi, df, reach, clim))) {   /* (block 5: mid-string, while he is in reach) */   /* walking up, round what stands between (the pathmap) and a side step when it gets no closer */
+        float gx = c->gx, gy = c->gy;
+        if (now - c->chk_t >= 800u) {
+            float mv = sqrtf((sx - c->cx) * (sx - c->cx) + (sy - c->cy) * (sy - c->cy));
+            if (mv < 0.4f && df > approach + 0.5f && df >= c->chk_d - 0.2f) {
+                /* (v2, AI) a second stuck within 6 s: the pathmap way longer (and the side step the other way); with shots
+                 * left and him not close, the bow from where it stands */
+                c->stuck_n = now - c->stuck_t < 6000u ? c->stuck_n + 1 : 1; c->stuck_t = now;
+                c->side ^= 1; c->side_until = now + 600u; c->path_until = now + (c->stuck_n >= 2 ? 7000u : 4000u);
+                if (c->stuck_n >= 2 && !allin && df >= 5.5f && c->shots < 10 && !tt_vs_no_ranged()) { c->plan = 2; c->beat = now; c->fire_until = now + 1800u; c->lt_t = now; c->side_until = 0; }
+                tt_dbg("[VSCPU] P%d stuck (%.2f in 0.8 s, %.1f away, %d in a row): %s\n", ma + 1, mv, df, c->stuck_n, c->plan == 2 ? "the bow" : "a side step"); }
+            c->chk_t = now; c->chk_d = df; c->cx = sx; c->cy = sy;
+        }
+        if (now < c->side_until) { float ux = dx / (df > 1e-3f ? df : 1.0f), uy = dy / (df > 1e-3f ? df : 1.0f); vs_cpu_stick(o, (c->side ? -uy : uy) * 3.0f + ux, (c->side ? ux : -ux) * 3.0f + uy, 32767.0f); }
+        else if (now < c->path_until || getenv("TT_VS_BOTPATH")) coop_bot_go(&c->k, o, self, gx, gy, approach);   /* (stuck lately: the pathmap way round) */
+        else {   /* (v2: straight at where he is going, flat out; from Hard up, weaving while he has his bow on it from afar) */
+            float wx = c->gx - sx, wy = c->gy - sy, wn = sqrtf(wx * wx + wy * wy);
+            if (lvl >= 3 && f_lt > 30 && df > 6.0f && wn > 1e-3f) { float s = (now / 550u) & 1u ? 1.2f : -1.2f, ux = wx / wn, uy = wy / wn; wx = ux - uy * s; wy = uy + ux * s; }
+            vs_cpu_stick(o, wx, wy, 32767.0f);
+        }
+        vs_b5_why[ma & 7] = now < c->side_until ? 'w' : now < c->path_until ? 'P' : 'W'; goto out;
+    }
+    c->chk_t = now; c->chk_d = df; c->cx = sx; c->cy = sy;
+    if (vs_b5_tech_pick(c, o, ma, fi, lvl, self, foe, df, reach, fcos, midstr, fgnd, f_sw, f_gd, now)) { vs_b5_why[ma & 7] = 't'; goto out; }   /* (block 5: the techniques) */
+    if (c->plan == 3 && now - c->beat >= 500u + (uint32_t)L->react_ms) c->plan = 1;   /* (circling: a side step, then in with a blow) */
+    /* (v2) the punish: from Normal up, his string just over (he swung, then nothing for a moment) -- in at once */
+    if (lvl != 1 && c->plan != 1 && f_sw && now - f_sw >= 250u && now - f_sw < 250u + (uint32_t)L->react_ms + 300u) { c->plan = 1; c->beat = now; }
+    /* (v2) what it learns: while it swings in reach, how often his guard is up (sampled every 250 ms, the old fading) */
+    if (c->plan == 1 && now - c->samp_t >= 250u) { c->samp_t = now; c->g_rate += ((now - f_gd < 250u ? 1.0f : 0.0f) - c->g_rate) * 0.08f; }
+    /* (v2) the guard break: from Normal up, his guard held -- the string starts with a knock back (B); and one who guards a
+     * lot (g_rate) gets it at the start of a string as often as he guards, before he even raises it */
+    if (c->plan == 1 && lvl != 1 && !midstr && (!c->c || c->ck >= (int)strlen(c->c)) && now >= c->next
+        && (now - f_gd < 200u || (!c->c && c->g_rate > 0.3f && (float)(vs_cpu_rand(c) % 100u) < c->g_rate * 100.0f))) {
+        static const char *const brk[] = { "BAA", "BYY", "BAY", "BAAY" }; c->c = brk[vs_cpu_rand(c) % 4u]; c->ck = 0; c->last = now; c->hold = 0; c->waitk = 0;
+        { static int n; if (n++ < 10) tt_dbg("[VSCPU] P%d: his guard up -- a knock back to break it (%s)\n", ma + 1, c->c); } }
+    /* (v2, AI) a string's first button only facing him: a third of the swings were at no one, him behind (the stick let go
+     * after its step back or its circling). Turned to him with the stick for up to 0.5 s, then the string goes anyway */
+    if (c->plan == 1 && !midstr && (!c->c || !c->ck) && now >= c->next && now >= c->hold && !getenv("TT_VS_NOTURN")) {
+        if (fcos >= 0.55f) c->turn_t = 0;
+        else { if (!c->turn_t) { c->turn_t = now | 1u; c->nturn++; } if (now - c->turn_t < 500u) { vs_cpu_stick(o, dx, dy, vs_b5_dz(9000.0f, fcos, ma)); vs_b5_why[ma & 7] = 'U'; goto out; } }
+    }
+    if (c->plan == 1 && fgnd && !getenv("TT_VS_STRKEEP")) { if (df > approach) vs_cpu_stick(o, dx, dy, vs_b5_dz(6000.0f, fcos, ma)); else if (df < approach - 1.2f) vs_cpu_stick(o, -dx, -dy, 8000.0f); }   /* (v2, AI: him down -- it waits by him for him to get up) */
+    else if (c->plan == 1) { if (!((midstr || inreach) && !getenv("TT_VS_STRSTICK"))) vs_cpu_stick(o, dx, dy, vs_b5_dz(6000.0f, fcos, ma));
+        else if (midstr && fcos < (vs_b5_off() ? 0.6f : 0.9f) && !getenv("TT_VS_NOSTRAIM")) {   /* (v2, AI: him off to its side mid-string -- the next blow turned on him; */
+            /* (block 5: from 25 degrees off him, not 53 -- player 2 sat 15-53 off through its strings; TT_VS_OLD5: 0.6) */
+            vs_cpu_stick(o, dx, dy, fcos < 0.0f ? 20000.0f : vs_b5_dz(7000.0f, fcos, ma));                 /*  behind it, the next button waits for the turn) */
+            if (fcos < 0.0f && c->c && c->ck < (int)strlen(c->c) && now >= c->hold) {
+                if (getenv("TT_VS_SWINGLOG") && now >= c->next && now - c->next < 20u) tt_dbg("[VSCPU] P%d turns to P%d before its next button (facing %.2f, %s %d of %d)\n", ma + 1, fi + 1, fcos, c->c, c->ck, (int)strlen(c->c));
+                vs_b5_why[ma & 7] = 'M'; goto out; } }
+        vs_cpu_attack(c, o, now, nm, lvl); }   /* (v2: the stick let go in reach and through a string: Codex's sweep took them with none) */
+    else if (c->plan == 3) { float ux = dx / df, uy = dy / df; vs_cpu_stick(o, (c->strafe_dir ? -uy : uy) + ux * 0.3f, (c->strafe_dir ? ux : -ux) + uy * 0.3f, 22000.0f); }
+    else if (vs9_hold(o, ma, lvl, dx, dy, df, approach, now)) { }   /* (block 9: circling him, not standing) */
+    else if (df < approach - 0.8f) vs_cpu_stick(o, -dx, -dy, 12000.0f);   /* (holding: its distance) */
+    else vs_cpu_stick(o, dx, dy, vs_b5_dz(3000.0f, fcos, ma));
+out:
+    if (vs_b5_why[ma & 7] == '?') vs_b5_why[ma & 7] = c->plan == 1 ? (fgnd ? 'G' : inreach ? 'A' : 'a') : c->plan == 3 ? 'S' : df < approach - 0.8f ? 'h' : 'H';
+    if (getenv("TT_VS_B5LOG") && df < 6.0f && fcos < 0.97f) { static uint32_t na[VS_MAXP]; if (na[ma & 7]++ < 6000u)   /* (block 5, log only: the CPU's frame, off him) */
+        tt_dbg("[B5] AID t=%u P%d plan=%d mid=%d reach=%d fc=%.2f push=%.0f rest=%d blk=%d hold=%d nxt=%d str=%s ck=%d wk=%d st=%u\n", now, ma + 1, c->plan, midstr, df <= reach, fcos,
+               vs_b5_want[me & 1][2] / 327.67f, now < c->rest_until, now < c->block_until, now < c->hold, now < c->next, c->c ? c->c : "-", c->ck, c->waitk, MEM32(self + 0x408)); }
+    vs9_sep(o, ma, self, fi, midstr, now);   /* (block 9: off a team mate, off the line of his blow) */
+    { int e0 = c->nedge; if (!getenv("TT_VS_NOEDGE") && !vs_b5_drop(c, ma, self, foe, now)) vs_cpu_edge(c, o, sx, sy, MEMF(self + 0xF8), ma); if (c->nedge != e0) vs_b5_why[ma & 7] |= 0x80; }   /* (block 5, log: the edge stopped it) */
+    if (now - c->vlog > 3000u) { static const char *const pn[5] = { "holding", "attacking", "shooting", "circling", "backing off" }; c->vlog = now;
+        tt_dbg("[VSCPU] P%d %s [%s] (%s) vs %s: %.1f away, facing %.2f, turns %d, edge %d, %s%s%s%s, shots %d, hp %d/%d, his guard %.0f%% knock backs %.0f%%, strings whole %u broken %u not taken %u\n", ma + 1, nm ? nm : "?", S->pol, L->name, fnm ? fnm : "?", df, fcos, c->nturn, c->nedge,
+               now < c->block_until ? "blocking" : now < c->rest_until ? "resting" : pn[c->plan >= 0 && c->plan < 5 ? c->plan : 0], inreach ? " in reach" : "", contact ? " (contact)" : "",
+               allin ? " all in" : "", c->shots, mhp, fhp, c->g_rate * 100.0f, c->b_rate * 100.0f, c->cmb_done, c->cmb_broke, c->cmb_late); }
+    return 1;
+}
+
+/* (The128ReBits, block 5, log only: TT_VS_B5LOG) a CPU within 0.5 units of one spot for 1 s while the round is live: [B5] IDLE
+ * with each frame's way out of vs_b5_drive_in in that time (N no one standing, R no round / down, D thrown down, F its target
+ * down, E an orc, T/t a technique, B guard, O dodge, r rest, 4 backing off, 2 bow, W/w/P walking up, U turning before a
+ * string, M waiting on a turn mid-string, A/a attack in / out of reach, G by him lying, S circling, H/h holding; lower case
+ * after "!": the edge stopped it), its stick, the frames with a button, its state and its target; [B5] IDLE END once it moves */
+static int vs_cpu_drive(CoopPad *o, int me, int lvl)
+{
+    /* B52 / upstream 2.0.1: actor pointers belong to the unloaded level.
+     * Stop before target selection can read them in results / shops / menus. */
+    if (MEM32(0x4AD050u) != 6u && MEM32(0x4AD050u) != 8u) {
+        memset(o, 0, sizeof *o); return 1;
+    }
+    static struct { float x, y; uint32_t t, last; int on, n, logged, btn, mag; uint16_t why[128]; } I[VS_MAXP];
+    extern int tt_vs_round_live(void);
+    int ma = me ? vs_cur_slot : 0, k = ma & 7, r, i; uint32_t self = me ? coop_p2 : coop_first_char, now = coop_now(); float x, y;
+    vs_b5_why[k] = '?';
+    r = vs_b5_drive_in(o, me, lvl);
+    if (!getenv("TT_VS_B5LOG") || self < 0x10000u || !tt_vs_on()) return r;
+    x = MEMF(self + 0xF0); y = MEMF(self + 0xF4);
+    if (!tt_vs_round_live() || !I[k].on || now - I[k].last > 500u || (x - I[k].x) * (x - I[k].x) + (y - I[k].y) * (y - I[k].y) > 0.25f) {
+        if (I[k].logged) tt_dbg("[B5] IDLE END t=%u P%d after %u ms\n", now, k + 1, now - I[k].t);
+        memset(&I[k], 0, sizeof I[k]); I[k].x = x; I[k].y = y; I[k].t = now; I[k].on = tt_vs_round_live(); }
+    I[k].last = now; I[k].n++; I[k].why[(uint8_t)vs_b5_why[k] & 127]++;
+    if (vs_b5_why[k] & 0x80) I[k].why[0]++;
+    for (i = 0; i < 8; i++) if (o->analog[i] > 128) { I[k].btn++; break; }
+    I[k].mag += (int)sqrtf((float)o->lx * o->lx + (float)o->ly * o->ly);
+    if (!I[k].logged && now - I[k].t >= 1000u) { char s[160]; int n = 0, c; uint32_t foe = vs_cpu[me & 1].foe_obj;
+        for (c = 32; c < 127 && n < 150; c++) if (I[k].why[c]) { int v = I[k].why[c], d = 1; s[n++] = (char)c; s[n++] = ':';
+            while (d * 10 <= v) d *= 10;
+            for (; d; d /= 10) s[n++] = (char)('0' + v / d % 10);
+            s[n++] = ' '; }
+        s[n] = 0; I[k].logged = 1;
+        tt_dbg("[B5] IDLE t=%u P%d still %u ms at %.1f %.1f %.1f: %s edge:%d, stick %.0f%%, buttons %d of %d frames, state %u, target %08X %.1f away (dz %.1f)\n", now, k + 1, now - I[k].t, x, y, MEMF(self + 0xF8), s,
+               I[k].why[0], I[k].mag / (float)I[k].n / 327.67f, I[k].btn, I[k].n, MEM32(self + 0x408), foe,
+               foe >= 0x10000u ? sqrtf((MEMF(foe + 0xF0) - x) * (MEMF(foe + 0xF0) - x) + (MEMF(foe + 0xF4) - y) * (MEMF(foe + 0xF4) - y)) : -1.0f,
+               foe >= 0x10000u ? MEMF(foe + 0xF8) - MEMF(self + 0xF8) : 0.0f); }
+    return r;
+}
+
 /* (1.9.7, Versus) the P2 Bot fights player 1: walks up, swings beside him in beats, parries now and then. 1 = the frame is his */
 static uint32_t vs4_bot_target(uint32_t self, uint32_t now);
 int tt_vs_tdm(void);
@@ -4233,29 +5133,47 @@ static int coop_bot_versus(CoopPad *o, uint32_t now, uint32_t p1, uint32_t p2)
         return 1;
     }
 }
+/* (block 5, log only) a CPU's press and its actor's answer: the first change of state after it, in ms */
+static void vs_b5_lat(int slot, const CoopPad *o, uint32_t a)
+{
+    static uint8_t was[VS_MAXP]; static uint32_t t0[VS_MAXP], s0[VS_MAXP]; static char nm0[VS_MAXP]; uint32_t now = coop_now(); int k = slot & 7, i; uint8_t on = 0;
+    static const char bn[4] = { 'A', 'B', 'X', 'Y' };
+    if (!getenv("TT_VS_B5LOG") || a < 0x10000u) return;
+    for (i = 0; i < 4; i++) if (o->analog[i] > 128) on |= (uint8_t)(1u << i);
+    if (t0[k] && MEM32(a + 0x408) != s0[k]) { tt_dbg("[B5] LAT P%d %c: state %u -> %u after %u ms\n", k + 1, nm0[k], s0[k], MEM32(a + 0x408), now - t0[k]); t0[k] = 0; }
+    else if (t0[k] && now - t0[k] > 1000u) { tt_dbg("[B5] LAT P%d %c: state %u kept 1000 ms\n", k + 1, nm0[k], s0[k]); t0[k] = 0; }
+    for (i = 0; i < 4; i++) if ((on & (1u << i)) && !(was[k] & (1u << i)) && !t0[k]) { t0[k] = now; s0[k] = MEM32(a + 0x408); nm0[k] = bn[i]; break; }
+    was[k] = on;
+}
 /* (2.1) the bot plays this slot's player: player 2 with the P2 Bot on; players 3 and 4 with it on too, or with no controller of
  * their own (a 3 or 4 player game with fewer controllers: the bots make up the party). TT_COOP_PXBOT: players 3 and 4 always */
 static int coop_bot_drives(void)
 {
     extern int xbox_InputPlayerHasDevice(int port);
     if (coop_slot_cur == 0) return tt_coop_setting(4);
+    if (coop_slot_cur >= 3) return 1;   /* (C2k) players 5-8: the CPU */
     { int v = tt_coop_setting(coop_slot_cur == 1 ? 9 : 10);   /* (options.c: P3 Bot / P4 Bot -- off, on, auto) */
       return getenv("TT_COOP_PXBOT") || v == 1 || (v == 2 && !xbox_InputPlayerHasDevice(1 + coop_slot_cur)); }
 }
+static const char *c2k_cpu_env(void) { static char b[16]; snprintf(b, sizeof b, "TT_VS_CPU%d", coop_slot_cur + 2); return b; }
 void coop_p2bot(CoopPad *o)
 {
     COOP_PS uint32_t tlog; COOP_PS int lastmode = -1;
     BotView v;
     memset(&v, 0, sizeof v);
     v.now = coop_now(); v.p1 = coop_first_char; v.p2 = coop_p2;
-    if (!coop_bot_drives() || v.p1 < 0x10000u || v.p2 < 0x10000u || v.p1 == v.p2 || !coop_p2_t0) return;
+    extern int tt_vs_cpu(int pl); extern volatile int tt_vs_menu_on;
+    int vscpu = tt_vs_on() ? tt_vs_cpu(coop_slot_cur + 1) : 0;   /* (v2) Versus: the menu's Control decides (Human: no bot, whatever the Co-op menu's bots) */
+    if ((!coop_bot_drives() && !vscpu) || v.p1 < 0x10000u || v.p2 < 0x10000u || v.p1 == v.p2 || !coop_p2_t0) return;
     if ((MEM32(0x4AD050u) != 6u && MEM32(0x4AD050u) != 8u) || v.p1 >= 0x88000000u || v.p2 >= 0x88000000u || MEM32(v.p2) != 0x1741C0u) {   /* (2.0.1) not in play (the stats and upgrade
         * screens after a level): the bots rest -- player 3's bot read his hero, gone with the level, and the game crashed after the Hornburg's upgrades (a playtest) */
         memset(o, 0, sizeof *o); return; }
+    if (tt_vs_on() && tt_vs_menu_on && !vscpu && !getenv(c2k_cpu_env())) return;
     if ((getenv("TT_COOP_PAD2SCRIPT") || getenv("TT_COOP_PAD2SEEK")) && !getenv("TT_COOP_P2BOT")) return;
     memset(o, 0, sizeof *o);
     coop_bot_drove_t = v.now;
     if (tt_in_scene() || coop_hero_down(1)) return;
+    if (tt_vs_on() && !getenv("TT_VS_OLDBOT") && !getenv("TT_VS_BOTSHOOT")) { vs_cpu_drive(o, 1, vscpu); vs_b5_lat(vs_cur_slot, o, coop_p2); bot_lx = o->lx; bot_ly = o->ly; return; }
     if (coop_bot_versus(o, v.now, v.p1, v.p2)) return;
     if (getenv("TT_COOP_P2AIMTEST")) { coop_bot_aimtest(o, v.now, v.p1, v.p2); return; }
     if (getenv("TT_COOP_P2SHOOTPROP")) {   /* (bot test) player 2 aims (LT), turning slowly, and shoots whatever prop (not a character) his lock is on */
@@ -4343,10 +5261,114 @@ int tt_vs_no_ranged(void) { uint32_t lv = MEM32(0x1BB2A4u); return lv == 0u || l
 int16_t tt_vs_stick[2][2];
 uint8_t tt_vs_lt[2];   /* (Versus) each player's left trigger (the bow drawn) this frame */
 static uint32_t vs_atk_t[2];
+static void vs_b5_tgtlog(int who)
+{   /* (block 5, log only) his target when his pad is read: on the other, on someone else, none -- overall, fighting, far */
+    static uint32_t n[2][3][3], t0[2]; uint32_t a, o, c, tg, now = coop_now(); int k, f, far;
+    if (!getenv("TT_VS_B5LOG") || who < 0 || who > 1 || !tt_vs_on()) return;
+    a = who ? coop_p2 : coop_first_char; o = who ? coop_first_char : coop_p2;
+    if (a < 0x10000u || o < 0x10000u || (c = MEM32(a + 0x494)) < 0x10000u) return;
+    tg = MEM32(c + 0x98); k = tg == o ? 0 : tg ? 1 : 2;
+    f = vs_atk_t[who] && now - vs_atk_t[who] <= 1500u;
+    { float dx = MEMF(o + 0xF0) - MEMF(a + 0xF0), dy = MEMF(o + 0xF4) - MEMF(a + 0xF4); far = dx * dx + dy * dy > 49.0f; }
+    n[who][0][k]++; if (f) n[who][1][k]++; if (far) n[who][2][k]++;
+    if (!t0[who]) t0[who] = now;
+    else if (now - t0[who] >= 10000u) {
+        tt_dbg("[B5] TGT P%d: other/else/none all %u/%u/%u fighting %u/%u/%u far %u/%u/%u\n", who + 1, n[who][0][0], n[who][0][1], n[who][0][2],
+               n[who][1][0], n[who][1][1], n[who][1][2], n[who][2][0], n[who][2][1], n[who][2][2]);
+        memset(n[who], 0, sizeof n[who]); t0[who] = now;
+    }
+}
+static void vs_b5_facelog(int who, uint32_t st)
+{   /* (block 5, log only) his facing on the other within 6 units: every read, and at a new attack press */
+    static uint32_t n[2][2][3], t0[2]; static uint8_t was[2]; uint32_t a, o, now = coop_now(); int b, k; uint8_t on = 0;
+    float dx, dy, hx, hy, hn, d, fc;
+    if (!getenv("TT_VS_B5LOG") || who < 0 || who > 1 || !tt_vs_on()) return;
+    a = who ? coop_p2 : coop_first_char; o = who ? coop_first_char : coop_p2;
+    if (a < 0x10000u || o < 0x10000u) return;
+    for (b = 0; b < 4; b++) if (MEM8(st + 6 + b) > 64) on |= (uint8_t)(1u << b);
+    dx = MEMF(o + 0xF0) - MEMF(a + 0xF0); dy = MEMF(o + 0xF4) - MEMF(a + 0xF4); d = sqrtf(dx * dx + dy * dy);
+    hx = MEMF(a + 0x70); hy = MEMF(a + 0x74); hn = sqrtf(hx * hx + hy * hy);
+    if (d < 6.0f && d > 1e-3f && hn > 1e-3f) {
+        fc = (hx * dx + hy * dy) / (hn * d); k = fc >= 0.9f ? 0 : fc >= 0.5f ? 1 : 2;
+        n[who][0][k]++; if (on & ~was[who]) n[who][1][k]++;
+    }
+    was[who] = on;
+    if (!t0[who]) t0[who] = now;
+    else if (now - t0[who] >= 10000u) {
+        tt_dbg("[B5] FACE P%d: near reads >=0.9/0.5-0.9/<0.5 %u/%u/%u, at presses %u/%u/%u\n", who + 1, n[who][0][0], n[who][0][1], n[who][0][2],
+               n[who][1][0], n[who][1][1], n[who][1][2]);
+        memset(n[who], 0, sizeof n[who]); t0[who] = now;
+    }
+}
+static void vs_b5_movelog(int who, uint32_t st)
+{   /* (block 5, log only) the way the stick asked for at the last read against how he moved and faces by this one */
+    static uint32_t n[2][2][3], m[2], t0[2]; static float px[2], py[2], lw[2][3]; uint32_t a, now = coop_now(); float dx, dy, d, hx, hy, hn, c; int k;
+    if (!getenv("TT_VS_B5LOG") || who < 0 || who > 1 || !tt_vs_on()) return;
+    a = who ? coop_p2 : coop_first_char;
+    if (a < 0x10000u) return;
+    dx = MEMF(a + 0xF0) - px[who]; dy = MEMF(a + 0xF4) - py[who]; d = sqrtf(dx * dx + dy * dy);
+    if (lw[who][2] > 0.6f * 32767.0f && d > 1e-3f && d < 1.0f) {
+        m[who]++;
+        c = (dx * lw[who][0] + dy * lw[who][1]) / d; k = c >= 0.9f ? 0 : c >= 0.5f ? 1 : 2; n[who][0][k]++;
+        hx = MEMF(a + 0x70); hy = MEMF(a + 0x74); hn = sqrtf(hx * hx + hy * hy);
+        if (hn > 1e-3f) { c = (hx * lw[who][0] + hy * lw[who][1]) / hn; k = c >= 0.9f ? 0 : c >= 0.5f ? 1 : 2; n[who][1][k]++; }
+    }
+    {   static uint32_t nt[2]; uint32_t o = who ? coop_first_char : coop_p2, cp = MEM32(a + 0x494);
+        if (vs_b5_want[who][2] > 0.6f * 32767.0f && nt[who] < 3000u && o >= 0x10000u && cp >= 0x10000u) {
+            float ox = MEMF(o + 0xF0) - MEMF(a + 0xF0), oy = MEMF(o + 0xF4) - MEMF(a + 0xF4);
+            nt[who]++;
+            tt_dbg("[B5] MTR t=%u P%d want=%.0f head=%.0f foe=%.0f d=%.1f st=%u c0=%08X c30=%08X\n", now, who + 1,
+                   atan2f(vs_b5_want[who][1], vs_b5_want[who][0]) * 57.29578f, atan2f(MEMF(a + 0x74), MEMF(a + 0x70)) * 57.29578f,
+                   atan2f(oy, ox) * 57.29578f, sqrtf(ox * ox + oy * oy), MEM32(a + 0x408), MEM32(cp), MEM32(cp + 0x30));
+        }
+    }
+    {   static uint32_t nc[2]; uint32_t o = who ? coop_first_char : coop_p2, cm = MEM32(0x43B164u);
+        if (o >= 0x10000u && cm >= 0x10000u && nc[who] < 400u) {
+            float ox = MEMF(o + 0xF0) - MEMF(a + 0xF0), oy = MEMF(o + 0xF4) - MEMF(a + 0xF4);
+            if (ox * ox + oy * oy < 36.0f) {
+                nc[who]++;
+                tt_dbg("[B5] CAM t=%u P%d look=%.1f c60=%.1f f8d=%u f8e=%u alt=%.1f\n", now, who + 1,
+                       atan2f(MEMF(cm + 0x44) - MEMF(cm + 0x54), MEMF(cm + 0x40) - MEMF(cm + 0x50)) * 57.29578f, MEMF(cm + 0x60) * 57.29578f,
+                       MEM8(cm + 0x8D), MEM8(cm + 0x8E), atan2f(MEMF(cm + 0x94) - MEMF(cm + 0xA4), MEMF(cm + 0x90) - MEMF(cm + 0xA0)) * 57.29578f);
+            }
+        }
+    }
+    {   static uint32_t nn[2]; uint32_t o = who ? coop_first_char : coop_p2;
+        if (o >= 0x10000u && nn[who] < 4000u) {
+            float ox = MEMF(o + 0xF0) - MEMF(a + 0xF0), oy = MEMF(o + 0xF4) - MEMF(a + 0xF4);
+            if (ox * ox + oy * oy < 36.0f) {
+                nn[who]++;
+                tt_dbg("[B5] NEAR t=%u P%d push=%.0f want=%.0f head=%.0f foe=%.0f d=%.1f st=%u s170=%.3f s174=%.3f s188=%.3f s18c=%.3f s150=%.3f s154=%.3f lx=%d ly=%d tgt=%d atk=%d\n", now, who + 1, vs_b5_want[who][2] / 327.67f,
+                       atan2f(vs_b5_want[who][1], vs_b5_want[who][0]) * 57.29578f, atan2f(MEMF(a + 0x74), MEMF(a + 0x70)) * 57.29578f,
+                       atan2f(oy, ox) * 57.29578f, sqrtf(ox * ox + oy * oy), MEM32(a + 0x408), MEMF(0x43B170u), MEMF(0x43B174u), MEMF(0x43B188u),
+                       MEMF(0x43B18Cu), MEMF(0x43B150u), MEMF(0x43B154u), (int16_t)MEM16(st + 0xE), (int16_t)MEM16(st + 0x10),
+                       MEM32(a + 0x494) >= 0x10000u ? (MEM32(MEM32(a + 0x494) + 0x98u) == o ? 1 : MEM32(MEM32(a + 0x494) + 0x98u) ? 2 : 0) : -1,
+                       vs_atk_t[who] ? (int)(now - vs_atk_t[who]) : -1);
+            }
+        }
+    }
+    px[who] = MEMF(a + 0xF0); py[who] = MEMF(a + 0xF4); memcpy(lw[who], vs_b5_want[who], sizeof lw[who]);
+    if (!t0[who]) t0[who] = now;
+    else if (now - t0[who] >= 10000u) {
+        tt_dbg("[B5] MOVE P%d: pushes %u, moved >=0.9/0.5-0.9/<0.5 %u/%u/%u, faces %u/%u/%u\n", who + 1, m[who], n[who][0][0], n[who][0][1], n[who][0][2],
+               n[who][1][0], n[who][1][1], n[who][1][2]);
+        memset(n[who], 0, sizeof n[who]); m[who] = 0; t0[who] = now;
+    }
+}
 static void vs_pad_rules(int who, uint32_t st)
 {
+    { extern void tt_split_stick(int slot, uint32_t st); if (who >= 0) tt_split_stick(who ? vs_cur_slot : 0, st); }   /* (PD3: a person's sticks to his own view's camera, before anything reads them) */
+    cq_soldier_pad(who, st);   /* (C7W) the soldier's blows limited, before anything reads the presses */
+    if (who >= 0 && who < 2 && !getenv("TT_VS_OLDREV3A")) {   /* (REV3A) no bow: no aiming stance (the M / T pose, turning on the spot) */
+        extern int tt_vs_on(void); const char *k3 = tt_vs_on() ? vs_skin_name(who) : NULL;
+        if (k3 && (!strcmp(k3, "urukhai") || !strcmp(k3, "rohanwarrior"))) MEM8(st + 6 + 6) = 0;
+    }
+    vs_b5_tgtlog(who); vs_b5_facelog(who, st); vs_b5_movelog(who, st);
+    vs_b4_capture(who,st);
     extern int tt_vs_on(void);
     if (who >= 0 && who < 2) { int b; for (b = 0; b < 8; b++) if (b != 6 && MEM8(st + 6 + b) > 64) vs_atk_t[who] = coop_now() | 1u; }   /* (his last press of a fighting button: vs_targets) */
+    if (who >= 0 && who < 2) { uint8_t now4 = 0; int b; for (b = 0; b < 4; b++) if (MEM8(st + 6 + b) > 64) now4 |= (uint8_t)(1u << b); if (now4 & ~vs_pad_was[who]) { vs_swing_t[who] = coop_now() | 1u; vs9_swing(who); } if (now4 & ~vs_pad_was[who] & 2u) vs_swing_b_t[who] = coop_now() | 1u; vs_pad_was[who] = now4;
+        if (MEM8(st + 6 + 5) > 64) vs_guard_t[who] = coop_now() | 1u; }   /* ((v2) a new attack press, a new knock back, the guard held: the CPU's cues) */
     if (who >= 0 && who < 2) { extern int16_t tt_vs_stick[2][2]; tt_vs_lt[who] = MEM8(st + 6 + 6); tt_vs_stick[who][0] = (int16_t)MEM16(st + 0xE); tt_vs_stick[who][1] = (int16_t)MEM16(st + 0x10); }
     if (!tt_vs_on() || getenv("TT_VS_FREERANGED")) return;
     if (tt_vs_no_ranged()) { MEM8(st + 6 + 6) = 0; return; }
@@ -4409,6 +5431,24 @@ void sub_001697D9(void)
         }
         return;
     }
+    {   /* (The128ReBits v2) Versus, player 1 the CPU (the menu's P1 Control): his pad is the CPU's in a round being fought; Start and
+         * Back stay the person's (the pause menu), and paused, between rounds and on the results the whole pad is the person's */
+        extern int tt_vs_cpu(int pl); extern int tt_vs_round_live(void);
+        if (h && h != COOP_VPAD && tt_vs_on() && tt_vs_cpu(0) && coop_p2 && coop_p2_t0 && coop_first_char >= 0x10000u && MEM32(0x4AD050u) == 6 && !coop_is_gameover()) {
+            CoopPad p; uint32_t i; uint16_t b;
+            sub_001697D9_hle();
+            { extern volatile int tt_vs_return; if (tt_vs_return) return; }
+            if (vs_cpu_paused() || !tt_vs_round_live() || tt_in_scene()) { vs_pad_rules(0, st); return; }
+            b = MEM16(st + 4);
+            memset(&p, 0, sizeof p);
+            vs_cpu_drive(&p, 0, tt_vs_cpu(0)); vs_b5_lat(0, &p, coop_first_char);
+            c7k_pad(&p);   /* (C7C1) gated neutral / native attack input */
+            MEM16(st + 4) = (uint16_t)((b & 0x0030u) | (p.buttons & ~0x0030u)); for (i = 0; i < 8; i++) MEM8(st + 6 + i) = p.analog[i];
+            MEM16(st + 0xE) = (uint16_t)p.lx; MEM16(st + 0x10) = (uint16_t)p.ly; MEM16(st + 0x12) = 0; MEM16(st + 0x14) = 0;
+            vs_pad_rules(0, st);
+            return;
+        }
+    }
     if (getenv("TT_COOP_P1SEEK") && !coop_is_gameover() && coop_p2 && coop_p2_t0 && coop_first_char >= 0x10000u && h) {   /* player 1's pad (the only real handle; port record 2 here): zeroed while he is down; with TT_COOP_P1SEEK (bot test) his steering bot */
         CoopPad p; uint32_t i;
         sub_001697D9_hle();
@@ -4449,7 +5489,44 @@ void sub_001697D9(void)
 }
 
 /* the game's pad poll: keep port 1's virtual device in place */
+/* (C2k) Versus players 5-8 (slots 3-6): the game reads 4 ports, so slots 3 and up share port 4's (port 3) record -- each
+ * his own copy, put in place with his slot (coop_slot_set) and once more for each in the poll (c2k_poll_extra, as B12's
+ * vs8_poll_extra). TT_VS_OLDC2K: 4 players at most, as before */
+static int c2k_old(void) { static int v = -1; if (v < 0) v = getenv("TT_VS_OLDC2K") != NULL; return v; }
+static uint8_t c2k_pad_keep[COOP_MAXX][0x14C]; static int c2k_pad_at = 2, c2k_pad_lock;
+static void c2k_pad_res(int want)
+{
+    uint32_t r = COOP_PADREC(3);
+    if (want < 2) want = 2;
+    if (want == c2k_pad_at || want >= COOP_MAXX) return;
+    memcpy(c2k_pad_keep[c2k_pad_at], (void *)XBOX_PTR(r), 0x14C);
+    if (want >= 3) { uint32_t h; memcpy(&h, c2k_pad_keep[want] + 0x144, 4);
+        if (h != COOP_VPAD + (uint32_t)want) { memset(c2k_pad_keep[want], 0, 0x14C); h = COOP_VPAD + (uint32_t)want; memcpy(c2k_pad_keep[want] + 0x144, &h, 4); } }
+    memcpy((void *)XBOX_PTR(r), c2k_pad_keep[want], 0x14C);
+    c2k_pad_at = want;
+}
+static uint32_t coop_slot_port(void) { return coop_slot_cur >= 3 ? 3u : (uint32_t)coop_slot_cur + 1u; }   /* (C2k) the port of the slot in place */
 extern void sub_000E7DB0_gen(void);
+static void c2k_poll_extra(void)
+{
+    static uint8_t save[3 * 0x14C]; static int said, nbad; int k, n = coop_nx(), start = c2k_pad_at, cur = coop_slot_cur;
+    if (coop_mode() != 3 || !coop_p2 || coop_depth || n <= 3) return;
+    for (k = 2; k < n && k < COOP_MAXX; k++) {
+        uint32_t i, h = COOP_VPAD + (uint32_t)k, sp = esp, r0 = eax, r1 = ecx, r2 = edx, r3 = ebx, r4 = esi, r5 = edi;
+        if (k == start || coop_slot_actor(k) < 0x10000u) continue;
+        c2k_pad_res(k);
+        if (MEM32(COOP_PADREC(3) + 0x144) != h) MEM32(COOP_PADREC(3) + 0x144) = h;
+        for (i = 0; i < 3u * 0x14Cu; i++) save[i] = MEM8(COOP_PADREC(0) + i);
+        for (i = 0; i < 3; i++) MEM32(COOP_PADREC(i) + 0x144) = 0;
+        PUSH32(esp, 0x000E7DB0u); sub_000E7DB0_gen();
+        esp = sp; eax = r0; ecx = r1; edx = r2; ebx = r3; esi = r4; edi = r5;
+        for (i = 0; i < 3; i++) if (MEM32(COOP_PADREC(i) + 0x144) && nbad++ < 20) tt_dbg("[C2K] port %u opened during player %d's read (%08X): its record put back\n", i + 1, k + 2, MEM32(COOP_PADREC(i) + 0x144));
+        if (MEM32(COOP_PADREC(3) + 0x144) != h) { if (nbad++ < 20) tt_dbg("[C2K] port 4 changed in player %d's read (%08X): his pad back\n", k + 2, MEM32(COOP_PADREC(3) + 0x144)); MEM32(COOP_PADREC(3) + 0x144) = h; }
+        for (i = 0; i < 3u * 0x14Cu; i++) MEM8(COOP_PADREC(0) + i) = save[i];
+        if (!said) { said = 1; tt_dbg("[C2K] players 5-%d: their pads read through port 4 (records of their own)\n", n + 1); }
+    }
+    c2k_pad_res(cur >= 3 ? cur : 2);
+}
 void sub_000E7DB0(void)
 {
     if (getenv("TT_COOP_P1PORT") && MEM32(COOP_PADREC(0) + 0x144) == 0) { MEM32(COOP_PADREC(0) + 0x144) = 0xFEED0000u; tt_dbg("[COOP2] test: port 0: an idle pad for player 1\n"); }
@@ -4457,7 +5534,7 @@ void sub_000E7DB0(void)
         MEM32(COOP_PADREC(1) + 0x144) = COOP_VPAD;
         tt_dbg("[COOP2] port 1: virtual pad attached\n");
     }
-    if (coop_mode() == 3 && coop_p2) { int k; for (k = 1; k < coop_nx(); k++) if (coop_slot_actor(k) && MEM32(COOP_PADREC(1 + k) + 0x144) == 0) {   /* (2.1) players 3 and 4: ports 2 and 3 */
+    if (coop_mode() == 3 && coop_p2) { int k; for (k = 1; k < coop_nx() && k < 3; k++) if (coop_slot_actor(k) && MEM32(COOP_PADREC(1 + k) + 0x144) == 0) {   /* (2.1) players 3 and 4: ports 2 and 3 */
         MEM32(COOP_PADREC(1 + k) + 0x144) = COOP_VPAD + (uint32_t)k; tt_dbg("[COOP2] port %d: virtual pad attached (player %d)\n", 1 + k, 2 + k); } }
     { extern void tt_mm_guard(void); tt_mm_guard(); }
     {   /* (1.9.8, research) the game's own memory pool ("RDRAM", 32 MB at 0x6B1CFC: left 0x6B1CE4): its low point, logged as it falls by 256 KB */
@@ -4467,7 +5544,7 @@ void sub_000E7DB0(void)
         left = (int32_t)MEM32(0x6B1CE4u);
         if (MEM32(0x6B1CF4u) && left < lowest - 0x40000) { lowest = left; tt_dbg("[POOL] the game's 32 MB pool: %d KB left (screen %u; at %08X)\n", left / 1024, MEM32(0x4AD050u), MEM32(0x6B1CFCu)); }
     }
-    sub_000E7DB0_gen();
+    c2k_pad_lock = 1; sub_000E7DB0_gen(); c2k_poll_extra(); c2k_pad_lock = 0;   /* (C2k: players 5-8 read too) */
 }
 
 /* -- the per-player globals of the control step -- */
@@ -4531,6 +5608,16 @@ uint32_t coop_blk_val(int who, uint32_t a)   /* a swapped global's value for pla
 }
 static void coop_save(uint8_t *s) { uint32_t i, j, o = 0; coop_blk_opts(); for (i = 0; i < COOP_NBLK; i++) for (j = 0; j < coop_blk[i].n; j++) s[o++] = MEM8(coop_blk[i].a + j); if (coop_rec_addr) for (j = 0; j < 0x348; j += 4) *(uint32_t *)(s + 0x400 + j) = MEM32(coop_rec_addr + j); }
 static void coop_load(const uint8_t *s) { uint32_t i, j, o = 0; coop_blk_opts(); for (i = 0; i < COOP_NBLK; i++) for (j = 0; j < coop_blk[i].n; j++) MEM8(coop_blk[i].a + j) = s[o++]; if (coop_rec_addr) for (j = 0; j < 0x348; j += 4) MEM32(coop_rec_addr + j) = *(const uint32_t *)(s + 0x400 + j); }
+/* (v2) player me's (0 player 1, 1 the one whose identity is in place) combo tracker i: live when his state is the one in
+ * play (player 1 outside player 2's context, the other inside it), else from his saved state */
+static int32_t vs_combo_ctr(int me, int i)
+{
+    static int off = -1; int32_t v;
+    if (off == -1) { uint32_t k, o = 0; coop_blk_opts(); for (k = 0; k < COOP_NBLK && coop_blk[k].a != 0x43B264u; k++) o += coop_blk[k].n; off = k < COOP_NBLK && coop_blk[k].n ? (int)o : -2; }
+    if (off == -2 || (me != 0) == (coop_depth != 0)) return (int32_t)MEM32(0x43B264u + 4u * (uint32_t)i);
+    memcpy(&v, (me ? coop_s2 : coop_s1) + off + 4 * i, 4);
+    return v;
+}
 const uint8_t *coop_p2_state(void) { return coop_s2; }
 uint8_t *coop_p2_state_w(void) { return coop_s2; }
 /* player 2's weapon effect in slot k (0x43B22C + 4k): his own while it is swapped (Weathertop's torch flame: slot 4) */
@@ -4585,7 +5672,7 @@ static void coop_take(uint32_t a)
     uint32_t c = MEM32(a + 0x494), k;
     if (!coop_rec_addr && !getenv("TT_COOP_NOP2EXP")) { uint32_t sp = esp, r0 = eax, r1 = ecx, r2 = edx; PUSH32(esp, 0x000D2310u); sub_000D2310(); coop_rec_addr = 0x4AB598u + eax * 0x348u; esp = sp; eax = r0; ecx = r1; edx = r2; }
     coop_save(coop_s1);
-    MEM32(0x43B15Cu) = a; MEM32(0x43B160u) = c; MEM32(0x1CB8B4u) = 1u + (uint32_t)coop_slot_cur;   /* (2.1: players 3 and 4 on ports 2 and 3) */
+    MEM32(0x43B15Cu) = a; MEM32(0x43B160u) = c; MEM32(0x1CB8B4u) = coop_slot_port();   /* (2.1: players 3 and 4 on ports 2 and 3) */
     if (c) { MEM32(c) |= 0x8000u; MEM32(c + 0x114) = 0; }
     for (k = 0; k < 4; k++) { MEM32(0x43B3A4u + 4 * k) = MEM32(a + 0xF0 + 4 * k); MEM32(0x1B1080u + 4 * k) = MEM32(a + 0xF0 + 4 * k); }
     for (k = 0; k < 15; k++) { uint32_t e = 0x43B298u + 0x10 * k, j; for (j = 0; j < 4; j++) MEM32(e + 4 * j) = MEM32(a + 0xF0 + 4 * j); MEM32(0x43B114u + 4 * k) = 0x3F800000u; }
@@ -4636,6 +5723,7 @@ static void coop_take(uint32_t a)
         uint32_t o = MEM32(a + 0x49C); MEM32(a + 0x49C) = MEM32(MEM32(0x43B15Cu) + 0x49C);
         tt_dbg("[COOP2] player 2 +49C %08X -> %08X (player 1's)\n", o, MEM32(a + 0x49C)); }
     coop_p2 = a; coop_p2_t0 = coop_now();
+    sv_p2_hide25(a);
     { int i; for (i = 0; i < coop_nwpn; i++) tt_dbg("[COOPWSRC] weapon %d: player 1's %08X +578 %08X +5EC %08X | player 2's %08X +578 %08X +5EC %08X\n", i, coop_wpn_orig[i], MEM32(coop_wpn_orig[i] + 0x578), MEM32(coop_wpn_orig[i] + 0x5EC), coop_wpn_copy[i], MEM32(coop_wpn_copy[i] + 0x578), MEM32(coop_wpn_copy[i] + 0x5EC)); }
     tt_dbg("[COOP2] player 2 = actor %08X (vt %08X +114 %u) at %.1f %.1f %.1f, player 1 %08X\n", a, MEM32(a), MEM32(a + 0x114),
            MEMF(a + 0xF0), MEMF(a + 0xF4), MEMF(a + 0xF8), MEM32(0x43B15Cu));
@@ -4652,9 +5740,61 @@ static uint32_t coop_skin_sw[8][2]; static int coop_skin_nsw;
 static int vs_keep_type(uint32_t t, const char *n)   /* (research) TT_VS_KEEPTYPES=5,11 keeps those types; TT_VS_KEEPNAME=prefix,prefix */
 {
     const char *e = getenv("TT_VS_KEEPTYPES"), *k = getenv("TT_VS_KEEPNAME");
+    { extern int tt_vs_conquest(void); if ((t == 2u || t == 3u) && tt_vs_conquest()) return 1; }   /* (B28) Conquest from the menu: the armies, as TT_VS_KEEPTYPES=2,3 */
     if (e) { const char *p = e; while (*p) { if ((uint32_t)atoi(p) == t) return 1; p = strchr(p, ','); if (!p) break; p++; } }
     if (k) { const char *p = k; while (*p) { const char *c = strchr(p, ','); size_t L = c ? (size_t)(c - p) : strlen(p); if (L && !_strnicmp(n, p, L)) return 1; if (!c) break; p = c + 1; } }
     return 0;
+}
+/* (C7L1) Conquest from a clean level: of the campaign's villains, one of each kind in TT_VS_CQARMYDIV (6), at most
+ * TT_VS_CQARMY (20) in all; the rest are not made. TT_VS_CQOLDARMY=1: all of them, as before */
+static int vs_cq_army_cut(uint32_t rec)
+{
+    extern int tt_vs_conquest(void);
+    static unsigned lv = ~0u; static int nk, kept, seen, div, cap; static char kind[24][24]; static int count[24];
+    char n[24]; int i, k;
+    if (MEM32(rec) == 23u && tt_vs_conquest() && !getenv("TT_VS_CQOLDARMY")) {   /* (C7P2) the allies (elves, type 23): one of two of each kind, at most TT_VS_CQALLIES (the Wall 10 + the 2 fellows) */
+        static unsigned alv = ~0u; static int akept, acap, aw, aa;
+        int warrior = strstr((const char *)XBOX_PTR(rec + 8), "Warrior") != NULL;
+        if (alv != coop_level_n) {
+            alv = coop_level_n; akept = aw = aa = 0;
+            acap = getenv("TT_VS_CQALLIES") ? atoi(getenv("TT_VS_CQALLIES")) : MEM32(0x1BB2A4u) == 9u ? 10 : -1;
+            if (!getenv("TT_VS_CQALLIES") && !getenv("TT_VS_OLDCQ12P")) acap = MEM32(0x1BB2A4u) == 9u ? 8 : MEM32(0x1BB2A4u) == 11u ? 10 : acap;   /* (CQ12P) */
+        }
+        if (acap < 0) return 0;
+        if ((warrior ? aw++ : aa++) % 2 == 0 && akept < acap) { ++akept; tt_dbg("[C7P] ally kept %d \"%.24s\"\n", akept, (const char *)XBOX_PTR(rec + 8)); return 0; }
+        tt_dbg("[C7P] ally cut \"%.24s\"\n", (const char *)XBOX_PTR(rec + 8));
+        return 1;
+    }
+    if (MEM32(rec) == 2u && tt_vs_conquest() && MEM32(0x1BB2A4u) == 4u && !getenv("TT_VS_CQKEEPFELLOWS")) {   /* (C7H3) Amon Hen's second Legolas and Gimli (legolasObj1, gimliObj1) */
+        const char *nm = (const char *)XBOX_PTR(rec + 8); size_t L = strnlen(nm, 32);
+        if (L > 4 && nm[L - 1] >= '0' && nm[L - 1] <= '9' && strstr(nm, "Obj")) { tt_dbg("[C7H3] fellow cut \"%.24s\"\n", nm); return 1; }
+        return 0;
+    }
+    if (MEM32(rec) != 3u || !tt_vs_conquest() || getenv("TT_VS_CQOLDARMY")) return 0;
+    if (!getenv("TT_VS_OLDCQ12P") && !getenv("TT_VS_CQTROLL") && !_strnicmp((const char *)XBOX_PTR(rec + 8), "Troll", 5)) {   /* (CQ12P) the campaign troll: not in this balance */
+        tt_dbg("[CQ12P] troll cut \"%.24s\"\n", (const char *)XBOX_PTR(rec + 8)); return 1; }
+    if (lv != coop_level_n) {
+        lv = coop_level_n; nk = kept = seen = 0;
+        div = getenv("TT_VS_CQARMYDIV") ? atoi(getenv("TT_VS_CQARMYDIV")) : MEM32(0x1BB2A4u) == 4u ? 2 : 3; if (div < 1) div = 1;   /* (C7L1b) 6 -> 3 */   /* (C7H3) Amon Hen 2 */
+        cap = getenv("TT_VS_CQARMY") ? atoi(getenv("TT_VS_CQARMY")) : MEM32(0x1BB2A4u) == 9u ? 12 : MEM32(0x1BB2A4u) == 4u ? 20 : 20; if (cap < 0) cap = 0;   /* (C7H3) Amon Hen 20 */   /* (C7P) the Wall 12 v 12; (C7H) Amon Hen 16 */
+        if (!getenv("TT_VS_CQARMY") && !getenv("TT_VS_OLDCQ12P")) { extern int tt_cq_player_villain(void); unsigned l12 = MEM32(0x1BB2A4u);   /* (CQ12P) the table */
+            int want = l12 == 4u ? 12 : l12 == 9u ? 8 : l12 == 10u ? 6 : l12 == 11u ? 10 : cap;
+            cap = tt_cq_player_villain() ? want + want / 2 : want;
+            tt_dbg("[CQ12P] level %u: orcs kept at most %d (a side %d, P1 %s)\n", l12, cap, want, tt_cq_player_villain() ? "Isengard" : "Rohan"); }
+    }
+    for (i = 0; i < 23 && MEM8(rec + 8 + i); i++) n[i] = (char)(MEM8(rec + 8 + i) | 0x20);
+    while (i > 0 && ((n[i - 1] >= '0' && n[i - 1] <= '9') || n[i - 1] == '_')) i--;
+    n[i] = 0;
+    if (strstr(n, "lesser") && !getenv("TT_VS_CQARMYLESSER")) return 1;
+    if (strstr(n, "lurtz")) return 1;   /* (C7H) Amon Hen's Lurtz (the boss, and his bow): not a soldier of the army */   /* (C7L1b) 60 health against elves of 160-300 */
+    for (k = 0; k < nk && strcmp(kind[k], n); k++) {}
+    if (k == nk && nk < 24) { memcpy(kind[nk], n, (size_t)i + 1); count[nk++] = 0; }
+    ++seen;
+    if (k < 24 && count[k]++ % div == 0 && kept < cap) {
+        ++kept; tt_dbg("[C7L1] army kept %d (seen %d) \"%.24s\"\n", kept, seen, (const char *)XBOX_PTR(rec + 8));
+        return 0;
+    }
+    return 1;
 }
 static int vs_name_has_cam(const char *n) { int i; for (i = 0; n[i] && i < 40; i++) if ((n[i] | 0x20) == 'c' && (n[i + 1] | 0x20) == 'a' && (n[i + 2] | 0x20) == 'm') return 1; return 0; }
 /* (1.9.9) Versus with the level's enemies: on Amon Hen (4), Fangorn (5), the Plains of Rohan (6) and the Breached Wall
@@ -4664,8 +5804,8 @@ static int vs_name_has_cam(const char *n) { int i; for (i = 0; n[i] && i < 40; i
  * Battle. TT_VS_NOENEMIES off; TT_VS_ENEMYPCT the chance (30) */
 int tt_vs_enemies_on(void)
 {
-    extern int tt_vs_troll_mode(void); uint32_t lv = MEM32(0x1BB2A4u);
-    return tt_vs_on() && !getenv("TT_VS_NOENEMIES") && !tt_vs_troll_mode() && (lv == 4u || lv == 5u || lv == 6u || lv == 7u || lv == 10u || lv == 11u || getenv("TT_VS_ENEMYANY"));
+    extern int tt_vs_troll_mode(void); extern int tt_vs_conquest(void); uint32_t lv = MEM32(0x1BB2A4u);
+    return tt_vs_on() && !getenv("TT_VS_NOENEMIES") && !tt_vs_troll_mode() && ((lv == 3u && tt_vs_survival() && getenv("TT_VS_SVBALIN")) || lv == 4u || lv == 5u || lv == 6u || lv == 7u || lv == 10u || lv == 11u || (lv == 9u && sv_fix25("TT_VS_SVNOVAR")) || getenv("TT_VS_ENEMYANY") || tt_vs_conquest());   /* (B28: Conquest from the menu) */
 }
 static int vs_enemy_kept;
 static int vs_keep_enemy(uint32_t rec)
@@ -4675,10 +5815,21 @@ static int vs_keep_enemy(uint32_t rec)
     if (lv != coop_level_n || !seed) { lv = coop_level_n; seed = tt_rand_time() * 2654435761u | 1u; vs_enemy_kept = 0; }
     for (i = 0; i < 47 && MEM8(rec + 8 + i); i++) n[i] = (char)(MEM8(rec + 8 + i) | 0x20); n[i] = 0;
     if ((strstr(n, "uruk") || strstr(n, "orc")) && !strstr(n, "archer") && !strstr(n, "bomber") && !strstr(n, "lurtz") && !strstr(n, "captain") && !strstr(n, "boss") && !strstr(n, "ugluk") && !strstr(n, "sharku")) ok = 1;
-    if (!ok || vs_enemy_kept >= (getenv("TT_VS_NENEMY") ? atoi(getenv("TT_VS_NENEMY")) : 8)) return 0;
+    if (sv_fix25("TT_VS_SVNOVAR")) { int kind = sv_variant_kind25(n);
+        if (kind < 0) ok = 0;
+        else if (kind > 0) {
+            static unsigned vl = ~0u; static int kept; int max = getenv("TT_VS_SVVARMAX") ? atoi(getenv("TT_VS_SVVARMAX")) : 2;
+            if (vl != coop_level_n) { vl = coop_level_n; kept = 0; }
+            if (max < 0) max = 0; if (max > 32) max = 32;
+            if (kept >= max) return 0;
+            /* A conservative reservation, even if the original pct/cast cap rejects it. */
+            kept++; ok = 1;
+        }
+    }
+    if (!ok || vs_enemy_kept >= (getenv("TT_VS_NENEMY") ? atoi(getenv("TT_VS_NENEMY")) : tt_vs_survival() ? (getenv("TT_VS_SURVN") ? atoi(getenv("TT_VS_SURVN")) : 8) : 8)) return 0;   /* (B19 Survival: 8, every one of them) */
     for (h = seed, i = 0; n[i]; i++) h = (h ^ (uint8_t)n[i]) * 16777619u;
     h ^= h >> 15; h *= 2246822519u; h ^= h >> 13;
-    if ((int)(h % 100u) >= (getenv("TT_VS_ENEMYPCT") ? atoi(getenv("TT_VS_ENEMYPCT")) : 30)) return 0;
+    if ((int)(h % 100u) >= (getenv("TT_VS_ENEMYPCT") ? atoi(getenv("TT_VS_ENEMYPCT")) : tt_vs_survival() ? 100 : 30)) return 0;
     vs_enemy_kept++;
     tt_dbg("[VSFOE] %s kept (%d)\n", (const char *)XBOX_PTR(rec + 8), vs_enemy_kept);
     return 1;
@@ -4693,7 +5844,7 @@ static int vs_keep_enemy(uint32_t rec)
  * the original or its weapon answers the copy. Levels: Gates of Moria (2), Balin's Tomb (3), Amon Hen (4), the Plains of Rohan (6), Westfold (7); TT_COOP_CLONELEVELS="2,11" others,
  * TT_COOP_NOCLONES off, TT_COOP_CLONES copies each, TT_COOP_CLONEMAX all copies (80) */
 #define COOP_NOC 160
-static struct { uint32_t orig, clone, worig, wclone, worig2, wclone2; int follow, out, dead[2]; } coop_oc[COOP_NOC]; static int coop_noc;
+static struct { uint32_t orig, clone, worig, wclone, worig2, wclone2; int follow, out, dead[2], army; } coop_oc[COOP_NOC]; static int coop_noc;
 static uint32_t coop_oc_force, coop_oc_world; static int coop_oc_replaying, coop_oc_cur = -1, coop_oc_fi = -1;
 void coop_oc_reset(void) { coop_noc = 0; coop_oc_force = 0; coop_oc_cur = coop_oc_fi = -1; coop_oc_replaying = 0; }
 static int coop_mult_kind(uint32_t a);
@@ -4797,12 +5948,175 @@ static int vs_drop_westfold(uint32_t rec)
         kept++; tt_dbg("[VSBOMB] %s kept (%d)\n", (const char *)XBOX_PTR(rec + 8), kept); return 0; }
     return 1;
 }
+/* (CQX) Conquest on Amon Hen from scratch (2026-12-01, the user's design: none of the level's own cast, the armies made
+ * from 0; Rohan vs Isengard). Of the level's cast only the two fellows are made (gimliObj and legolasObj: the side's 2
+ * heroes) and, for Isengard, tt_cqx_size() Uruk-hai (a fifth of them archers) with Lurtz and a captain
+ * (UrukAttackerSpecial1); for Rohan as many soldiers: copies of gimliObj (the native ally brain and set-up, replayed per
+ * copy by coop_oc) wearing the rohanwarrior hero's model. TT_VS_CQSIZE 10 / 15 (or the menu); TT_VS_OLDCQX: as before */
+int tt_cqx_on(void)
+{
+    extern int tt_vs_conquest(void); extern int tt_cq_player_villain(void);
+    return tt_vs_on() && tt_vs_conquest() && MEM32(0x1BB2A4u) == 4u && !getenv("TT_VS_OLDCQX") && !tt_cq_player_villain();
+}
+int tt_cqx_size(void)
+{
+    extern int tt_vs_cqx_menu_size(void); const char *s = getenv("TT_VS_CQSIZE"); int n = s ? atoi(s) : tt_vs_cqx_menu_size();
+    return n < 4 ? 4 : n > 15 ? 15 : n;
+}
+static int cqx_cut(uint32_t rec)   /* 1 cut, 0 kept, -1 not ours */
+{
+    static unsigned lv = ~0u; static int mel, arc, boss;
+    const char *nm = (const char *)XBOX_PTR(rec + 8); uint32_t t = MEM32(rec); int n = tt_cqx_size(), na = n / 5;
+    if (lv != coop_level_n) { lv = coop_level_n; mel = arc = boss = 0; }
+    if (t == 23u) return 1;
+    if (t == 2u) {
+        if (!strcmp(nm, "gimliObj") || !strcmp(nm, "legolasObj")) { tt_dbg("[CQX] hero kept \"%.24s\"\n", nm); return 0; }
+        return 1;
+    }
+    if (t != 3u) return -1;
+    if (getenv("TT_CQXDUMP")) { static int nd; if (nd++ < 6) { int o; char b[700]; int p = 0;
+        for (o = 0; o < 0x80; o += 4) p += snprintf(b + p, sizeof b - p, "%s%08X", o % 32 ? " " : " | ", MEM32(rec + o));
+        tt_dbg("[CQXDUMP] \"%.24s\" jt3 %08X jt2 %08X:%s\n", nm, MEM32(0xF5DC4u + 12u), MEM32(0xF5DC4u + 8u), b); } }
+    if ((!strcmp(nm, "lurtzObj1") && !getenv("TT_VS_CQXNOLURTZ")) || !strcmp(nm, "UrukAttackerSpecial1")) {
+        if (boss < 2) { boss++; tt_dbg("[CQX] boss kept \"%.24s\"\n", nm); return 0; }
+        return 1;
+    }
+    if (!_strnicmp(nm, "UrukHaiArcherObj", 16)) { if (arc < na) { arc++; tt_dbg("[CQX] archer kept %d \"%.24s\"\n", arc, nm); return 0; } return 1; }
+    if ((!_strnicmp(nm, "Uruk", 4) || !_strnicmp(nm, "urukHaiScout", 12)) && !strstr(nm, "Special") && !strstr(nm, "Archer")) {
+        if (mel < n - na) { mel++; tt_dbg("[CQX] uruk kept %d \"%.24s\"\n", mel, nm); return 0; }
+        return 1;
+    }
+    return 1;
+}
+/* the Rohan soldier's model: player 1's record when he is the rohanwarrior hero, else the skin heroes.c added to the level */
+static int cqx_rohan_keys(uint32_t k[4])
+{
+    extern const char *tt_vs_hero_name(int pl); extern int tt_cqx_skin_keys(uint32_t k[3]);
+    const char *p1 = tt_vs_hero_name(0);
+    if (coop_rec >= 0x10000u && p1 && !_stricmp(p1, "rohanwarrior")) {
+        k[0] = MEM32(coop_rec + 0x44u); k[1] = MEM32(coop_rec + 0x48u); k[2] = MEM32(coop_rec + 0x4Cu); k[3] = 1u; return 1; }
+    if (tt_cqx_skin_keys(k)) { k[3] = 2u; return 1; }
+    return 0;
+}
+static void cqx_build_rohan(uint32_t w, uint32_t rec, uint32_t key, uint32_t orig)
+{
+    uint32_t k[4], sv[4], sp = esp, ra = eax, rc = ecx, rd = edx; int i, n = getenv("TT_VS_CQXNOCOPY") ? 0 : tt_cqx_size(), have, o;
+    have = !getenv("TT_VS_CQXGIMLI") && cqx_rohan_keys(k);
+    for (o = 0; o < 4; o++) sv[o] = MEM32(rec + 0x44u + 4u * o);
+    tt_dbg("[CQX] gimliObj's record +44 %08X %08X %08X %08X; the soldiers' model %s %08X %08X %08X\n", sv[0], sv[1], sv[2], sv[3],
+           have ? (k[3] == 1u ? "player 1's" : "the added skin's") : "none (Gimli's)", have ? k[0] : 0u, have ? k[1] : 0u, have ? k[2] : 0u);
+    if (have) { MEM32(rec + 0x44u) = k[0]; MEM32(rec + 0x48u) = k[1]; MEM32(rec + 0x4Cu) = k[2]; }
+    coop_oc_world = w;
+    for (i = 0; i < n && coop_noc < COOP_NOC; i++) {
+        uint32_t c, left = MEM32(0x6B1CE4u);
+        if (left < coop_arena_reserve() + (uint32_t)(i + 1) * 12u * 1024u) { tt_dbg("[CQX] the level's memory is low (%u KB): %d soldiers\n", left / 1024u, i); break; }
+        coop_last_char = 0; s_oc_building = 1;
+        PUSH32(esp, key); PUSH32(esp, rec); PUSH32(esp, 0x000F5BC0u); ecx = w; sub_000F5BC0_gen();   /* ret 8 */
+        s_oc_building = 0; c = coop_last_char; esp = sp;
+        if (c < 0x10000u || c == orig || MEM32(c) != 0x1741C0u) { tt_dbg("[CQX] soldier %d: none built (%08X)\n", i + 1, c); break; }
+        memset(&coop_oc[coop_noc], 0, sizeof coop_oc[coop_noc]);
+        coop_oc[coop_noc].orig = orig; coop_oc[coop_noc].clone = c; coop_oc[coop_noc].army = 1; coop_noc++;
+        if (MEM32(rec) == 3u) { tt_dbg("[CQX] soldier %08X: role %u mask %08X -> 2 0000000A (an Uruk-hai copy on Rohan's side)\n", c, MEM32(c + 0x114u), MEM32(c + 0x3A4u)); MEM32(c + 0x114u) = 2u; MEM32(c + 0x3A4u) = 0xAu; }
+        tt_dbg("[CQX] Rohan soldier %d: %08X (+114 %u, pool %u KB left)\n", i + 1, c, MEM32(c + 0x114u), MEM32(0x6B1CE4u) / 1024u);
+    }
+    for (o = 0; o < 4; o++) MEM32(rec + 0x44u + 4u * o) = sv[o];
+    esp = sp; eax = ra; ecx = rc; edx = rd; coop_last_char = orig;
+}
+int tt_cqx_soldier(uint32_t e) { int i; for (i = 0; i < coop_noc; i++) if (coop_oc[i].army == 1 && coop_oc[i].clone == e) return 1; return 0; }
+/* (C34H) Survival's horde: how many orcs in all (the level's 8 and their copies) -- TT_VS_SVHORDE (64, 8..120; 0: as before) */
+int tt_sv_horde(void)
+{
+    static int v = -1;
+    if (v < 0) { const char *s = getenv("TT_VS_SVHORDE"); v = s ? atoi(s) : 64; if (v > 0 && v < 8) v = 8; if (v > 120) v = 120; if (v < 0) v = 0; }
+    return v;
+}
+int tt_sv_horde_clone(uint32_t e) { int i; for (i = 0; i < coop_noc; i++) if (coop_oc[i].army == 2 && coop_oc[i].clone == e) return 1; return 0; }
+static void sv_build_horde(uint32_t w, uint32_t rec, uint32_t key, uint32_t orig)
+{
+    static unsigned lv = ~0u; static int made;
+    uint32_t sp = esp, ra = eax, rc = ecx, rd = edx; int i, k, per, h = tt_sv_horde(); char n[48];
+    if (lv != coop_level_n) { lv = coop_level_n; made = 0; }
+    for (k = 0; k < 47 && MEM8(rec + 8 + k); k++) n[k] = (char)(MEM8(rec + 8 + k) | 0x20); n[k] = 0;
+    if (!(strstr(n, "uruk") || strstr(n, "orc")) || strstr(n, "archer") || strstr(n, "bomber") || strstr(n, "lurtz") || strstr(n, "captain")
+        || strstr(n, "boss") || strstr(n, "ugluk") || strstr(n, "sharku")) return;
+    per = (h - 8 + 7) / 8;
+    coop_oc_world = w;
+    for (i = 0; i < per && made + 8 < h && coop_noc < COOP_NOC; i++) {
+        uint32_t c, left = MEM32(0x6B1CE4u);
+        if (left < coop_arena_reserve() + 64u * 1024u) { tt_dbg("[C34H] the level's memory is low (%u KB): %d copies\n", left / 1024u, made); break; }
+        coop_last_char = 0; s_oc_building = 1;
+        PUSH32(esp, key); PUSH32(esp, rec); PUSH32(esp, 0x000F5BC0u); ecx = w; sub_000F5BC0_gen();   /* ret 8 */
+        s_oc_building = 0; c = coop_last_char; esp = sp;
+        if (c < 0x10000u || c == orig || MEM32(c) != 0x1741C0u) { tt_dbg("[C34H] copy of %s: none built (%08X)\n", n, c); break; }
+        memset(&coop_oc[coop_noc], 0, sizeof coop_oc[coop_noc]);
+        coop_oc[coop_noc].orig = orig; coop_oc[coop_noc].clone = c; coop_oc[coop_noc].army = 2; coop_noc++; made++;
+        if (made <= 3 || made % 8 == 0) tt_dbg("[C34H] horde copy %d of %s: %08X (+114 %u, +110 %08X, pool %u KB left)\n", made, n, c, MEM32(c + 0x114u), MEM32(c + 0x110u), MEM32(0x6B1CE4u) / 1024u);
+    }
+    esp = sp; eax = ra; ecx = rc; edx = rd; coop_last_char = orig;
+}
+/* (CQXQ) 0x000B6D80, a timed queue item's step (queue 0x47BFF0): it reads the facing (+0xE8) of the character its
+ * +0x18 block's +4 points at. With Amon Hen's from-scratch armies one of those pointed at junk after ~140 s and the game
+ * crashed (cqx3, fault 0xC2E92DAA). Such an item is now ended (its "done" bit 0x40, as the step itself does) and logged.
+ * TT_VS_OLDCQXQ: as before */
+extern void sub_000B6D80_gen(void);
+void sub_000B6D80(void)
+{
+    uint32_t node = MEM32(esp + 4u), b, who;
+    static int old = -1, lg;
+    if (old < 0) old = getenv("TT_VS_OLDCQXQ") != NULL;
+    if (!old && coop_va_ok(node, 0x20u) && !(MEM32(node) & 0x100u)) {
+        b = MEM32(node + 0x18u); who = coop_va_ok(b, 8u) ? MEM32(b + 4u) : 0u;
+        if (!coop_va_ok(b, 8u) || !coop_va_ok(who, 0xF0u)) {
+            if (lg++ < 20) tt_dbg("[CQXQ] queue item %08X (+0 %08X +10 %08X +18 %08X) points at junk %08X: ended\n",
+                                  node, MEM32(node), MEM32(node + 0x10u), b, who);
+            MEM32(node) = (MEM32(node) & ~0x100u) | 0x40u; esp += 8u; return;
+        }
+    }
+    sub_000B6D80_gen();
+}
+static void cq_build_hole_party(uint32_t world, uint32_t hero_record, uint32_t hero_key)
+{
+    extern int tt_vs_conquest(void);
+    extern int tt_cq_party_resources(int slot, const char **name, uint32_t keys[4]);
+    extern uint32_t xbox_ContiguousAlloc(uint32_t size, uint32_t alignment);
+    int slot;
+    if (MEM32(0x1BB2A4u) != 10u || !tt_vs_conquest() || !getenv("TT_VS_CQPARTYPILOT")) return;
+    for (slot = 0; slot < 2; ++slot) {
+        uint32_t record, key, model[4], args[2], actor, before;
+        const char *name;
+        char label[32] = {0};
+        if (!tt_cq_party_resources(slot, &name, model)) continue;
+        record = xbox_ContiguousAlloc(0x64u, 16u);
+        if (!record) break;
+        key = hero_key ^ (0x10000000u << slot);
+        memcpy(XBOX_PTR(record), XBOX_PTR(hero_record), 0x64u);
+        MEM32(record) = 2u;
+        snprintf(label, sizeof label, "%sConquestAlly", name);
+        memcpy(XBOX_PTR(record + 8), label, sizeof label);
+        MEM32(record + 0x28u) = key;
+        MEMF(record + 0x2Cu) += slot ? 2.0f : -2.0f;
+        MEM32(record + 0x44u) = model[0];
+        MEM32(record + 0x48u) = model[1];
+        MEM32(record + 0x4Cu) = model[2];
+        MEM32(record + 0x50u) = model[2];
+        args[0] = record; args[1] = key;
+        before = coop_last_char;
+        coop_last_char = 0;
+        tt_gcall(0x000F5BC0u, world, 2, args);
+        actor = coop_last_char;
+        coop_last_char = before;
+        tt_dbg("[CQ49] party_create %s actor %08X pack %08X\n", name, actor, model[3]);
+    }
+}
+
 void sub_000F5BC0(void)
 {
     uint32_t w = ecx, rec = MEM32(esp + 4), key = MEM32(esp + 8), sel = MEM32(0x1BB354u);
     { extern void coop_note_reckey(uint32_t, uint32_t); coop_note_reckey(rec, key); }
     if (getenv("TT_RECLOG") && rec >= 0x10000u) { COOP_PS int n; if (n++ < 2000) tt_dbg("[REC] type %u \"%.32s\" key %08X\n", MEM32(rec), (const char *)XBOX_PTR(rec + 8), key); }   /* (research) */
     if (rec >= 0x10000u && vs_drop_westfold(rec)) { eax = 0; esp += 12; return; }
+    if (tt_vs_on() && rec >= 0x10000u && tt_cqx_on()) { int r = cqx_cut(rec); if (r > 0) { eax = 0; esp += 12; return; } if (r == 0) goto cqx_made; }   /* (CQX) */
+    if (tt_vs_on() && rec >= 0x10000u && vs_cq_army_cut(rec)) { eax = 0; esp += 12; return; }   /* (C7L1) */
     if (tt_vs_on() && rec >= 0x10000u && vs_left_out(MEM32(rec)) && !vs_keep_enemy(rec) && !getenv("TT_VS_KEEPCAST") && !vs_keep_type(MEM32(rec), (const char *)XBOX_PTR(rec + 8))
         && !(MEM32(rec) == 16u && !_strnicmp((const char *)XBOX_PTR(rec + 8), "missionStart", 12) && getenv("TT_VS_KEEPSTART"))
         && !(MEM32(rec) == 11u && !_strnicmp((const char *)XBOX_PTR(rec + 8), "battleManager", 13) && !getenv("TT_VS_NOBATTLEMGR"))
@@ -4819,8 +6133,13 @@ void sub_000F5BC0(void)
     if (tt_vs_on() && rec >= 0x10000u && MEM32(rec) == 14u && getenv("TT_VS_PICKLOG")) {   /* (research) the level's pickups' records */
         char b[600]; int o = 0, k; for (k = 0x28; k < 0x100 && o < 560; k += 4) o += snprintf(b + o, sizeof b - o, " %X:%08X", k, MEM32(rec + k));
         tt_dbg("[VSPICK] record %08X \"%.24s\" key %08X:%s\n", rec, (const char *)XBOX_PTR(rec + 8), key, b); }
+cqx_made:
     coop_last_char = 0;
     sub_000F5BC0_gen();
+    if (rec >= 0x10000u && (MEM32(rec) == 2u || MEM32(rec) == 3u) && coop_last_char >= 0x10000u && MEM32(coop_last_char) == 0x1741C0u && tt_cqx_on() && !strcmp((const char *)XBOX_PTR(rec + 8), getenv("TT_VS_CQXFROM") ? getenv("TT_VS_CQXFROM") : "Uruk01")) {
+        uint32_t sv = eax; cqx_build_rohan(w, rec, key, coop_last_char); eax = sv; }   /* (CQX) the Rohan soldiers */
+    if (rec >= 0x10000u && MEM32(rec) == 3u && coop_last_char >= 0x10000u && MEM32(coop_last_char) == 0x1741C0u && tt_vs_on() && tt_vs_survival() && tt_sv_horde()) {
+        uint32_t sv = eax; sv_build_horde(w, rec, key, coop_last_char); eax = sv; }   /* (C34H) Survival's horde */
     if (rec >= 0x10000u && coop_last_char >= 0x10000u && MEM32(coop_last_char) == 0x1741C0u && MEM32(coop_last_char + 0x114) != 1u && coop_mult_kind(coop_last_char) && coop_oc_level()) {
         uint32_t sv = eax; coop_oc_build(w, rec, key, coop_last_char); eax = sv; }
     if (rec >= 0x10000u && MEM32(rec) == 14u && eax >= 0x10000u) { extern void tt_vs_note_pickup(uint32_t obj, uint32_t rec); uint32_t sv = eax; tt_vs_note_pickup(eax, rec); eax = sv; }
@@ -4857,6 +6176,7 @@ void sub_000F5BC0(void)
             while (coop_skin_nsw > 0) { coop_skin_nsw--; MEM32(coop_skin_sw[coop_skin_nsw][0]) = coop_skin_sw[coop_skin_nsw][1]; }   /* player 1's record as it was */
             { extern void tt_coop_cast_back(void); tt_coop_cast_back(); }
             coop_twin = coop_last_char;
+            sv_p2_hide25(coop_twin);
             if (coop_twin >= 0x10000u && MEM32(coop_twin + 0x114) == 1 && !getenv("TT_COOP_TWIN_P1")) MEM32(coop_twin + 0x114) = 2;   /* TT_COOP_TWIN_P1 (testing): leave it, the twin becomes player 1 */   /* so the loader's walk keeps the original as player 1 (it takes the first +114 == 1) */
             tt_dbg("[COOP2] twin built during the load: %08X (vt %08X +114 %u), player 1's record gave %08X; esp %s\n", coop_twin,
                    coop_twin >= 0x10000u ? MEM32(coop_twin) : 0, coop_twin >= 0x10000u ? MEM32(coop_twin + 0x114) : 0, first, esp == sp ? "balanced" : "NOT balanced");
@@ -4864,6 +6184,7 @@ void sub_000F5BC0(void)
             coop_last_char = first;
         }
         } coop_slot_set(0); { extern void tt_heroes_coop_slot(int k); tt_heroes_coop_slot(0); } }
+        cq_build_hole_party(w, rec, key);   /* (Conquest: the party pilot, TT_VS_CQPARTYPILOT) */
     }
 }
 /* player 2 = a second character built from player 1's record, set up as the loader does */
@@ -5123,7 +6444,7 @@ static void coop_place_target(uint32_t p1, float *x, float *y)
                 if (e < 0) e = -e;
                 if (v == 2) e += 1.0f;   /* (0s first) */
                 if (coop_nx() > 1) {   /* (2.1) each extra player on his own side of player 1: 0, 120 and 240 degrees */
-                    float an = 2.0943951f * (float)coop_slot_cur, wx = cosf(an), wy = sinf(an), dx = cx - px, dy = cy - py, dn = sqrtf(dx * dx + dy * dy);
+                    float an = (coop_nx() > 3 ? 6.2831853f / (float)coop_nx() : 2.0943951f) * (float)coop_slot_cur, wx = cosf(an), wy = sinf(an), dx = cx - px, dy = cy - py, dn = sqrtf(dx * dx + dy * dy);
                     if (dn > 1e-3f) e += 1.5f * (1.0f - (dx * wx + dy * wy) / dn); }
                 if (e < best) { best = e; bx = cx; by = cy; found = 1; }
             }
@@ -5280,7 +6601,7 @@ static void coop_place(void)
         extern int tt_in_scene(void); extern int coop_hero_down(int);
         COOP_PS uint32_t t0; COOP_PS int step; COOP_PS float sx, sy;
         uint32_t pa = coop_pathmap(a), pb = coop_pathmap(p1);
-        int held = 0, push = MEMF(COOP_PADREC(1u + (uint32_t)coop_slot_cur) + 0x14u) * MEMF(COOP_PADREC(1u + (uint32_t)coop_slot_cur) + 0x14u) + MEMF(COOP_PADREC(1u + (uint32_t)coop_slot_cur) + 0x18u) * MEMF(COOP_PADREC(1u + (uint32_t)coop_slot_cur) + 0x18u) > 0.09f;   /* (past 0.3: in a playtest the bot's stick was at 0.37 part of the time) */
+        int held = 0, push = MEMF(COOP_PADREC(coop_slot_port()) + 0x14u) * MEMF(COOP_PADREC(coop_slot_port()) + 0x14u) + MEMF(COOP_PADREC(coop_slot_port()) + 0x18u) * MEMF(COOP_PADREC(coop_slot_port()) + 0x18u) > 0.09f;   /* (past 0.3: in a playtest the bot's stick was at 0.37 part of the time) */
         if (push && a >= 0x10000u && p1 >= 0x10000u && pa && pb && pa != pb && coop_place_frames <= 0 && !tt_in_scene() && !coop_hero_down(0) && !coop_hero_down(1)
             && !getenv("TT_COOP_NOEDGEFIX")) {
             float x = MEMF(a + 0xF0u), y = MEMF(a + 0xF4u);
@@ -5502,7 +6823,7 @@ static void coop_place(void)
          * him, a playtest) -- the stick pushed over half way, under 0.4 units moved in 2 s, over 6 units from player 1, neither
          * hero down: put beside player 1 -- only with the Co-op menu's P2 Teleport on (a playtest: off, no teleport at all). TT_COOP_NOSTUCKPUT: off */
         COOP_PS uint32_t st_t; COOP_PS float st_x, st_y; extern int coop_hero_down(int);
-        uint32_t r = COOP_PADREC(1u + (uint32_t)coop_slot_cur); float lx = MEMF(r + 0x14), ly = MEMF(r + 0x18);
+        uint32_t r = COOP_PADREC(coop_slot_port()); float lx = MEMF(r + 0x14), ly = MEMF(r + 0x18);
         if (a >= 0x10000u && p1 >= 0x10000u && coop_place_frames <= 0 && !tt_vs_on() && !coop_hero_down(0) && !coop_hero_down(1) && !getenv("TT_COOP_NOSTUCKPUT") && tt_coop_setting(3)
             && lx * lx + ly * ly > 0.25f) {
             float x = MEMF(a + 0xF0), y = MEMF(a + 0xF4), dx = MEMF(p1 + 0xF0) - x, dy = MEMF(p1 + 0xF4) - y;
@@ -5630,9 +6951,16 @@ static void vs_targets(void)
         uint32_t a = w ? coop_p2 : coop_first_char, o, c;
         if (coop_slot_cur != 0 && w == 0) continue;   /* (2.1: player 1 once, in player 2's context; players 3 and 4 in theirs) */
         o = a >= 0x10000u ? vs_opp_for(a, w) : 0;   /* (Team Deathmatch: the nearest of the other side) */
+        if(vs_b4_target(a))continue;
         if (a < 0x10000u || o < 0x10000u) continue;
         c = MEM32(a + 0x494); if (c < 0x10000u) continue;
         if (getenv("TT_VS_NOTGT")) { MEM32(c + 0x98) = 0; continue; }   /* (test) */
+        if (cq43_solo()) {
+            /* The army, rather than the hidden co-op slot, is the opponent. */
+            if (MEM32(c + 0x98) == coop_p2) { MEM32(c + 0x98) = 0; MEM32(c + 0x9C) = 0; }
+            continue;
+        }
+        if (tt_vs_survival() && vs_aiming(w)) { if (MEM32(c + 0x98) == o) MEM32(c + 0x98) = 0; continue; }   /* (B19) Survival: the game's own aim (the orcs) */
         if (vs_aiming(w)) {   /* the bow up: locked on the other only while he aims at him -- within TT_VS_AIMCONE (30) degrees of
                                * where he faces, 35 units at most (the game's own aim pick never runs for the other hero) */
             float fx = MEMF(a + 0x70), fy = MEMF(a + 0x74), dx = MEMF(o + 0xF0) - MEMF(a + 0xF0), dy = MEMF(o + 0xF4) - MEMF(a + 0xF4);
@@ -5666,13 +6994,18 @@ static void vs_targets(void)
         was[w] = 0;
         {   /* (1.9.9) Versus with enemies (vs_keep_enemy): an orc nearer than the other hero, within 6 units, is his target
              * while he fights -- else his blows turned away from it, to the other hero */
-            extern int tt_vs_enemies_on(void); uint32_t be = 0; float bd = 36.0f, odx = MEMF(o + 0xF0) - MEMF(a + 0xF0), ody = MEMF(o + 0xF4) - MEMF(a + 0xF4); int i;
+            extern int tt_vs_enemies_on(void); uint32_t be = 0; float bd = tt_vs_survival() ? 64.0f : 36.0f, odx = MEMF(o + 0xF0) - MEMF(a + 0xF0), ody = MEMF(o + 0xF4) - MEMF(a + 0xF4); int i;
             if (tt_vs_enemies_on()) for (i = 0; i < coop_nchars; i++) { uint32_t e = coop_chars[i]; float ex, ey;
                 if (MEM32(e + 0x114) != 3 || (int32_t)MEM32(e + 0x2FC) <= 0) continue;
+                if (tt_vs_survival() && !getenv("TT_VS_SVOLDBOTTARGET") &&
+                    ((MEM32(e + 0x110u) & 0x200000u) || (MEM32(e + 0x49Cu) & 0x40u) ||
+                     fabsf(MEMF(e + 0xF8u) - MEMF(a + 0xF8u)) >= 4.0f ||
+                     (sv26_on() && !sv26_active(e)))) continue;
                 ex = MEMF(e + 0xF0) - MEMF(a + 0xF0); ey = MEMF(e + 0xF4) - MEMF(a + 0xF4); if (ex * ex + ey * ey < bd) { bd = ex * ex + ey * ey; be = e; } }
-            if (be && bd < odx * odx + ody * ody) { uint32_t hold = getenv("TT_VS_TGTMS") ? (uint32_t)atoi(getenv("TT_VS_TGTMS")) : 1500u;
+            if (be && (bd < odx * odx + ody * ody || tt_vs_survival())) { uint32_t hold = getenv("TT_VS_TGTMS") ? (uint32_t)atoi(getenv("TT_VS_TGTMS")) : 1500u;
                 MEM32(c + 0x98) = vs_atk_t[w] && coop_now() - vs_atk_t[w] <= hold ? be : 0; continue; }
         }
+        if (tt_vs_survival()) { if (MEM32(c + 0x98) == o) MEM32(c + 0x98) = 0; continue; }   /* (B19) */
         {   /* (1.9.9) the lock only with the other near (TT_VS_TGTR, 7 units: a blow's reach and a step): held on him from
              * anywhere, the hero stood in the engage stance's first frames over and over at rest -- "humping the air" -- and
              * his part push of the stick did nothing (a playtest). His swings still turn to him up close */
@@ -5705,6 +7038,7 @@ uint32_t tt_vs_proj_foe(uint32_t pj)
     o = MEM32(pj + 0x11C);
     { COOP_PS int n; if (getenv("TT_VS_AIMLOG") && n < 400 && (o == coop_first_char || o == coop_p2) && (n++ % 4) == 0) { uint32_t f = o == coop_p2 ? coop_first_char : coop_p2;
         tt_dbg("[VSAIM] projectile %08X of P%d at %.1f %.1f %.1f, foe at %.1f %.1f %.1f\n", pj, o == coop_p2 ? 2 : 1, MEMF(pj + 0xF0), MEMF(pj + 0xF4), MEMF(pj + 0xF8), MEMF(f + 0xF0), MEMF(f + 0xF4), MEMF(f + 0xF8)); } }
+    if (vs_nslots() > 2) { int me = vs4_slot_of(o); return me < 0 ? 0 : vs4_other(me, o, 0); }
     return o == coop_first_char ? coop_p2 : o == coop_p2 ? coop_first_char : 0;
 }
 static void coop_p2_target(void)
@@ -5720,7 +7054,7 @@ static void coop_p2_target(void)
          * a little after: his lock is the game's own pick then -- an explosive barrel too. Before, this put the nearest orc
          * back every frame, and he could never lock on (or hit) a barrel (the Westfold, a playtest). TT_COOP_P2AIMFILL: as before */
         COOP_PS uint32_t aim_t;
-        if (!getenv("TT_COOP_P2AIMFILL") && (MEM32(COOP_PADREC(1u + (uint32_t)coop_slot_cur) + 0x34u) & 0x4000u)) aim_t = coop_now() | 1;
+        if (!getenv("TT_COOP_P2AIMFILL") && (MEM32(COOP_PADREC(coop_slot_port()) + 0x34u) & 0x4000u)) aim_t = coop_now() | 1;
         if (aim_t && (int32_t)(coop_now() - aim_t) < 1500) return;   /* (signed: aim_t is now | 1, a millisecond ahead on even ones; unsigned it wrapped, and this ran on every other frame of his aim) */
     }
     { extern uint32_t coop_bot_tgt_hold, coop_bot_tgt_until; if (coop_bot_tgt_hold && coop_now() < coop_bot_tgt_until) { MEM32(c + 0x98) = coop_bot_tgt_hold; return; } }   /* (the P2 Bot's own pick: a stretched tentacle) */
@@ -5821,6 +7155,7 @@ static void coop_award_in(void)
     extern int tt_coop_enter_ctx(void); extern void tt_coop_leave(void); extern uint32_t coop_rec_addr;
     uint32_t en = MEM32(esp + 4), ra = MEM32(esp), la = en >= 0x10000u ? MEM32(en + 0x4BC) : 0; int sw = 0, mine;
     float b1 = coop_rec_addr ? MEMF(coop_rec_addr + 0x90) : 0, a1;
+    uint32_t sv30_r; float sv30_before;
     {   int lw = en >= 0x10000u && !getenv("TT_COOP_KILLBYLAST") ? coop_lastdmg_who(en) : -1;   /* (whose damage brought it to 0; not known: its last attacker) */
         /* a blow's damage can wait on the enemy (+0x3F0, its attacker +0x3F4, from 0x849F0) until its state takes it: the death and this
          * award then come before the threat watch notes the drop, and the last damage noted was an older one -- player 1's killing blow
@@ -5835,7 +7170,10 @@ static void coop_award_in(void)
         mine =coop_mode() == 3 && coop_p2 >= 0x10000u && ra == 0x00085711u && (lw >= 0 ? lw == 2 + coop_slot_cur : la == coop_p2) && coop_rec_addr && !getenv("TT_COOP_OLDKILL") && !getenv("TT_COOP_NOP2EXP");
         if (lw >= 0 && (lw == 2) != (la == coop_p2) && coop_mode() == 3) { COOP_PS int n; if (n++ < 20) tt_dbg("[COOPEXP] kill of %08X '%s': the last damage player %d's, its last attacker %s -- the award to player %d\n", en, coop_nm(en), lw, la == coop_p2 ? "player 2" : la == coop_first_char ? "player 1" : "another", mine ? 2 : 1); } }
     if (mine) { sw = tt_coop_enter_ctx(); b1 = MEMF(coop_rec_addr + 0x90); coop_p2pop_until = coop_now() + 2600; if (getenv("TT_COOP_KILLLOG")) tt_dbg("[KILLLOG] player 2's kill: his rating meter +4 %.2f (+5C %.2f)\n", MEMF(coop_rec_addr + 4), MEMF(coop_rec_addr + 0x5C)); }
+    sv30_r = sv30_enabled("TT_VS_SVNOPOINTS") ? (mine ? coop_rec_addr : coop_hero_rec()) : 0;
+    sv30_before = sv30_r ? MEMF(sv30_r + 0x90u) : 0.0f;
     sub_00099D40_gen();
+    sv30_xp(en, sv30_r, sv30_before);
     a1 = coop_rec_addr ? MEMF(coop_rec_addr + 0x90) : 0;
     if (mine) coop_exp_moved[1] += (unsigned)(a1 - b1 + 0.5f);
     if (ra == 0x00085711u) {   /* each kill's award and what made it, co-op or solo (0x99CA0: enemy's experience x meter x 0.01, 2.0 in Perfect, x the level's xp_mult) */
@@ -5939,8 +7277,8 @@ static void coop_rec_gauge(uint32_t rec, int32_t *cur, int32_t *max)
  * seconds (default 6). Right after each arbitration (hook on 0x5A920) an enemy whose top threat is a player is
  * retargeted (the game's setter 0x53AE0) to that player; it switches only when the other player's threat passes the
  * current one by 25 % and 60 health. No threat yet: the game's own choice stands. TT_COOP_NOTHREAT turns it off. */
-static struct { uint32_t e, lastt, rt, ru; int32_t hp; float th[4]; int lastw, cur, rw; } coop_thr[COOP_MAXCHARS];   /* (2.1: th per player, 1 to 4) */
-static unsigned coop_thr_switch[4], coop_thr_set;
+static struct { uint32_t e, lastt, rt, ru; int32_t hp; float th[VS_MAXP]; int lastw, cur, rw; } coop_thr[COOP_MAXCHARS];   /* (C2k3) th to 8: P5-P8's hits wrote past it */   /* (2.1: th per player, 1 to 4) */
+static unsigned coop_thr_switch[VS_MAXP], coop_thr_set;
 static int coop_down[2];   /* (below) */
 /* (2.1) the players by number 0..3 (player 1 to 4): the actor, and whether he is down */
 static uint32_t coop_hero_n(int w) { return w <= 0 ? coop_first_char : w - 1 < coop_nx() ? coop_slot_actor(w - 1) : 0; }
@@ -5957,8 +7295,9 @@ int tt_vs_ffa_score[4];
 int tt_vs_tdm(void) { static int e = -1; extern int tt_vs_team_mode(void); if (e < 0) e = getenv("TT_VS_TDM") != NULL; return tt_vs_on() && (e || tt_vs_team_mode() || tt_vs_ffa()); }
 static int vs_side_of(int player) { return tt_vs_ffa() ? player - 1 : (player - 1) & 1; }
 /* (2.1) four players: who last hit each player (1-4) and when -- a bot goes after whoever attacks him */
-static int vs4_hit_by[4]; static uint32_t vs4_hit_t[4];
-static void vs4_note_attacker(int victim, int attacker) { if (victim >= 1 && victim <= 4 && attacker >= 1 && attacker <= 4 && attacker != victim) { vs4_hit_by[victim - 1] = attacker; vs4_hit_t[victim - 1] = coop_now() | 1u; } }   /* (free-for-all: each his own side) */   /* (player 1-4 -> side 0 or 1) */
+static int vs4_hit_by[VS_MAXP]; static uint32_t vs4_hit_t[VS_MAXP];
+static void vs4_note_attacker(int victim, int attacker) { if (victim >= 1 && victim <= VS_MAXP && attacker >= 1 && attacker <= VS_MAXP && attacker != victim) { vs4_hit_by[victim - 1] = attacker; vs4_hit_t[victim - 1] = coop_now() | 1u; } }   /* (free-for-all: each his own side) */   /* (player 1-4 -> side 0 or 1) */
+static int c2k_vs_np(void) { int n = tt_coop_nplayers(); return n > 4 ? (n > VS_MAXP ? VS_MAXP : n) : tt_vs_tdm() ? 4 : 2; }   /* (C2k2) the players 2.0.1's loops go over: 5-8 too */
 static int vs_src_player(uint32_t src)   /* the player (1-4) whose blow, weapon or shot this is; 0 none */
 {
     int k, p;
@@ -5970,7 +7309,7 @@ static uint32_t vs_opp_for(uint32_t a, int w)   /* the hero this one fights: the
     int pa, k; uint32_t best = 0; float bd = 1e30f;
     if (!tt_vs_tdm()) return w ? coop_first_char : coop_p2;
     pa = tt_coop_player_of(a); if (pa <= 0) return w ? coop_first_char : coop_p2;
-    for (k = 0; k < 4; k++) { uint32_t h = coop_hero_n(k); float dx, dy;
+    for (k = 0; k < VS_MAXP; k++) { uint32_t h = coop_hero_n(k); float dx, dy;
         if (h < 0x10000u || vs_side_of(k + 1) == vs_side_of(pa) || coop_hero_down_n(k)) continue;
         dx = MEMF(h + 0xF0) - MEMF(a + 0xF0); dy = MEMF(h + 0xF4) - MEMF(a + 0xF4); if (dx * dx + dy * dy < bd) { bd = dx * dx + dy * dy; best = h; } }
     return best ? best : (w ? coop_first_char : coop_p2);
@@ -5983,16 +7322,16 @@ static uint32_t vs4_bot_target(uint32_t self, uint32_t now)
     if (me <= 0) return 0;
     a = vs4_hit_by[me - 1];
     if (a > 0 && vs4_hit_t[me - 1] && now - vs4_hit_t[me - 1] < 4000u && vs_side_of(a) != vs_side_of(me) && coop_hero_n(a - 1) >= 0x10000u && !coop_hero_down_n(a - 1)) t = coop_hero_n(a - 1);
-    if (!t && cur >= 0x10000u) for (k = 0; k < 4; k++) if (coop_hero_n(k) == cur && !coop_hero_down_n(k) && vs_side_of(k + 1) != vs_side_of(me)) t = cur;
+    if (!t && cur >= 0x10000u) for (k = 0; k < VS_MAXP; k++) if (coop_hero_n(k) == cur && !coop_hero_down_n(k) && vs_side_of(k + 1) != vs_side_of(me)) t = cur;
     if (!t) { t = vs_opp_for(self, 1); if (t == self || (tt_coop_player_of(t) > 0 && vs_side_of(tt_coop_player_of(t)) == vs_side_of(me))) t = 0;
-        for (k = 0; t && k < 4; k++) if (coop_hero_n(k) == t && coop_hero_down_n(k)) t = 0; }
+        for (k = 0; t && k < VS_MAXP; k++) if (coop_hero_n(k) == t && coop_hero_down_n(k)) t = 0; }
     if (t != cur || now - lt > 5000u) { lt = now; if (t != cur) tt_dbg("[VSBOT] P%d after P%d%s\n", me, t ? tt_coop_player_of(t) : 0, t && a > 0 && t == coop_hero_n(a - 1) && now - vs4_hit_t[me - 1] < 4000u ? " (he attacked him)" : ""); }
     cur = t;
     return t;
 }
 static int vs_side_down(int side)   /* every hero of that side down */
 {
-    int k; for (k = 0; k < (tt_vs_tdm() ? 4 : 2); k++) if (vs_side_of(k + 1) == side && coop_hero_n(k) >= 0x10000u && !coop_hero_down_n(k)) return 0;
+    int k; for (k = 0; k < (tt_vs_tdm() ? tt_coop_nplayers() : 2); k++) if (vs_side_of(k + 1) == side && coop_hero_n(k) >= 0x10000u && !coop_hero_down_n(k)) return 0;
     return 1;
 }
 static int coop_x_up_any(void)   /* (2.1) an extra player (2 to 4) is up */
@@ -6048,19 +7387,61 @@ static void coop_threat_track(void)   /* once a frame: health lost since last fr
         if (k < 0 || MEM32(e + 0x114) != 3) continue;
         hp = (int32_t)MEM32(e + 0x2FC);
         if (getenv("TT_COOP_TESTWEAK") && hp > 5) { MEM32(e + 0x2FC) = 5; hp = 5; coop_thr[k].hp = 5; }   /* (bot test: every enemy at 5 health, any blow a kill) */
-        if (hp < coop_thr[k].hp && coop_thr[k].lastw && now - coop_thr[k].lastt < 1500) coop_thr[k].th[coop_thr[k].lastw - 1] += (float)(coop_thr[k].hp - hp);
+        if (hp < coop_thr[k].hp && coop_thr[k].lastw > 0 && coop_thr[k].lastw <= VS_MAXP && now - coop_thr[k].lastt < 1500) coop_thr[k].th[coop_thr[k].lastw - 1] += (float)(coop_thr[k].hp - hp);
         if (hp < coop_thr[k].hp && !coop_lastdmg_now(e)) {   /* (a drop no hit noted this frame -- the game's pending damage, taken later: its attacker +0x3F4, else the last attacker) */
             uint32_t a = MEM32(e + 0x3F4); if (a != coop_first_char && a != coop_p2) a = MEM32(e + 0x4BC);
             if (a && (a == coop_first_char || tt_coop_player_of(a) >= 2)) coop_lastdmg_note(e, a == coop_first_char ? 1 : tt_coop_player_of(a)); }
         if (coop_thr[k].hp > 0 && hp <= 0 && coop_thr[k].lastw && now - coop_thr[k].lastt < 3000) { extern void coop_kill_by(int who, uint32_t enemy); coop_kill_by(coop_thr[k].lastw, e); }   /* who killed it */
-        coop_thr[k].hp = hp; coop_thr[k].th[0] *= f; coop_thr[k].th[1] *= f; coop_thr[k].th[2] *= f; coop_thr[k].th[3] *= f;
+        coop_thr[k].hp = hp; coop_thr[k].th[0] *= f; coop_thr[k].th[1] *= f; coop_thr[k].th[2] *= f; coop_thr[k].th[3] *= f; { int q8; for (q8 = 4; q8 < VS_MAXP; q8++) coop_thr[k].th[q8] *= f; }
     }
 }
+/* CQ14X: an ordinary campaign enemy can finish the fight on its
+ * floor instead of pursuing a co-op hero directly above or below it. */
+static uint32_t coop14x_threat_target(uint32_t enemy, uint32_t target, int index, int players)
+{
+    static struct { uint32_t enemy, target, alternate, checked; unsigned level; } choice[COOP_MAXCHARS];
+    float x, y, z, best = 196.0f;
+    uint32_t now, alt = 0;
+    int q;
+    if (tt_vs_on() || getenv("TT_VS_OLDCQ14X") || !coop_va_ok(target, 0x500u) ||
+        index < 0 || index >= COOP_MAXCHARS || coop_boss_kind(enemy) || coop_is_lurtz(enemy)) return target;
+    z = MEMF(enemy + 0xF8u);
+    if (fabsf(z - MEMF(target + 0xF8u)) <= 4.5f) return target;
+    now = coop_now();
+    if (choice[index].enemy == enemy && choice[index].target == target && choice[index].level == coop_level_n &&
+        now - choice[index].checked < 200u) {
+        alt = choice[index].alternate;
+        if (alt && (!coop_va_ok(alt, 0x500u) || (int32_t)MEM32(alt + 0x2FCu) <= 1)) return target;
+        return alt ? alt : target;
+    }
+    x = MEMF(enemy + 0xF0u); y = MEMF(enemy + 0xF4u);
+    for (q = 0; q < players; ++q) {
+        uint32_t hero = coop_hero_n(q);
+        float ex, ey, ez, d;
+        if (!coop_va_ok(hero, 0x500u) || hero == target || coop_hero_down_n(q) || (int32_t)MEM32(hero + 0x2FCu) <= 1) continue;
+        ex = MEMF(hero + 0xF0u); ey = MEMF(hero + 0xF4u); ez = MEMF(hero + 0xF8u);
+        d = (ex - x) * (ex - x) + (ey - y) * (ey - y);
+        if (d >= best || fabsf(z - ez) > 2.5f || vs_ray(x, y, z + 1.5f, ex, ey, ez + 1.5f) < 0.95f) continue;
+        alt = hero; best = d;
+    }
+    if (alt && (choice[index].enemy != enemy || choice[index].alternate != alt || choice[index].level != coop_level_n) && getenv("TT_VS_B5LOG"))
+        tt_dbg("[CQ14X] t %u campaign enemy %08X chooses reachable hero %08X at %.1f u over %08X\n", now, enemy, alt, sqrtf(best), target);
+    choice[index].enemy = enemy;
+    choice[index].target = target;
+    choice[index].alternate = alt;
+    choice[index].checked = now;
+    choice[index].level = coop_level_n;
+    return alt ? alt : target;
+}
+
 static void coop_threat_apply_n(void);
 static void coop_threat_apply(void)   /* after the game's arbitration: point each enemy at its top-threat player */
 {
     COOP_PS int off = -1; int i;
     if (off < 0) off = getenv("TT_COOP_NOTHREAT") != 0;
+    /* The army director owns Conquest targets, including the friendly
+     * orcs when the player joins the villains. */
+    if (cq43_solo() && !getenv("TT_VS_CQOLDTHREAT")) return;
     if (off || coop_mode() != 3 || coop_p2 < 0x10000u || coop_first_char < 0x10000u) return;
     if (!getenv("TT_COOP_NOCOPYDETACH")) { int q;   /* a copy has its original's weapons on its model's list too (the instance +0x3D0: objects +0x74, 8 bytes each, count +0x174), besides its own: one weapon on several
          * characters, drawn at each in turn: enemies' weapons and shields flickered (a playtest; 94 of 268 attachments at Balin's Tomb). Each frame such an entry becomes the copy's own weapon, or goes */
@@ -6114,6 +7495,7 @@ static void coop_threat_apply(void)   /* after the game's arbitration: point eac
             if (!noprox && !d0 && !d1 && c >= 0x10000u) { uint32_t t = MEM32(c + 0x98);
                 if (t == coop_first_char || t == coop_p2) { float x0 = MEMF(e + 0xF0) - MEMF(coop_first_char + 0xF0), y0 = MEMF(e + 0xF4) - MEMF(coop_first_char + 0xF4), x1 = MEMF(e + 0xF0) - MEMF(coop_p2 + 0xF0), y1 = MEMF(e + 0xF4) - MEMF(coop_p2 + 0xF4), n0 = sqrtf(x0 * x0 + y0 * y0), n1 = sqrtf(x1 * x1 + y1 * y1);
                     want = t == coop_first_char ? (n1 + 2.0f < n0 ? coop_p2 : t) : (n0 + 2.0f < n1 ? coop_first_char : t);
+                    want = coop14x_threat_target(e, want, k, 2);
                     if (want != t) { uint32_t sp = esp, r0 = eax, r1 = ecx, r2 = edx; COOP_PS unsigned n; if ((n++ & 63) == 0) tt_dbg("[COOPTHREAT] nearer hero: enemy %08X on P%d (%.1f from P1, %.1f from P2), %u so far\n", e, want == coop_p2 ? 2 : 1, n0, n1, n);
                         PUSH32(esp, want); PUSH32(esp, 0x00053AE0u); ecx = c; sub_00053AE0(); esp = sp; eax = r0; ecx = r1; edx = r2; coop_thr_set++; } } }
             continue; }
@@ -6131,6 +7513,7 @@ static void coop_threat_apply(void)   /* after the game's arbitration: point eac
         if (w != coop_thr[k].cur) { if (coop_thr[k].cur >= 0) coop_thr_switch[w]++; tt_dbg("[COOPTHREAT] enemy %08X now on P%d (threat P1 %.0f, P2 %.0f)\n", e, w + 1, coop_thr[k].th[0], coop_thr[k].th[1]); coop_thr[k].cur = w; }
         { extern int coop_hero_down(int); if (coop_hero_down(w)) continue; }   /* never onto a downed hero */
         want = w ? coop_p2 : coop_first_char; c = MEM32(e + 0x494); if (c < 0x10000u) continue;
+        if (!boss) want = coop14x_threat_target(e, want, k, 2);
         cur = MEM32(c + 0x98);
         if (cur != want) {   /* the game's setter 0x53AE0 (thiscall component, target; ret 4): +0x98 and +0x9C */
             uint32_t sp = esp, r0 = eax, r1 = ecx, r2 = edx;
@@ -6164,9 +7547,18 @@ static void coop_threat_apply_n(void)
                 dx = MEMF(e + 0xF0) - MEMF(h + 0xF0); dy = MEMF(e + 0xF4) - MEMF(h + 0xF4); d = sqrtf(dx * dx + dy * dy); if (d > 25.0f) continue;
                 d += 3.0f * (float)(on[q < 4 ? q : 3] - (h == cur ? 1 : 0)); if (h == cur) dc = d; if (d < dn) { dn = d; nw = q; } }
             if (cw < 0 || nw < 0) continue;   /* (on someone else: the game's) */
-            if (!coop_hero_down_n(cw) && !(dn + 2.0f < dc)) continue;
-            if (cw < 4) on[cw]--; if (nw < 4) on[nw]++;
-            want = coop_hero_n(nw);
+            uint32_t planned;
+            if (!coop_hero_down_n(cw) && !(dn + 2.0f < dc)) {
+                if (tt_vs_on() || getenv("TT_VS_OLDCQ14X")) continue;
+                nw = cw;
+            }
+            planned = coop_hero_n(nw);
+            want = coop14x_threat_target(e, planned, k, n);
+            if (want != cur) {
+                if (want != planned) for (q = 0; q < n; ++q) if (coop_hero_n(q) == want) { nw = q; break; }
+                if (cw < 4) on[cw]--;
+                if (nw < 4) on[nw]++;
+            }
         } else {
             w = best >= 0 ? best : coop_thr[k].cur >= 0 ? coop_thr[k].cur : 0;
             if (coop_thr[k].cur >= 0 && w != coop_thr[k].cur && !coop_hero_down_n(coop_thr[k].cur)) {   /* hysteresis */
@@ -6182,6 +7574,7 @@ static void coop_threat_apply_n(void)
             if (coop_hero_n(w) < 0x10000u || coop_hero_down_n(w)) continue;
             if (w != coop_thr[k].cur) { if (coop_thr[k].cur >= 0) coop_thr_switch[w]++; tt_dbg("[COOPTHREAT] enemy %08X now on P%d (threat %.0f %.0f %.0f %.0f)\n", e, w + 1, coop_thr[k].th[0], coop_thr[k].th[1], coop_thr[k].th[2], coop_thr[k].th[3]); coop_thr[k].cur = w; }
             want = coop_hero_n(w);
+            if (!boss) want = coop14x_threat_target(e, want, k, n);
         }
         if (want >= 0x10000u && cur != want) {   /* the game's setter 0x53AE0 (thiscall component, target; ret 4): +0x98 and +0x9C */
             uint32_t sp = esp, r0 = eax, r1 = ecx, r2 = edx;
@@ -6343,7 +7736,7 @@ void sub_00053090(void)
         if (coop_now() - lt > 10000u) { int q, k2; lt = coop_now(); for (q = 1; q <= 4; q++) { char b[500]; int o = 0; for (k2 = 0; k2 < 64; k2++) if (c[q][k2]) o += snprintf(b + o, sizeof b - o, " %d:%u", k2, c[q][k2]); tt_dbg("[PXINP] P%d:%s\n", q, b); } } }
     if ((in == 18u || in == 5u) && (a == coop_first_char || (coop_p2 >= 0x10000u && a == coop_p2)) && a >= 0x10000u && !getenv("TT_VS_NOGUARDBREAK")) {
         extern int tt_vs_on(void); int w = a == coop_p2; uint32_t now = coop_now();
-        if (tt_vs_on()) {
+        if (tt_vs_on() && vs_nslots() <= 2) {
             if (in == 5u) vs_guard_n[w] = 0;
             else {
                 int lim = getenv("TT_VS_GUARDN") ? atoi(getenv("TT_VS_GUARDN")) : 4;
@@ -6354,6 +7747,8 @@ void sub_00053090(void)
             }
         }
     }
+    vs_b5_inp(a, in);   /* (block 5: log only, TT_VS_B5SWEEP) */
+    if (in == 3u && (a == coop_first_char || (coop_p2 >= 0x10000u && a == coop_p2))) { extern int tt_vs_on(void); extern void tt_vs_kb_in(int v); if (tt_vs_on()) tt_vs_kb_in(a == coop_p2); }
     if (in == 3u && a >= 0x10000u) { extern int tt_vs_on(void), tt_vs_tdm(void); extern void tt_vs_kb_in(int v); int pl = tt_coop_player_of(a);
         if (tt_vs_on() && pl > 0 && (pl <= 2 || tt_vs_tdm())) tt_vs_kb_in(pl - 1); }   /* (2.0.1: players 3 and 4 too) */
     if (coop_mode() == 3 && getenv("TT_COOP_COMBOLOG") && (in == 24u || in == 39u || in == 54u || in == 56u || in == 60u) && a >= 0x10000u) {   /* (research) INP_COMBO1-5: whose, from where, the combo block */
@@ -6420,9 +7815,12 @@ static void coop_p2_reshow(void)   /* (1.9.9) his weapons drawn as they were whe
         MEM32(coop_p2w[k] + 0x110) |= coop_p2w_vis[k]; }
     coop_p2_show_hands(0);
 }
+static int vs_arena_defer_revive(void);
 static void coop_respawn(int who)
 {
     uint32_t a = who ? coop_p2 : coop_first_char, o = who ? coop_first_char : coop_p2, c = MEM32(a + 0x494);
+    int arena_defer = (!who && cq43_solo()) || vs_arena_defer_revive();
+    if (!arena_defer) { /* On curated arenas revival does not choose a location. */
     CoopStood tp;
     if (!who && coop_nx() > 1 && coop_x_up_actor()) o = coop_x_up_actor();   /* (2.1) player 1 beside an extra player who is up */
     if (who && coop_nx() > 1 && coop_down[0] && coop_x_up_actor() && coop_x_up_actor() != a) o = coop_x_up_actor();   /* (and an extra player beside another, player 1 down) */ uint32_t opm = coop_pathmap(o); int tk = coop_trail_pick(MEMF(o + 0xF0), MEMF(o + 0xF4), &tp);
@@ -6433,6 +7831,7 @@ static void coop_respawn(int who)
         tt_dbg("[COOPDEATH] P%d back at %.1f %.1f %.1f (pathmap %u), a spot player 1 stood on, %.1f from P%d\n", who + 1, tp.x, tp.y, tp.z, tp.pm,
                sqrtf((tp.x - MEMF(o + 0xF0)) * (tp.x - MEMF(o + 0xF0)) + (tp.y - MEMF(o + 0xF4)) * (tp.y - MEMF(o + 0xF4))), 2 - who);
     } else { float x, y; coop_place_target(o, &x, &y); MEMF(a + 0xF0) = x; MEMF(a + 0xF4) = y; MEMF(a + 0xF8) = MEMF(o + 0xF8); MEM32(a + 0x2EC) = MEM32(o + 0x2EC); }   /* (no trail yet: beside the other on his pathmap) */
+    }
     {   /* every place of his, as coop_place, and the game's SetPosition with his model: with the fields alone a fall took him back */
         extern uint32_t tt_gcall(uint32_t va, uint32_t thisptr, int n, const uint32_t *args); uint32_t q, bd = MEM32(a + 0x494), xyz[3];
         for (q = 0; q < 3; q++) { xyz[q] = MEM32(a + 0xF0 + 4 * q); MEM32(a + 0x90 + 4 * q) = MEM32(a + 0x130 + 4 * q) = MEM32(a + 0x140 + 4 * q) = MEM32(a + 0x628 + 4 * q) = xyz[q]; if (bd >= 0x80000000u && bd < 0x88000000u) MEM32(bd + 0xE8 + 4 * q) = xyz[q]; }
@@ -6455,7 +7854,8 @@ static void coop_respawn(int who)
     coop_down[who] = 0;
     if (who == 1) { coop_p2_reshow(); coop_p2_reshow_until = coop_now() + 4000u; }   /* (1.9.9) his weapons drawn again: the fall had hidden
         * them (their +0x110 bit 0x20000), and he got up with empty hands, a playtest; again for 4 s, while he stands up (coop_death_frame) */
-    tt_dbg("[COOPDEATH] P%d respawned beside P%d (health %d, state %u)\n", who + 1, 2 - who, (int32_t)MEM32(a + 0x2FC), MEM32(a + 0x408));
+    if (arena_defer) tt_dbg("[ARENA] P%d revivido, colocacion comun pendiente antes de FIGHT (health %d, state %u)\n", who ? vs_cur_slot + 1 : 1, (int32_t)MEM32(a + 0x2FC), MEM32(a + 0x408));
+    else tt_dbg("[COOPDEATH] P%d respawned beside P%d (health %d, state %u)\n", who + 1, 2 - who, (int32_t)MEM32(a + 0x2FC), MEM32(a + 0x408));
 }
 /* Downed model: the game's die method tears down too much to undo (frozen heroes, attacks that never connect after
  * a revive, observed), so a hero who goes down while the other is alive does NOT die: he is "down" (his pad reads
@@ -6494,6 +7894,12 @@ int coop_p1_die_hook(void)
 {
     if (coop_gameover && coop_real_death_done && coop_mode() == 3 && !getenv("TT_COOP_DIETWICE")) { COOP_PS int n; if (n++ < 4) tt_dbg("[COOPDEATH] game over: the level's own death of player 1 after ours, skipped (the death cam started again: 18 s, Amon Hen bot run)" "\n"); return 1; }
     if (coop_mode() != 3 || coop_p2 < 0x10000u || getenv("TT_COOP_NODEATH") || coop_gameover) return 0;
+    /* (B9) Versus: the level script's death (@ObjectDie) of the round's last blow can come after the round's revival, him at
+     * full health then: taken as his going down, the countdown waited on him for good (bots: 5 runs stuck). Passed over while he
+     * has more than 1 health. TT_VS_NOREDIE: taken as before */
+    if (tt_vs_on() && coop_first_char >= 0x10000u && (int32_t)MEM32(coop_first_char + 0x2FC) > 1 && !getenv("TT_VS_NOREDIE")) {
+        static int n; if (n++ < 20) tt_dbg("[B9] REDIE P1's late death call (health %d, from %06X): passed over\n", (int32_t)MEM32(coop_first_char + 0x2FC), MEM32(esp));
+        return 1; }
     { extern int tt_vs_round_fresh(void); if (tt_vs_round_fresh()) { COOP_PS int nv; if (nv++ < 8) tt_dbg("[VS] die method on P1 at the round's start (health %d): last round's, ignored\n", coop_first_char >= 0x10000u ? (int32_t)MEM32(coop_first_char + 0x2FC) : -1); return 1; } }   /* (2.0.3, as player 2's) */
     if (tt_vs_on()) { if (!coop_down[0]) { coop_down[0] = 1; coop_down_t[0] = coop_now(); } if (coop_first_char >= 0x10000u) MEM32(coop_first_char + 0x2FC) = 1; return 1; }   /* (Versus: never the game's death; the round ends) */
     if (coop_nx() > 1 ? !coop_x_up_any() : coop_down[1]) { coop_gameover = 1; coop_gameover_t = coop_now(); tt_dbg("[COOPDEATH] P1 down while every other player is down: game over (the game's own death)\n"); return 0; }   /* (2.1: not while player 3 or 4 stands -- player 1 and 2 down ended the mission, a playtest) */
@@ -6513,9 +7919,13 @@ void coop_p2_down_now(void)   /* player 2 goes down (health 0 seen in coop_death
 void coop_p1_down_now(void)   /* player 1 goes down while player 2 is up (the health guard: a hit that would take him to 0) */
 {
     uint32_t wait = coop_respawn_wait();
-    if (coop_down[0] || !coop_x_up_any() || coop_gameover || coop_first_char < 0x10000u) return;
+    int conquest = cq43_solo() && !getenv("TT_VS_CQNOGUARD");
+    int survival = tt_vs_on() && tt_vs_survival();
+    if (coop_down[0] || (!coop_x_up_any() && !conquest && !survival) || coop_gameover || coop_first_char < 0x10000u) return;
     MEM32(coop_first_char + 0x2FC) = 1; coop_down[0] = 1; coop_down_t[0] = coop_now();
-    tt_dbg("[COOPDEATH] P1 down (P2 alive): held at 1 health, respawn in %u ms\n", wait);
+    if (survival) tt_dbg("[COOPDEATH] P1 down (Survival): held at 1 health for the mode's results or respawn\n");
+    else if (conquest) tt_dbg("[COOPDEATH] P1 down (Conquest): held at 1 health for the spawn screen\n");
+    else tt_dbg("[COOPDEATH] P1 down (P2 alive): held at 1 health, respawn after %u ms\n", wait);
 }
 int tt_hp_pct(void) { return getenv("TT_HPPCT") ? atoi(getenv("TT_HPPCT")) : 125; }   /* (1.9.9) the heroes' full health, % (tt_hero_hp_tick) */
 /* players' health by the difficulty: each hero's max health (+0x300) scaled, and his health with it; again whenever
@@ -6556,7 +7966,7 @@ static int vs_hp(void) { extern int tt_vs_troll_mode(void); if (getenv("TT_VS_HP
 static int vs_score[2], vs_round, vs_state, vs_have, vs_last_win = -1;   /* state: 0 fighting, 1 a round won (wait), 2 the match won (wait), 3 the countdown (frozen) */
 /* the match's numbers per player, for the results (tt_vs_stats) */
 typedef struct { int hits, dmg, taken, shots, shots_hit, rounds, downs, best_hit, parried; uint32_t fastest_ms; int swings, smashes; } VsStats;   /* (swings, smashes: Troll Battle's own -- club swings, blows of 300 or more) */
-VsStats tt_vs_st[2]; static uint32_t vs_round_t0; static int vs_was_down[4];
+VsStats tt_vs_st[2]; static uint32_t vs_round_t0; static int vs_was_down[VS_MAXP];
 int tt_vs_round_fresh(void) { return tt_vs_on() && !getenv("TT_VS_STALEDIE") && (vs_state != 0 || coop_now() - vs_round_t0 < 3000u); }   /* (2.0.3) a round not yet begun or just begun */
 /* (1.9.9) Versus with enemies: each restart (the pause menu's Restart Match or Round) puts the arena's enemies back as the match
  * found them -- where they stood, whole, the fallen up again (as a downed hero gets up: state 47, INP_RESSURECT 28) -- a playtest:
@@ -6585,7 +7995,7 @@ static void vs_foes_note(void)
         vs_foe0[vs_nfoe0].p[0] = MEMF(e + 0xF0); vs_foe0[vs_nfoe0].p[1] = MEMF(e + 0xF4); vs_foe0[vs_nfoe0].p[2] = MEMF(e + 0xF8); vs_nfoe0++; }
     if (vs_nfoe0) tt_dbg("[VS] %d enemies noted for restarts\n", vs_nfoe0);
 }
-static void vs_place(uint32_t a, const float *p);
+static void vs_set_position(uint32_t a, const float *p);
 static void vs_foes_reset(void)
 {
     int i, up = 0;
@@ -6593,7 +8003,7 @@ static void vs_foes_reset(void)
     for (i = 0; i < vs_nfoe0; i++) { uint32_t e = vs_foe0[i].a, st; float q[3];
         if (e < 0x10000u || MEM32(e) != vs_foe0[i].vt || MEM32(e + 0x114) != 3u) continue;
         st = MEM32(e + 0x408);
-        q[0] = vs_foe0[i].p[0]; q[1] = vs_foe0[i].p[1]; q[2] = vs_foe0[i].p[2] + 0.3f; vs_place(e, q);
+        q[0] = vs_foe0[i].p[0]; q[1] = vs_foe0[i].p[1]; q[2] = vs_foe0[i].p[2] + 0.3f; vs_set_position(e, q);
         if ((int32_t)MEM32(e + 0x2FC) <= 0 || (MEM32(e + 0x49C) & 0x40u)) up++;
         (void)st; tt_foe_revive(e, vs_foe0[i].hp);
     }
@@ -6637,10 +8047,15 @@ static void vs_pick_awards(int win)   /* two of the awards the match earned (a c
            tt_vs_res_award[0][0], tt_vs_res_award[0][1] + 1, tt_vs_res_award[1][0], tt_vs_res_award[1][1] + 1);
 }
 /* the hero a player is, as a skin's name (retail heroes too) */
+/* (v2) player 1's pick as the Versus menu started the match: the hero byte and guest do not always say it (with
+ * Extra heroes off the guest reads -1; on Weathertop and Mount Doom a retail pick is hero 4 too), so the CPU's
+ * style, voices and labels went by Isildur */
+static char vs_p1_pick[32];
 static const char *vs_skin_name(int w)
 {
     extern int tt_heroes_guest(void); extern const char *tt_heroes_guest_name(int g); extern const char *tt_coop_p2_char_now; static const char *const rh[5] = { "aragorn", "aragorn", "legolas", "gimli", "isildur" };
     if (w) return tt_coop_p2_char_now && *tt_coop_p2_char_now ? tt_coop_p2_char_now : "aragorn";
+    if (vs_p1_pick[0] && tt_vs_on()) return vs_p1_pick;
     if (tt_heroes_guest() >= 0) return tt_heroes_guest_name(tt_heroes_guest());
     { uint8_t hb = MEM8(0x4AB69Du); return hb <= 4 ? rh[hb] : "aragorn"; }
 }
@@ -6670,6 +8085,13 @@ int tt_vs_hit_by_foe(int victim, int *dmg)
     ox = MEMF(o + 0xF0) - MEMF(v + 0xF0); oy = MEMF(o + 0xF4) - MEMF(v + 0xF4);
     oth = vs_sw_t0(victim ^ 1) && now - vs_sw_t0(victim ^ 1) < 1500u && ox * ox + oy * oy < 64.0f;
     if (getenv("TT_VS_FOELOG")) tt_dbg("[VSFOE] P%d hit: enemy %08X at %.1f, the other %.1f away%s\n", victim + 1, be, sqrtf(bd), sqrtf(ox * ox + oy * oy), oth ? " and swinging" : "");
+    if (tt_vs_survival()) {   /* (B19) an enemy that swung: his (by the wave), the partner by him or not; none: the partner's, nothing */
+        if (!be) return 0;
+        if (*dmg > 0) { *dmg = sv_foe_dmg(be, victim); tt_vs_st[victim].taken += *dmg; sv_note_hit(victim); }
+        { static int n; if (n++ < 20 && *dmg > 0) tt_dbg("[SURV] P%d hit by enemy %08X: %d\n", victim + 1, be, *dmg); }
+        return 1;
+    }
+    if (cq43_solo()) return be != 0;
     if (!be || oth) return 0;
     if (*dmg > 0) *dmg = getenv("TT_VS_FOEDMG") ? atoi(getenv("TT_VS_FOEDMG")) : 60;
     { COOP_PS int n; if (n++ < 20 && *dmg > 0) tt_dbg("[VSFOE] P%d hit by enemy %08X: %d\n", victim + 1, be, *dmg); }
@@ -6685,7 +8107,8 @@ void tt_vs_note_foe_hit(int victim, int dmg)
 void tt_vs_note_hit(int victim, int dmg, int ranged)
 {
     VsStats *a = &tt_vs_st[victim ^ 1], *v = &tt_vs_st[victim];
-    if (victim < 0 || victim > 1 || dmg <= 0) return;
+    if (victim < 0 || victim > 1 || dmg <= 0 || vs_b3_native()) return;
+    vs_b5_hit1(victim, dmg, ranged);   /* (block 5: log only, TT_VS_B5LOG) */
     { extern void tt_ach_vs_hit(int who, int dmg, int ranged, const char *skin, int troll); extern int tt_vs_troll_mode(void); tt_ach_vs_hit(victim ^ 1, dmg, ranged, vs_skin_name(victim ^ 1), tt_vs_troll_mode()); }
     a->hits++; a->dmg += dmg; v->taken += dmg; if (dmg > a->best_hit) a->best_hit = dmg; if (dmg >= 300) a->smashes++; if (ranged) a->shots_hit++;
     {   /* (his voice: a blow taken, now and then -- not every blow, not more than one in 0.7 s) */
@@ -6696,8 +8119,159 @@ void tt_vs_note_hit(int victim, int dmg, int ranged)
 static int vs_taken0[2];
 static uint32_t vs_t, vs_banner_until; static float vs_spot[2][3]; static unsigned vs_level_n = ~0u;
 static char vs_text[48];
-const char *tt_vs_banner(void) { return tt_vs_on() && vs_text[0] && coop_now() < vs_banner_until ? vs_text : NULL; }
-static void vs_say(const char *t, uint32_t ms) { snprintf(vs_text, sizeof vs_text, "%s", t); vs_banner_until = coop_now() + ms; tt_dbg("[VS] %s\n", t); }
+extern const char *tt_mode_text(const char *english, const char *spanish);
+static void vs_notice_tick(uint32_t now);
+const char *tt_vs_banner(void)
+{
+    const char *b;
+    if (!tt_vs_on() || tt_vs_results_shown()) return NULL;
+    vs_notice_tick(coop_now());
+    if (tt_vs_survival() && !getenv("TT_VS_SVOLDHUD") &&
+        !(vs_state == 3 && vs_text[0] >= '1' && vs_text[0] <= '9' && !vs_text[1])) return NULL;
+    b = sv30_banner();
+    if (b) return b;
+    return vs_text[0] && (int32_t)(coop_now() - vs_banner_until) < 0 ? vs_text : NULL;
+}
+/* (The128ReBits v2, B10b) the end of a match's buttons (versus_end10.inc; the pads and the mouse in menus.c): tt_vs_end_choice
+ * 1 Rematch, 2 Swap sides, 3 Change heroes -- live 1.5 s after the match is won (a blow pressed at the end chooses nothing);
+ * the results stay 30 s, then back to the Versus menu as before. TT_VS_OLD10END (or TT_VS_OLD10): as before (11 s, no buttons).
+ * TT_VS_ENDTEST=<1-3>[:ms]: test runs, that choice ms after the match is won (3000 by default), once a level */
+static int vs10e_off(void) { return getenv("TT_VS_OLD10") != NULL || getenv("TT_VS_OLD10END") != NULL || getenv("TT_VS_NORESULTS") != NULL; }
+volatile int tt_vs_end_choice; static int vs10e_end_now;
+#define VS_RESULTS_BTN_MS 30000u
+uint32_t tt_vs_results_age(void) { uint32_t a; if (!tt_vs_results_shown()) return 0; a = coop_now() - vs_t; return (int32_t)a < 0 ? 0 : a; }
+int tt_vs_end_shown(void) { return tt_vs_results_shown() && !vs10e_off(); }
+static int vs10e_live(void) { return tt_vs_end_shown() && tt_vs_results_age() > 1500u; }
+int tt_vs_end_live(void) { return vs10e_live(); }
+static uint32_t vs10e_wait(void) { return getenv("TT_VS_NORESULTS") ? 6000u : vs10e_off() ? VS_RESULTS_MS : VS_RESULTS_BTN_MS; }
+static void vs10e_frame(uint32_t now)
+{
+    extern volatile int tt_vs_restart_req, tt_vs_after_match; static unsigned test_n = ~0u; int c;
+    if (vs_state != 2) { tt_vs_end_choice = 0; vs10e_end_now = 0; return; }
+    if (vs10e_off()) return;
+    {   const char *e = getenv("TT_VS_ENDTEST");
+        if (e && test_n != coop_level_n) { const char *m = strchr(e, ':'); uint32_t ms = m ? (uint32_t)atoi(m + 1) : 3000u, age = now - vs_t;
+            if ((int32_t)age >= 0 && age >= ms) { test_n = coop_level_n; tt_vs_end_choice = atoi(e); tt_dbg("[UI10B] test: choice %d asked\n", tt_vs_end_choice); } } }
+    if (!(c = tt_vs_end_choice)) return;
+    tt_vs_end_choice = 0;
+    if (vs10e_end_now) return;
+    if (c == 1) { tt_vs_restart_req = 1; tt_dbg("[UI10B] results: Rematch\n"); }
+    else if (c == 2 || c == 3) { tt_vs_after_match = c == 2 ? 2 : 1; vs10e_end_now = 1; tt_dbg("[UI10B] results: %s\n", c == 2 ? "Swap sides" : "Change heroes"); }
+}
+static int vs_text_big; static uint32_t vs_text_col, vs_big_next;   /* (B10a) the notice in big letters (vs_say_big); its colour; the next one's (0: yellow) */
+static struct vs_notice { char text[48]; uint32_t duration, color; int big; uint32_t posted; } vs_notices[3];   /* (UI9A) posted */
+static unsigned vs_notice_count;
+static int vs_notice_live;
+static uint32_t vs_notice_started;
+
+static void vs_notice_end(uint32_t now, const char *reason)
+{
+    if (vs_notice_live && (getenv("TT_VS_SVLOG") || getenv("TT_VS_CQLOG")))
+        tt_dbg("[UI49] notice_end t %u shown_ms %u reason %s text %s\n",
+            now, now - vs_notice_started, reason, vs_text);
+}
+
+static void vs_notice_start(const struct vs_notice *n, uint32_t now)
+{
+    vs_notice_started = now;
+    snprintf(vs_text, sizeof vs_text, "%s", n->text);
+    vs_banner_until = now + n->duration;
+    vs_text_big = n->big;
+    vs_text_col = n->color;
+    if (vs_notice_live && (getenv("TT_VS_SVLOG") || getenv("TT_VS_CQLOG")))
+        tt_dbg("[UI49] notice t %u duration %u text %s\n", now, n->duration, n->text);
+}
+
+static void vs_notice_tick(uint32_t now)
+{
+    if (!vs_notice_live || (int32_t)(now - vs_banner_until) < 0) return;
+    vs_notice_end(now, "expired");
+    while (vs_notice_count && !vs_notices[0].big && now - vs_notices[0].posted > 6000u && !getenv("TT_VS_OLDUI9A")) {   /* (UI9A) stale */
+        if (getenv("TT_VS_SVLOG") || getenv("TT_VS_CQLOG")) tt_dbg("[UI9A] stale notice dropped after %u ms: %s\n", now - vs_notices[0].posted, vs_notices[0].text);
+        --vs_notice_count;
+        memmove(vs_notices, vs_notices + 1, vs_notice_count * sizeof vs_notices[0]);
+    }
+    vs_notice_live = vs_notice_count != 0;
+    if (!vs_notice_live) {
+        vs_text[0] = 0;
+        return;
+    }
+    vs_notice_start(&vs_notices[0], now);
+    --vs_notice_count;
+    memmove(vs_notices, vs_notices + 1, vs_notice_count * sizeof vs_notices[0]);
+    if (!vs_text_big && vs_notice_count && !getenv("TT_VS_OLDUI11C")) {   /* (UI11C) others wait: shorter */
+        uint32_t d = vs_banner_until - now, d2 = d * 3u / (3u + (uint32_t)vs_notice_count);
+        if (d2 < 1000u) d2 = d < 1000u ? d : 1000u;
+        vs_banner_until = now + d2;
+    }
+}
+
+static void vs_notice_reset(void)
+{
+    vs_notice_end(coop_now(), "reset");
+    vs_notice_count = 0;
+    vs_notice_live = 0;
+    vs_banner_until = 0;
+    vs_text[0] = 0;
+}
+
+static void vs_notice_post(const char *text, uint32_t ms, int big, uint32_t color, int force)
+{
+    int outcome = !strcmp(text, "VICTORIA") || !strcmp(text, "DERROTA") || !strcmp(text, "EMPATE") ||
+        !strcmp(text, "VICTORY") || !strcmp(text, "DEFEAT") || !strcmp(text, "DRAW");
+    uint32_t now = coop_now();
+    struct vs_notice n;
+    unsigned i;
+    if (!force && cq43_solo() && !outcome) return;
+    snprintf(n.text, sizeof n.text, "%s", text);
+    n.duration = ms;
+    n.big = big;
+    n.color = color;
+    n.posted = now;   /* (UI9A) */
+    if ((!tt_vs_survival() && !cq43_solo()) || getenv("TT_VS_NOMSGQUEUE")) {
+        vs_notice_start(&n, now);
+    } else {
+        if (n.duration < 700u) n.duration = 700u;
+        vs_notice_tick(now);
+        if (!vs_notice_live || outcome) {
+            if (outcome) {
+                vs_notice_count = 0;
+                if (vs_notice_live && now - vs_notice_started < 700u) {
+                    vs_notices[vs_notice_count++] = n;
+                    vs_banner_until = vs_notice_started + 700u;
+                    return;
+                }
+                vs_notice_end(now, "outcome");
+            }
+            vs_notice_live = 1;
+            vs_notice_start(&n, now);
+        } else if (strcmp(vs_text, text)) {
+            for (i = 0; i < vs_notice_count; ++i)
+                if (!strcmp(vs_notices[i].text, text)) return;
+            if (vs_notice_count == 3) {
+                if (!big) return;
+                for (i = 0; i < vs_notice_count && vs_notices[i].big; ++i) {}
+                if (i == vs_notice_count) return;
+                memmove(vs_notices + i, vs_notices + i + 1, (--vs_notice_count - i) * sizeof n);
+            }
+            vs_notices[vs_notice_count++] = n;
+            if (vs_notice_count >= 2 && !vs_text_big && now - vs_notice_started >= 1000u && (int32_t)(vs_banner_until - now) > 500
+                && !getenv("TT_VS_OLDUI11C")) {   /* (UI11C) the line grows: the one up hurries */
+                vs_banner_until = now + 500u;
+                if (getenv("TT_VS_SVLOG") || getenv("TT_VS_CQLOG")) tt_dbg("[UI11C] queue %u: notice cut short: %s\n", vs_notice_count, vs_text);
+            }
+        }
+    }
+    tt_dbg("[VS] %s\n", text);
+}
+
+static void vs_say(const char *t, uint32_t ms) { vs_notice_post(t, ms, 0, 0, 0); }
+static void vs_say_big(const char *t, uint32_t ms)   /* (B10a) a round's notice: big letters (vs10_banner); TT_VS_OLD10BIG: as vs_say */
+{
+    vs_notice_post(t, ms, !getenv("TT_VS_OLD10") && !getenv("TT_VS_OLD10BIG"),
+        vs_big_next ? vs_big_next : 0xFF40E0FFu, 0);
+    vs_big_next = 0;
+}
 /* (Versus) a hero's arrow or throw at the other: the game's own projectiles pass through a hero of the shooter's side,
  * so the shot is judged here. At the launch the target's spot is noted; when the shot would get there (the distance at
  * 40 units a second) it hits if he is still within 2.2 units of that spot (a step aside dodges it) and not down.
@@ -6706,7 +8280,8 @@ static struct { uint32_t t, foe; int who, dmg, pid, vp; float x, y; } vs_shot[16
 static uint32_t vs_bolt_t[2];   /* the last bolt (15) at each player: the game's own hit of it is not counted (vs_absorb) */
 /* a shot's damage by its projectile (the ids as heroes.c lists them): Gimli's axe 16 and the bolts 15 hit harder, a stone 10 less */
 /* (ten shots take at most half of the 1000: arrows 40, an axe or a bolt 50, a stone 30) */
-static int vs_shot_dmg(uint32_t pid) { int d = getenv("TT_VS_ARROWDMG") ? atoi(getenv("TT_VS_ARROWDMG")) : 40; return pid == 16u || pid == 15u ? d * 5 / 4 : pid == 10u ? d * 3 / 4 : d; }
+/* (C2g) the 40 was for 1000 health: scaled by the round's (2000: 80), as "ten shots, at most half" meant */
+static int vs_shot_dmg(uint32_t pid) { int h = vs_hp(); int d = getenv("TT_VS_ARROWDMG") ? atoi(getenv("TT_VS_ARROWDMG")) : 40 * (h < 1000 ? 1000 : h > 2000 ? 2000 : h) / 1000; return pid == 16u || pid == 15u ? d * 5 / 4 : pid == 10u ? d * 3 / 4 : d; }
 /* a hit through the game's own path on hero v that is a bolt's (Gandalf's and Sauron's land as the game's hits as well
  * as ours): not counted */
 int tt_vs_absorb(int v)
@@ -6717,7 +8292,7 @@ int tt_vs_absorb(int v)
     return vs_bolt_t[v] && coop_now() - vs_bolt_t[v] < 1500u;
 }
 static void coop_hero_state(uint32_t a, uint32_t st);
-int tt_vs_no_blows(void); int tt_vs_dmg_scale_pct(int victim); int tt_vs_shield_take(int victim, int dmg); static void vs_impact(uint32_t victim);
+int tt_vs_hero_dmg(int p, int dmg, const char *path); int tt_vs_no_blows(void); int tt_vs_dmg_scale_pct(int victim); int tt_vs_shield_take(int victim, int dmg); static void vs_impact(uint32_t victim);
 /* (2.1) four-player Versus (Team Deathmatch, Free-for-all): every player's blows and shots judged against every other's, each
  * player by his number (0-3: coop_hero_n), the round's falls his own (player 1's coop_down[0], the others' their slot's) */
 static int vs4_player_of(uint32_t h) { int k; for (k = 0; k < 4; k++) if (coop_hero_n(k) == h && h >= 0x10000u) return k; return -1; }
@@ -6730,7 +8305,7 @@ static int vs4_foe_near(int pa, float reach)   /* the nearest standing player of
 {
     uint32_t a = coop_hero_n(pa); int k, best = -1; float bd = reach * reach;
     if (a < 0x10000u) return -1;
-    for (k = 0; k < 4; k++) { uint32_t h = coop_hero_n(k); float dx, dy;
+    for (k = 0; k < VS_MAXP; k++) { uint32_t h = coop_hero_n(k); float dx, dy;
         if (k == pa || h < 0x10000u || coop_hero_down_n(k) || vs_side_of(k + 1) == vs_side_of(pa + 1)) continue;
         dx = MEMF(h + 0xF0) - MEMF(a + 0xF0); dy = MEMF(h + 0xF4) - MEMF(a + 0xF4);
         if (dx * dx + dy * dy <= bd) { bd = dx * dx + dy * dy; best = k; } }
@@ -6785,15 +8360,17 @@ static void vs4_swings_due(uint32_t now)
         if (a < 0x10000u || f < 0x10000u || tt_vs_no_blows()) continue;
         dx = MEMF(f + 0xF0) - MEMF(a + 0xF0); dy = MEMF(f + 0xF4) - MEMF(a + 0xF4);
         if (dx * dx + dy * dy > (vs_sw4[w].reach + 0.8f) * (vs_sw4[w].reach + 0.8f)) continue;   /* (he got away) */
-        vs4_hurt(v, vs_sw4[w].dmg, now, w, "swing");
+        vs4_hurt(v, tt_vs_hero_dmg(w, vs_sw4[w].dmg, "swing4"), now, w, "swing");   /* (C2j) */
     }
 }
 void tt_vs_shot_launched(uint32_t o, uint32_t pid)   /* o: the shooter (the launch's [esp+0x18]), pid the projectile's id ([esp+0x10]) */
 {
     uint32_t f; float dx, dy, d; int i;
+    if(vs_b4_on())return; /* native contact owns projectile damage and shot statistics */
     if (!tt_vs_on() || o < 0x10000u || getenv("TT_VS_NOVSHOTS")) return;
     { COOP_PS int n; if (n++ < 30 && getenv("TT_VS_AIMLOG")) tt_dbg("[VS] launch by %08X (P1 %08X P2 %08X) state %d\n", o, coop_first_char, coop_p2, vs_state); }
     if (o == coop_first_char || o == coop_p2) { extern uint32_t tt_vs_shot_t[2]; tt_vs_shot_t[o == coop_p2] = coop_now() | 1u; }
+    if (vs_nslots() > 2) { if (vs_state == 0) vs4_shot(o, pid); return; }   /* (3 and 4 players: judged by vs4_shot) */
     if (vs_state != 0) return;
     if (tt_vs_tdm()) {   /* (2.1) four players: the shooter any of them, at the one he has locked on (or the nearest foe in 40) */
         int pa = vs4_player_of(o), v = -1; uint32_t c = MEM32(o + 0x494);
@@ -6845,12 +8422,13 @@ int tt_vs_no_blows(void); int tt_vs_dmg_scale_pct(int victim); int tt_vs_shield_
  * gives the other hero player 1's blows (his boxes hit, no hit came: observed). A swing (its first attack box, 0xBA020;
  * the box's damage) with the other within 3.4 units counts 0.18 s later -- unless the game's own hit on him came
  * meanwhile (tt_vs_real_hit). TT_VS_NOSWINGJUDGE off */
-static struct { uint32_t t, t0; int dmg; } vs_sw[2]; static uint32_t vs_sw_t0(int w) { return vs_sw[w & 1].t0; } static uint32_t vs_realhit_t[2]; static int vs_real_ok[2]; static unsigned vs_real_lvl = ~0u;
+static struct { uint32_t t, t0, st; int dmg, heavy; } vs_sw[2]; static uint32_t vs_sw_t0(int w) { return vs_sw[w & 1].t0; } static uint32_t vs_realhit_t[2]; static int vs_real_ok[2]; static unsigned vs_real_lvl = ~0u;
 void tt_vs_real_hit(int victim)   /* the game's own hit on victim: his attacker's swings count by themselves on this arena */
 {
-    if (victim < 0 || victim > 1) return;
+    if (victim < 0 || victim > 1 || vs_b3_native()) return;
     if (vs_real_lvl != coop_level_n) { vs_real_lvl = coop_level_n; vs_real_ok[0] = vs_real_ok[1] = 0; }
     vs_realhit_t[victim] = coop_now() | 1u;
+    if (getenv("TT_VS_HITTIME")) tt_dbg("[HITTIME] %u real hit on P%d\n", coop_now(), victim + 1);
     { extern int tt_vs_last_box_kick(int who); if (tt_vs_last_box_kick(victim ^ 1)) return; }   /* (a knock back's contact says nothing of the blows) */
     if (!vs_real_ok[victim ^ 1]) { vs_real_ok[victim ^ 1] = 1; if (vs_sw[victim ^ 1].dmg >= 0) vs_sw[victim ^ 1].t = 0; tt_dbg("[VS] P%d's blows land by themselves here: no judging\n", (victim ^ 1) + 1); }
 }
@@ -6860,15 +8438,15 @@ void tt_vs_real_hit(int victim)   /* the game's own hit on victim: his attacker'
  * back throws him back as it does an enemy (vs_push) */
 static int vs_box_k4[2], vs_box_k2[2];
 static uint32_t vs_kb_in_t[2];   /* the game's own knock back reached him (INP_KNOCKBACK) */
-static uint32_t vs_kicked_t[4]; static int vs_kick_by[4];   /* (2.0.1: four players -- and who kicked him, 0-3, -1 not known) */   /* (1.9.9) the other's kick (the knock back) last reached him: a fall soon after is his loss */
+static uint32_t vs_kicked_t[VS_MAXP]; static int vs_kick_by[VS_MAXP];   /* (2.0.1: four players -- and who kicked him, 0-3, -1 not known) */   /* (1.9.9) the other's kick (the knock back) last reached him: a fall soon after is his loss */
 static void vs_push_start(int v, uint32_t from); static struct { uint32_t t0; float dx, dy, done, dist; } vs_push[4];
 static void vs_edge_shove(int v, uint32_t from)   /* (2.0.1) the game's kick: our push too, only where it would carry him over an edge's rim (vs_push_start) */
 {
     vs_push_start(v, from); if (vs_push[v].dist <= 0) vs_push[v].t0 = 0;
 }
 void tt_vs_kb_in(int v) { int z = 0; if (v >= 0 && v < 2 && !tt_vs_tdm() && !tt_vs_hit_by_foe(v, &z)) { vs_kb_in_t[v] = vs_kicked_t[v] = coop_now() | 1u; vs_kick_by[v] = v ^ 1; vs_edge_shove(v, v ? coop_first_char : coop_p2); }
-    else if (v >= 0 && v < 4 && tt_vs_tdm()) {   /* (2.0.1) four players: a player's kick -- by whoever last hit him (the kick's own blow, coop_hit_in), within 1.5 s */
-        uint32_t now = coop_now(); int by = vs4_hit_by[v] >= 1 && vs4_hit_by[v] <= 4 && vs4_hit_by[v] - 1 != v && now - vs4_hit_t[v] < 1500u ? vs4_hit_by[v] - 1 : -1;
+    else if (v >= 0 && v < VS_MAXP && tt_vs_tdm()) {   /* (2.0.1) four players: a player's kick -- by whoever last hit him (the kick's own blow, coop_hit_in), within 1.5 s */
+        uint32_t now = coop_now(); int by = vs4_hit_by[v] >= 1 && vs4_hit_by[v] <= VS_MAXP && vs4_hit_by[v] - 1 != v && now - vs4_hit_t[v] < 1500u ? vs4_hit_by[v] - 1 : -1;
         if (by < 0) return;   /* (no player's: an enemy's, or nobody's) */
         if (v < 2) vs_kb_in_t[v] = now | 1u;
         vs_kicked_t[v] = now | 1u; vs_kick_by[v] = by; { static int n; if (n++ < 20) tt_dbg("[VS] P%d kicked by P%d\n", v + 1, by + 1); }
@@ -6884,7 +8462,7 @@ static int vs_stab_n[4];   /* (2.1: four players -- players 3 and 4 have their s
 void tt_vs_stab_rule(uint32_t v, uint32_t msg)
 {
     extern int tt_vs_on(void); int w, a; int32_t dmg, mx, cap, hp; char t[48];
-    if (!tt_vs_on() || getenv("TT_VS_NOSTABRULE") || v < 0x10000u) return;
+    if (vs_b3_native() || !tt_vs_on() || getenv("TT_VS_NOSTABRULE") || v < 0x10000u) return;
     if (tt_vs_tdm()) { int pl = tt_coop_player_of(v), q;   /* (2.1) whoever he is (1-4); the thrust any other player's */
         if (pl < 1 || pl > 4) return;
         w = pl - 1; a = -1;
@@ -6903,6 +8481,7 @@ void tt_vs_stab_rule(uint32_t v, uint32_t msg)
             if (dmg > cap - dealt[w]) dmg = cap - dealt[w] > 0 ? cap - dealt[w] : 0;
             MEM32(msg + 0x14) = (uint32_t)dmg; dealt[w] += dmg; return;
         }
+        vs_b5_stab(a, w);   /* (block 5: log only) */
         st[w] = now | 1u; held[w] = vs_stab_n[w] < 2; dealt[w] = 0;
         if (!held[w]) { mx = (int32_t)MEM32(v + 0x300); cap = mx * (getenv("TT_VS_STABPCT") ? atoi(getenv("TT_VS_STABPCT")) : 40) / 100; dealt[w] = dmg < cap ? dmg : cap; }
     }
@@ -6959,15 +8538,33 @@ static float vs_reach(int who)
     const char *k = vs_skin_name(who);
     if (getenv("TT_VS_REACH")) return (float)atof(getenv("TT_VS_REACH"));
     if (k && (!strcmp(k, "troll") || !strcmp(k, "troll2") || !strcmp(k, "ent"))) return 5.5f;
-    if (k && (!strcmp(k, "uruk") || !strcmp(k, "urukcap") || !strcmp(k, "lurtz") || !strcmp(k, "sauron"))) return 4.2f;
+    if (k && (!strcmp(k, "uruk") || !strcmp(k, "urukcap") || !strcmp(k, "urukhai") || !strcmp(k, "urukarcher") || !strcmp(k, "lurtz") || !strcmp(k, "sauron"))) return 4.2f;
     return 3.6f;
 }
+static int vs_heavy_kind(int k2, int k4);
+/* (v2, AI) when a judged blow lands after its box: the game's own hits measured (two-player Amon Hen, [HITTIME]) -- a light
+ * blow ~265 ms, a heavy ~344, the string's finisher ~550, the rising attack ~560; one 450 for all had the light ones felt late
+ * and the finishers early. TT_VS_FIXEDDELAY: 450 for all, as before */
+static uint32_t vs_blow_ms(int k2, int k4)
+{
+    if (k4 == 3) return 200u;
+    if (getenv("TT_VS_FIXEDDELAY")) return 450u;
+    if (k4 == 4) return 550u;
+    if (k2 == 0) return 270u;
+    if (k2 == 8) return 340u;
+    if (k2 == 9) return 520u;
+    return 450u;
+}
+/* (v2, AI) a hero falling or lying (47, 48) is not hit: the game's own blows almost never land there (2 of ~60 measured); ours
+ * did, and a fallen hero took the next blows of a three- or four-player crowd. TT_VS_HITDOWN: as before */
+static int vs_on_ground(uint32_t f) { uint32_t st = f >= 0x10000u ? MEM32(f + 0x408) : 0u; return !getenv("TT_VS_HITDOWN") && (st == 47u || st == 48u); }
 void tt_vs_swing(int who, int dmg)
 {
     if (tt_vs_tdm()) { if (getenv("TT_VS_SWINGLOG")) tt_dbg("[VS] P%d swings (%d, kick %d, reach %.1f, skin %s)\n", who ? coop_slot_cur + 2 : 1, dmg, vs_box_k4[who & 1] == 3, vs_reach(who), vs_skin_name(who)); vs4_swing(who ? coop_slot_cur + 1 : 0, dmg, vs_box_k4[who & 1] == 3, vs_reach(who)); return; }   /* (2.1: four players -- every one against every other) */
     if (coop_slot_cur != 0) return;
     uint32_t a = who ? coop_p2 : coop_first_char, o = who ? coop_first_char : coop_p2, now = coop_now(); float dx, dy;
     if (vs_real_lvl != coop_level_n) { vs_real_lvl = coop_level_n; vs_real_ok[0] = vs_real_ok[1] = 0; }
+    if (getenv("TT_VS_HITTIME")) { float ex = MEMF(o + 0xF0) - MEMF(a + 0xF0), ey = MEMF(o + 0xF4) - MEMF(a + 0xF4); tt_dbg("[HITTIME] %u box by P%d dmg %d kind %d/%d state %u at %.1f\n", now, who + 1, dmg, vs_box_k2[who & 1], vs_box_k4[who & 1], MEM32(a + 0x408), sqrtf(ex * ex + ey * ey)); }
     {   /* (his effort as he swings, now and then: one swing in two at most, not within 1.2 s) */
         extern int tt_vs_voice(const char *who, int slot, float vol); COOP_PS uint32_t last[2];
         if (who >= 0 && who < 2 && vs_state == 0 && !coop_down[who] && now - last[who] > 1200u && (now / 11u) & 1u) { last[who] = now; tt_vs_voice(vs_skin_name(who), (int)((now / 17u) % 4u), 0.7f); }
@@ -6978,8 +8575,10 @@ void tt_vs_swing(int who, int dmg)
      * instead of ours (vs_swings_due). TT_VS_OLDJUDGE: as before */
     if (getenv("TT_VS_OLDJUDGE") && vs_real_ok[who] && vs_box_k4[who & 1] != 3 && !(vs_box_k4[who & 1] == 2 && vs_box_k2[who & 1] == 0)) return;
     if (getenv("TT_VS_NOSWINGJUDGE") || a < 0x10000u || o < 0x10000u || vs_state != 0 || coop_down[who] || coop_down[who ^ 1]) return;
-    if (vs_sw[who].t0 && now - vs_sw[who].t0 < 450u) return;   /* (one swing makes several boxes) */
-    vs_sw[who].t0 = now;
+    /* (one swing makes several boxes: the same move state within 450 ms. (v2, AI) Another state is the string's next blow, as
+     * with three or four; one still due is kept, not replaced) */
+    if (vs_sw[who].t0 && now - vs_sw[who].t0 < 450u && (getenv("TT_VS_FIXEDDELAY") || MEM32(a + 0x408) == vs_sw[who].st || now - vs_sw[who].t0 < 200u || vs_sw[who].t)) return;
+    vs_sw[who].t0 = now; vs_sw[who].st = MEM32(a + 0x408);
     dx = MEMF(o + 0xF0) - MEMF(a + 0xF0); dy = MEMF(o + 0xF4) - MEMF(a + 0xF4);
     if (getenv("TT_VS_SWINGLOG")) tt_dbg("[VS] P%d swings (%d) at %.1f from the other, state %u\n", who + 1, dmg, sqrtf(dx * dx + dy * dy), MEM32(a + 0x408));
     if (vs_box_k4[who & 1] == 3) {   /* the knock back: no damage; he is thrown back (the game's own push, if it came, is kept) */
@@ -6988,7 +8587,7 @@ void tt_vs_swing(int who, int dmg)
     }
     {   float rr = vs_reach(who) + vs_body(who ^ 1);   /* (1.9.9: and the other's bulk -- a blow at the Ent's or a troll's side or back fell short of his middle) */
         if (dx * dx + dy * dy > rr * rr || dmg <= 0 || dmg > 1000) return; }
-    vs_sw[who].t = now + 450u; vs_sw[who].dmg = dmg;
+    vs_sw[who].t = now + vs_blow_ms(vs_box_k2[who & 1], vs_box_k4[who & 1]); vs_sw[who].dmg = dmg; vs_sw[who].heavy = vs_heavy_kind(vs_box_k2[who & 1], vs_box_k4[who & 1]);
 }
 /* (1.9.7) a blow judged here (or an arrow of ours) lands with the game's own sound of a hit at the victim: the last
  * flesh hit the game played this session (0x000C3B90 from 0x85340, kept by its hook), else TT_VS_HITSND (default 0x35) */
@@ -7038,6 +8637,7 @@ static void vs_clang(uint32_t at)
 static void vs_swings_due(uint32_t now)
 {
     int w;
+    if (tt_vs_survival()) { for (w = 0; w < 2; w++) vs_sw[w].t = 0; return; }   /* (B19) Survival: no blows judged on the partner */
     for (w = 0; w < 2; w++) if (vs_sw[w].t && (int32_t)(now - vs_sw[w].t) >= 0) {
         int v = w ^ 1, dmg = vs_sw[w].dmg; uint32_t f = v ? coop_p2 : coop_first_char;
         vs_sw[w].t = 0;
@@ -7053,18 +8653,22 @@ static void vs_swings_due(uint32_t now)
         }
         if (vs_realhit_t[v] && now - vs_realhit_t[v] < 500u) continue;   /* (the game's own hit came: it counted) */
         if (vs_state != 0 || coop_down[v] || tt_vs_no_blows()) continue;
+        if (vs_on_ground(f)) { if (getenv("TT_VS_SWINGLOG")) tt_dbg("[VS] P%d's blow passes over P%d, on the ground\n", w + 1, v + 1); continue; }
+        dmg = tt_vs_hero_dmg(w, dmg, "swing");   /* (C2j) */
         dmg = tt_vs_shield_take(v, dmg * tt_vs_dmg_scale_pct(v) / 100);
         {   int32_t h = (int32_t)MEM32(f + 0x2FC) - dmg;
             tt_vs_note_hit(v, dmg, 0);
             vs_impact(f);
             if (h <= 0) { MEM32(f + 0x2FC) = 1; coop_down[v] = 1; coop_down_t[v] = now; }
-            else { MEM32(f + 0x2FC) = (uint32_t)h; coop_hero_state(f, 5); }
+            else { MEM32(f + 0x2FC) = (uint32_t)h; coop_hero_state(f, vs_sw[w].heavy ? 2u : 5u); }
             { COOP_PS int n; if (n++ < 20) tt_dbg("[VS] P%d's swing judged a hit on P%d: health %d\n", w + 1, v + 1, h); } }
     }
 }
 static void vs_shots_due(uint32_t now)
 {
+    if(vs_b4_on())return; /* OLD4 retains the old position-delay judge only */
     int i;
+    if (tt_vs_survival()) { for (i = 0; i < 16; i++) vs_shot[i].t = 0; return; }   /* (B19) */
     for (i = 0; i < 16; i++) if (vs_shot[i].t && (int32_t)(now - vs_shot[i].t) >= 0) {
         int dmg = vs_shot[i].dmg;
         uint32_t f = vs_shot[i].foe; int v = vs_shot[i].who ^ 1; float dx = MEMF(f + 0xF0) - vs_shot[i].x, dy = MEMF(f + 0xF4) - vs_shot[i].y;
@@ -7275,13 +8879,13 @@ static void vs_pk_touch(void)
         if (vs_pk_main[i] >= 0) continue;   /* (a glow copy: taken with its pickup) */
         if (!(MEM32(o + 0x3F8) & 2u)) continue;
         if (getenv("TT_VS_PKAGE0")) MEM32(o + 0x400) = 0;   /* (test: its age kept new -- the item never grew in: only the glow showed) */
-        for (w = 0; w < (tt_vs_tdm() ? 4 : 2); w++) {   /* (2.0.1: players 3 and 4 too) */
+        for (w = 0; w < c2k_vs_np(); w++) {   /* (2.0.1: players 3 and 4 too) */
             uint32_t a = w < 2 ? (w ? coop_p2 : coop_first_char) : coop_hero_n(w); float dx, dy, dz; int k = vs_pk_kind[i];
             if (a < 0x10000u || (w < 2 ? coop_down[w] : coop_hero_down_n(w))) continue;
             dx = MEMF(a + 0xF0) - MEMF(o + 0xF0); dy = MEMF(a + 0xF4) - MEMF(o + 0xF4); dz = MEMF(a + 0xF8) - MEMF(o + 0xF8);
             if (dx * dx + dy * dy > 1.7f * 1.7f || dz > 4.0f || dz < -5.0f) continue;   /* (2.0.1: a little wider -- on a slope one never registered, the Plains of Rohan's start) */
             if (k <= 3) { int32_t mx = (int32_t)MEM32(a + 0x300), h = (int32_t)MEM32(a + 0x2FC);
-                if (vs_hp() > 0 && (mx <= 0 || mx > vs_hp())) mx = vs_hp();   /* (2.0.1: Versus' own most health -- players 3 and 4's records said more, so at full health they "took" it) */
+                if (vs_hp() > 0 && (mx <= 0 || mx > (getenv("TT_VS_OLDREV3P") ? vs_hp() : 2 * vs_hp()))) mx = vs_hp();   /* (2.0.1: Versus' own most health -- players 3 and 4's records said more, so at full health they "took" it; REV3P: up to twice it -- Conquest's +1/3 upgrade) */
                 if (h >= mx || h <= 0 || h > 50000) continue;   /* (not at full health, nor in a hit's guard) */
                 h += mx / 3; MEM32(a + 0x2FC) = (uint32_t)(h > mx ? mx : h); }
             else { int am = (int)(MEM32(a + 0x304) & 0xFFFF), cap = getenv("TT_VS_AMMO") ? atoi(getenv("TT_VS_AMMO")) : 10; if (am >= cap) continue; am += 5; if (am > cap) am = cap; MEM32(a + 0x304) = (MEM32(a + 0x304) & 0xFFFF0000u) | (uint32_t)am; }
@@ -7297,6 +8901,47 @@ static void vs_pk_touch(void)
             break;
         }
     }
+    if (getenv("TT_VS_OLDREV3P")) return;
+    for (i = 0; i < vs_npk; i++) {   /* (REV3P) the game's own pickups -- the orcs' drops and the level's: their touch never comes here */
+        uint32_t o = vs_pk[i], kind; int c, ours = 0, heal;
+        if (o < 0x10000u || MEM32(o) != 0x1748B0u || !(MEM32(o + 0x3F8) & 2u)) continue;
+        for (c = 0; c < vs_npk_out && !ours; c++) if (vs_pk_out[c] == o) ours = 1;
+        if (ours) continue;
+        kind = MEM32(o + 0x3D0);
+        heal = kind <= 1u || kind == 4u || kind == 5u;
+        if (!heal && kind != 6u && kind != 7u) continue;   /* (experience 8, and 2/3: not here) */
+        for (w = 0; w < c2k_vs_np(); w++) {
+            uint32_t a = w < 2 ? (w ? coop_p2 : coop_first_char) : coop_hero_n(w); float dx, dy, dz;
+            if (a < 0x10000u || (w < 2 ? coop_down[w] : coop_hero_down_n(w))) continue;
+            dx = MEMF(a + 0xF0) - MEMF(o + 0xF0); dy = MEMF(a + 0xF4) - MEMF(o + 0xF4); dz = MEMF(a + 0xF8) - MEMF(o + 0xF8);
+            if (dx * dx + dy * dy > 1.7f * 1.7f || dz > 4.0f || dz < -5.0f) continue;
+            if (heal) { int32_t mx = (int32_t)MEM32(a + 0x300), h = (int32_t)MEM32(a + 0x2FC);
+                if (vs_hp() > 0 && (mx <= 0 || mx > 2 * vs_hp())) mx = vs_hp();
+                if (h >= mx || h <= 0 || h > 50000) continue;
+                h += kind == 1u || kind == 5u ? mx / 2 : mx / 3; MEM32(a + 0x2FC) = (uint32_t)(h > mx ? mx : h); }
+            else { int am = (int)(MEM32(a + 0x304) & 0xFFFF), cap = getenv("TT_VS_AMMO") ? atoi(getenv("TT_VS_AMMO")) : 10; if (am >= cap) continue; am += 5; if (am > cap) am = cap; MEM32(a + 0x304) = (MEM32(a + 0x304) & 0xFFFF0000u) | (uint32_t)am; }
+            {   uint32_t sp = esp, r0 = eax, r1 = ecx, r2 = edx, sa[6]; float one = 1.0f, zero = 0.0f;
+                ecx = o; PUSH32(esp, 0x0008F700u); sub_0008F700(); esp = sp; MEM32(o + 0x3F8) = 0;
+                sa[0] = heal ? 0x9C5u : 0x9D1u; memcpy(&sa[1], &one, 4); memcpy(&sa[2], &zero, 4); memcpy(&sa[3], &zero, 4); memcpy(&sa[4], &one, 4); sa[5] = 0;
+                tt_gcall(0x000C3640u, 0, 6, sa);
+                esp = sp; eax = r0; ecx = r1; edx = r2; }
+            if (w < 2) { extern void tt_ach_vs_event(int kind, int who, int a, int b, const char *skin); tt_ach_vs_event(4, w, 0, 0, NULL); }
+            tt_dbg("[REV3P] P%d takes the level's %s pickup %08X (kind %u \"%.20s\"): health %d, ammo %u\n", w + 1, heal ? "health" : "arrows", o, kind,
+                   (const char *)XBOX_PTR(vs_pk_rec[i] + 8), (int32_t)MEM32(a + 0x2FC), MEM32(a + 0x304) & 0xFFFF);
+            break;
+        }
+    }
+    if (getenv("TT_VS_PKTEST5")) {   /* (test) the level's pickups that show, and player 1 hurt on the first health one */
+        static uint32_t t5; uint32_t nw = tt_sim_tick(); int sh = 0, first = -1;
+        if (!t5) t5 = nw + 15000u;
+        if ((int32_t)(nw - t5) >= 0) { t5 = nw + 5000u;
+            for (i = 0; i < vs_npk; i++) { uint32_t o = vs_pk[i], kind; if (o < 0x10000u || MEM32(o) != 0x1748B0u || !(MEM32(o + 0x3F8) & 2u)) continue;
+                kind = MEM32(o + 0x3D0); sh++;
+                tt_dbg("[REV3P] test: shows %08X kind %u \"%.20s\" at %.1f %.1f %.1f\n", o, kind, (const char *)XBOX_PTR(vs_pk_rec[i] + 8), MEMF(o + 0xF0), MEMF(o + 0xF4), MEMF(o + 0xF8));
+                if (first < 0 && (kind <= 1u || kind == 4u || kind == 5u)) first = i; }
+            tt_dbg("[REV3P] test: %d of the level's %d pickups show, %d of ours out\n", sh, vs_npk, vs_npk_out);
+            if (first >= 0 && coop_first_char >= 0x10000u) { float q[3] = { MEMF(vs_pk[first] + 0xF0), MEMF(vs_pk[first] + 0xF4), MEMF(vs_pk[first] + 0xF8) + 0.3f };
+                MEM32(coop_first_char + 0x2FC) = 500u; vs_set_position(coop_first_char, q); tt_dbg("[REV3P] test: P1 hurt (500) on %08X\n", vs_pk[first]); } } }
 }
 /* (1.9.7) a pickup with glow copies on it (TT_VS_PKGLOW, default 4 in all): the drops are only a glow -- the game's own
  * pickup table has no item model for any of them, on any level -- and one glow alone was faint */
@@ -7318,6 +8963,10 @@ static void vs_round_pickups(void)
 {
     extern int tt_vs_no_ranged(void); int k; float mx, my, mz, dx, dy, d, px, py;
     int ka = getenv("TT_VS_PKAMMO") ? atoi(getenv("TT_VS_PKAMMO")) : 4, kh = getenv("TT_VS_PKHEALTH") ? atoi(getenv("TT_VS_PKHEALTH")) : 0;
+    if (sv30_enabled("TT_VS_SVNOROUNDPICKUPS")) {
+        if (getenv("TT_VS_SVLOG")) tt_dbg("[SV30] round pickups suppressed\n");
+        return;
+    }
     if (getenv("TT_VS_NOPICKUPS")) return;
     for (k = 0; k < vs_npk_out; k++) if (MEM32(vs_pk_out[k]) == 0x1748B0u) { uint32_t o = vs_pk_out[k], sp = esp, r0 = eax, r1 = ecx, r2 = edx; if (MEM32(o + 0x3F8)) { ecx = o; PUSH32(esp, 0x0008F700u); sub_0008F700(); } MEM32(o + 0x3F8) = 0; esp = sp; eax = r0; ecx = r1; edx = r2; }
     vs_npk_out = 0;
@@ -7403,7 +9052,7 @@ float tt_vs_ground_below(float x, float y, float z, float depth)
     for (i = 0; i < 16 && lo - hi > 0.1f; i++) { float m = 0.5f * (lo + hi); if (vs_los(x, y, z, x, y, m)) lo = m; else hi = m; }
     return hi;
 }
-static float vs_safe[4][3]; static int vs_safe_ok[4];
+static float vs_safe[VS_MAXP][3]; static int vs_safe_ok[VS_MAXP];
 /* (2.0.0) a hero set down (vs_place) and standing still from then on could stay undrawn -- his weapon in his hand and his marker over
  * him, his body not, until he first moved (the Plains of Rohan, a playtest: "their player icons show up, but not them"; reproduced at
  * one spot every time, tests: nothing in his record or his model's told the two apart, a nudge of his place each frame did; and later,
@@ -7423,10 +9072,7 @@ static void vs_jiggle(void)
             MEMF(h + 0xF0) -= off[w]; off[w] = 0.0f; if (vs_jig_until[w] && (int32_t)(now - vs_jig_until[w]) >= 0) vs_jig_until[w] = 0; continue; }
         d = off[w] > 0.0f ? -0.03f : 0.03f; MEMF(h + 0xF0) += d; off[w] += d; }
 }
-static int vs_placing;   /* (2.0.3: inside vs_place -- its SetPosition is ours, not a push) */
-static void vs_place_in(uint32_t a, const float *p);
-static void vs_place(uint32_t a, const float *p) { vs_placing++; vs_place_in(a, p); vs_placing--; }
-static void vs_place_in(uint32_t a, const float *p)
+static void vs_set_position(uint32_t a, const float *p)
 {
     uint32_t a3[3], sp = esp, r0 = eax, r1 = ecx, r2 = edx;
     float gp[3];
@@ -7473,7 +9119,7 @@ static void vs_full(uint32_t a)
  * other is two (he keeps it). After a fall, a short countdown where they stand; first to TT_VS_GOAL (20) wins. */
 extern int tt_vs_mode(void);
 static int vs_carrier = -1; static uint32_t vs_shield; static float vs_sh_x, vs_sh_y, vs_sh_z;
-static int vs_shield_mode(void) { return tt_vs_on() && tt_vs_mode() == 1; }
+static int vs_shield_mode(void) { return tt_vs_on() && tt_vs_mode() == 1 && vs_nslots() <= 2; }   /* (v2: not with 3 or 4) */
 static int vs_goal(void) { extern int tt_vs_goal_pick(void); return getenv("TT_VS_GOAL") ? atoi(getenv("TT_VS_GOAL")) : tt_vs_goal_pick(); }   /* (1.9.7: the Versus menu's Rounds to win -- first to 3, 5 (the default: a match of up to 9) or 7) */
 static uint32_t vs_pk_spawn(float x, float y, float z, int kind);
 static float vs_arena_r(void);
@@ -7501,7 +9147,42 @@ static void vs_shield_place(void)
     tt_dbg("[VS] the shield is at %.1f %.1f (%.1f from the heroes)\n", bx, by, sqrtf((bx - mx) * (bx - mx) + (by - my) * (by - my)));
 }
 int tt_vs_no_blows(void) { return vs_shield_mode() && vs_carrier < 0; }   /* (no blow counts while nobody has the shield) */
-int tt_vs_dmg_scale_pct(int victim) { return vs_shield_mode() && vs_carrier == (victim ^ 1) ? 133 : 100; }
+/* (B16) each hero's share of the damage he takes in Versus, from the bot leagues (B11, B13b, B15): the strong take more,
+ * the weak less. TT_VS_OLDBAL: everyone 100. TT_VS_TAKE="key:pct,...": overrides (tuning) */
+struct vs_pct { const char *k; int pct; };
+static int vs_hero_pct(int w, const struct vs_pct *tk, size_t ntk, const char *env)
+{
+    const char *nm, *ov;
+    size_t i, l;
+    if (!tt_vs_on() || getenv("TT_VS_OLDBAL")) return 100;
+    nm = vs_skin_name(w);
+    if (!nm) return 100;
+    l = strlen(nm);
+    if ((ov = getenv(env)) != NULL)
+        for (const char *s = ov; *s; ) {
+            const char *c = strchr(s, ':'), *e = strchr(s, ',');
+            if (!e) e = s + strlen(s);
+            if (c && c < e && (size_t)(c - s) == l && !strncmp(s, nm, l)) { int v = atoi(c + 1); if (v >= 25 && v <= 400) return v; }
+            s = *e ? e + 1 : e;
+        }
+    for (i = 0; i < ntk; i++) if (!strcmp(nm, tk[i].k)) return tk[i].pct;
+    return 100;
+}
+static int vs_take_pct(int victim)
+{
+    static const struct vs_pct tk[] = {
+        { "sauron", 150 }, { "frodo", 80 }, { "orc", 80 }, { "legolas", 85 }, { "urukhai", 85 }, { "urukarcher", 80 },
+        { "saruman", 90 }, { "gimli", 90 }, { "eomer", 90 }, { "rohanwarrior", 90 }, { "rohanarcher", 80 } };
+    return vs_hero_pct(victim, tk, sizeof tk / sizeof tk[0], "TT_VS_TAKE");
+}
+static int vs_give_pct(int victim)   /* (B16) a duel only: the attacker is the other player */
+{
+    static const struct vs_pct gv[] = { { "sauron", 100 } };   /* (C2j2: was 50; the per-hero table weighs his blows) */
+    extern int tt_vs_n(void);
+    if (tt_vs_n() != 2 || tt_vs_survival()) return 100;
+    return vs_hero_pct(victim ^ 1, gv, sizeof gv / sizeof gv[0], "TT_VS_GIVE");
+}
+int tt_vs_dmg_scale_pct(int victim) { return (vs_shield_mode() && vs_carrier == (victim ^ 1) ? 133 : 100) * vs_take_pct(victim) / 100 * vs_give_pct(victim) / 100; }
 static void vs_shield_frame(uint32_t now)
 {
     int w;
@@ -7562,11 +9243,12 @@ static void vs_free_spot(uint32_t hero, float ox, float oy, float dx, float dy, 
 /* (1.9.7) a hero off the edge of the map (the campaign's fall volumes and collision planes are the story's scripts,
  * left out in Versus: he fell through the sky forever, his tag over a grey nothing -- Gates of Moria, Fangorn, Amon
  * Hen): put back where he last stood on walkable ground once he is 10 units below it */
-static float vs_rs_pos[4][3]; static int vs_rs_ok;   /* (where each hero began the round) */
-static int vs_fell[4];   /* (1.9.9) off the map this round: the round lost (a kick off a ledge wins it) */
-static float vs_wz[4][8]; static uint32_t vs_wt[4][8], vs_back_t[4]; static int vs_wi[4];   /* (his height over the last 0.4 s; when he was last put back) */
+static float vs_rs_pos[VS_MAXP][3]; static int vs_rs_ok;   /* (where each hero began the round) */
+static int vs_fell[VS_MAXP];   /* (1.9.9) off the map this round: the round lost (a kick off a ledge wins it) */
+static float vs_wz[VS_MAXP][8]; static uint32_t vs_wt[VS_MAXP][8], vs_back_t[VS_MAXP]; static int vs_wi[VS_MAXP];   /* (his height over the last 0.4 s; when he was last put back) */
 /* (1.9.9) a pathmap pointer from the level's list (0x41F428 + 0x1088) that is one: past the level's own the list may hold
  * leftovers -- one with a size of millions sent the seams' walk out of memory (a crash entering Amon Hen on Windows) */
+#include "versus_arena.inc"
 static int vs_pm_ok(uint32_t q)
 {
     uint32_t base, W, H;
@@ -7589,12 +9271,20 @@ static int vs_union_walk(float x, float y)
 }
 void tt_vs_set_pm(uint32_t a, float x, float y)
 {
-    uint32_t i, cur = a >= 0x10000u ? MEM32(a + 0x2ECu) : ~0u; int best = -1; float bd = 1e9f, z;
+    uint32_t i, cur = a >= 0x10000u ? MEM32(a + 0x2ECu) : ~0u; int best = -1, strict = 0; float bd = 1e9f, z;
     if (a < 0x10000u || getenv("TT_VS_KEEPPM")) return;
     z = MEMF(a + 0xF8);
 #define VS_PM_ZD(q) (z < MEMF((q) + 0x50) ? MEMF((q) + 0x50) - z : z > MEMF((q) + 0x60) ? z - MEMF((q) + 0x60) : 0.0f)
     /* (1.9.9: by his height too -- Orthanc's five pathmaps lie one over another, the same x and y; the one at his feet) */
-    if (cur < 256u) { uint32_t q = MEM32(0x41F428u + 0x1088u + 4u * cur); if (vs_pm_ok(q) && x >= MEMF(q + 0x48) && x <= MEMF(q + 0x58) && y >= MEMF(q + 0x4C) && y <= MEMF(q + 0x5C) && VS_PM_ZD(q) < 4.0f) return; }
+    if (cur < 256u) { uint32_t q = MEM32(0x41F428u + 0x1088u + 4u * cur); if (vs_pm_ok(q) && x >= MEMF(q + 0x48) && x <= MEMF(q + 0x58) && y >= MEMF(q + 0x4C) && y <= MEMF(q + 0x5C) && VS_PM_ZD(q) < 4.0f) {
+        /* (CQXPM2) keep it only when his cell is walkable on it: inside its box but off its cells (Amon Hen's Rohan base pit,
+         * pathmap 7, holds node 16 in its box) the engine pulled a soldier put there straight back onto it; TT_VS_OLDCQXPM2=1 */
+        float sz = (float)(int32_t)MEM32(q + 0x68); int c, r, v;
+        if (getenv("TT_VS_OLDCQXPM2") || !(sz > 0.0f)) return;
+        c = (int)floorf((x - MEMF(q + 0x48)) / sz); r = (int)floorf((y - MEMF(q + 0x4C)) / sz);
+        v = c >= 0 && r >= 0 && c < (int)MEM32(q + 0x70) && r < (int)MEM32(q + 0x74) ? (MEM8(MEM32(q + 0x6Cu) + (uint32_t)((int)MEM32(q + 0x70) * r + c)) >> 2) & 3 : 1;
+        if (v == 0 || v == 2) return;
+        strict = 1; } }
     for (i = 0; i < 256; i++) { uint32_t q = MEM32(0x41F428u + 0x1088u + 4u * i); float ox, oy, sz, d; int c, r, v;
         if (!vs_pm_ok(q)) continue;
         ox = MEMF(q + 0x48); oy = MEMF(q + 0x4C); sz = (float)(int32_t)MEM32(q + 0x68);
@@ -7604,6 +9294,11 @@ void tt_vs_set_pm(uint32_t a, float x, float y)
         if (v != 0 && v != 2) continue;
         d = VS_PM_ZD(q); if (d < bd) { bd = d; best = (int)i; } }
 #undef VS_PM_ZD
+    if (strict) {   /* (CQXPM2) a pathmap at his feet only, else the old one as before */
+        static int lg;
+        if (best < 0 || bd >= 4.0f) return;
+        if (lg++ < 60) tt_dbg("[CQXPM2] %08X at %.1f %.1f %.1f: pathmap %u -> %d (off its cells)\n", a, x, y, z, cur, best);
+    }
     if (best >= 0) MEM32(a + 0x2ECu) = (uint32_t)best;
 }
 /* (1.9.9) the lowest ground the level has under x, y: the lowest of the pathmaps over it (their +0x50), 12 units under; over none,
@@ -7644,7 +9339,7 @@ static void vs_kicked_off(int w, uint32_t now)
     if (!tt_vs_tdm()) { if (w < 2 && !vs_fell[w]) { vs_fell[w] = 1; tt_dbg("[VS] P%d kicked off the edge: the round is P%d's\n", w + 1, 2 - w); } return; }
     if (coop_hero_down_n(w) || vs_fell[w]) return;
     vs_fell[w] = 1;
-    if (vs_kick_by[w] >= 0 && vs_kick_by[w] < 4) { vs4_hit_by[w] = vs_kick_by[w] + 1; vs4_hit_t[w] = now | 1u; }
+    if (vs_kick_by[w] >= 0 && vs_kick_by[w] < VS_MAXP) { vs4_hit_by[w] = vs_kick_by[w] + 1; vs4_hit_t[w] = now | 1u; }
     vs4_fall(w, now);
     tt_dbg("[VS] P%d kicked off the edge by P%d: down, the kill his\n", w + 1, vs_kick_by[w] + 1);
 }
@@ -7664,19 +9359,31 @@ static void vs_edge_guard(void)
                 in >= 0x80000000u && in < 0x88000000u ? MEMF(in + 0x214) : 0, in >= 0x80000000u && in < 0x88000000u ? MEMF(in + 0x218) : 0, in >= 0x80000000u && in < 0x88000000u ? MEMF(in + 0x21C) : 0,
                 b, b >= 0x80000000u && b < 0x88000000u ? MEMF(b + 0xE8) : 0, b >= 0x80000000u && b < 0x88000000u ? MEMF(b + 0xEC) : 0, b >= 0x80000000u && b < 0x88000000u ? MEMF(b + 0xF0) : 0, (int)MEM32(h + 0x2EC), vs_floor(MEMF(h + 0xF0), MEMF(h + 0xF4)));
             if (in >= 0x80000000u && in < 0x88000000u) { int q; tt_dbg("[VSDRAW]   P%d inst:", w + 1); for (q = 0x1F0; q < 0x240; q += 4) tt_dbg(" %X=%08X", q, MEM32(in + q)); tt_dbg("\n"); } } } }
-    for (w = 0; w < (tt_vs_tdm() ? 4 : 2); w++) {   /* (2.0.1: players 3 and 4 too -- they fell through the map for good, and no kick of theirs off a ledge counted) */
+    for (w = 0; w < c2k_vs_np(); w++) {   /* (2.0.1: players 3 and 4 too -- they fell through the map for good, and no kick of theirs off a ledge counted) */
         uint32_t h = w == 0 ? coop_first_char : w == 1 ? coop_p2 : coop_hero_n(w), pm; float x, y, z; int walk = 0;
         if (h < 0x10000u) continue;
         if (w >= 2 && coop_hero_down_n(w)) continue;
         x = MEMF(h + 0xF0); y = MEMF(h + 0xF4); z = MEMF(h + 0xF8);
         { COOP_PS unsigned lv = ~0u; if (lv != coop_level_n) { lv = coop_level_n; memset(vs_safe_ok, 0, sizeof vs_safe_ok); } }
+        if (vs_arena.loaded && vs_arena.nr) {
+            float kill = vs_arena.kill_ok ? vs_arena.kill_z : vs_floor(x, y);
+            if (!vs_have || vs_state == 3 || coop_hero_down_n(w) || vs_fell[w]) continue;
+            if (z < kill && !getenv("TT_VS_NOEDGEGUARD")) {
+                if (vs_kicked_t[w] && coop_now() - vs_kicked_t[w] < 4000u && !getenv("TT_VS_NOFALLLOSS")) vs_kicked_off(w, coop_now());
+                vs_place(w, "caida");
+            } else if (vs_arena_inside(x, y)) {
+                VsArenaPoint c = { { x, y, z }, 0 }; float p[3];
+                if (vs_arena_ground(&c, p) && fabsf(p[2] - z) < 0.25f) { memcpy(vs_safe[w], p, sizeof p); vs_safe_ok[w] = 1; }
+            }
+            continue;
+        }
         if (MEM32(0x1BB2A4u) == 13u && vs_have && !getenv("TT_VS_ORTHNOWALL") && vs_spot[w][2] > 100.0f && (z < vs_spot[w][2] - 12.0f || fabsf(x) > 17.5f || fabsf(y) > 17.5f)) {
             /* (1.9.9) Orthanc's summit (the walled square at 800 units): off it -- below it, or past its walls -- back at his spot of the match
              * at once (the usual put-back, to where he last stood, was past the wall again: he fell for good, a playtest) */
             float p[3]; uint32_t now = coop_now(); uint32_t o = (w & 1) ? coop_first_char : coop_p2;
             p[0] = vs_spot[w & 1][0]; p[1] = vs_spot[w & 1][1]; p[2] = vs_spot[w & 1][2] + 1.0f;
             if (o >= 0x10000u && (MEMF(o + 0xF0) - p[0]) * (MEMF(o + 0xF0) - p[0]) + (MEMF(o + 0xF4) - p[1]) * (MEMF(o + 0xF4) - p[1]) < 9.0f) { p[0] = vs_spot[(w & 1) ^ 1][0]; p[1] = vs_spot[(w & 1) ^ 1][1]; }   /* (the other stands there: the other spot) */
-            vs_place(h, p); MEMF(h + 0x90) = p[0]; MEMF(h + 0x94) = p[1]; MEMF(h + 0x98) = p[2];
+            vs_set_position(h, p); MEMF(h + 0x90) = p[0]; MEMF(h + 0x94) = p[1]; MEMF(h + 0x98) = p[2];
             vs_safe[w][0] = p[0]; vs_safe[w][1] = p[1]; vs_safe[w][2] = vs_spot[w & 1][2]; memset(vs_wt[w], 0, sizeof vs_wt[w]);
             tt_dbg("[VS] Orthanc's summit: P%d off it at %.1f %.1f %.1f -- back at %.1f %.1f %.1f\n", w + 1, x, y, z, p[0], p[1], p[2]);
             if (vs_state == 0 && !getenv("TT_VS_NOFALLLOSS") && vs_kicked_t[w] && now - vs_kicked_t[w] < 4000u && !vs_fell[w]) vs_kicked_off(w, now);
@@ -7687,7 +9394,7 @@ static void vs_edge_guard(void)
              * heading from the middle; a kick off the edge still wins the round (as a fall does elsewhere) */
             float r = sqrtf(x * x + y * y), p[3]; uint32_t now = coop_now();
             p[0] = r > 1.0f ? x / r * 20.0f : 20.0f; p[1] = r > 1.0f ? y / r * 20.0f : 0.0f; p[2] = 1.0f;
-            vs_place(h, p); MEMF(h + 0x90) = p[0]; MEMF(h + 0x94) = p[1]; MEMF(h + 0x98) = p[2];
+            vs_set_position(h, p); MEMF(h + 0x90) = p[0]; MEMF(h + 0x94) = p[1]; MEMF(h + 0x98) = p[2];
             vs_safe[w][0] = p[0]; vs_safe[w][1] = p[1]; vs_safe[w][2] = 0.0f; memset(vs_wt[w], 0, sizeof vs_wt[w]);
             tt_dbg("[VS] Orthanc: P%d off the summit at %.1f %.1f %.1f -- back at %.1f %.1f\n", w + 1, x, y, z, p[0], p[1]);
             if (vs_state == 0 && !getenv("TT_VS_NOFALLLOSS") && vs_kicked_t[w] && now - vs_kicked_t[w] < 4000u && !vs_fell[w]) vs_kicked_off(w, now);
@@ -7719,7 +9426,7 @@ static void vs_edge_guard(void)
                  * Hornburg Courtyard's south-east edge, each put beside the other below the floor, again and again -- the two sank
                  * through the world and the camera with them, "zoomed in and stayed", a playtest). Fallen twice in a row with the
                  * other no better: where he began the round */
-                COOP_PS uint32_t again_t[4]; COOP_PS int again_n[4];
+                COOP_PS uint32_t again_t[VS_MAXP]; COOP_PS int again_n[VS_MAXP];
                 float oz = o >= 0x10000u ? MEMF(o + 0xF8) : -1e9f, ox = o >= 0x10000u ? MEMF(o + 0xF0) : 0.0f, oy = o >= 0x10000u ? MEMF(o + 0xF4) : 0.0f;
                 int o_ok = o >= 0x10000u && oz > vs_floor(ox, oy) && oz > vs_safe[w < 2 ? w ^ 1 : w ^ 2][2] - 4.0f && vs_union_walk(ox, oy) == 1;
                 if (vs_back_t[w] && now - vs_back_t[w] < 3000u) again_n[w] = (again_t[w] && now - again_t[w] < 8000u) ? again_n[w] + 1 : 1; else again_n[w] = 0;
@@ -7728,7 +9435,8 @@ static void vs_edge_guard(void)
                     float *st = vs_rs_ok ? vs_rs_pos[w] : vs_spot[w & 1];
                     p[0] = st[0]; p[1] = st[1]; p[2] = st[2] + 1.0f;
                     vs_safe[w][0] = st[0]; vs_safe[w][1] = st[1]; vs_safe[w][2] = st[2];
-                    tt_dbg("[VS] P%d fell again (%d), P%d no ground to stand by: back where the round began, %.1f %.1f %.1f\n", w + 1, again_n[w], 2 - w, p[0], p[1], p[2]);
+                    if (vs_nslots() > 2) tt_dbg("[VS] P%d fell again (%d), nobody standing to put him by: back where the round began, %.1f %.1f %.1f\n", w + 1, again_n[w], p[0], p[1], p[2]);
+                    else tt_dbg("[VS] P%d fell again (%d), P%d no ground to stand by: back where the round began, %.1f %.1f %.1f\n", w + 1, again_n[w], (o == coop_first_char ? 1 : o == coop_p2 ? 2 : (w ^ 2) + 1), p[0], p[1], p[2]);
                     o = 0;   /* (not beside him) */
                 }
             }
@@ -7737,11 +9445,13 @@ static void vs_edge_guard(void)
                  * a rise sank through it, and each time he was put back a little lower -- through the map, the screen black,
                  * a playtest). Beside the other hero instead, a little above where he stands */
                 p[0] = MEMF(o + 0xF0) + 1.5f; p[1] = MEMF(o + 0xF4); p[2] = MEMF(o + 0xF8) + 3.0f;
+                if (vs_nslots() > 2) { static const float sx[8] = { 1.5f, -1.5f, 0.0f, 0.0f, 1.1f, -1.1f, 1.1f, -1.1f }, sy[8] = { 0.0f, 0.0f, 1.5f, -1.5f, 1.1f, -1.1f, -1.1f, 1.1f };   /* (v2, B5) each on his own side */
+                    p[0] = MEMF(o + 0xF0) + sx[w & 7]; p[1] = MEMF(o + 0xF4) + sy[w & 7]; }
                 vs_safe[w][0] = p[0]; vs_safe[w][1] = p[1]; vs_safe[w][2] = MEMF(o + 0xF8);
-                tt_dbg("[VS] P%d fell again from where he was put: beside P%d\n", w + 1, 2 - w);
+                tt_dbg("[VS] P%d fell again from where he was put: beside P%d\n", w + 1, (o == coop_first_char ? 1 : o == coop_p2 ? 2 : (w ^ 2) + 1));
             }
-            vs_back_t[w] = now | 1u;
-            vs_place(h, p); MEMF(h + 0x90) = p[0]; MEMF(h + 0x94) = p[1]; MEMF(h + 0x98) = p[2];
+            vs_back_t[w] = now | 1u; vs4_tgt_n[w] = -1;   /* (v2, B5: his start no longer kept by vs4_settle) */
+            vs_set_position(h, p); MEMF(h + 0x90) = p[0]; MEMF(h + 0x94) = p[1]; MEMF(h + 0x98) = p[2];
             memset(vs_wt[w], 0, sizeof vs_wt[w]);   /* (his height history starts again: the put-back spot is not "safe" until he stands there 0.4 s -- it
                                                      * was taken as safe the first frame, every time, and each fall put him back lower) */
             tt_dbg("[VS] P%d fell off the map at %.1f %.1f %.1f: back at %.1f %.1f %.1f\n", w + 1, x, y, z, p[0], p[1], p[2]);
@@ -7839,7 +9549,7 @@ static void vs_doom_walk(void)
                 if (!vs_doom_open(x, y, NULL) || !vs_doom_in(x, y)) { x = lx0[w]; y = ly0[w]; }   /* (the game's own move off the open ground: back) */
                 p[0] = x; p[1] = y; p[2] = zh[w];
                 if (push && along < 0.6f * step && step > 0.0f && vs_doom_open(x + dx * (step + 1.0f), y + dy * (step + 1.0f), NULL) && vs_doom_in(x + dx * step, y + dy * step)) { p[0] = x + dx * step; p[1] = y + dy * step; }
-                tt_vs_doom_placing = 1; vs_place(h, p); tt_vs_doom_placing = 0; MEMF(h + 0x2B4) = 0.0f; MEMF(h + 0x2B0) = 0.0f;
+                tt_vs_doom_placing = 1; vs_set_position(h, p); tt_vs_doom_placing = 0; MEMF(h + 0x2B4) = 0.0f; MEMF(h + 0x2B0) = 0.0f;
                 { int k; for (k = 0; k < 3; k++) { MEMF(h + 0x90 + 4 * k) = p[k]; MEMF(h + 0x140 + 4 * k) = p[k]; tt_vs_doom_want[w][k] = p[k]; } }
                 if (getenv("TT_VS_DOOMDBG")) { COOP_PS int n; if (n++ < 3000) tt_dbg("[DOOMDBG] P%d at %.2f %.2f (last %.2f %.2f) along %.3f step %.3f dir %.2f %.2f -> %.2f %.2f%s | walk here %d, ahead %d\n", w + 1, MEMF(h + 0xF0), MEMF(h + 0xF4), lx0[w], ly0[w], along, step, dx, dy, p[0], p[1], probe[w] ? " probe" : "", vs_doom_open(x, y, NULL), vs_doom_open(x + dx * (step + 1.0f), y + dy * (step + 1.0f), NULL)); }
                 x = p[0]; y = p[1];
@@ -8018,38 +9728,46 @@ static void vs_turnfix_frame(void)
 }
 static void vs_unstick(void)
 {
-    COOP_PS float px[2], py[2], sx[2], sy[2], sz2[2]; COOP_PS uint32_t tmv[2], tstep[2], hold[2]; COOP_PS int steps[2]; COOP_PS unsigned lv = ~0u;
+    COOP_PS float px[VS_MAXP], py[VS_MAXP], sx[VS_MAXP], sy[VS_MAXP], sz2[VS_MAXP]; COOP_PS uint32_t tmv[VS_MAXP], tstep[VS_MAXP], hold[VS_MAXP]; COOP_PS int steps[VS_MAXP]; COOP_PS unsigned lv = ~0u;   /* (C2: every player) */
     uint32_t now = coop_now(), cm = MEM32(0x43B164u); int w;
     if (getenv("TT_VS_NOUNSTICK") || cm < 0x10000u || !vs_have) return;
     if (MEM32(0x1BB2A4u) == 0u && !getenv("TT_VS_DOOMKEEP")) return;   /* (Mount Doom: vs_doom_walk carries them instead -- this one put player 2 back where he began pushing, every time) */   /* (1.9.9: on for player 2 -- he could be stuck where player 1 walked out, a playtest; player 1's with TT_VS_UNSTICK) */   /* (off: past those walls lay the voids between the level's pieces -- vs_gates joins them) */
     if (lv != coop_level_n) { lv = coop_level_n; memset(steps, 0, sizeof steps); memset(tmv, 0, sizeof tmv); }
-    for (w = 0; w < 2; w++) {
+    for (w = 0; w < vs_nslots(); w++) {   /* (v2: players 3 and 4 too, their pads at ports 2 and 3) */
         if (w == 0 && !getenv("TT_VS_UNSTICK")) continue;
-        uint32_t h = w ? coop_p2 : coop_first_char, r = COOP_PADREC(w ? 1u : (MEM32(0x1CB8B4u) < 4u ? MEM32(0x1CB8B4u) : 0u)); float x, y, z, lx, ly, fx, fy, fn, dx, dy, dn, moved; uint32_t pmi = 0;
+        uint32_t h = w >= 2 ? vs_actor(w) : w ? coop_p2 : coop_first_char, r = COOP_PADREC(w >= 4 ? 3u : w >= 2 ? (uint32_t)w : w ? 1u : (MEM32(0x1CB8B4u) < 4u ? MEM32(0x1CB8B4u) : 0u)); float x, y, z, lx, ly, fx, fy, fn, dx, dy, dn, moved; uint32_t pmi = 0;
         if (h < 0x10000u) continue;
         x = MEMF(h + 0xF0); y = MEMF(h + 0xF4); z = MEMF(h + 0xF8);
         lx = MEMF(r + 0x14); ly = MEMF(r + 0x18);
         if (w == 0) { extern volatile int tt_p1_autostick_on; extern volatile int16_t tt_p1_autostick[2]; if (tt_p1_autostick_on) { lx = tt_p1_autostick[0] / 32767.0f; ly = tt_p1_autostick[1] / 32767.0f; } }   /* (the walk test's stick) */
-        if (tstep[w] && now - tstep[w] < 1500u && z < sz2[w] - 8.0f) {   /* through, and falling: no ground there (a chasm the wall kept him from) -- back */
-            float p[3]; p[0] = sx[w]; p[1] = sy[w]; p[2] = sz2[w] + 0.5f; vs_place(h, p); MEMF(h + 0x90) = p[0]; MEMF(h + 0x94) = p[1]; MEMF(h + 0x98) = p[2];
+        if (!(vs_arena.loaded && vs_arena.nr) && tstep[w] && now - tstep[w] < 1500u && z < sz2[w] - 8.0f) {   /* through, and falling: no ground there (a chasm the wall kept him from) -- back */
+            float p[3]; p[0] = sx[w]; p[1] = sy[w]; p[2] = sz2[w] + 0.5f; vs_set_position(h, p); MEMF(h + 0x90) = p[0]; MEMF(h + 0x94) = p[1]; MEMF(h + 0x98) = p[2];
             tstep[w] = 0; steps[w] = 0; hold[w] = now + 2000u; tmv[w] = now; px[w] = p[0]; py[w] = p[1]; memset(vs_wt[w], 0, sizeof vs_wt[w]);
             if (w == 0) { extern float tt_walk_fall[3]; tt_walk_fall[0] = x; tt_walk_fall[1] = y; tt_walk_fall[2] = 1.0f; }
             if (getenv("TT_VS_UNSTICKLOG")) tt_dbg("[VS] P%d fell past the wall at %.1f %.1f: back at %.1f %.1f\n", w + 1, x, y, p[0], p[1]); continue; }
         moved = (x - px[w]) * (x - px[w]) + (y - py[w]) * (y - py[w]);
-        if (moved > 0.15f * 0.15f || vs_state != 0 || coop_down[w] || !(lx * lx + ly * ly > 0.25f)) {
+        if (moved > 0.15f * 0.15f || vs_state != 0 || (w >= 2 ? vs_down_abs(w) : coop_down[w]) || !(lx * lx + ly * ly > 0.25f)) {
             if (moved > 0.3f * 0.3f || !(lx * lx + ly * ly > 0.25f)) steps[w] = 0;
             px[w] = x; py[w] = y; tmv[w] = now; continue; }
         if (now - tmv[w] < 350u || now - tstep[w] < 120u || (int32_t)(hold[w] - now) > 0) continue;
+        if (vs_arena.loaded && vs_arena.nr && tt_vs_survival() && !(getenv("TT_VS_OLD20") && atoi(getenv("TT_VS_OLD20")) == 1)) { tmv[w] = now; continue; }   /* (B20) Survival: not back to the arena (the waves move on) */
+        if (vs_arena.loaded && vs_arena.nr) {
+            int j, melee = 0;
+            for (j = 0; j < vs_nslots(); j++) { uint32_t o = vs_actor(j); if (j != w && o >= 0x10000u && !vs_down_abs(j) && hypotf(x - MEMF(o + 0xF0), y - MEMF(o + 0xF4)) < 8) melee = 1; }
+            if (melee) { tmv[w] = now; continue; }
+            if (now - tmv[w] < 3000u) continue;
+            vs_place(w, "atasco"); hold[w] = now + 8000u; tmv[w] = now; continue;
+        }
         fx = MEMF(cm + 0x40) - MEMF(cm + 0x50); fy = MEMF(cm + 0x44) - MEMF(cm + 0x54); fn = sqrtf(fx * fx + fy * fy); if (fn < 1e-3f) continue; fx /= fn; fy /= fn;
         dx = ly * fx + lx * fy; dy = ly * fy - lx * fx; dn = sqrtf(dx * dx + dy * dy); if (dn < 1e-3f) continue; dx /= dn; dy /= dn;   /* (the stick on the ground: forward the camera's, right its right) */
         if (!steps[w]) { if (!vs_pm_walk_at(x + dx * 1.0f, y + dy * 1.0f, NULL) || !vs_pm_walk_at(x + dx * 2.5f, y + dy * 2.5f, NULL)) continue; sx[w] = x; sy[w] = y; sz2[w] = z; }
         tstep[w] = now;
-        if (steps[w] >= 7) { float p[3]; p[0] = sx[w]; p[1] = sy[w]; p[2] = sz2[w] + 0.5f; vs_place(h, p); steps[w] = 0; hold[w] = now + 1500u; tmv[w] = now; px[w] = p[0]; py[w] = p[1];
+        if (steps[w] >= 7) { float p[3]; p[0] = sx[w]; p[1] = sy[w]; p[2] = sz2[w] + 0.5f; vs_set_position(h, p); steps[w] = 0; hold[w] = now + 1500u; tmv[w] = now; px[w] = p[0]; py[w] = p[1];
             if (getenv("TT_VS_UNSTICKLOG")) tt_dbg("[VS] P%d: a thick wall, back at %.1f %.1f\n", w + 1, p[0], p[1]); continue; }
         {   float p[3]; p[0] = x + dx * 0.6f; p[1] = y + dy * 0.6f; p[2] = z + 2.0f;
             if (vs_pm_walk_at(p[0], p[1], &pmi)) { uint32_t cur = MEM32(h + 0x2ECu), q = cur < 256u ? MEM32(0x41F428u + 0x1088u + 4u * cur) : 0;
                 if (!(q >= 0x10000u && p[0] >= MEMF(q + 0x48) && p[0] <= MEMF(q + 0x58) && p[1] >= MEMF(q + 0x4C) && p[1] <= MEMF(q + 0x5C))) MEM32(h + 0x2ECu) = pmi; }
-            vs_place(h, p); steps[w]++; px[w] = p[0]; py[w] = p[1];
+            vs_set_position(h, p); steps[w]++; px[w] = p[0]; py[w] = p[1];
             if (getenv("TT_VS_UNSTICKLOG")) tt_dbg("[VS] P%d held against a wall at %.1f %.1f: a step on (%d)\n", w + 1, x, y, steps[w]); }
     }
 }
@@ -8145,34 +9863,34 @@ static void vs_open_seams(void)
                     ln[L++] = o ? (char)('A' + o) : (char)('0' + v); } ln[L++] = '\n'; fwrite(ln, 1, (size_t)L, f); } fclose(f); } }
     }
 }
+static int sv_old24(void); static int sv_gate_open(void);
 static void vs_gates(void)
 {
-    COOP_PS int in[2][8]; COOP_PS unsigned lv = ~0u; uint32_t lvl = MEM32(0x1BB2A4u); int w, g, ng = (int)(sizeof vs_gate_tab / sizeof vs_gate_tab[0]);
+    if (tt_vs_survival() && !sv_gate_open()) return;   /* (B24 zones) Survival: the bridge to Lurtz's ruins once they are open (wave 10) */   /* (B24) Survival: no jump to Lurtz's ruins (a playtest: "the bridge sends me to Lurtz") */
+    static int in[VS_MAXP][8]; static unsigned lv = ~0u; uint32_t lvl = MEM32(0x1BB2A4u); int w, g, nh = tt_coop_nplayers() > VS_MAXP ? VS_MAXP : tt_coop_nplayers(), ng = (int)(sizeof vs_gate_tab / sizeof vs_gate_tab[0]);   /* (C2: every player) */
     if (getenv("TT_VS_NOGATES") || !vs_have || vs_state != 0 || coop_first_char < 0x10000u || coop_p2 < 0x10000u) return;
     if (lv != coop_level_n) { lv = coop_level_n; memset(in, 0, sizeof in); }
-    for (w = 0; w < 2; w++) {
-        uint32_t h = w ? coop_p2 : coop_first_char; float x = MEMF(h + 0xF0), y = MEMF(h + 0xF4);
+    for (w = 0; w < nh && w < VS_MAXP; w++) {   /* (v2: every player, not players 1 and 2 alone) */
+        uint32_t h = w >= 2 ? vs_actor(w) : w ? coop_p2 : coop_first_char; float x, y;
+        if (h < 0x10000u) continue;
+        x = MEMF(h + 0xF0); y = MEMF(h + 0xF4);
         for (g = 0; g < ng && g < 8; g++) {
             const VsGate *G = &vs_gate_tab[g]; int now_in;
             if (G->level != lvl) continue;
-            now_in = (x - G->x) * (x - G->x) + (y - G->y) * (y - G->y) < G->r * G->r && !coop_down[w];
+            now_in = (x - G->x) * (x - G->x) + (y - G->y) * (y - G->y) < G->r * G->r && !vs_down_abs(w) && !vs_fell[w];
             if (now_in && !in[w][g]) {
                 int k, d; uint32_t pmi = 0;
-                for (k = 0; k < 2; k++) { uint32_t a = k ? coop_p2 : coop_first_char; float p[3];
-                    p[0] = G->tx + (k ? 2.0f * cosf(G->th + 1.5707963f) : 0.0f); p[1] = G->ty + (k ? 2.0f * sinf(G->th + 1.5707963f) : 0.0f); p[2] = G->tz + vs_lift();
-                    vs_place(a, p); MEMF(a + 0x90) = p[0]; MEMF(a + 0x94) = p[1]; MEMF(a + 0x98) = p[2];
+                for (k = 0; k < nh; k++) { uint32_t a = k >= 2 ? vs_actor(k) : k ? coop_p2 : coop_first_char; float p[3], off = k == 0 ? 0.0f : k == 1 ? 2.0f : k == 2 ? -2.0f : 4.0f;   /* (v2: players 3 and 4 beside them) */
+                    if (a < 0x10000u) continue;
+                    p[0] = G->tx + off * cosf(G->th + 1.5707963f); p[1] = G->ty + off * sinf(G->th + 1.5707963f); p[2] = G->tz + vs_lift();
+                    if (off != 0.0f && !vs_pm_walk_at(p[0], p[1], &pmi)) { tt_dbg("[VS] gate: P%d's place beside it off the ground, the gate's own\n", k + 1); p[0] = G->tx; p[1] = G->ty; }   /* (v2: the destination checked) */
+                    vs_set_position(a, p); MEMF(a + 0x90) = p[0]; MEMF(a + 0x94) = p[1]; MEMF(a + 0x98) = p[2];
                     if (vs_pm_walk_at(p[0], p[1], &pmi)) MEM32(a + 0x2ECu) = pmi;
                     vs_safe[k][0] = p[0]; vs_safe[k][1] = p[1]; vs_safe[k][2] = G->tz; memset(vs_wt[k], 0, sizeof vs_wt[k]); vs_back_t[k] = 0; }
-                for (k = 2; k < 4 && !getenv("TT_VS_GATEP12"); k++) { uint32_t a = coop_hero_n(k); float p[3], an = G->th + 1.5707963f * (k == 2 ? -1.0f : 2.0f);   /* (2.0.3) players 3
-                    * and 4 with them, a step to the other side and behind -- they were left where they were (a playtest: player 3 left in Fangorn's arena) */
-                    if (a < 0x10000u || a == coop_first_char || a == coop_p2 || coop_hero_down_n(k)) continue;
-                    p[0] = G->tx + 2.5f * cosf(an); p[1] = G->ty + 2.5f * sinf(an); p[2] = G->tz + vs_lift();
-                    vs_place(a, p); MEMF(a + 0x90) = p[0]; MEMF(a + 0x94) = p[1]; MEMF(a + 0x98) = p[2];
-                    { uint32_t pmk = 0; if (vs_pm_walk_at(p[0], p[1], &pmk)) MEM32(a + 0x2ECu) = pmk; } }
-                for (k = 0; k < 2; k++) for (d = 0; d < ng && d < 8; d++) { const VsGate *D = &vs_gate_tab[d];   /* (inside the gate they arrive in: it waits) */
+                for (k = 0; k < nh; k++) for (d = 0; d < ng && d < 8; d++) { const VsGate *D = &vs_gate_tab[d];   /* (inside the gate they arrive in: it waits) */
                     in[k][d] = D->level == lvl && (G->tx - D->x) * (G->tx - D->x) + (G->ty - D->y) * (G->ty - D->y) < (D->r + 3.0f) * (D->r + 3.0f); }
                 vs_cam_dx = cosf(G->th); vs_cam_dy = sinf(G->th);   /* (the camera behind them, facing on) */
-                tt_dbg("[VS] P%d walked into the gate at %.0f %.0f: both heroes to %.0f %.0f %.0f\n", w + 1, G->x, G->y, G->tx, G->ty, G->tz);
+                tt_dbg("[VS] P%d walked into the gate at %.0f %.0f: all %d heroes to %.0f %.0f %.0f\n", w + 1, G->x, G->y, nh, G->tx, G->ty, G->tz);
                 return;
             }
             in[w][g] = now_in;
@@ -8227,39 +9945,47 @@ static int vs_px_start(int k)
                     p[0] = MEMF(m + 0xF0) - fy * off[q][1] + fx * off[q][0]; p[1] = MEMF(m + 0xF4) + fx * off[q][1] + fy * off[q][0]; p[2] = MEMF(m + 0xF8) + vs_lift();
                     if (q == 4 || (MEMF(m + 0xF8) > vs_floor(p[0], p[1]) + 1.0f && !getenv("TT_VS_OLDSIDE"))) break; }
                 if (q == 4) { p[0] += 0.8f; p[2] += 0.5f; } }
-            vs_place(a, p);
+            vs_set_position(a, p);
             if (k + 1 < 4) { vs_rs_pos[k + 1][0] = p[0]; vs_rs_pos[k + 1][1] = p[1]; vs_rs_pos[k + 1][2] = p[2] - vs_lift(); vs_safe_ok[k + 1] = 0; memset(vs_wt[k + 1], 0, sizeof vs_wt[k + 1]); vs_back_t[k + 1] = 0; }   /* (2.0.1: his start and the edge guard's ground, anew) */
             { extern int tt_vs_no_ranged(void); int am = tt_vs_no_ranged() ? 0 : getenv("TT_VS_AMMO") ? atoi(getenv("TT_VS_AMMO")) : 10; MEM32(a + 0x304) = (MEM32(a + 0x304) & 0xFFFF0000u) | (uint32_t)(am & 0xFFFF); }
             tt_dbg(tt_vs_ffa() ? "[VS] P%d (free-for-all, %d) at the start off P%d\n" : "[VS] P%d (team %d) at the start beside P%d\n", k + 2, (k + 1) % 2 + 1, k == 1 ? 1 : 2);
     return 1;
 }
 static int vs_lost_down;   /* (a hero was down as the round ended) */
+#include "versus_voices_c6.inc"   /* (C6V) the heroes' voices by map */
+#include "versus_ia_nativa.inc"   /* (IA1-IA3) keep live chase orders, redo target/leader/arrows after OnSpawn */
+#include "versus_survival.inc"   /* (B19) Survival */
+#include "versus_sv_bloque3.inc"   /* B32 */
+#include "versus_conquest.inc"   /* (B27) Conquista, fase 1: motor de batalla (TT_VS_CONQUEST=1) */
+#include "versus_metrics.inc"
 static void vs_round_start(void)
 {
+    vs_b3_unko_all();
     char t[48]; int w, keep = vs_round > 0 && (vs_shield_mode() || vs_big_arena() || !getenv("TT_VS_RESETSPOTS"));
     if (MEM32(0x1BB2A4u) == 13u && !getenv("TT_VS_ORTHNOWALL")) keep = 0;
     if (tt_vs_tdm() && !getenv("TT_VS_TDMKEEP")) keep = 0;   /* (2.1) four players: every round from the match's two far spots, the teams apart (going on from
         * where they stood, a round on Weathertop began with the teams 20 units apart, a playtest) */   /* (1.9.9) Orthanc's summit, a walled square 32 units across: every round
         * from the match's two spots -- "set 42 units from P1 to go on" put the loser past its wall, to fall forever (a playtest) */   /* (1.9.9: every arena -- the next round from where they are, a playtest) */
     vs_lost_down = 0;
+    if (vs_arena_spawns()) { vs_arena_placed_round = -1; vs_arena_seen_at = 0; }
     memset(vs_fell, 0, sizeof vs_fell); memset(vs_stab_n, 0, sizeof vs_stab_n); memset(vs_k2p, 0, sizeof vs_k2p); memset(vs_kicked_t, 0, sizeof vs_kicked_t); memset(vs_kick_by, 0xFF, sizeof vs_kick_by);
     for (w = 0; w < 2; w++) {
         uint32_t a = w ? coop_p2 : coop_first_char;
         if (a < 0x10000u) continue;
         if (coop_down[w]) { coop_respawn(w); vs_lost_down = 1; }
         vs_full(a);
-        if (!keep) vs_place(a, vs_spot[w]);   /* (the bigger arenas: where they are, after the first) */
+        if (!keep && !vs_arena_spawns()) vs_set_position(a, vs_spot[w]);   /* (the bigger arenas: where they are, after the first) */
         {   extern int tt_vs_no_ranged(void); int am = tt_vs_no_ranged() ? 0 : getenv("TT_VS_AMMO") ? atoi(getenv("TT_VS_AMMO")) : 10;   /* ammo: 10 a round (none on Weathertop and the prologue) */
             MEM32(a + 0x304) = (MEM32(a + 0x304) & 0xFFFF0000u) | (uint32_t)(am & 0xFFFF); }
         tt_dbg("[VS] P%d at the start: ammo +304 %u +308 %u +30C %u\n", w + 1, MEM32(a + 0x304) & 0xFFFF, MEM32(a + 0x308), MEM32(a + 0x30C));
     }
-    if (keep && coop_first_char >= 0x10000u && coop_p2 >= 0x10000u) {   /* going on where they are: the one who fell (or player 2) set
+    if (keep && !vs_arena_spawns() && !tt_vs_survival() && coop_first_char >= 0x10000u && coop_p2 >= 0x10000u) {   /* going on where they are: the one who fell (or player 2) set
                                                                            * apart from the other if they stand too close */
         int l = vs_last_win == 0 ? 1 : vs_last_win == 1 ? 0 : 1; uint32_t L = l ? coop_p2 : coop_first_char, W = l ? coop_first_char : coop_p2;
         float dx = MEMF(L + 0xF0) - MEMF(W + 0xF0), dy = MEMF(L + 0xF4) - MEMF(W + 0xF4), sp = vs_spacing(), p[3];
         {   extern int tt_vs_spot_from(float x0, float y0, float lo, float want, float hi, float *p);
             if (vs_lost_down && !getenv("TT_VS_OLDRESPAWN") && MEM32(0x1BB2A4u) != 12u && MEM32(0x1BB2A4u) != 6u && tt_vs_spot_from(MEMF(W + 0xF0), MEMF(W + 0xF4), 12.0f, sp, 90.0f, p)) {   /* (1.9.9) he was down: back at one of the level's own points, on its main ground */
-                p[2] += vs_lift() * 0.5f; vs_place(L, p); tt_dbg("[VS] P%d back at the level's point %.1f %.1f %.1f, %.0f units from P%d\n", l + 1, p[0], p[1], p[2], sqrtf((p[0] - MEMF(W + 0xF0)) * (p[0] - MEMF(W + 0xF0)) + (p[1] - MEMF(W + 0xF4)) * (p[1] - MEMF(W + 0xF4))), 2 - l);
+                p[2] += vs_lift() * 0.5f; vs_set_position(L, p); tt_dbg("[VS] P%d back at the level's point %.1f %.1f %.1f, %.0f units from P%d\n", l + 1, p[0], p[1], p[2], sqrtf((p[0] - MEMF(W + 0xF0)) * (p[0] - MEMF(W + 0xF0)) + (p[1] - MEMF(W + 0xF4)) * (p[1] - MEMF(W + 0xF4))), 2 - l);
                 dx = dy = 1e4f; }
         }
         {   /* (2.0.3) the winner, going on where he stands: if that is not walkable ground (a Troll Battle's round ended with a troll
@@ -8272,7 +9998,7 @@ static void vs_round_start(void)
         }
         if (dx * dx + dy * dy < sp * sp) {
             vs_free_spot(W, MEMF(W + 0xF0), MEMF(W + 0xF4), dx, dy, sp, &p[0], &p[1]); p[2] = fmaxf(MEMF(W + 0xF8), MEMF(L + 0xF8)) + vs_lift();   /* (1.9.9: a little above the higher of the two -- he drops onto the ground there; at the winner's height he could start under a rise and fall through) */
-            vs_place(L, p); tt_dbg("[VS] P%d set %.0f units from P%d to go on\n", l + 1, sp, 2 - l);
+            vs_set_position(L, p); tt_dbg("[VS] P%d set %.0f units from P%d to go on\n", l + 1, sp, 2 - l);
         }
     }
     if (tt_vs_tdm()) { int k;   /* (2.1) Team Deathmatch: players 3 and 4 up again, whole, beside their teammates (3 beside 1, 4 beside 2) */
@@ -8285,12 +10011,21 @@ static void vs_round_start(void)
     vs_taken0[0] = tt_vs_st[0].taken; vs_taken0[1] = tt_vs_st[1].taken;   /* (the round's blows taken, for the achievements) */
     { int k; for (k = 0; k < 2; k++) { uint32_t a = k ? coop_p2 : coop_first_char; if (a >= 0x10000u) { vs_rs_pos[k][0] = MEMF(a + 0xF0); vs_rs_pos[k][1] = MEMF(a + 0xF4); vs_rs_pos[k][2] = MEMF(a + 0xF8); } } vs_rs_ok = 1; }   /* (where the round began: Restart Round) */
     if (getenv("TT_VS_FOERESET")) vs_foes_note();   /* (1.9.9: off -- a playtest saw no enemies on the map with it; TT_VS_FOERESET: on, testing) */
+    vs4_round_start();   /* (players 3 and 4) */
     vs_round++; vs_state = 3; vs_t = coop_now();   /* the countdown first: both frozen (tt_vs_frozen) */
     if (vs_shield_mode()) snprintf(t, sizeof t, vs_carrier < 0 ? "FIND THE SHIELD   P1 %d - %d P2" : "P1 %d - %d P2", vs_score[0], vs_score[1]);
+    else if (sv_on()) { sv_wave_start(t, sizeof t);   /* (B19) "WAVE N: ITS KIND" */
+        if (sv_wave > sv_base + 1 && !sv_old20()) vs_t = coop_now() - 4000u; }   /* (B20) the countdown the first wave only: the next at once (a playtest) */
     else if (tt_vs_ffa()) snprintf(t, sizeof t, "ROUND %d   P1 %d  P2 %d  P3 %d  P4 %d", vs_round, tt_vs_ffa_score[0], tt_vs_ffa_score[1], tt_vs_ffa_score[2], tt_vs_ffa_score[3]);
     else if (tt_vs_tdm()) snprintf(t, sizeof t, "ROUND %d   TEAM 1 %d - %d TEAM 2", vs_round, vs_score[0], vs_score[1]);
     else snprintf(t, sizeof t, "ROUND %d   P1 %d - %d P2", vs_round, vs_score[0], vs_score[1]);
-    vs_say(t, 1000u);
+    vs_say_big(t, 1000u);
+    if (sv_on()) sv8e_hint();   /* (F8E) */
+    if (vs_round == 1 && sv_on() && !getenv("TT_VS_NOINTRO")) {
+        vs_big_next = 0xFF80D080u;
+        vs_say_big(tt_mode_text("SURVIVAL | HOLD OFF THE WAVES", "SUPERVIVENCIA | AGUANTA LAS OLEADAS"), 3000u);
+    }
+    vs4_banner_round();
     { extern void tt_vs_play_mode_wav(const char *name, float vol); tt_vs_play_mode_wav("round_start.wav", 1.0f); }   /* (1.9.9: versus\round_start.wav, Troll Battle's troll_round_start.wav; none: silent) */
 }
 /* (Versus) the arena's music: the donor level's track (versus.c; its bank in place of the arena's, lang.c), started as
@@ -8329,13 +10064,17 @@ static void vs_countdown(uint32_t now)
     extern void tt_opt_move_sound(void); extern void tt_vs_play_wav(const char *name, float vol);
     static int shown = -1; static uint32_t t_of = ~0u; uint32_t e = now - vs_t; int k = (int)(e / 1000u);
     if (t_of != vs_t) { t_of = vs_t; shown = 0; }
+    if (cq_on() && !getenv("TT_VS_OLDCQ20")) { shown = 3; e = e < 500u ? 0u : e + 3500u; k = (int)(e / 1000u); }   /* (CQ20) Conquest: no 3-2-1, 0.5 s to land */
     if (k > shown && k >= 1 && k <= 3) { char t[8]; shown = k; snprintf(t, sizeof t, "%d", 4 - k); vs_say(t, 1000u);
         { extern int tt_vs_play_ring(void); if (!tt_vs_play_ring()) { uint32_t sp = esp, r0 = eax, r1 = ecx, r2 = edx; tt_opt_move_sound(); esp = sp; eax = r0; ecx = r1; edx = r2; } } }
+    if (k < 4) vs4_settle(now);   /* (v2, B5) players 3 and 4: built late, or not where they were put */
+    if (k >= 4 && !(vs_arena_spawns() ? vs_arena_ready(now) : vs4_ready(now))) return;   /* (v2: a player's hero not built yet -- held at "1") */
     if (k >= 4) { extern void tt_vs_play_mode_wav(const char *name, float vol); vs_state = 0;
         if (!vs_shield_mode() && !getenv("TT_VS_PKATSTART")) vs_round_pickups();   /* (1.9.9) the round's pickups once the heroes have landed: put out as the round began,
          * they hung 6 units over the ground (the heroes are dropped in from above) -- out of everyone's reach, a playtest: "player 2 should
-         * be able to pick them up" */ vs_round_t0 = now; vs_say("FIGHT!", 1200u); tt_vs_play_mode_wav("fight.wav", 1.0f); vs_music_start(); }
+         * be able to pick them up" */ vs_round_t0 = now; vs_say(tt_mode_text("FIGHT!", "A LUCHAR!"), 1200u); tt_vs_play_mode_wav("fight.wav", 1.0f); vs_music_start(); }
 }
+#include "versus_ko.inc"
 static int coop_dp_from;   /* (2.1: 1 in player 3's or 4's context -- player 1 is posed in player 2's) */
 static void coop_down_pose(uint32_t now)
 {
@@ -8421,6 +10160,19 @@ static int vs_union_walk_z(float x, float y, float z)
         if (v == 0 || v == 2) return 1; }
     return any ? 0 : -1;
 }
+static int vs_union_rim_z(float x, float y, float z)   /* (v2, AI) 1: a pathmap at that height has a rim cell (open, byte&3 set) there */
+{
+    uint32_t i;
+    for (i = 0; i < 256; i++) { uint32_t q = MEM32(0x41F428u + 0x1088u + 4u * i); float ox, oy, sz; int c, r, v;
+        if (!vs_pm_ok(q)) continue;
+        if (z < MEMF(q + 0x50) - 3.0f || z > MEMF(q + 0x60) + 3.0f) continue;
+        ox = MEMF(q + 0x48); oy = MEMF(q + 0x4C); sz = (float)(int32_t)MEM32(q + 0x68);
+        c = (int)floorf((x - ox) / sz); r = (int)floorf((y - oy) / sz);
+        if (c < 0 || r < 0 || c >= (int)MEM32(q + 0x70) || r >= (int)MEM32(q + 0x74)) continue;
+        v = MEM8(MEM32(q + 0x6Cu) + (uint32_t)((int)MEM32(q + 0x70) * r + c));
+        if ((v & 3) && (((v >> 2) & 3) == 0 || ((v >> 2) & 3) == 2)) return 1; }
+    return 0;
+}
 static float vs_eye_gz = -1e9f;   /* (the heroes' ground height for vs_eye_sees, set by vs_camera) */
 static int vs_eye_sees(float mx, float my, float ex, float ey)
 {
@@ -8437,7 +10189,7 @@ static int vs_eye_sees(float mx, float my, float ex, float ey)
 }
 static float vs_tdm_sep = -1.0f;
 #define VS_CAMLOS(x0, y0, z0, x1, y1, z1) vs_los(x0, y0, z0, x1, y1, z1)
-static void vs_camera(void)
+static void vs_camera_legacy(void)
 {
     uint32_t cm = MEM32(0x43B164u), a = coop_first_char, b = coop_p2; float mx, my, mz, lx, ly, ex, ey, hx, hy, hn, d, sep, back, up;
     if (cm < 0x10000u || a < 0x10000u || b < 0x10000u || getenv("TT_VS_NOCAM")) return;
@@ -8463,6 +10215,7 @@ static void vs_camera(void)
         vs_tdm_sep = n ? tdm_sep : -1.0f;
     }
     if (getenv("TT_VS_CAMP1")) { mx = MEMF(a + 0xF0); my = MEMF(a + 0xF4); mz = MEMF(a + 0xF8); }   /* (test: on player 1 alone) */
+    if (vs_nslots() > 2 && !getenv("TT_VS_CAMP1")) vs4_cam_mid(&mx, &my, &mz);   /* (3 and 4 players: on those standing) */
     lx = MEMF(cm + 0x40); ly = MEMF(cm + 0x44); ex = MEMF(cm + 0x50); ey = MEMF(cm + 0x54);
     d = sqrtf((lx - mx) * (lx - mx) + (ly - my) * (ly - my));
     if (!vs_cam_ours && vs_have && sqrtf((ex - mx) * (ex - mx) + (ey - my) * (ey - my)) > 26.0f) d = 99.0f;   /* (the eye far off: as stuck) */
@@ -8474,8 +10227,9 @@ static void vs_camera(void)
         float r = sqrtf(mx * mx + my * my); vs_cam_ours = 1;
         if (r > 2.0f) { vs_cam_dx = -mx / r; vs_cam_dy = -my / r; }
     }
+    if (vs_nslots() > 2) vs_cam_ours = 1;
     if (!vs_cam_ours) return;
-    sep = sqrtf((MEMF(a + 0xF0) - MEMF(b + 0xF0)) * (MEMF(a + 0xF0) - MEMF(b + 0xF0)) + (MEMF(a + 0xF4) - MEMF(b + 0xF4)) * (MEMF(a + 0xF4) - MEMF(b + 0xF4)));
+    sep = vs_nslots() > 2 ? vs4_cam_sep() : sqrtf((MEMF(a + 0xF0) - MEMF(b + 0xF0)) * (MEMF(a + 0xF0) - MEMF(b + 0xF0)) + (MEMF(a + 0xF4) - MEMF(b + 0xF4)) * (MEMF(a + 0xF4) - MEMF(b + 0xF4)));
     if (vs_tdm_sep >= 0.0f) sep = vs_tdm_sep;
     back = (getenv("TT_VS_CAMDIST") ? (float)atof(getenv("TT_VS_CAMDIST")) : MEM32(0x1BB2A4u) == 12u ? 20.0f : 17.0f) + 0.5f * (sep > 6.0f ? sep - 6.0f : 0.0f);
     up = (getenv("TT_VS_CAMUP") ? (float)atof(getenv("TT_VS_CAMUP")) : MEM32(0x1BB2A4u) == 12u ? 8.5f : 9.5f) + 0.25f * (sep > 6.0f ? sep - 6.0f : 0.0f);
@@ -8486,6 +10240,8 @@ static void vs_camera(void)
         for (w2 = 0; w2 < 2; w2++) { const char *sk = vs_skin_name(w2); if (sk && (!strcmp(sk, "ent") || !strcmp(sk, "troll") || !strcmp(sk, "troll2"))) big = 1; }
         if (big && !(getenv("TT_VS_BIGCAM") && !atoi(getenv("TT_VS_BIGCAM")))) { back += 9.0f; up += 6.0f; }
     }
+    if (vs_nslots() > 2) { float kp; if (vs4_big_extra() && !(getenv("TT_VS_BIGCAM") && !atoi(getenv("TT_VS_BIGCAM")))) { back += 9.0f; up += 6.0f; }
+        kp = vs4_cam_pull(); back *= kp; up *= 0.4f + 0.6f * kp; }   /* (v2: a big hero among 3 and 4; walls hiding most of them: in) */
     MEMF(cm + 0x40) = mx; MEMF(cm + 0x44) = my; MEMF(cm + 0x48) = mz + 1.5f; vs_eye_gz = mz;
     {   /* (1.9.7) the eye kept inside the level: past its edge (the pathmaps' grids end) stands the brown wall the level
          * is walled in by, and an eye behind it saw only that wall -- the map "cut off", the heroes in it unseen (Amon Hen).
@@ -8568,29 +10324,462 @@ static void vs_camera(void)
 /* (Versus) our camera again right after the game's camera update (0x68DC0), so the view it makes is ours: it was
  * written later in the frame, and the level's culling still went by the level's own camera -- on Amon Hen the ground
  * past a point was not drawn (the level's camera elsewhere) */
-int tt_vs_camera_after(void) { if (!tt_vs_on() || !vs_cam_ours || !vs_have) return 0; vs_camera(); return 1; }
-static float vs_arena_r(void) { if (getenv("TT_VS_ARENAR")) return (float)atof(getenv("TT_VS_ARENAR")); return 0.0f; }   /* (1.9.9: none -- Amon Hen had 50 units, the rest of its map drawn now, every sector and its props out of the way) */   /* (1.9.9: none -- Amon Hen had 50 units, the rest of its map drawn now, every sector and its props out of the way) */
+/* Frame a set of live bodies, rather than clamping their separation to 18 and
+ * pulling the eye into the fight when an occlusion probe is dark. */
+/* The game's own ray query (0x44760, the one its geometry tests use): one ray a->b against the level's triangles.
+ * The record (guest memory): +0 start, +0x10 end, +0x20 end-start (w 1), +0x30 radius, +0x44 mask, +0x48 ~0;
+ * out: +0x6C bit 0 hit, +0x5C t (0..1). Only triangles facing the ray count, so it is cast both ways.
+ * Returns the free part of a->b (1 = clear). Not reentrant (0x3C3DA8 scratch); every register, the FPU and SSE
+ * are put back, as for the sweep query. */
+static float vs_ray1(uint32_t s, const float *a, const float *b)
+{
+    TTSweepCPU cpu; uint32_t seh = MEM32(XBOX_FS_BASE); int j; float t;
+    for (j = 0; j < 3; j++) { MEMF(s + 4u * (uint32_t)j) = a[j]; MEMF(s + 0x10u + 4u * (uint32_t)j) = b[j]; MEMF(s + 0x20u + 4u * (uint32_t)j) = b[j] - a[j]; }
+    MEMF(s + 0x0C) = MEMF(s + 0x1C) = MEMF(s + 0x2C) = 1.0f;
+    MEM32(s + 0x30) = MEM32(s + 0x34) = MEM32(s + 0x38) = MEM32(s + 0x44) = 0; MEM32(s + 0x48) = 0xFFFFFFFFu;
+    MEM32(s + 0x6C) = 0; MEMF(s + 0x5C) = 1e7f;
+    tt_sweep_cpu_save(&cpu);
+    tt_gcall(0x00044760u, 0, 1, &s);
+    tt_sweep_cpu_restore(&cpu); MEM32(XBOX_FS_BASE) = seh;
+    t = MEMF(s + 0x5C);
+    return (MEM32(s + 0x6C) & 1u) && t >= 0.0f && t < 1.0f ? t : 1.0f;
+}
+static float vs_ray(float ax, float ay, float az, float bx, float by, float bz)
+{
+    static uint32_t s; float a[3] = { ax, ay, az }, b[3] = { bx, by, bz }, f, r;
+    uint32_t w = MEM32(0x3C35A0u);
+    static int off = -1;
+    if (off < 0) off = getenv("TT_VS_NORAY") != 0;
+    /* The arena collision tree may already be gone during a menu fade. */
+    if (off || MEM32(0x4AD050u) != 6u || !coop_va_ok(w, 0x48u) ||
+        !coop_va_ok(MEM32(w + 0x44u), 0x50u)) return 1.0f;
+    if (!s) { extern uint32_t xbox_ContiguousAlloc(uint32_t size, uint32_t alignment); s = xbox_ContiguousAlloc(0x100u, 16u); if (!s) return 1.0f; }
+    f = vs_ray1(s, a, b);
+    r = vs_ray1(s, b, a);
+    return fminf(f, r < 1.0f ? 1.0f - r : 1.0f);
+}
+static int vs_cam_live(int p)
+{
+    uint32_t a = vs_actor(p);
+    return a >= 0x10000u && !vs_down_abs(p) && !vs_fell[p] && (int32_t)MEM32(a + 0x2FC) > 0;
+}
+static float vs_cam_fit(float mx, float my, float mz, float hx, float hy, float pitch, int follow)
+{
+    float c = cosf(pitch), s = sinf(pitch), length = 30.0f;
+    int p, j, n = vs_nslots();
+    for (p = 0; p < n; p++) if ((follow < 0 || p == follow) && vs_cam_live(p)) {
+        uint32_t a = vs_actor(p); float dx = MEMF(a + 0xF0) - mx, dy = MEMF(a + 0xF4) - my;
+        float tall = vs_cpu_big(vs_skin_abs(p)) ? 12.0f : 4.0f;
+        for (j = 0; j < 2; j++) {
+            float dz = MEMF(a + 0xF8) + (j ? tall : -1.0f) - mz;
+            float fwd = (dx * hx + dy * hy) * c - dz * s;
+            float vert = (dx * hx + dy * hy) * s + dz * c;
+            /* Conservative 4:3 safe area also works on the wider viewport. */
+            length = fmaxf(length, fabsf(vert) / 0.29f - fwd + 5.0f);
+            length = fmaxf(length, (fabsf(-hy * dx + hx * dy) + 2.5f) / 0.39f - fwd + 5.0f);
+        }
+    }
+    return fminf(length, 110.0f);
+}
+/* One candidate view: heading (radians, the eye looks along it), pitch, wanted length. Its eye is brought in only as
+ * far as the level's own triangles demand (the ray from the look-at to the eye, 2 units of room kept), and it costs
+ * for every body it cannot see, for being brought in, and for how far it turns from the present view. */
+typedef struct { float heading, pitch, want, len, cost; int blocked, pillars, bodies; } VsCamCand;
+/* A ceiling the level's collision triangles do not have (Balin's Tomb: an eye above it saw the roof from outside,
+ * the ray going through): the eye kept at most this far above the look-at, the view flatter rather than nearer. */
+static float vs_cam_ceil;
+static float vs_cam_pitch_cap(float pitch, float len)
+{
+    return vs_cam_ceil > 0.0f && sinf(pitch) * len > vs_cam_ceil ? asinf(fminf(vs_cam_ceil / len, 1.0f)) : pitch;
+}
+#define VS_CAM_MIN 10.0f
+static float vs_cam_search_ms;   /* (the slowest search since the last log line) */
+/* What the rays cannot see: walls and ruins drawn but not among the collision triangles (Weathertop's ring, a bot run:
+ * the view chosen clear, the fighters behind stone). The markers' depth probe (below, coop_tag_hidden) sees what is
+ * drawn: once the ones framed are behind something with the view settled, that heading is barred for a while and the
+ * search goes on at once; still hidden, the eye comes in slowly (never the old jump into the fight) */
+static int coop_tag_hidden[VS_MAXP];
+static float vs_cam_veto_h[4]; static uint32_t vs_cam_veto_t[4], vs_cam_now;
+#include "versus_camera_audit.inc"
+static void vs_cam_eval(VsCamCand *c, float mx, float my, float mz, int follow, float cur_heading, int jpitch, float bound)
+{
+    float hx = cosf(c->heading), hy = sinf(c->heading), cp, sp, f, ex, ey, ez, cost;
+    int p, n = vs_nslots();
+    c->blocked = c->pillars = c->bodies = 0;
+    cost = fabsf(remainderf(c->heading - cur_heading, 6.2831853f)) * 9.0f + (float)jpitch * 7.0f;
+    for (p = 0; p < 4; p++) if (vs_cam_veto_t[p] && (int32_t)(vs_cam_veto_t[p] - vs_cam_now) > 0 && fabsf(remainderf(c->heading - vs_cam_veto_h[p], 6.2831853f)) < 0.45f) cost += 120.0f;
+    c->pitch = vs_cam_pitch_cap(c->pitch, c->want); cp = cosf(c->pitch); sp = sinf(c->pitch);
+    f = vs_ray(mx, my, mz, mx - hx * cp * (c->want + 2.0f), my - hy * cp * (c->want + 2.0f), mz + sp * (c->want + 2.0f));
+    c->len = fmaxf(f * (c->want + 2.0f) - 2.0f, VS_CAM_MIN);
+    cost += (1.0f - c->len / c->want) * 80.0f;
+    ex = mx - hx * cp * c->len; ey = my - hy * cp * c->len; ez = mz + sp * c->len;
+    /* (the game's ray is the dear part: the cheap tests first, and no more rays once this view cannot be the best) */
+    for (p = 0; p < n && cost < bound; p++) if ((follow < 0 || follow == p) && vs_cam_live(p)) {
+        uint32_t a = vs_actor(p); float bx = MEMF(a + 0xF0), by = MEMF(a + 0xF4), bz = MEMF(a + 0xF8) + 2.5f;
+        float d = sqrtf((ex - bx) * (ex - bx) + (ey - by) * (ey - by) + (ez - bz) * (ez - bz));
+        int q;
+        if (d <= 1.0f) continue;
+        for (q = 0; q < n; q++) if (q != p && vs_cam_live(q)) {   /* another fighter between this one and the lens */
+            uint32_t o = vs_actor(q); float ox = MEMF(o + 0xF0) - bx, oy = MEMF(o + 0xF4) - by, oz = MEMF(o + 0xF8) + 2.5f - bz;
+            float t = (ox * (ex - bx) + oy * (ey - by) + oz * (ez - bz)) / (d * d), r = vs_cpu_big(vs_skin_abs(q)) ? 4.0f : 2.0f;
+            float px = ox - (ex - bx) * t, py = oy - (ey - by) * t, pz = oz - (ez - bz) * t;
+            if (t > 0.12f && t < 0.97f && px * px + py * py + pz * pz < r * r) { c->bodies++; cost += 30.0f; break; }
+        }
+        if (vs_cam_ceil > 0.0f) {   /* (Balin's Tomb: its pillars are not among the collision triangles, only holes in the pathmaps;
+             * the low part of the sight line, where a pillar would stand in it) */
+            float dxy = sqrtf((ex - bx) * (ex - bx) + (ey - by) * (ey - by)), t;
+            for (t = 2.0f; t < dxy * 0.7f; t += 1.0f) if (vs_union_walk(bx + (ex - bx) * t / dxy, by + (ey - by) * t / dxy) == 0) { c->pillars++; cost += 40.0f; break; }
+        }
+        if (cost < bound && vs_ray(bx, by, bz, ex, ey, ez) * d < d - 0.75f) { c->blocked++; cost += 100.0f; }
+    }
+    c->cost = cost;
+}
+#include "versus_camera.inc"
+static void vs_camera_before_b2(void)
+{
+    extern int tt_vs_cpu(int), tt_vs_camera_mode(void), tt_in_scene(void);
+    static unsigned level = ~0u; static uint32_t tick, searched;
+    static int solved, vetoes; static float look[3], heading = 1.5707963f, pitch = 0.45f, len = 34.0f, aim_heading, aim_pitch, aim_len, aim_cost, hide = 1.0f;
+    static uint32_t hid_t, veto_t;
+    uint32_t cm = MEM32(0x43B164u), now = coop_now(), lv = MEM32(0x1BB2A4u);
+    int p, n = vs_nslots(), humans = 0, human = -1, follow, live = 0, j, big = 0;
+    float lo[3] = { 1e9f, 1e9f, 1e9f }, hi[3] = { -1e9f, -1e9f, -1e9f }, mx, my, mz, dt, back, up, want, pitch0, pref;
+    if (getenv("TT_VS_LEGACYCAM")) { vs_camera_legacy(); return; }
+    if (cm < 0x10000u || !vs_have || getenv("TT_VS_NOCAM") || tt_in_scene()) return;
+    vs_cam_ours = 1;
+    if (level != coop_level_n) {
+        float dx = MEMF(cm + 0x40) - MEMF(cm + 0x50), dy = MEMF(cm + 0x44) - MEMF(cm + 0x54);
+        level = coop_level_n; tick = searched = 0; solved = 0; hid_t = 0; hide = 1.0f; memset(vs_cam_veto_t, 0, sizeof vs_cam_veto_t);
+        if (dx * dx + dy * dy > 0.1f) heading = atan2f(dy, dx);
+    }
+    for (p = 0; p < n; p++) {
+        if (!tt_vs_cpu(p)) { humans++; human = p; }
+        if (vs_cam_live(p)) { uint32_t a = vs_actor(p); live++; if (vs_cpu_big(vs_skin_abs(p))) big = 1;
+            for (j = 0; j < 3; j++) { float v = MEMF(a + 0xF0u + (uint32_t)j * 4u); lo[j] = fminf(lo[j], v); hi[j] = fmaxf(hi[j], v); } }
+    }
+    if (!live) return;
+    follow = !tt_vs_camera_mode() && humans == 1 && vs_cam_live(human) ? human : -1;
+    mx = (lo[0] + hi[0]) * 0.5f; my = (lo[1] + hi[1]) * 0.5f; mz = hi[2] + 2.0f;
+    if (follow >= 0) {
+        uint32_t a = vs_actor(follow), foe = 0;
+        mx = MEMF(a + 0xF0); my = MEMF(a + 0xF4); mz = MEMF(a + 0xF8) + 2.0f;
+        if (vs_pick_foe(follow, 0, &foe) >= 0) {
+            float dx = MEMF(foe + 0xF0) - mx, dy = MEMF(foe + 0xF4) - my, l = sqrtf(dx * dx + dy * dy);
+            float k = l > 15.0f ? 3.0f / l : 0.20f; mx += dx * k; my += dy * k;
+        }
+    }
+    dt = tick ? fminf((float)(now - tick) * 0.001f, 0.10f) : 0.0f; tick = now;
+    if (solved) { float k = fminf(1.0f, dt * 8.0f); mx = look[0] + (mx - look[0]) * k; my = look[1] + (my - look[1]) * k; mz = look[2] + (mz - look[2]) * k; }
+    look[0] = mx; look[1] = my; look[2] = mz;
+    /* The wanted view: 31 back, 15 up from the one followed (a playtest: "too much zoom, further back"); the whole
+     * fight framed, never nearer than that; a troll or the Ent in it, further and higher (as 1.9.9's 1v1 camera). */
+    back = 31.0f; up = 15.0f;
+    if (big) { back += 8.0f; up += 5.0f; }
+    vs_cam_ceil = lv == 3u && !getenv("TT_VS_CAMNOCEIL") ? 8.5f : 0.0f;   /* (Balin's Tomb; the campaign's own eye there is 7.2 up) */
+    pitch0 = atan2f(up, back); want = sqrtf(back * back + up * up);
+    if (follow < 0) want = fmaxf(want, vs_cam_fit(mx, my, mz, cosf(heading), sinf(heading), pitch0, -1));
+    vs_cam_now = now;
+    if (solved && !getenv("TT_VS_CAMNODEPTH")) {   /* the ones framed behind something drawn (the depth probe): see above */
+        int nl = 0, nh = 0, settled = fabsf(remainderf(aim_heading - heading, 6.2831853f)) < 0.2f;
+        for (p = 0; p < n; p++) if ((follow < 0 || follow == p) && vs_cam_live(p)) { nl++; nh += coop_tag_hidden[p] != 0; }
+        if (nl && nh * 2 >= nl) {
+            if (!hid_t) hid_t = now | 1u;
+            if (settled && now - hid_t >= 250u && now - veto_t >= 600u) {
+                int v = vetoes++ & 3; vs_cam_veto_h[v] = heading; vs_cam_veto_t[v] = (now + 6000u) | 1u; veto_t = now; searched = now - 100u;
+                if (getenv("TT_VS_CAMLOG")) tt_dbg("[VSCAM2] %d of %d framed behind something drawn: heading %.2f barred 6 s\n", nh, nl, heading);
+            }
+            if (now - hid_t >= 1500u) hide = fmaxf(0.6f, hide - dt * 0.25f);   /* (still hidden: in, slowly) */
+        } else { hid_t = 0; hide = fminf(1.0f, hide + dt * 0.2f); }
+        want = fmaxf(want * hide, VS_CAM_MIN);
+    }
+    pref = heading;
+    if (lv == 12u && !getenv("TT_VS_ORTHLEVELCAM")) { float r = sqrtf(mx * mx + my * my); if (r > 2.0f) pref = atan2f(-my, -mx); }   /* (Orthanc: from outside, looking in at the tower's middle, as 1.9.7) */
+    if (!solved || now - searched >= 100u) {   /* the search, ten times a second */
+        /* The views in the order of their own cost (how far they turn, how steep), so the search stops as soon as no
+         * view left can beat the best found (their cost only grows from there), and after 1.5 ms in any case */
+        VsCamCand best = { 0 }, c; int k, side, m = 0, i; float prior[51], hd[51]; int jj[51];
+        static const float pitches[3] = { 0.0f, 0.22f, 0.45f };
+        long long q0, q1, qf; extern __declspec(dllimport) int __stdcall QueryPerformanceCounter(long long *); extern __declspec(dllimport) int __stdcall QueryPerformanceFrequency(long long *);
+        searched = now; QueryPerformanceCounter(&q0); QueryPerformanceFrequency(&qf);
+        for (k = 0; k <= 8; k++) for (side = k ? -1 : 1; side <= 1; side += 2) for (j = 0; j < 3; j++) {
+            float h = pref + (float)(side * k) * 0.2617994f, pr = fabsf(remainderf(h - heading, 6.2831853f)) * 9.0f + (float)j * 7.0f;
+            for (i = m; i > 0 && prior[i - 1] > pr; i--) { prior[i] = prior[i - 1]; hd[i] = hd[i - 1]; jj[i] = jj[i - 1]; }
+            prior[i] = pr; hd[i] = h; jj[i] = j; m++;
+        }
+        best.cost = 1e9f;
+        for (i = 0; i < m && prior[i] < best.cost; i++) {
+            c.heading = hd[i]; c.pitch = fminf(pitch0 + pitches[jj[i]], 1.05f); c.want = want;
+            vs_cam_eval(&c, mx, my, mz, follow, heading, jj[i], best.cost);
+            if (c.cost < best.cost) best = c;
+            QueryPerformanceCounter(&q1);
+            if ((double)(q1 - q0) * 1000.0 / (double)qf > 1.5) break;
+        }
+        /* keep the present aim unless the new one is clearly better (no hunting between two near-equal views) */
+        if (!solved || best.cost < aim_cost - 4.0f || fabsf(remainderf(best.heading - aim_heading, 6.2831853f)) < 0.3f) {
+            aim_heading = best.heading; aim_pitch = best.pitch; aim_len = best.len; aim_cost = best.cost; }
+        else { c.heading = aim_heading; c.pitch = aim_pitch; c.want = want; vs_cam_eval(&c, mx, my, mz, follow, heading, 0, 1e9f); aim_len = c.len; aim_cost = c.cost; }
+        QueryPerformanceCounter(&q1);
+        vs_cam_search_ms = fmaxf(vs_cam_search_ms, (float)((double)(q1 - q0) * 1000.0 / (double)qf));
+    }
+    if (!solved) { heading = aim_heading; pitch = aim_pitch; len = aim_len; solved = 1; }
+    else {
+        float dh = remainderf(aim_heading - heading, 6.2831853f), step = 1.6f * dt, kp = fminf(1.0f, dt * 3.0f);
+        heading += dh > step ? step : dh < -step ? -step : dh * fminf(1.0f, dt * 6.0f);
+        pitch += (aim_pitch - pitch) * kp;
+        len += (aim_len - len) * fminf(1.0f, dt * (aim_len < len ? 5.0f : 1.5f));   /* in a little faster than out; never a jump */
+    }
+    {   /* never behind a wall: the eye as it is now; the level between -- first a steeper view at the same length
+         * (over a low wall, a stair), only then brought in, and never nearer than VS_CAM_MIN */
+        float hx = cosf(heading), hy = sinf(heading), cp, sp, f, room = 0.0f, pt = vs_cam_pitch_cap(pitch, len); int k;
+        for (k = 0; k < 4; k++) {
+            float q = vs_cam_pitch_cap(fminf(pt + (float)k * 0.12f, 1.2f), len);
+            cp = cosf(q); sp = sinf(q);
+            f = vs_ray(mx, my, mz, mx - hx * cp * (len + 2.0f), my - hy * cp * (len + 2.0f), mz + sp * (len + 2.0f));
+            room = fmaxf(f * (len + 2.0f) - 2.0f, VS_CAM_MIN);
+            if (room >= len - 0.25f) { if (k) { pitch = q; aim_pitch = fmaxf(aim_pitch, q); } break; }
+        }
+        if (k == 4) { cp = cosf(pt); sp = sinf(pt); f = vs_ray(mx, my, mz, mx - hx * cp * (len + 2.0f), my - hy * cp * (len + 2.0f), mz + sp * (len + 2.0f));
+            len = fmaxf(f * (len + 2.0f) - 2.0f, VS_CAM_MIN); }
+        else { cp = cosf(pitch = vs_cam_pitch_cap(pitch, len)); sp = sinf(pitch); }
+        MEMF(cm + 0x40) = MEMF(cm + 0x64) = mx; MEMF(cm + 0x44) = MEMF(cm + 0x68) = my; MEMF(cm + 0x48) = MEMF(cm + 0x6C) = mz;
+        MEMF(cm + 0x50) = MEMF(cm + 0x74) = mx - hx * cp * len; MEMF(cm + 0x54) = MEMF(cm + 0x78) = my - hy * cp * len; MEMF(cm + 0x58) = MEMF(cm + 0x7C) = mz + sp * len;
+        MEMF(cm + 0x60) = MEMF(cm + 0x84) = heading - 1.5707963f;
+    }
+    {   /* (1.9.9) the game's own distance (+0 / +4): its wall test drew it in and it never came back out; held at the
+         * most it had this level */
+        static float d0[2]; static unsigned lv0 = ~0u; static uint32_t lcm; int k;
+        if (lv0 != coop_level_n || lcm != cm) { lv0 = coop_level_n; lcm = cm; d0[0] = d0[1] = 0.0f; }
+        for (k = 0; k < 2; k++) { float v = MEMF(cm + 4 * k);
+            if (v == v && v > d0[k] && v < 200.0f) d0[k] = v; else if (d0[k] > 0.0f && v < d0[k]) MEMF(cm + 4 * k) = d0[k]; }
+    }
+    vs_b2_audit(cm);
+    if (getenv("TT_VS_CAMLOG")) { static uint32_t logt; if (now - logt > 1000u) {
+        logt = now; tt_dbg("[VSCAM2] follow P%d humans %d live %d want %.1f len %.1f aim %.1f pitch %.2f heading %.2f aim %.2f cost %.1f search %.2f ms\n",
+            follow + 1, humans, live, want, len, aim_len, pitch, heading, aim_heading, aim_cost, vs_cam_search_ms); vs_cam_search_ms = 0;
+        if (getenv("TT_VS_RAYLOG")) { uint32_t a = vs_actor(0); if (a >= 0x10000u) { float x = MEMF(a + 0xF0), y = MEMF(a + 0xF4), z = MEMF(a + 0xF8) + 2.0f;
+            tt_dbg("[VSRAY] P1 %.1f %.1f %.1f: +x %.2f -x %.2f +y %.2f -y %.2f down %.2f up %.2f\n", x, y, z,
+                vs_ray(x, y, z, x + 60, y, z), vs_ray(x, y, z, x - 60, y, z), vs_ray(x, y, z, x, y + 60, z), vs_ray(x, y, z, x, y - 60, z),
+                vs_ray(x, y, z, x, y, z - 60), vs_ray(x, y, z, x, y, z + 60)); } } } }
+}
+/* (B21) Survival alone: the campaign's way -- the camera behind P1, TT_VS_SVCAMLEN off and TT_VS_SVCAMPITCH (0.6 rad)
+ * up (B21: 40, was 26 -- too near with the game's field of view), turning slowly toward where he walks (not when he walks at it: no spinning round him), over or in from a wall,
+ * a jump of his (a new wave's place) a cut, never a sweep. The Versus camera searched a new view every 150 ms here */
+static int vs_sv_cam_who(void)   /* the one the campaign camera follows, or -1 (B21: alone; or a person with a bot partner, on "Follow player") */
+{
+    extern int tt_vs_cpu(int), tt_vs_camera_mode(void); int p, n = 0, w = -1;
+    if (!sv_on() || sv_old21() || getenv("TT_VS_SVCAMOLD")) return -1;
+    if (sv_solo()) return 0;
+    if (getenv("TT_VS_SVCAMBOTH") || tt_vs_camera_mode()) return -1;
+    if (getenv("TT_VS_SVCAMFOLLOW")) { p = atoi(getenv("TT_VS_SVCAMFOLLOW")) - 1; return p == 0 || p == 1 ? p : -1; }
+    for (p = 0; p < 2; p++) if (!tt_vs_cpu(p)) { n++; w = p; }
+    return n == 1 ? w : -1;   /* (two people: the Versus camera) */
+}
+static int sv_cam_native(void) { return !sv_old24() && !getenv("TT_VS_SVCAMFREE")
+    && (MEM32(0x1BB2A4u) == 4u || getenv("TT_VS_OLDREV3C") || getenv("TT_VS_CQNATIVECAM")); }   /* (B24) the level's own camera, its zones; (REV3C) only on Amon Hen -- elsewhere its planes flipped the stick and hung the eye */
+static int sv_cam_name(uint32_t tr)   /* a plane named ...cam...: a camera's */
+{
+    uint32_t h = MEM32(tr + 0x18); const char *s; int i;
+    if (h < 0x10000u || h >= 0x88000000u) return 0; s = (const char *)XBOX_PTR(h);
+    for (i = 0; s[i] && s[i + 1] && s[i + 2] && i < 60; i++) if ((s[i] | 32) == 'c' && (s[i + 1] | 32) == 'a' && (s[i + 2] | 32) == 'm') return 1;
+    return 0;
+}
+static float sv_cam_plane_d(uint32_t tr, float px, float py, float pz, float *tt)   /* his distance from a plane's quad (squared), the foot's place along it */
+{
+    float x0 = MEMF(tr + 0x2C0), y0 = MEMF(tr + 0x2C4), ux = MEMF(tr + 0x2D8) - x0, uy = MEMF(tr + 0x2DC) - y0, L2 = ux * ux + uy * uy, t, qx, qy, zb, zt, dz;
+    if (L2 < 0.01f) return 1e30f;
+    t = fminf(fmaxf(((px - x0) * ux + (py - y0) * uy) / L2, 0.0f), 1.0f); qx = x0 + ux * t; qy = y0 + uy * t; *tt = t;
+    zb = fminf(MEMF(tr + 0x2C8), MEMF(tr + 0x2D4)); zt = fmaxf(MEMF(tr + 0x2C8), MEMF(tr + 0x2D4)); dz = pz < zb ? zb - pz : pz > zt ? pz - zt : 0.0f;
+    return (px - qx) * (px - qx) + (py - qy) * (py - qy) + dz * dz;
+}
+static void sv_cam_cross(uint32_t a, uint32_t tr, float px, float py, float pz)   /* the plane crossed again, from the other side into his (0x93B10) */
+{
+    static uint32_t s; float bt = 0.0f, x0 = MEMF(tr + 0x2C0), y0 = MEMF(tr + 0x2C4), ux = MEMF(tr + 0x2D8) - x0, uy = MEMF(tr + 0x2DC) - y0, L = sqrtf(ux * ux + uy * uy), nx, ny, side, t, qx, qy, zb, zt, qz, d;
+    uint32_t args[4], g58 = MEM32(0x43B058u), seh = MEM32(XBOX_FS_BASE), cm = MEM32(0x43B164u), h = MEM32(tr + 0x18); TTSweepCPU cpu; int sw = getenv("TT_VS_SVCAMSWAP") != NULL;
+    if (L < 0.1f) return;
+    if (!s) { extern uint32_t xbox_ContiguousAlloc(uint32_t size, uint32_t alignment); s = xbox_ContiguousAlloc(0x40u, 16u); if (!s) return; }
+    d = sv_cam_plane_d(tr, px, py, pz, &bt); nx = -uy / L; ny = ux / L;
+    side = (px - x0) * nx + (py - y0) * ny >= 0.0f ? 1.0f : -1.0f; t = fminf(fmaxf(bt, 0.1f), 0.9f); qx = x0 + ux * t; qy = y0 + uy * t;
+    zb = fminf(MEMF(tr + 0x2C8), MEMF(tr + 0x2D4)); zt = fmaxf(MEMF(tr + 0x2C8), MEMF(tr + 0x2D4)); qz = fminf(fmaxf(pz + 1.0f, zb + 0.5f), zt - 0.5f);
+    MEMF(s + 0x00) = qx - side * nx * 1.5f; MEMF(s + 0x04) = qy - side * ny * 1.5f; MEMF(s + 0x08) = qz; MEMF(s + 0x0C) = 1.0f;   /* from: the other side */
+    MEMF(s + 0x10) = qx + side * nx * 1.5f; MEMF(s + 0x14) = qy + side * ny * 1.5f; MEMF(s + 0x18) = qz; MEMF(s + 0x1C) = 1.0f;   /* to: his */
+    args[0] = a; args[1] = sw ? s : s + 0x10u; args[2] = sw ? s + 0x10u : s; args[3] = 2u;   /* (0x90ECC: A his spot +0xF0, B the other) */
+    if (!g58) MEM32(0x43B058u) = 1u;
+    tt_sweep_cpu_save(&cpu); tt_gcall(0x00093B10u, 0, 4, args); tt_sweep_cpu_restore(&cpu); MEM32(XBOX_FS_BASE) = seh;
+    if (!g58) MEM32(0x43B058u) = 0;
+    tt_dbg("[SURVCAM] zone: P1 at %.1f %.1f %.1f, the camera plane '%s' (%.1f off) crossed again into his side ([43B058] %u), profile %08X (+150 %08X)\n",
+        px, py, pz, h >= 0x10000u && h < 0x88000000u ? (const char *)XBOX_PTR(h) : "?", sqrtf(d), g58, MEM32(cm + 0x18), MEM32(cm + 0x150));
+}
+static int sv_zonecam(uint32_t a, uint32_t now, int native_only)   /* (B24) the level's camera on his zone after a jump; 1: B23's camera this frame (the safety net) */
+{
+    extern int tt_in_scene(void); static unsigned lv = ~0u; static float lx, ly; static uint32_t try_t, prof0, far_t, fbprof, cand[4], lastp, prof_t; static uint32_t near_t; static float led; static int nc, ci, fb, busy;
+    static uint32_t native_recheck;
+    uint32_t cm = MEM32(0x43B164u), nd, tr, p, o; float px, py, pz, ex, ey, ez, ed; int n, k, fresh = 0;
+    if (busy) return 0;   /* (0x611B0 runs the camera again: no second pass) */
+    if (cm < 0x10000u || a < 0x10000u || tt_in_scene()) return 0;
+    px = MEMF(a + 0xF0); py = MEMF(a + 0xF4); pz = MEMF(a + 0xF8);
+    if (lv != coop_level_n) { fb = 0; far_t = 0; try_t = 0; }
+    if (lv != coop_level_n || (px - lx) * (px - lx) + (py - ly) * (py - ly) > 225.0f) {   /* a jump (a wave's place), or the level's start: its planes by distance */
+        float bd[4], t; lv = coop_level_n; nc = 0;
+        for (nd = MEM32(0x43B068u), n = 0; nd >= 0x10000u && nd < 0x88000000u && n < 400; nd = MEM32(nd + 4), n++) { float d;
+            tr = MEM32(nd + 0x380);
+            if (tr < 0x10000u || tr >= 0x88000000u || MEM32(tr) != 0x174C58u || MEM32(tr + 0x320) != 0 || !sv_cam_name(tr)) continue;
+            d = sv_cam_plane_d(tr, px, py, pz, &t); if (d >= 1e29f || (nc == 4 && d >= bd[3])) continue;
+            for (k = nc < 4 ? nc : 3; k > 0 && bd[k - 1] > d; k--) if (k < 4) { bd[k] = bd[k - 1]; cand[k] = cand[k - 1]; }
+            if (k < 4) { bd[k] = d; cand[k] = tr; if (nc < 4) nc++; } }
+        ci = 0; try_t = 0; native_recheck = 0;
+        if (nc) { prof0 = MEM32(cm + 0x18); sv_cam_cross(a, cand[0], px, py, pz); try_t = now | 1u; } }
+    lx = px; ly = py;
+    if (MEM32(cm + 0x50) != MEM32(cm + 0x74) || MEM32(cm + 0x54) != MEM32(cm + 0x78) || MEM32(cm + 0x58) != MEM32(cm + 0x7C) || !fb) {   /* the level's eye, fresh (+0x50; under ours, +0x74 the same: a frame it did not run, b24_t46) */
+        ex = MEMF(cm + 0x50) - px; ey = MEMF(cm + 0x54) - py; ez = MEMF(cm + 0x58) - pz; led = sqrtf(ex * ex + ey * ey + ez * ez); fresh = 1; }
+    ed = led;
+    if (try_t) {
+        p = MEM32(cm + 0x150); if (p < 0x10000u || p >= 0x88000000u || p == prof0) p = MEM32(cm + 0x18);
+        o = p - 0x3E0u;
+        if (p != prof0 && p >= 0x10000u && p < 0x88000000u && MEM32(o) == 0x172378u) { uint32_t h = MEM32(o + 0x18);   /* the camera asked for: taken (its sweep in from the old place hidden by the net) */
+            try_t = 0; busy = 1; tt_gcall(0x000611B0u, o, 0, NULL); busy = 0;
+            if (native_only) native_recheck = now + 650u;
+            tt_dbg("[SURVCAM] zone: the camera '%s' taken (profile %08X, was %08X)\n", h >= 0x10000u && h < 0x88000000u ? (const char *)XBOX_PTR(h) : "?", MEM32(cm + 0x18), prof0); }
+        else if ((int32_t)(now - try_t) > 300) {
+            if (ed > 50.0f && ci + 1 < nc) { sv_cam_cross(a, cand[++ci], px, py, pz); try_t = now | 1u; }
+            else { try_t = 0; if (native_only) native_recheck = now + 250u; tt_dbg("[SURVCAM] zone: no new camera (profile %08X, the eye %.1f off)\n", MEM32(cm + 0x18), ed); } } }
+    if (native_only) {
+        /* After teleporting, one nearby plane can select a view from the wrong
+         * side of the slope. Try the next campaign plane after the blend settles. */
+        if (native_recheck && (int32_t)(now - native_recheck) >= 0) {
+            native_recheck = 0;
+            if (ci + 1 < nc && (ed > 50.0f || vs_ray(px, py, pz + 4.0f,
+                    MEMF(cm + 0x50), MEMF(cm + 0x54), MEMF(cm + 0x58)) < 0.8f)) {
+                prof0 = MEM32(cm + 0x18);
+                sv_cam_cross(a, cand[++ci], px, py, pz);
+                try_t = now | 1u;
+            }
+        }
+        return 0;
+    }
+    if (fresh) {   /* the net: the level's eye more than 50 from him (0.2 s): B23's camera, until it is back within 40 (0.5 s) */
+        static uint32_t blk_t; static int blk_fb; int blk = 0;
+        if (cq43_solo() && !getenv("TT_VS_OLDCQ12E02") && ed > 2.0f) {   /* (CQ12E02) Conquest: an eye under the ground or behind the slope */
+            float fr = vs_ray(px, py, pz + 4.0f, MEMF(cm + 0x50), MEMF(cm + 0x54), MEMF(cm + 0x58));
+            blk = fr < 0.85f;
+            if (!blk) blk_t = 0; else if (!blk_t) blk_t = now | 1u;
+            if (!fb && blk && (int32_t)(now - blk_t) >= 300) { fb = 1; blk_fb = 1; far_t = near_t = 0; tt_dbg("[CQ12E02] the level's eye behind the ground (ray %.2f, %.1f off): the chase camera\n", fr, ed); }
+        }
+        if (!fb) { if (ed > 50.0f) { if (!far_t) far_t = now | 1u; if ((int32_t)(now - far_t) >= 200) { fb = 1; far_t = near_t = 0; tt_dbg("[SURVCAM] the level's camera %.1f off him: B23's for now\n", ed); } } else far_t = 0; }
+        else { if (ed < 40.0f && !blk) { if (!near_t) near_t = now | 1u; if ((int32_t)(now - near_t) >= (blk_fb ? 1000 : 500)) { fb = 0; blk_fb = 0; far_t = near_t = 0; tt_dbg("[SURVCAM] the level's camera back by him (%.1f off, profile %08X)\n", ed, MEM32(cm + 0x18)); } } else near_t = 0; } }
+    return fb;
+}
+#define SV_CAM23_LEN   25.0f   /* (B23) the game's own, measured (TT_VS_SVCAMMEASURE with TT_VS_NOCAM) */
+#define SV_CAM23_PITCH 0.32f
+#define SV_CAM23_LOOKZ 3.0f
+static void vs_camera_solo(int who)
+{
+    extern int tt_in_scene(void);
+    static unsigned level = ~0u; static uint32_t tick; static int solved; static float look[3], h, len, last[2];
+    static int lwho = -1; uint32_t cm = MEM32(0x43B164u), a = who ? coop_p2 : coop_first_char, now = coop_now();
+    float want = getenv("TT_VS_SVCAMLEN") ? (float)atof(getenv("TT_VS_SVCAMLEN")) : sv_old23() ? 40.0f : SV_CAM23_LEN, pitch = getenv("TT_VS_SVCAMPITCH") ? (float)atof(getenv("TT_VS_SVCAMPITCH")) : sv_old23() ? 0.6f : SV_CAM23_PITCH;   /* (B23: nearer and lower, as the game's own) */
+    float p[3], dt, hx, hy, cp, sp, q, f, room; int j, k, cut = 0;
+    if (getenv("TT_VS_SVCAMMEASURE") && cm >= 0x10000u && a >= 0x10000u) { static uint32_t mt; if (now - mt >= 500u) {   /* (B23, research) the camera's numbers (TT_VS_NOCAM: the game's own) */
+        float ex = MEMF(cm + 0x50) - MEMF(cm + 0x40), ey = MEMF(cm + 0x54) - MEMF(cm + 0x44), ez = MEMF(cm + 0x58) - MEMF(cm + 0x48), L = sqrtf(ex * ex + ey * ey + ez * ez);
+        float hx2 = MEMF(cm + 0x50) - MEMF(a + 0xF0), hy2 = MEMF(cm + 0x54) - MEMF(a + 0xF4), hz2 = MEMF(cm + 0x58) - MEMF(a + 0xF8); mt = now;
+        tt_dbg("[SURVCAM] measure: eye-look %.1f pitch %.2f | look-hero %.1f flat, %.1f up | eye-hero %.1f flat, %.1f up | hidden %d\n", L, L > 0.01f ? asinf(ez / L) : 0.0f,
+            hypotf(MEMF(cm + 0x40) - MEMF(a + 0xF0), MEMF(cm + 0x44) - MEMF(a + 0xF4)), MEMF(cm + 0x48) - MEMF(a + 0xF8), hypotf(hx2, hy2), hz2, coop_tag_hidden[who]); } }
+    if (cm < 0x10000u || a < 0x10000u || !vs_have || getenv("TT_VS_NOCAM") || tt_in_scene()) return;
+    for (j = 0; j < 3; j++) p[j] = MEMF(a + 0xF0u + (uint32_t)j * 4u);
+    p[2] += getenv("TT_VS_SVCAMLOOKZ") ? (float)atof(getenv("TT_VS_SVCAMLOOKZ")) : sv_old23() ? 2.0f : SV_CAM23_LOOKZ;
+    if (level != coop_level_n || lwho != who) { level = coop_level_n; lwho = who; solved = 0; }
+    dt = solved ? fminf((float)(now - tick) * 0.001f, 0.05f) : 0.0f; tick = now;
+    if (solved && hypotf(p[0] - look[0], p[1] - look[1]) > 15.0f) cut = 1;   /* (moved to a new wave's place: a cut) */
+    if (!solved || cut) {
+        float dx = MEMF(cm + 0x40) - MEMF(cm + 0x50), dy = MEMF(cm + 0x44) - MEMF(cm + 0x54);
+        if (!solved) h = dx * dx + dy * dy > 0.1f ? atan2f(dy, dx) : 1.5707963f;
+        memcpy(look, p, sizeof look); last[0] = p[0]; last[1] = p[1]; len = want; solved = 1;
+        tt_dbg("[SURV] camera behind P%d (%s)%s, heading %.2f\n", who + 1, sv_solo() ? "alone" : "the bot partner left free", cut ? ": a cut to the new place" : "", h);
+    } else {
+        float vx = p[0] - last[0], vy = p[1] - last[1], v = dt > 0.0f ? hypotf(vx, vy) / dt : 0.0f;
+        for (j = 0; j < 3; j++) look[j] += (p[j] - look[j]) * fminf(1.0f, dt * 8.0f);
+        if (v > 2.0f && v < 60.0f) {   /* walking: the heading toward his way, at most 1.1 rad/s, softer for small turns */
+            float d = remainderf(atan2f(vy, vx) - h, 6.2831853f), ad = fabsf(d), step = 1.1f * dt * fminf(1.0f, ad / 0.8f);
+            if (ad < 2.4f) h += d > step ? step : d < -step ? -step : d;
+        }
+        last[0] = p[0]; last[1] = p[1];
+    }
+    {   /* behind something drawn (the marker's depth probe): steeper, then round him */
+        static uint32_t hid_t; static float lift; static int way = 1;
+        if (coop_tag_hidden[who] && !cut) { if (!hid_t) { hid_t = now | 1u; way = -way; } } else hid_t = 0;
+        if (hid_t && now - hid_t >= 400u) lift = fminf(0.45f, lift + dt * 0.5f); else if (!hid_t) lift = fmaxf(0.0f, lift - dt * 0.15f);
+        if (hid_t && now - hid_t >= 1500u) { h += (float)way * 0.9f * dt;
+            { static uint32_t lt; if (now - lt > 3000u) { lt = now; tt_dbg("[SURV] camera: P1 behind something, round him (heading %.2f)\n", h); } } }
+        pitch += lift;
+        { static float pull; if (sv_old23()) pull = 0.0f; else if (hid_t && now - hid_t >= 250u) pull = fminf(want - 5.0f, pull + dt * 25.0f); else if (!hid_t) pull = fmaxf(0.0f, pull - dt * 3.0f);
+          want = fmaxf(want - pull, 5.0f); }   /* (B23) behind a tree (not in the ray): in to him (as near as 5), out again slowly */
+    }
+    hx = cosf(h); hy = sinf(h);
+    for (k = 0; k < 4; k++) {   /* a wall behind: first steeper (over it), only then in, never nearer than VS_CAM_MIN */
+        q = vs_cam_pitch_cap(fminf(pitch + (float)k * 0.12f, 1.2f), want); cp = cosf(q); sp = sinf(q);
+        f = vs_ray(look[0], look[1], look[2], look[0] - hx * cp * (want + 2.0f), look[1] - hy * cp * (want + 2.0f), look[2] + sp * (want + 2.0f));
+        room = fmaxf(f * (want + 2.0f) - 2.0f, VS_CAM_MIN);
+        if (room >= want - 0.25f) { pitch = q; break; }
+    }
+    if (k == 4) { pitch = vs_cam_pitch_cap(pitch, want); cp = cosf(pitch); sp = sinf(pitch);
+        f = vs_ray(look[0], look[1], look[2], look[0] - hx * cp * (want + 2.0f), look[1] - hy * cp * (want + 2.0f), look[2] + sp * (want + 2.0f));
+        want = fmaxf(f * (want + 2.0f) - 2.0f, VS_CAM_MIN); }
+    len += (want - len) * (cut ? 1.0f : fminf(1.0f, dt * (want < len ? 6.0f : 1.5f)));   /* in faster than out */
+    cp = cosf(pitch); sp = sinf(pitch);
+    for (j = 0; j < 3; j++) MEMF(cm + 0x40u + (uint32_t)j * 4u) = MEMF(cm + 0x64u + (uint32_t)j * 4u) = look[j];
+    MEMF(cm + 0x50) = MEMF(cm + 0x74) = look[0] - hx * cp * len; MEMF(cm + 0x54) = MEMF(cm + 0x78) = look[1] - hy * cp * len; MEMF(cm + 0x58) = MEMF(cm + 0x7C) = look[2] + sp * len;
+    MEMF(cm + 0x60) = MEMF(cm + 0x84) = h - 1.5707963f;
+    vs_cam_ours = 1; vs_b2_audit(cm);
+    if (getenv("TT_VS_CAMLOG")) { static uint32_t lt; if (now - lt > 1000u) { lt = now; tt_dbg("[SURVCAM] heading %.2f len %.1f pitch %.2f\n", h, len, pitch); } }
+}
+static void vs_camera(void)
+{
+    if (MEM32(0x1BB2A4u) == 4u && !getenv("TT_VS_OLDAMONCAM") && sv_cam_native()
+        && ((cq43_solo() && !getenv("TT_VS_CQCHASECAM")) || sv_on())) {
+        sv_zonecam(coop_first_char, coop_now(), 1);
+        vs_cam_ours = 0;
+        return;
+    }
+    if (cq43_solo()) {   /* (C7H3) Amon Hen: the level's own (campaign) camera; TT_VS_CQNATIVECAM elsewhere, TT_VS_CQCHASECAM ours */
+        if ((MEM32(0x1BB2A4u) == 4u || getenv("TT_VS_CQNATIVECAM") || !getenv("TT_VS_OLDCQ30")) && !getenv("TT_VS_CQCHASECAM")   /* (CQ30) every map */ && sv_cam_native() && !sv_zonecam(coop_first_char, coop_now(), 0)) { vs_cam_ours = 0; return; }
+        vs_camera_solo(0); return; }
+    { int w = vs_sv_cam_who(); if (w == 0 && sv_cam_native() && !sv_zonecam(coop_first_char, coop_now(), 0)) { vs_cam_ours = 0; return; }   /* (B24) the level's camera */
+      if (w >= 0) { vs_camera_solo(w); return; } }
+    if (vs_b2_old() || getenv("TT_VS_LEGACYCAM")) vs_camera_before_b2();
+    else vs_camera_arena();
+}
+int tt_vs_camera_after(void) { if (!tt_vs_on() || !vs_have) return 0; vs_camera(); return vs_cam_ours; }
+static float vs_arena_r(void) { if (getenv("TT_VS_ARENAR")) return (float)atof(getenv("TT_VS_ARENAR")); return 0.0f; }   /* (1.9.9: none -- Amon Hen had 50 units, the rest of its map drawn now, every sector and its props out of the way) */
 /* (Versus) the heroes stay within TT_VS_LEASH (24) units of each other, so one camera keeps both: a step that takes
  * them further apart is undone for whoever made it (both, if both did) */
+/* (PD3) in split screen each one has his own view: no leash between the players (the map's and the arena's edges stay).
+ * TT_SPLIT_LEASH=1 keeps it */
+static int vs_split_free(void)
+{
+    extern int tt_split_on_now(void); static int keep = -1;
+    if (keep < 0) { const char *s = getenv("TT_SPLIT_LEASH"); keep = s && atoi(s) == 1; }
+    return !keep && tt_split_on_now();
+}
 static void vs_leash(void)
 {
-    COOP_PS float px[2], py[2]; COOP_PS unsigned lvl = ~0u; COOP_PS int was_walk[4]; COOP_PS float wx[4], wy[4]; float R = getenv("TT_VS_LEASH") ? (float)atof(getenv("TT_VS_LEASH")) : 1.0e9f, s1, s0;   /* (2.0.1: none -- every player free to go anywhere on the map; player 1 rubber-banded far from player 2, a playtest) */   /* (1.9.9: 48, the heroes start 42 apart; 1.9.7: 36) */
+    COOP_PS float px[2], py[2]; COOP_PS unsigned lvl = ~0u; COOP_PS int was_walk[VS_MAXP]; COOP_PS float wx[VS_MAXP], wy[VS_MAXP]; float R = getenv("TT_VS_LEASH") ? (float)atof(getenv("TT_VS_LEASH")) : 1.0e9f, s1, s0;   /* (2.0.1: none -- every player free to go anywhere on the map; player 1 rubber-banded far from player 2, a playtest) */   /* (1.9.9: 48, the heroes start 42 apart; 1.9.7: 36) */
     uint32_t h[2] = { coop_first_char, coop_p2 }; int w;
     if (h[0] < 0x10000u || h[1] < 0x10000u) return;
+    if (sv_solo()) return;   /* (B20) alone: P2 benched far off, no leash */
+    if (vs_arena.loaded && vs_arena.nb) { vs_arena_soft_leash(0, vs_nslots() > 2 ? 2 : vs_arena_n()); return; }   /* (C2e: 3 and 4 too, up to four) */
     if (lvl != coop_level_n || vs_state == 3) { lvl = coop_level_n; for (w = 0; w < 2; w++) { px[w] = MEMF(h[w] + 0xF0); py[w] = MEMF(h[w] + 0xF4); } memset(was_walk, 0, sizeof was_walk); return; }   /* (2.0.0: was_walk too -- left at 1 from
         * the last arena, on the Orthanc Summit (no pathmaps: never walkable) every step was undone: both heroes ran on the spot at their starts, a
         * playtest: "players still getting stuck while spawning in Orthanc Summit ... only restarting the game fixes it") */
     if (getenv("TT_VS_POSLOG")) { COOP_PS uint32_t tp; if (coop_now() - tp > 300u) { tp = coop_now(); tt_dbg("[POS] P1 %.1f %.1f %.1f st %u | P2 %.1f %.1f %.1f\n", MEMF(h[0] + 0xF0), MEMF(h[0] + 0xF4), MEMF(h[0] + 0xF8), MEM32(h[0] + 0x408), MEMF(h[1] + 0xF0), MEMF(h[1] + 0xF4), MEMF(h[1] + 0xF8)); } }
     s1 = sqrtf((MEMF(h[0] + 0xF0) - MEMF(h[1] + 0xF0)) * (MEMF(h[0] + 0xF0) - MEMF(h[1] + 0xF0)) + (MEMF(h[0] + 0xF4) - MEMF(h[1] + 0xF4)) * (MEMF(h[0] + 0xF4) - MEMF(h[1] + 0xF4)));
     s0 = sqrtf((px[0] - px[1]) * (px[0] - px[1]) + (py[0] - py[1]) * (py[0] - py[1]));
-    if (s1 > R && s1 > s0 && !getenv("TT_VS_NOLEASH")) for (w = 0; w < 2; w++) {
+    if (s1 > R && s1 > s0 && !getenv("TT_VS_NOLEASH") && vs_nslots() <= 2 && !vs_split_free()) for (w = 0; w < 2; w++) {   /* (v2: with three or four, vs4_leash's rule for all) */
         float ox = px[w ^ 1], oy = py[w ^ 1], dnew = sqrtf((MEMF(h[w] + 0xF0) - ox) * (MEMF(h[w] + 0xF0) - ox) + (MEMF(h[w] + 0xF4) - oy) * (MEMF(h[w] + 0xF4) - oy)), dold = sqrtf((px[w] - ox) * (px[w] - ox) + (py[w] - oy) * (py[w] - oy));
         if (dnew > dold + 0.001f) { MEMF(h[w] + 0xF0) = px[w]; MEMF(h[w] + 0xF4) = py[w]; MEMF(h[w] + 0x90) = px[w]; MEMF(h[w] + 0x94) = py[w]; }
     }
     {   /* (1.9.7) the map's edge: a hero stepping off the level's walkable ground (its pathmap: no cell, or one that is not
          * walkable, after a walkable one) is stopped there -- the campaign keeps its heroes in with gates and scripts; past
          * them the ground stops at a brown wall the heroes walked into and were lost in (Amon Hen). TT_VS_NOMAPWALL */
-        if (vs_have) for (w = 0; w < (tt_vs_tdm() ? 4 : 2); w++) {   /* (2.0.1: players 3 and 4 held in too) */
+        if (vs_have) for (w = 0; w < c2k_vs_np(); w++) {   /* (2.0.1: players 3 and 4 held in too) */
             uint32_t hw = w < 2 ? h[w] : coop_hero_n(w); float ox2 = w < 2 ? px[w] : wx[w], oy2 = w < 2 ? py[w] : wy[w];
             if (hw < 0x10000u) continue;   /* (1.9.9: by every pathmap over the spot -- the hero's own alone held player 1 where two met --, for both
             * heroes: player 2 is not held by the pathmaps at all and walked off the map, a playtest: "don't allow a player to just walk out of
@@ -8608,7 +10797,7 @@ static void vs_leash(void)
         float L = getenv("TT_VS_ORTHSQ") ? (float)atof(getenv("TT_VS_ORTHSQ")) : 15.8f;
         for (w = 0; w < 2; w++) { float x = MEMF(h[w] + 0xF0), y = MEMF(h[w] + 0xF4), q[3];
             if (coop_down[w] || MEMF(h[w] + 0xF8) < 700.0f || (fabsf(x) <= L && fabsf(y) <= L) || fabsf(x) > 17.5f || fabsf(y) > 17.5f) continue;   /* (well past them: the guard's) */
-            q[0] = fmaxf(-L, fminf(L, x)); q[1] = fmaxf(-L, fminf(L, y)); q[2] = MEMF(h[w] + 0xF8); vs_place(h[w], q); }
+            q[0] = fmaxf(-L, fminf(L, x)); q[1] = fmaxf(-L, fminf(L, y)); q[2] = MEMF(h[w] + 0xF8); vs_set_position(h[w], q); }
     }
     if (MEM32(0x1BB2A4u) == 12u && vs_have && !getenv("TT_VS_ORTHNOWALL")) {   /* (1.9.9) Orthanc's summit: no further than TT_VS_ORTHMAX (33) units
          * from the tower's middle. Its pathmap has no edge there (open all round, the parapet's ring half walkable), so a hero
@@ -8619,7 +10808,7 @@ static void vs_leash(void)
             if (getenv("TT_VS_ORTHLOG") && r > Rm - 0.5f) { COOP_PS int nl; if (nl++ < 60) tt_dbg("[ORTH] t %u P%d r %.2f (was %.2f) z %.1f 90 %.1f %.1f\n", coop_now(), w + 1, r, r0, MEMF(h[w] + 0xF8), MEMF(h[w] + 0x90), MEMF(h[w] + 0x94)); }
             if (r > Rm) { float k = (Rm - 0.02f) / r, q[3]; q[0] = x * k; q[1] = y * k; q[2] = MEMF(h[w] + 0xF8);   /* (by the character's SetPosition:
                 * the fields alone came back next frame -- the mover keeps its own copy) */
-                if (!coop_down[w] && !(vs_kicked_t[w] && coop_now() - vs_kicked_t[w] < 2000u && !getenv("TT_VS_NORINGOUT"))) vs_place(h[w], q); } }   /* (2.0.1: not one kicked over it) */
+                if (!coop_down[w] && !(vs_kicked_t[w] && coop_now() - vs_kicked_t[w] < 2000u && !getenv("TT_VS_NORINGOUT"))) vs_set_position(h[w], q); } }   /* (2.0.1: not one kicked over it) */
     }
     {   /* the arena's edge: on Amon Hen no further than 50 units from where the match began (past it the level is
          * unfinished -- the campaign's gates keep you out: a brown wall where the ground stops). TT_VS_ARENAR */
@@ -8641,12 +10830,13 @@ static const char *vs_skin_of(int w)
 {
     extern int tt_heroes_guest(void); extern const char *tt_heroes_guest_name(int g); extern const char *tt_coop_p2_char_now;
     if (w) return tt_coop_p2_char_now ? tt_coop_p2_char_now : "";
+    if (vs_p1_pick[0] && tt_vs_on()) return vs_p1_pick;
     return tt_heroes_guest_name(tt_heroes_guest());
 }
 /* (Versus) the shield orc's shield: it takes the blows -- each on him does half while it holds, and wears it (a heavy
  * one, 100 or more, twice); the sixth breaks it (gone from his arm, heroes.c tt_heroes_shield_show) for the rest of the
  * round. TT_VS_SHIELDHITS: the blows it takes (6) */
-static int vs_shp[4]; static uint32_t vs_sh_broke_t;   /* (2.1: players 3 and 4's too) */
+static int vs_shp[VS_MAXP]; static uint32_t vs_sh_broke_t;   /* (2.1: players 3 and 4's too) */
 static const char *vs_skin_of4(int w)   /* (2.1) player w + 1's skin, 1-4 */
 {
     extern const char *tt_coop_p2_char_now; const char *who = NULL;
@@ -8723,7 +10913,9 @@ static void vs_orc_shield_round(void)
     for (w = 0; w < 4; w++) { vs_shp[w] = (w < 2 || tt_vs_tdm()) && !strcmp(vs_skin_of4(w), "orc") ? (getenv("TT_VS_SHIELDHITS") ? atoi(getenv("TT_VS_SHIELDHITS")) : 6) : 0; if (vs_shp[w]) orc = 1; }
     if (orc) tt_heroes_shield_show(1, coop_level_n);
 }
-int tt_vs_shield_take(int v, int dmg)
+static int vs_shield_take_abs(int v, int dmg);
+int tt_vs_shield_take(int v, int dmg) { return vs_shield_take_abs(v == 1 && vs_cur_slot >= 2 ? vs_cur_slot : v, dmg); }   /* (the game's blow: "player 2" is the slot in his place) */
+static int vs_shield_take_abs(int v, int dmg)
 {
     extern int tt_heroes_shield_show(int on, int level); int full = getenv("TT_VS_SHIELDHITS") ? atoi(getenv("TT_VS_SHIELDHITS")) : 6;
     if (v < 0 || v > 3 || dmg <= 0 || vs_shp[v] <= 0 || !tt_vs_on()) return dmg;
@@ -8732,7 +10924,7 @@ int tt_vs_shield_take(int v, int dmg)
     {   /* (1.9.9) the shield's own sounds, as on the campaign's shield orcs: the blow rings on it (0x82EB0's clang for a
          * blocked blow, 0xDD), the orc grunts under it; its breaking, the heavier crack (0xE1 with it) and his cry.
          * TT_VS_NOSHIELDSND: none */
-        extern int tt_vs_voice(const char *who, int slot, float vol); static uint32_t lt[4]; uint32_t hv = v == 1 ? coop_p2 : coop_hero_n(v), now = coop_now();
+        extern int tt_vs_voice(const char *who, int slot, float vol); static uint32_t lt[VS_MAXP]; uint32_t hv = v == 1 ? coop_p2 : coop_hero_n(v), now = coop_now();
         if (!getenv("TT_VS_NOSHIELDSND") && (now - lt[v] > 120u || vs_shp[v] <= 0)) {
             lt[v] = now; vs_clang(hv);
             if (vs_shp[v] <= 0) { extern int tt_vs_hero_sound(const char *skin, uint32_t id, float vol); tt_vs_hero_sound("blow", 0xE1u, 1.0f); tt_vs_voice("orc", 4, 1.0f); }
@@ -8742,7 +10934,7 @@ int tt_vs_shield_take(int v, int dmg)
     if (vs_shp[v] > 0) { if (vs_shp[v] <= full / 2 && vs_shp[v] + (dmg >= 100 ? 2 : 1) > full / 2) { char t[40]; snprintf(t, sizeof t, "P%d'S SHIELD CRACKS!", v + 1); vs_say(t, 1200u); } return dmg / 2; }
     vs_shp[v] = 0;
     { char t[40]; snprintf(t, sizeof t, "P%d'S SHIELD IS BROKEN!", v + 1); vs_say(t, 2000u); }
-    tt_heroes_shield_show(0, coop_level_n);
+    if (!vs_shp[0] && !vs_shp[1] && !vs_shp[2] && !vs_shp[3] && !vs_shp[4] && !vs_shp[5] && !vs_shp[6] && !vs_shp[7]) tt_heroes_shield_show(0, coop_level_n);   /* (v2: the orcs' shield is one model -- gone once none holds his) */
     vs_sh_broke_t = coop_now();
     tt_dbg("[VS] P%d, the shield orc: his shield broken\n", v + 1);
     { extern void tt_ach_unlock(const char *id); tt_ach_unlock("vs_shieldbreak"); }
@@ -8755,6 +10947,8 @@ static void vs_show(uint32_t h, int on)
 {
     extern uint32_t coop_wobjs[]; extern int coop_nwobjs; int i;
     if (h < 0x10000u) return;
+    if (on && (sv_p2_block25(h, "vs_show")
+        || (cq43_solo() && !cq_party_actor(h) && h != coop_first_char && (h == coop_p2 || h == coop_twin)))) on = 0;
     if (on) MEM32(h + 0x110) |= 0x20000u; else MEM32(h + 0x110) &= ~0x20000u;
     for (i = 0; i < coop_nwobjs; i++) { uint32_t q = coop_wobjs[i]; if (q >= 0x10000u && MEM32(q) == 0x174980u && MEM32(q + 0x11C) == h) { if (on) MEM32(q + 0x110) |= 0x20000u; else MEM32(q + 0x110) &= ~0x20000u; } }
     for (i = 0; i < coop_nwpn; i++) { uint32_t q = coop_wpn_copy[i]; if (q >= 0x10000u && MEM32(q) == 0x174980u && MEM32(q + 0x11C) == h) { if (on) MEM32(q + 0x110) |= 0x20000u; else MEM32(q + 0x110) &= ~0x20000u; } }
@@ -8906,7 +11100,7 @@ static void vs_flee(uint32_t now)
             float dt = (float)(now - tl[w]) / 1000.0f, p[3];
             if (dt > 0.1f) dt = 0.1f;
             p[0] = MEMF(h + 0xF0) + dx[w] * 7.5f * dt; p[1] = MEMF(h + 0xF4) + dy[w] * 7.5f * dt; p[2] = MEMF(h + 0xF8);
-            if (dt > 0) vs_place(h, p);
+            if (dt > 0) vs_set_position(h, p);
             MEMF(h + 0x70) = dx[w]; MEMF(h + 0x74) = dy[w]; MEMF(h + 0x60) = dy[w]; MEMF(h + 0x64) = -dx[w];
         } else if (!hid[w]) { hid[w] = 1; vs_show(h, 0); }
         tl[w] = now;
@@ -9006,21 +11200,29 @@ static void vs_frame(void)
     { extern int (*volatile xbox_movie_skip_cb)(void); xbox_movie_skip_cb = vs_skip_movies; }
     extern int tt_in_scene(void);
     uint32_t now = coop_now(); int w; char t[48];
+    sv_p2_hide25(coop_twin); sv_p2_hide25(coop_p2);
+    sv_allies25(); sv_variants25();
+    if (vs_level_n != coop_level_n) { vs_metrics_reset(); vs_notice_reset(); }
+    vs_notice_tick(now);
     if (vs_level_n != coop_level_n) { vs_level_n = coop_level_n; vs_have = 0; vs_npk_out = 0; if (vs_pk_level != coop_level_n) { vs_npk = 0; vs_pk_level = coop_level_n; } vs_score[0] = vs_score[1] = 0; memset(tt_vs_ffa_score, 0, sizeof tt_vs_ffa_score); vs_round = 0; vs_state = 0; vs_text[0] = 0; }
     if (!getenv("TT_VS_KEEPSTART") && coop_first_char >= 0x10000u && MEM8(0x43B1B4u) && MEM32(0x4AD050u) == 6) {   /* (test) no opening cut-scene: the controls the scene would hand over */
         COOP_PS int n; if (n++ < 3) tt_dbg("[VS] t %u controls unlocked (43B1B4 was %u, state %d)\n", coop_now(), MEM8(0x43B1B4u), vs_state); MEM8(0x43B1B4u) = 0; }
+    vs_toggles_log(); vs_arena_load(); vs_arena_edit(); vs_arena_grid();   /* (block 6: [VS] TOGGLES; TT_VS_ARENAGRID, research) */
     if (coop_first_char < 0x10000u || coop_p2 < 0x10000u || !coop_p2_t0) return;
     { extern volatile int tt_vs_played; tt_vs_played = 1; }
+    vs10e_frame(now);   /* (B10b: the results' buttons; a Rematch is the Restart Match below) */
     {   /* (1.9.9) Restart Match (the pause menu's, menus.c): the match from its first round -- the scores and the round back to 0,
          * both heroes whole at the match's starting spots, the countdown again */
         extern volatile int tt_vs_restart_req;
+        if (getenv("TT_VS_RESTARTTEST") && vs_have && vs_state == 0) { static unsigned lv = ~0u; const char *v = getenv("TT_VS_RESTARTTEST"), *c = strchr(v, ':');   /* (test) the restart asked once */
+            if (lv != coop_level_n && now - vs_round_t0 > (uint32_t)atoi(v)) { lv = coop_level_n; tt_vs_restart_req = c ? atoi(c + 1) : 2; tt_dbg("[VS] test: restart %d asked\n", tt_vs_restart_req); } }
         if ((tt_vs_restart_req == 1 || tt_vs_restart_req == 2) && vs_have) { int k, rnd = tt_vs_restart_req == 2; tt_vs_restart_req = 0;   /* (1.9.9: Restart Round too -- a new random start as well, the score kept, a playtest) */
             int mid = vs_state == 0 || vs_state == 3;   /* (in a round, or its countdown: that round again; between rounds, the next one now) */
-            if (!rnd) { vs_score[0] = vs_score[1] = 0; memset(tt_vs_ffa_score, 0, sizeof tt_vs_ffa_score); vs_round = 0; vs_last_win = -1; vs_text[0] = 0;
+            if (!rnd) { vs_metrics_reset(); vs_notice_reset(); vs_score[0] = vs_score[1] = 0; memset(tt_vs_ffa_score, 0, sizeof tt_vs_ffa_score); vs_round = 0; vs_last_win = -1; vs_text[0] = 0;
             memset(tt_vs_st, 0, sizeof tt_vs_st); }
             else if (mid && vs_round > 0) vs_round--;
             for (k = 0; k < 2; k++) if (coop_down[k]) coop_respawn(k);
-            if (!getenv("TT_VS_FIXEDSTART") && MEM32(0x1BB2A4u) != 12u && MEM32(0x1BB2A4u) != 13u) {   /* (a new random start, as a new match's -- a playtest: "the same as if you started another game") */
+            if (!vs_arena_spawns() && !getenv("TT_VS_FIXEDSTART") && MEM32(0x1BB2A4u) != 12u && MEM32(0x1BB2A4u) != 13u) {   /* (a new random start, as a new match's -- a playtest: "the same as if you started another game") */
                 extern int tt_vs_random_spot(float *p, uint32_t seed); extern int tt_vs_spot_from(float x0, float y0, float lo, float want, float hi, float *p); float p[3], q[3];
                 if (tt_vs_random_spot(p, tt_rand_time() * 2654435761u ^ (coop_level_n + 77u))) {
                     vs_spot[0][0] = p[0]; vs_spot[0][1] = p[1]; vs_spot[0][2] = p[2] + vs_lift();
@@ -9028,7 +11230,7 @@ static void vs_frame(void)
                     else { vs_free_spot(coop_first_char, p[0], p[1], -MEMF(coop_first_char + 0x70), -MEMF(coop_first_char + 0x74), vs_spacing(), &vs_spot[1][0], &vs_spot[1][1]); vs_spot[1][2] = p[2] + vs_lift(); }
                     tt_dbg("[VS] restart: player 1 at %.1f %.1f, player 2 at %.1f %.1f\n", vs_spot[0][0], vs_spot[0][1], vs_spot[1][0], vs_spot[1][1]); }
             }
-            vs_round_start();
+            vs4_place_all = 1; vs_round_start(); vs4_place_all = 0;   /* (v2: players 3 and 4 set again with the others, standing or not) */
             if (getenv("TT_VS_FOERESET")) vs_foes_reset();
             if (rnd) tt_dbg("[VS] the round restarted (the pause menu's Restart Round): round %d, P1 %d - %d P2, a new start\n", vs_round, vs_score[0], vs_score[1]);
             else tt_dbg("[VS] the match restarted (the pause menu's Restart Match)\n"); }
@@ -9062,7 +11264,7 @@ static void vs_frame(void)
         if (now - mt > 3000u) { if (mt && xbox_apu_stream_mixed == mc) { vs_music_play(); { COOP_PS int n; if (n++ < 20) tt_dbg("[VS] music: silent 3 s in a round -- started again\n"); } }
             mt = now | 1u; mc = xbox_apu_stream_mixed; }
     }
-    vs_leash();
+    if (!cq43_solo()) vs_leash();
     vs_edge_guard();
     if (getenv("TT_VS_PROPLIST") && vs_state == 0) { static int done; int i; if (!done) { done = 1; extern uint32_t tt_allobj[4096]; extern int tt_nallobj; for (i = 0; i < tt_nallobj; i++) { uint32_t e = tt_allobj[i]; if (e >= 0x10000u && e < 0x88000000u && MEM32(e + 0x114) == 7u && (int32_t)MEM32(e + 0x2FC) > 0 && (int32_t)MEM32(e + 0x2FC) < 100) tt_dbg("[PROPLIST] '%s' at %.1f %.1f %.1f hp %d\n", coop_nm(e), MEMF(e + 0xF0), MEMF(e + 0xF4), MEMF(e + 0xF8), (int32_t)MEM32(e + 0x2FC)); } } }   /* (testing) */
     if (getenv("TT_VS_P1TELE") && vs_state == 0) { static int done; static uint32_t t0; float q[3]; int ms = 0; if (!t0) t0 = now | 1u;   /* (testing: "x,y,z,ms" -- player 1 put there once) */
@@ -9081,7 +11283,7 @@ static void vs_frame(void)
         COOP_PS float lx[2], ly[2]; COOP_PS uint32_t t0[2], step[2], st0[2], rest[2];
         int w2;
         for (w2 = 0; w2 < 2; w2++) {
-            uint32_t h = w2 ? coop_p2 : coop_first_char, r = w2 ? COOP_PADREC(1u + (uint32_t)coop_slot_cur) : COOP_PADREC(MEM32(0x1CB8B4u) < 4u ? MEM32(0x1CB8B4u) : 0u), o2 = w2 ? coop_first_char : coop_p2;
+            uint32_t h = w2 ? coop_p2 : coop_first_char, r = w2 ? COOP_PADREC(coop_slot_port()) : COOP_PADREC(MEM32(0x1CB8B4u) < 4u ? MEM32(0x1CB8B4u) : 0u), o2 = w2 ? coop_first_char : coop_p2;
             float sx = MEMF(r + 0x14), sy = MEMF(r + 0x18), dx = MEMF(h + 0xF0) - lx[w2], dy = MEMF(h + 0xF4) - ly[w2];
             COOP_PS uint32_t wk[2]; int walking;
             if (h >= 0x10000u && MEM32(h + 0x408) == 10u) wk[w2] = now | 1u;
@@ -9107,7 +11309,7 @@ static void vs_frame(void)
                 {   uint32_t hp0 = MEM32(h + 0x2FC);   /* (INP_TAKEDAMAGE takes its health as a blow would: kept) */
                     if (step[w2] == 2 && vs_safe_ok[w2] && !getenv("TT_VS_NOFREEPUT")) {   /* (still held: back on his last safe ground) */
                         float q[3]; q[0] = vs_safe[w2][0]; q[1] = vs_safe[w2][1]; q[2] = vs_safe[w2][2] + 0.5f;
-                        if ((q[0] - MEMF(h + 0xF0)) * (q[0] - MEMF(h + 0xF0)) + (q[1] - MEMF(h + 0xF4)) * (q[1] - MEMF(h + 0xF4)) > 1.0f) { vs_place(h, q); tt_dbg("[VS] P%d put back on his last safe ground\n", w2 + 1); } }
+                        if ((q[0] - MEMF(h + 0xF0)) * (q[0] - MEMF(h + 0xF0)) + (q[1] - MEMF(h + 0xF4)) * (q[1] - MEMF(h + 0xF4)) > 1.0f) { vs_set_position(h, q); tt_dbg("[VS] P%d put back on his last safe ground\n", w2 + 1); } }
                     {   /* (2.0.3, research for a Troll Battle's stuck troll) what holds him, before the step */
                         uint32_t sm = h + 0x3D8, c = MEM32(h + 0x494);
                         tt_dbg("[VS]   P%d held: state %u +3E0 %08X block %08X %08X inputs %08X %08X | c+0 %08X c+30 %08X c+34 %08X | +464 %08X +49C %08X +110 %08X +500 %02X | stick %.2f %.2f walking %d\n",
@@ -9169,7 +11371,7 @@ static void vs_frame(void)
             * (the level's letterbox, Orthanc) never began its match, and nobody could move: frozen till it did, a playtest) */
         if (tt_in_scene()) tt_dbg("[VS] the level's scene still on after 10 s: the match begins anyway\n");
         for (w = 0; w < 2; w++) { uint32_t a = w ? coop_p2 : coop_first_char; vs_spot[w][0] = MEMF(a + 0xF0); vs_spot[w][1] = MEMF(a + 0xF4); vs_spot[w][2] = MEMF(a + 0xF8); }
-        if (!getenv("TT_VS_FIXEDSTART") && MEM32(0x1BB2A4u) != 12u && MEM32(0x1BB2A4u) != 13u) {   /* (1.9.9) a random start each match, anywhere on the map (a playtest: "not just the one intro
+        if (!vs_arena_spawns() && !getenv("TT_VS_FIXEDSTART") && MEM32(0x1BB2A4u) != 12u && MEM32(0x1BB2A4u) != 13u) {   /* (1.9.9) a random start each match, anywhere on the map (a playtest: "not just the one intro
             * location"): player 1 at one of the level's points, player 2 beside him (below); later rounds go on where they are */
             extern int tt_vs_random_spot(float *p, uint32_t seed); float p[3];
             extern int tt_vs_random_good(float *p, uint32_t seed);
@@ -9177,7 +11379,7 @@ static void vs_frame(void)
                 vs_spot[0][0] = p[0]; vs_spot[0][1] = p[1]; vs_spot[0][2] = p[2] + vs_lift();
                 vs_spot[1][0] = p[0]; vs_spot[1][1] = p[1]; vs_spot[1][2] = p[2] + vs_lift(); }
         }
-        {   /* the heroes a little apart, facing off: player 2 put 8 units from player 1 the way he stands from him */
+        if (!vs_arena_spawns()) {   /* the heroes a little apart, facing off: player 2 put 8 units from player 1 the way he stands from him */
             float dx = vs_spot[1][0] - vs_spot[0][0], dy = vs_spot[1][1] - vs_spot[0][1], d = sqrtf(dx * dx + dy * dy);
             {   extern int tt_vs_spot_from(float x0, float y0, float lo, float want, float hi, float *p); extern int tt_vs_spot_from_good(float x0, float y0, float lo, float want, float hi, float *p); float q[3];   /* (1.9.9) player 2 at one of the level's own points that far, on its main ground; else along a line as before */
                 if (d < vs_spacing() && !getenv("TT_VS_NOSPREAD") && tt_vs_tdm() && (getenv("TT_VS_OLDTDMSPOT") ? tt_vs_spot_from(vs_spot[0][0], vs_spot[0][1], vs_spacing(), vs_spacing() * 1.5f, vs_spacing() * 3.0f, q)
@@ -9217,10 +11419,10 @@ static void vs_frame(void)
          * over the map in pairs, at the level's own points (the random starts'), 18 units at least from each hero and 30
          * from another pair -- the level had them where its story brings them (Amon Hen's all by Lurtz' ruins) */
         extern int tt_vs_enemies_on(void); extern int tt_vs_random_spot(float *p, uint32_t seed); COOP_PS unsigned placed_lv = ~0u;
-        if (placed_lv != coop_level_n && vs_state == 0 && tt_vs_enemies_on() && now - vs_round_t0 > 300u) {
+        if (!cq43_solo() && placed_lv != coop_level_n && vs_state == 0 && tt_vs_enemies_on() && now - vs_round_t0 > 300u) {
             float sp[8][3]; int ns = 0, i, k, tries, ne = 0; uint32_t sd = tt_rand_time() * 2246822519u + 7u;
             placed_lv = coop_level_n;
-            for (tries = 0; tries < 200 && ns < 8; tries++) { float p[3]; int ok = 1;
+            for (tries = 0; !sv26_on() && tries < 200 && ns < 8; tries++) { float p[3]; int ok = 1;
                 if (!tt_vs_random_spot(p, sd + (uint32_t)tries * 40503u)) continue;
                 for (w = 0; w < 2 && ok; w++) { uint32_t h = w ? coop_p2 : coop_first_char; float dx = p[0] - MEMF(h + 0xF0), dy = p[1] - MEMF(h + 0xF4); if (dx * dx + dy * dy < 18.0f * 18.0f) ok = 0; }
                 for (k = 0; k < ns && ok; k++) { float dx = p[0] - sp[k][0], dy = p[1] - sp[k][1]; if (dx * dx + dy * dy < 30.0f * 30.0f) ok = 0; }
@@ -9235,7 +11437,7 @@ static void vs_frame(void)
                 k++; ne++; }
             tt_dbg("[VSFOE] %d enemies spread over %d areas\n", ne, ns);
         }
-        if (placed_lv == coop_level_n) {   /* an enemy slain: the nearer hero's (within 10 units), for the achievements */
+        if (cq43_solo() || placed_lv == coop_level_n) {   /* an enemy slain: the nearer hero's (within 10 units), for the achievements */
             static uint32_t alive[64]; COOP_PS unsigned alv = ~0u; int i, j;
             if (alv != coop_level_n) { alv = coop_level_n; memset(alive, 0, sizeof alive); }
             for (i = 0; i < coop_nchars && i < 64; i++) { uint32_t e = coop_chars[i]; int up;
@@ -9243,8 +11445,12 @@ static void vs_frame(void)
                 up = (int32_t)MEM32(e + 0x2FC) > 0;
                 if (alive[i] == e && !up) { float bd = 100.0f; int who = -1;
                     for (j = 0; j < 2; j++) { uint32_t h = j ? coop_p2 : coop_first_char; float dx = MEMF(e + 0xF0) - MEMF(h + 0xF0), dy = MEMF(e + 0xF4) - MEMF(h + 0xF4); if (dx * dx + dy * dy < bd) { bd = dx * dx + dy * dy; who = j; } }
-                    if (who >= 0) { extern void tt_ach_vs_foe_kill(int who); tt_ach_vs_foe_kill(who); tt_dbg("[VSFOE] enemy %08X slain by P%d\n", e, who + 1); } }
+                    if (who >= 0) { extern void tt_ach_vs_foe_kill(int who); tt_ach_vs_foe_kill(who); tt_dbg("[VSFOE] enemy %08X slain by P%d\n", e, who + 1); }
+                    sv_kill(e, who); }   /* (B19) Survival: the kill counted */
                 alive[i] = up ? e : 0; }
+            sv_frame(now);   /* (B19) */
+            cq_frame(now);   /* (B27) Conquista */
+            rev4f_watch(now);   /* (REV4F) player 1 frozen */
         }
         if (getenv("TT_VS_FOELOG") && placed_lv == coop_level_n) { COOP_PS uint32_t tl; int i; if (now - tl > 2000u) { tl = now;
             for (i = 0; i < coop_nchars; i++) { uint32_t e = coop_chars[i]; float dx; if (MEM32(e + 0x114) != 3) continue; dx = sqrtf((MEMF(e + 0xF0) - MEMF(coop_first_char + 0xF0)) * (MEMF(e + 0xF0) - MEMF(coop_first_char + 0xF0)) + (MEMF(e + 0xF4) - MEMF(coop_first_char + 0xF4)) * (MEMF(e + 0xF4) - MEMF(coop_first_char + 0xF4)));
@@ -9284,6 +11490,13 @@ static void vs_frame(void)
         COOP_PS int was[2]; extern int tt_vs_voice(const char *who, int slot, float vol);
         for (w = 0; w < 2; w++) { if (coop_down[w] && !was[w]) tt_vs_voice(vs_skin_name(w), 7, 1.0f); was[w] = coop_down[w]; }
     }
+    vs_b4_frame(now);
+    /* Conquest companions fight native enemies; the versus judge treats
+     * extra slots as opponents and must not score their friendly swings. */
+    if (vs_nslots() > 2 && !(cq43_solo() && tt_vs_cq_party())) vs4_frame(now);   /* (3 and 4 players) */
+    vs_feel_frame(now);   /* (hits block 2: the health each lost, felt) */
+    vs9_stats_frame(now);   /* (block 9: [STATS], log only) */
+    vs9_upfix(now);   /* (block 9b: one lying in the fight stood up) */
     coop_down_pose(now);   /* a downed hero plays his death and lies until the next round */
     tt_vs_ent_hands();
     vs_flee(now);   /* (the Nazgul: his fall is his flight, as from Weathertop's fire) */
@@ -9292,7 +11505,7 @@ static void vs_frame(void)
          * [0x3C35CC] shows (set all at its load, 0x44952; @ShowSector, 0x43F70, one). Past the start's sectors Amon Hen's
          * ground ended in a brown void (a playtest: "make the entire map explorable"). Here the second way, all shown.
          * TT_VS_KEEPSECTORS: the level's own */
-        if (!getenv("TT_VS_KEEPSECTORS")) {   /* (2.0.0: Westfold too -- its lost ground and player 1 were the heroes set under the ground, vs_place now) */   /* (every arena but Westfold (7) -- with the random starts, a start past the level's first sectors showed nothing but
+        if (!getenv("TT_VS_KEEPSECTORS") && (MEM32(0x1BB2A4u) != 6u || getenv("TT_VS_OLDROHANSEC"))) {   /* (2.0.0: Westfold too -- its lost ground and player 1 were the heroes set under the ground, vs_place now) */   /* (every arena but Westfold (7) -- with the random starts, a start past the level's first sectors showed nothing but
  * the sky (a playtest: Fangorn, the Gates of Moria; the Plains of Rohan, tested); on Westfold all of them drawn at once lost the ground and player 1, a playtest) */
             coop_all_sectors();
         }
@@ -9394,7 +11607,7 @@ static void vs_frame(void)
     if (getenv("TT_VS_SHOTS") && vs_state == 0) { COOP_PS uint32_t nx; COOP_PS int k; extern void xbox_PresentDumpRequest(const char *path); char pth[300]; uint32_t el = now - vs_round_t0;   /* (test) a frame each second of play */
         uint32_t iv = getenv("TT_VS_SHOTSMS") ? (uint32_t)atoi(getenv("TT_VS_SHOTSMS")) : 1000u; if (el < 50u) nx = iv; if (el >= nx && k < (getenv("TT_VS_SHOTSN") ? atoi(getenv("TT_VS_SHOTSN")) : 40)) { snprintf(pth, sizeof pth, "%s/play_%02d_%05u.bmp", getenv("TT_VS_SHOTS"), k++, el); xbox_PresentDumpRequest(pth); nx += iv; } }
     if (getenv("TT_VS_TPTO") && vs_state == 0 && now - vs_round_t0 > 2000u && now - vs_round_t0 < 2600u) {   /* (testing) both heroes to x,y,z */
-        float p[3] = { 0, 0, 0 }; { const char *q = getenv("TT_VS_TPTO"); p[0] = (float)atof(q); q = strchr(q, 0x2C); if (q) { p[1] = (float)atof(++q); q = strchr(q, 0x2C); if (q) p[2] = (float)atof(++q); } } vs_place(coop_first_char, p); p[0] += 3.0f; vs_place(coop_p2, p);
+        float p[3] = { 0, 0, 0 }; { const char *q = getenv("TT_VS_TPTO"); p[0] = (float)atof(q); q = strchr(q, 0x2C); if (q) { p[1] = (float)atof(++q); q = strchr(q, 0x2C); if (q) p[2] = (float)atof(++q); } } vs_set_position(coop_first_char, p); p[0] += 3.0f; vs_set_position(coop_p2, p);
         if (!getenv("TT_VS_TPNOPM")) { uint32_t i2; for (i2 = 0; i2 < 256; i2++) { uint32_t pm = MEM32(0x41F428u + 0x1088u + 4u * i2);
             if (!vs_pm_ok(pm)) continue;
             if (p[0] >= MEMF(pm + 0x48) && p[0] <= MEMF(pm + 0x58) && p[1] >= MEMF(pm + 0x4C) && p[1] <= MEMF(pm + 0x5C)) { MEM32(coop_first_char + 0x2EC) = i2; MEM32(coop_p2 + 0x2EC) = i2; tt_dbg("[VS] tp: pathmap %u\n", i2); break; } } } }
@@ -9406,14 +11619,14 @@ static void vs_frame(void)
         if ((int32_t)MEM32(a + 0x2FC) > mx && (int32_t)MEM32(a + 0x2FC) < 50000) MEM32(a + 0x2FC) = (uint32_t)mx;   /* (not during a hit: the health guard holds it 100000 up) */
     }
     if (!getenv("TT_VS_REALDEATH")) for (w = 0; w < 2; w++) if (coop_down[w]) MEM32((w ? coop_p2 : coop_first_char) + 0x2FC) = 0;
-    for (w = 0; w < (tt_vs_tdm() ? 4 : 2); w++) {   /* a hero downed last round, in the countdown and still in his death (dying 44-46, dead 47, lying 50):
+    for (w = 0; w < c2k_vs_np(); w++) {   /* a hero downed last round, in the countdown and still in his death (dying 44-46, dead 47, lying 50):
                                  * put to 47 (the inputs' block mask cleared, as coop_respawn), then INP_RESSURECT (28) stands him up.
                                  * (2.0.1: players 3 and 4 too -- with the death now theirs in four-player rounds they lay on into the next) */
-        COOP_PS uint32_t tu[4]; uint32_t a = w < 2 ? (w ? coop_p2 : coop_first_char) : coop_hero_n(w), st;
+        COOP_PS uint32_t tu[VS_MAXP]; uint32_t a = w < 2 ? (w ? coop_p2 : coop_first_char) : coop_hero_n(w), st;
         if (a < 0x10000u) continue;
         st = MEM32(a + 0x408);
         if (w < 2 ? coop_down[w] : coop_hero_down_n(w)) { vs_was_down[w] = 1; continue; }
-        {   COOP_PS int lr[4]; if (vs_state == 0 && now - vs_round_t0 > 2500u && st >= 44 && st <= 54 && lr[w] != vs_round) { lr[w] = vs_round;   /* (for a playtest's log) */
+        {   COOP_PS int lr[VS_MAXP]; if (vs_state == 0 && now - vs_round_t0 > 2500u && st >= 44 && st <= 54 && lr[w] != vs_round) { lr[w] = vs_round;   /* (for a playtest's log) */
                 tt_dbg("[VS] P%d in a death's state %u 2.5 s into round %d (not down; was down %d, slot %d)\n", w + 1, st, vs_round, vs_was_down[w], coop_slot_cur); } }
         if (!vs_was_down[w] || (int32_t)(now - tu[w]) < 400) continue;
         {   /* (2.0.1) the other death's states too (52 / 54 lying, 53 on the way, as coop_respawn's) and no 8 s cut-off -- a playtest:
@@ -9467,6 +11680,8 @@ static void vs_frame(void)
                 d2 = sqrtf((MEMF(e + 0xF0) - MEMF(coop_p2 + 0xF0)) * (MEMF(e + 0xF0) - MEMF(coop_p2 + 0xF0)) + (MEMF(e + 0xF4) - MEMF(coop_p2 + 0xF4)) * (MEMF(e + 0xF4) - MEMF(coop_p2 + 0xF4)));
                 tt_dbg("[VSFOEHP] %s %d -> %d (P1 %.1f away, P2 %.1f away)\n", coop_nm(e), eh[k], hp, d1, d2); }
             eh[k] = hp; } }
+    if (getenv("TT_VS_HITTIME")) { static uint32_t ls[2]; int q; for (q = 0; q < 2; q++) { uint32_t h = q ? coop_p2 : coop_first_char;
+        if (h >= 0x10000u && MEM32(h + 0x408) != ls[q]) { ls[q] = MEM32(h + 0x408); tt_dbg("[HITTIME] %u P%d state %u\n", now, q + 1, ls[q]); } } }
     if (getenv("TT_VS_PKAGE0")) { int i; for (i = 0; i < vs_npk_out; i++) if (vs_pk_out[i] >= 0x10000u && MEM32(vs_pk_out[i]) == 0x1748B0u && (MEM32(vs_pk_out[i] + 0x3F8) & 2u)) MEM32(vs_pk_out[i] + 0x400) = 0; }   /* (the pickups out, the shield too: their age kept new -- a drop's item goes at 6 s) */
     if (getenv("TT_VS_FOEKILL") && vs_state == 0 && now - vs_round_t0 > 2000u) { COOP_PS int done; int i; if (!done) { done = 1;   /* (test: the enemies felled) */
             for (i = 0; i < coop_nchars; i++) { uint32_t e = coop_chars[i]; if (e == coop_first_char || e == coop_p2 || MEM32(e + 0x114) != 3u || (int32_t)MEM32(e + 0x2FC) <= 0) continue;
@@ -9474,17 +11689,17 @@ static void vs_frame(void)
                 else { MEM32(e + 0x2FC) = 0; MEM32(e + 0x3F0) = 5000u; coop_hero_state(e, 5u); } }
             tt_dbg("[VS] test: the enemies felled\n"); } }
     if (getenv("TT_VS_P2AT") && vs_state == 0 && coop_p2 >= 0x10000u) { COOP_PS int done; if (!done && now - vs_round_t0 > 2000u) { float q[3]; done = 1;   /* (test: player 2 put on a spot, his ammo 3) */
-            if (sscanf(getenv("TT_VS_P2AT"), "%f,%f", &q[0], &q[1]) == 2) { q[2] = MEMF(coop_p2 + 0xF8) + 0.5f; vs_place(coop_p2, q); MEM32(coop_p2 + 0x304) = (MEM32(coop_p2 + 0x304) & 0xFFFF0000u) | 3u; tt_dbg("[VS] test: P2 put at %.1f %.1f, ammo 3\n", q[0], q[1]); } } }
+            if (sscanf(getenv("TT_VS_P2AT"), "%f,%f", &q[0], &q[1]) == 2) { q[2] = MEMF(coop_p2 + 0xF8) + 0.5f; vs_set_position(coop_p2, q); MEM32(coop_p2 + 0x304) = (MEM32(coop_p2 + 0x304) & 0xFFFF0000u) | 3u; tt_dbg("[VS] test: P2 put at %.1f %.1f, ammo 3\n", q[0], q[1]); } } }
     if (vs_state == 0) { if (vs_shield_mode()) vs_shield_frame(now); else vs_pk_touch(); }
     if (getenv("TT_VS_PKTEST4") && vs_state == 0 && vs_npk_out >= 2) {   /* (test) player 1 at full health on the health pickup (not taken), then hurt there (taken) */
         COOP_PS int st; uint32_t e = now - vs_round_t0, p1 = coop_first_char;
-        if (st == 0 && e > 2000u) { st = 1; float q[3] = { MEMF(vs_pk_out[0] + 0xF0), MEMF(vs_pk_out[0] + 0xF4), MEMF(vs_pk_out[0] + 0xF8) }; vs_place(p1, q); tt_dbg("[VSPICK] test: P1 (health %d) on the health pickup\n", (int)MEM32(p1 + 0x2FC)); }
-        if (st == 1 && e > 6000u) { st = 2; MEM32(p1 + 0x2FC) = 100; { float q[3] = { MEMF(vs_pk_out[0] + 0xF0), MEMF(vs_pk_out[0] + 0xF4), MEMF(vs_pk_out[0] + 0xF8) }; vs_place(p1, q); } tt_dbg("[VSPICK] test: P1 hurt (100) on it\n"); }
+        if (st == 0 && e > 2000u) { st = 1; float q[3] = { MEMF(vs_pk_out[0] + 0xF0), MEMF(vs_pk_out[0] + 0xF4), MEMF(vs_pk_out[0] + 0xF8) }; vs_set_position(p1, q); tt_dbg("[VSPICK] test: P1 (health %d) on the health pickup\n", (int)MEM32(p1 + 0x2FC)); }
+        if (st == 1 && e > 6000u) { st = 2; MEM32(p1 + 0x2FC) = 100; { float q[3] = { MEMF(vs_pk_out[0] + 0xF0), MEMF(vs_pk_out[0] + 0xF4), MEMF(vs_pk_out[0] + 0xF8) }; vs_set_position(p1, q); } tt_dbg("[VSPICK] test: P1 hurt (100) on it\n"); }
     }
     if (getenv("TT_VS_PKTEST3") && vs_state == 0 && vs_npk_out >= 2) {   /* (test) player 1 hurt and short, put on the health then an ammo pickup */
         COOP_PS int st; uint32_t e = now - vs_round_t0, p1 = coop_first_char;
-        if (st == 0 && e > 2000u) { st = 1; MEM32(p1 + 0x2FC) = 100; MEM32(p1 + 0x304) = (MEM32(p1 + 0x304) & 0xFFFF0000u) | 2u; { float q[3] = { MEMF(vs_pk_out[0] + 0xF0), MEMF(vs_pk_out[0] + 0xF4), MEMF(vs_pk_out[0] + 0xF8) }; vs_place(p1, q); } }
-        if (st == 1 && e > 5000u) { st = 2; float q[3] = { MEMF(vs_pk_out[1] + 0xF0), MEMF(vs_pk_out[1] + 0xF4), MEMF(vs_pk_out[1] + 0xF8) }; vs_place(p1, q); }
+        if (st == 0 && e > 2000u) { st = 1; MEM32(p1 + 0x2FC) = 100; MEM32(p1 + 0x304) = (MEM32(p1 + 0x304) & 0xFFFF0000u) | 2u; { float q[3] = { MEMF(vs_pk_out[0] + 0xF0), MEMF(vs_pk_out[0] + 0xF4), MEMF(vs_pk_out[0] + 0xF8) }; vs_set_position(p1, q); } }
+        if (st == 1 && e > 5000u) { st = 2; float q[3] = { MEMF(vs_pk_out[1] + 0xF0), MEMF(vs_pk_out[1] + 0xF4), MEMF(vs_pk_out[1] + 0xF8) }; vs_set_position(p1, q); }
     }
     if (getenv("TT_VS_PICKTEST2") && vs_state == 0) {   /* (test) each 4 s a pickup of the next kind under player 1, his health and ammo lowered first */
         COOP_PS uint32_t t; COOP_PS int k; uint32_t p1 = coop_first_char;
@@ -9493,7 +11708,7 @@ static void vs_frame(void)
             MEM32(p1 + 0x2FC) = 300; MEM32(p1 + 0x304) = (MEM32(p1 + 0x304) & 0xFFFF0000u) | 3u;
             vs_npk_out = 0; { uint32_t o = vs_pk_spawn(MEMF(p1 + 0xF0), MEMF(p1 + 0xF4), MEMF(p1 + 0xF8) + 0.3f, k);
                 if (o && vs_npk) tt_dbg("[VSPICK] spawned +110 %08X +124 %08X +F8 %.2f | static %08X +110 %08X +124 %08X\n", MEM32(o + 0x110), MEM32(o + 0x124), MEMF(o + 0xF8), vs_pk[0], MEM32(vs_pk[0] + 0x110), MEM32(vs_pk[0] + 0x124)); }
-            if (k == 6) { float sp3[3] = { MEMF(vs_pk[0] + 0xF0), MEMF(vs_pk[0] + 0xF4), MEMF(vs_pk[0] + 0xF8) }; vs_place(p1, sp3); tt_dbg("[VSPICK] P1 put on the level's own pickup\n"); }
+            if (k == 6) { float sp3[3] = { MEMF(vs_pk[0] + 0xF0), MEMF(vs_pk[0] + 0xF4), MEMF(vs_pk[0] + 0xF8) }; vs_set_position(p1, sp3); tt_dbg("[VSPICK] P1 put on the level's own pickup\n"); }
             k++; }
     }
     if (tt_vs_tdm() && (vs_state == 3 || (vs_state == 0 && now - vs_round_t0 < 5000u))) { int k;   /* (2.1) players 3 and 4 not yet in the level as the round began: put at their starts as they come
@@ -9527,7 +11742,27 @@ static void vs_frame(void)
     }
     if (getenv("TT_VS_SHIELDBREAKTEST") && vs_state == 0) { COOP_PS uint32_t tb; int ww; if (now - vs_round_t0 > (uint32_t)atoi(getenv("TT_VS_SHIELDBREAKTEST")) && now - tb > 400u) { tb = now; for (ww = 0; ww < 4; ww++) if (vs_shp[ww] > 0) tt_vs_shield_take(ww, 150); } }   /* (test) blows on the shield */
     if (getenv("TT_VS_TESTROUND") && vs_state == 0) { int tw = getenv("TT_VS_TESTROUNDP") ? atoi(getenv("TT_VS_TESTROUNDP")) & 1 : 1;   /* (test) player 2 (or TT_VS_TESTROUNDP's) down now */
-        if (!coop_down[tw] && now - vs_round_t0 > (uint32_t)atoi(getenv("TT_VS_TESTROUND"))) { coop_down[tw] = 1; coop_down_t[tw] = now; MEM32((tw ? coop_p2 : coop_first_char) + 0x2FC) = 1; } }
+        if (!coop_down[tw] && now - vs_round_t0 > (uint32_t)atoi(getenv("TT_VS_TESTROUND"))) {
+            if (getenv("TT_VS_TESTNATIVEDEATH")) {
+                static unsigned level;
+                static uint32_t previous;
+                uint32_t hero = tw ? coop_p2 : coop_first_char;
+                if (level != coop_level_n) { level = coop_level_n; previous = 0; }
+                if (!previous || now - previous >= 16000u) {
+                    previous = now;
+                    tt_dbg("[VS] test: native death P%d\n", tw + 1);
+                    MEM32(hero + 0x2FCu) = 0;
+                    tt_gcall(0x000838E0u, hero, 0, NULL);
+                    tt_gcall(0x00069130u, MEM32(0x43B164u), 0, NULL);
+                }
+            } else {
+                coop_down[tw] = 1; coop_down_t[tw] = now;
+                MEM32((tw ? coop_p2 : coop_first_char) + 0x2FC) = 1;
+            }
+        }
+    }
+    vs_metrics_frame(now);
+    if (cq29_round(now)) return;   /* (B29) tickets decide Conquest; native hero resurrection */
     if (getenv("TT_VS_DOWN4TEST") && tt_vs_tdm() && vs_state == 0 && vs_round == 1 && now - vs_round_t0 > (uint32_t)atoi(getenv("TT_VS_DOWN4TEST"))) {   /* (test) player 4 down alone; his state each second */
         COOP_PS uint32_t td, tl; int prev = coop_slot_cur; uint32_t a4 = coop_slot_actor(2);
         if (getenv("TT_VS_DOWNP")) a4 = coop_hero_n(atoi(getenv("TT_VS_DOWNP")) - 1);
@@ -9540,7 +11775,9 @@ static void vs_frame(void)
         int prev = coop_slot_cur, k;
         for (k = 0; k < coop_nx(); k += tt_vs_ffa() ? 1 : 2) { coop_slot_set(k); if (!coop_down[1] && coop_p2 >= 0x10000u) { coop_down[1] = 1; coop_down_t[1] = now; MEM32(coop_p2 + 0x2FC) = 1; } }
         coop_slot_set(prev); tt_dbg("[VS] (test) team 2 down\n"); }
-    if (vs_state == 0 && tt_vs_ffa()) {   /* (2.1) free-for-all: the round over when one player stands (or none) */
+    if (vs_state == 0 && vs_nslots() > 4) vs4_round_end(now);   /* (5-8 players: ours, phase 2b) */
+    else if (vs_state == 0 && sv_on()) { char st[64]; sv_round_end(now, st, sizeof st); }   /* (B19) */
+    else if (vs_state == 0 && tt_vs_ffa()) {   /* (2.1) free-for-all: the round over when one player stands (or none) */
         int k, up = 0, last = -1;
         for (k = 0; k < 4; k++) { uint32_t h = coop_hero_n(k); if (h < 0x10000u || coop_hero_down_n(k) || (k < 2 && vs_fell[k])) continue; up++; last = k; }
         if (up <= 1) {
@@ -9569,6 +11806,7 @@ static void vs_frame(void)
             if (win >= 0) { vs_score[win] += pts; tt_vs_st[win].rounds++; tt_vs_st[win ^ 1].downs++;
                 { extern void tt_ach_vs_event(int kind, int who, int a, int b, const char *skin); tt_ach_vs_event(1, win, vs_score[0], vs_score[1], NULL); }
                 { extern void tt_ach_vs_round_ex(int who, unsigned ms, int troll); extern int tt_vs_troll_mode(void); tt_ach_vs_round_ex(win, now - vs_round_t0, tt_vs_troll_mode()); }
+                vs_b5_round1(win, now - vs_round_t0);   /* (block 5: log only, TT_VS_B5LOG) */
                 if (now - vs_round_t0 > 500u && (!tt_vs_st[win].fastest_ms || now - vs_round_t0 < tt_vs_st[win].fastest_ms)) tt_vs_st[win].fastest_ms = now - vs_round_t0; }
             vs_last_win = win; vs_state = 1; vs_t = now;
             if (win >= 0 && vs_score[win] >= vs_goal()) { extern void tt_ach_vs_match(const char *skin, int shield_mode); extern void tt_ach_vs_event(int kind, int who, int a, int b, const char *skin);
@@ -9577,13 +11815,13 @@ static void vs_frame(void)
                 if (tt_vs_tdm() && !tt_vs_ffa()) { extern void tt_ach_tdm_match(int team, int lost); tt_ach_tdm_match(win, coop_hero_n(win + 2) >= 0x10000u); }   /* (2.0.1) */
                 { extern void tt_ach_vs_match_ex(int who, const char *skin, const char *other, int goal, int lost, int troll, int arena); extern int tt_vs_troll_mode(void);
                   tt_ach_vs_match_ex(win, vs_skin_name(win), vs_skin_name(win ^ 1), vs_goal(), vs_score[win ^ 1], tt_vs_troll_mode(), (int)MEM32(0x1BB2A4u)); }
-                { extern void tt_vs_play_mode_wav(const char *name, float vol); tt_vs_play_mode_wav("match_win.wav", 1.0f); }   /* (1.9.7) the user's sounds, beside the game in versus\ (none: silent) */ vs_state = 2; snprintf(t, sizeof t, tt_vs_tdm() ? "TEAM %d WINS THE MATCH  %d - %d" : "PLAYER %d WINS THE MATCH  %d - %d", win + 1, vs_score[win], vs_score[win ^ 1]); vs_say(t, getenv("TT_VS_NORESULTS") ? 6000u : 1u); vs_pick_awards(win); }
+                { extern void tt_vs_play_mode_wav(const char *name, float vol); tt_vs_play_mode_wav("match_win.wav", 1.0f); }   /* (1.9.7) the user's sounds, beside the game in versus\ (none: silent) */ vs_state = 2; snprintf(t, sizeof t, tt_vs_tdm() ? "TEAM %d WINS THE MATCH  %d - %d" : "PLAYER %d WINS THE MATCH  %d - %d", win + 1, vs_score[win], vs_score[win ^ 1]); vs_big_next = vs10_col(win); vs_say_big(t, getenv("TT_VS_NORESULTS") ? 6000u : 1u); vs_pick_awards(win); }
             else if (win >= 0 && vs_shield_mode()) { snprintf(t, sizeof t, "PLAYER %d +%d   P1 %d - %d P2", win + 1, pts, vs_score[0], vs_score[1]); vs_say(t, 3000u); }
-            else if (win >= 0) { extern void tt_vs_play_wav(const char *name, float vol); snprintf(t, sizeof t, tt_vs_tdm() ? "TEAM %d WINS ROUND %d" : "PLAYER %d WINS ROUND %d", win + 1, vs_round); vs_say(t, 4000u); { extern void tt_vs_play_mode_wav(const char *name, float vol); tt_vs_play_mode_wav("round_win.wav", 1.0f); } }
-            else { snprintf(t, sizeof t, "ROUND %d: A DRAW", vs_round); vs_say(t, 4000u); }
+            else if (win >= 0) { extern void tt_vs_play_wav(const char *name, float vol); snprintf(t, sizeof t, tt_vs_tdm() ? "TEAM %d WINS ROUND %d" : "PLAYER %d WINS ROUND %d", win + 1, vs_round); vs_big_next = vs10_col(win); vs_say_big(t, 4000u); { extern void tt_vs_play_mode_wav(const char *name, float vol); tt_vs_play_mode_wav("round_win.wav", 1.0f); } }
+            else { snprintf(t, sizeof t, "ROUND %d: A DRAW", vs_round); vs_say_big(t, 4000u); }
         }
-    } else if (vs_state == 1 && now - vs_t >= (vs_shield_mode() ? 3000u : 4000u)) vs_round_start();
-    else if (vs_state == 2 && now - vs_t >= (getenv("TT_VS_NORESULTS") ? 6000u : VS_RESULTS_MS) && !getenv("TT_VS_LOOP")) {
+    } else if (vs_state == 1 && now - vs_t >= (sv_f4i_gap() ? sv_f4i_gap() : vs_shield_mode() ? 3000u : 4000u)) vs_round_start();   /* (F4I) */
+    else if (vs_state == 2 && (now - vs_t >= vs10e_wait() || vs10e_end_now) && !getenv("TT_VS_LOOP")) {   /* (B10b: 30 s with the buttons, or one chosen) */
         /* the match over: back to the Versus menu (the level ended as a quit, EndMission(code); the front end's
          * screens on the way skipped, menus.c tt_vs_return) */
         extern volatile int tt_vs_return; COOP_PS unsigned done_n = ~0u;
@@ -9597,7 +11835,7 @@ static void vs_frame(void)
                     MEM32(pl + 0x4DB8) = 3; MEM32(pl + 0x4DBC) = 0x3F800000u; MEM32(pl + 4) = getenv("TT_VS_TOMAP") ? 1u : 4u; } }   /* (4: straight to the main menu, as the game does when there is nothing to save) */
             if (getenv("TT_VS_ENDCODE")) { PUSH32(esp, code); PUSH32(esp, 0x000F1230u); ecx = MEM32(0x8D2484u); sub_000F1230(); } esp = sp; eax = r0; ecx = r1; edx = r2; }
     }
-    else if (vs_state == 2 && now - vs_t >= (getenv("TT_VS_NORESULTS") ? 6000u : VS_RESULTS_MS)) { vs_score[0] = vs_score[1] = 0; vs_round = 0; memset(tt_vs_st, 0, sizeof tt_vs_st); vs_carrier = -1; tt_dbg("[VS] a new match\n"); vs_round_start(); }
+    else if (vs_state == 2 && now - vs_t >= vs10e_wait()) { vs_score[0] = vs_score[1] = 0; vs_round = 0; memset(tt_vs_st, 0, sizeof tt_vs_st); vs_carrier = -1; tt_dbg("[VS] a new match\n"); vs_round_start(); }
 }
 static void vs_px_frame(uint32_t now);
 static void coop_death_frame(void)
@@ -9700,7 +11938,11 @@ static void coop_death_frame(void)
         if (w == 0 && (int32_t)MEM32(h + 0x2FC) != 1 && !getenv("TT_COOP_NOHPGUARD")) MEM32(h + 0x2FC) = 1;   /* player 1 kept at 1 while down (the death sequence raised it back to 1000: a full bar while down, observed) */
         if (w == 1 && !getenv("TT_COOP_NOHPGUARD") && (int32_t)MEM32(h + 0x2FC) != 1) MEM32(h + 0x2FC) = 1;   /* player 2 too */
         if ((int32_t)MEM32(h + 0x2FC) < 0) MEM32(h + 0x2FC) = 0;
-        if (now - coop_down_t[w] >= wait) coop_respawn(w);
+        if ((int32_t)(now - coop_down_t[w]) < 0) {   /* (C7C3c) stamped later in this frame: not yet */
+            COOP_PS uint32_t ahead_t[2];
+            if (ahead_t[w] != coop_down_t[w]) { ahead_t[w] = coop_down_t[w]; tt_dbg("[COOPDEATH] P%d down stamp %d ms ahead of the frame\n", w + 1, (int)(coop_down_t[w] - now)); }
+        }
+        else if (now - coop_down_t[w] >= wait) coop_respawn(w);
         else if (now - tlog > 5000) { tlog = now; tt_dbg("[COOPDEATH] P%d down, respawn in %d ms\n", w + 1, (int)(wait - (now - coop_down_t[w]))); }
         (void)o;
     }
@@ -9845,11 +12087,55 @@ static void coop_ring_frame(void)   /* once a frame, game side */
     }
     if (show && !tt_ovl_extra) tt_ovl_extra = coop_overlay;
 }
+/* (The128ReBits v2) players 3 and 4's gauges in Versus: a panel each under player 1's sword gauge (player 3) and player
+ * 2's (player 4), kept to that edge, "P3" in his head marker's colour and his health as a bar ("DOWN" while down or off
+ * the map). The game's own gauges are two; these are overlay quads as player 2's debug panel. TT_VS4_NOHUD: off */
+#define VS4_HUD_W 260
+#define VS4_HUD_H 40
+static uint32_t vs4_hud_px[2][VS4_HUD_W * VS4_HUD_H];
+static volatile unsigned vs4_hud_ver[2]; static volatile int vs4_hud_on[2]; static volatile uint32_t vs4_hud_t;
+static void vs4_hud_rect(uint32_t *p, int x0, int y0, int x1, int y1, uint32_t c)
+{
+    int x, y; for (y = y0 < 0 ? 0 : y0; y < y1 && y < VS4_HUD_H; y++) for (x = x0 < 0 ? 0 : x0; x < x1 && x < VS4_HUD_W; x++) p[y * VS4_HUD_W + x] = c;
+}
+static void vs4_hud_text(uint32_t *p, int x, int y, const char *s, int k, uint32_t c)
+{
+    for (; *s; s++, x += 6 * k) { int g, r, b; if (*s == ' ') continue;
+        for (g = 0; g < (int)(sizeof coop_font / sizeof coop_font[0]) && coop_font[g].c != *s; g++) ;
+        if (g == (int)(sizeof coop_font / sizeof coop_font[0])) continue;
+        for (r = 0; r < 7; r++) for (b = 0; b < 5; b++) if (coop_font[g].r[r] & (16 >> b)) vs4_hud_rect(p, x + b * k, y + r * k, x + (b + 1) * k, y + (r + 1) * k, c); }
+}
+static void vs4_hud_frame(void)   /* once a frame, game side */
+{
+    static int key[2] = { -1, -1 }; int i, n = tt_vs_on() ? vs_nslots() : 2;
+    extern int tt_in_scene(void); extern int tt_vs_teams(void);
+    for (i = 0; i < 2; i++) {
+        int w = i + 2, f, dn, k; uint32_t a = w < n ? vs_actor(w) : 0, *p = vs4_hud_px[i], col; int32_t h, m; char t[4] = { 'P', (char)('1' + w), 0, 0 };
+        if (!getenv("TT_VS4_OVLHUD") || w >= n || a < 0x10000u || getenv("TT_VS4_NOHUD") || coop_depth || tt_in_scene() || vs_cpu_paused() || vs_state == 2 || !MEM8(0x4A559Cu + 1)) { vs4_hud_on[i] = 0; continue; }
+        h = (int32_t)MEM32(a + 0x2FC); m = (int32_t)MEM32(a + 0x300); if (m <= 0) m = 1; if (h < 0) h = 0; if (h > m) h = m;
+        dn = vs_down_abs(w) || vs_fell[w]; f = dn ? 0 : (int)((h * 200 + m - 1) / m);
+        col = coop_bgra(vs4_tag_col(w)) | 0xFF000000u;
+        k = f * 4 + dn * 2 + (tt_vs_teams() ? 1 : 0);
+        if (k != key[i]) { uint32_t bar = f > 100 ? 0xFF30C040u : f > 50 ? 0xFFE0B020u : 0xFFD03020u; key[i] = k;
+            vs4_hud_rect(p, 0, 0, VS4_HUD_W, VS4_HUD_H, 0x90000000u);
+            vs4_hud_text(p, 6, 9, t, 3, col);
+            vs4_hud_rect(p, 50, 8, VS4_HUD_W - 6, 32, col);
+            vs4_hud_rect(p, 52, 10, VS4_HUD_W - 8, 30, 0xFF202020u);
+            vs4_hud_rect(p, 52, 10, 52 + (VS4_HUD_W - 60) * f / 200, 30, bar);
+            if (dn) vs4_hud_text(p, 110, 13, "DOWN", 2, 0xFFFF5050u);
+            vs4_hud_ver[i]++; }
+        vs4_hud_on[i] = 1; vs4_hud_t = coop_now() | 1;
+    }
+    if ((vs4_hud_on[0] || vs4_hud_on[1]) && !tt_ovl_extra) { tt_ovl_extra = coop_overlay; tt_dbg("[VS4] players 3 and 4's gauges installed\n"); }
+}
 static int coop_overlay(CoopOvlQuad *q, int max)
 {
     int n = 0, i;
     if (xbox_MoviePlaying()) return 0;
     if (n < max) n += tt_vs_res_overlay(&q[n]);   /* (Versus: the results' panel, under the rest) */
+    for (i = 0; i < 2 && n < max; i++) if (vs4_hud_on[i] && coop_now() - vs4_hud_t < 250u) {
+        q[n].px = vs4_hud_px[i]; q[n].w = VS4_HUD_W; q[n].h = VS4_HUD_H; q[n].ver = (9500 + i * 100000 + vs4_hud_ver[i]) | (i ? 0x40000000u : 0x80000000u);
+        q[n].x = i ? 640.0f - 46.0f - 130.0f : 46.0f; q[n].y = 98.0f; q[n].dw = 130.0f; q[n].dh = 20.0f; n++; }
     for (i = 0; i < 2 && n < max; i++) if (coop_ring_on[i] && coop_now() - coop_ring_t < 250u) {   /* (only while play runs: after a level they stayed on through the stats, shops and menus, a playtest) */
         /* kept to the left / right edge with the gauges (the version's bits 31 / 30, the renderer's ovl_wide_x); with the
          * E3 HUD round the place of its rune orb (82.5, 404), which is left out in co-op (e3hud.c) */
@@ -9924,13 +12210,32 @@ static void coop_el_copy(uint32_t dst, uint32_t src) { int i; for (i = 0; i < 0x
 static void coop_el_text(uint32_t el, const char *t)
 {
     extern int tt_tr16n(const char *en, uint16_t *out, int max); extern uint32_t xbox_ContiguousAlloc(uint32_t size, uint32_t alignment);
-    static uint32_t pool, slot_el[48]; int i, n, sl; uint16_t u[128];
-    if (getenv("TT_COOP_TEXTINLINE") || (!pool && !(pool = xbox_ContiguousAlloc(48 * 256, 16u)))) {
-        for (i = 0; t[i] && i < 40; i++) MEM16(el + 0x38 + 2 * i) = (uint8_t)t[i]; MEM16(el + 0x38 + 2 * i) = 0; MEM32(el + 0x34) = 0; return; }
-    for (sl = 0; sl < 48 && slot_el[sl] && slot_el[sl] != el; sl++) ;
-    if (sl == 48) sl = 47;
+    static uint32_t pool, slot_el[160]; int i, n, sl; uint16_t u[128];   /* (v2: 160 slots -- with 48 the four players' results, 43 lines, and the HUD's own ran out: the last slot shared) */
+    if ((getenv("TT_COOP_TEXTINLINE") && !sv30_text16(t, u, 128)) || (!pool && !(pool = xbox_ContiguousAlloc(160 * 256, 16u)))) {
+        n = sv30_text16(t, u, 41);
+        { int j = 0; for (i = 0; t[i] && i < 40; i++) { uint16_t c = n ? u[i] : (uint8_t)t[i];   /* (REV4I) no '%' */
+            if (c == 0x25u && !getenv("TT_VS_OLDREV4I")) continue; MEM16(el + 0x38 + 2 * j) = c; j++; }
+          MEM16(el + 0x38 + 2 * j) = 0; } MEM32(el + 0x34) = 0; return; }
+    for (sl = 0; sl < 160 && slot_el[sl] && slot_el[sl] != el; sl++) ;
+    if (sl == 160) { static int k; if (k++ < 3) tt_dbg("[COOPHUD] text slots full: one shared\n"); sl = 159; }
     slot_el[sl] = el;
-    n = tt_tr16n(t, u, 127);
+    n = sv30_text16(t, u, 127); if (!n) n = tt_tr16n(t, u, 127);
+    if (!getenv("TT_VS_OLDREV4I")) {   /* (REV4I) the font has no '%' (an "UP" picture in its place): left out */
+        int j = 0;
+        for (i = 0; i < n; i++) {
+            if (u[i] == 0x25u) { if (j > 0 && u[j - 1] == 0x20u) j--; continue; }
+            u[j++] = u[i]; }
+        n = j; u[n] = 0; }
+    {   /* (REV4M, testing) TT_HUDFITLOG=1: a text that runs past its box, once */
+        static int fitlog = -1; static uint32_t seen[96]; static int nseen;
+        if (fitlog < 0) fitlog = getenv("TT_HUDFITLOG") != NULL;
+        if (fitlog && n * 10 + 6 > (int)MEM32(el + 0x10)) {
+            uint32_t hsh = 2166136261u; int q, seen1 = 0;
+            for (q = 0; t[q] && q < 12; q++) hsh = (hsh ^ (uint8_t)t[q]) * 16777619u;
+            hsh ^= MEM32(el + 0x10) * 31u;
+            for (q = 0; q < nseen; q++) if (seen[q] == hsh) seen1 = 1;
+            if (!seen1 && nseen < 96) { seen[nseen++] = hsh;
+                tt_dbg("[REV4M] fit w %d need %d font %u at %d,%d '%s'\n", (int)MEM32(el + 0x10), n * 10 + 6, MEM32(el + 0x2C), (int)MEM32(el + 8), (int)MEM32(el + 0xC), t); } } }
     for (i = 0; i < n; i++) MEM16(pool + (uint32_t)sl * 256u + 2u * (uint32_t)i) = u[i];
     MEM16(pool + (uint32_t)sl * 256u + 2u * (uint32_t)n) = 0;
     MEM32(el + 0x34) = pool + (uint32_t)sl * 256u;
@@ -9998,7 +12303,7 @@ static int coop_hud_move_on(void) { static int v = -1; if (v < 0) v = getenv("TT
     * again, at fixed offsets -- a playtest screenshot: the enemy counter and Frodo's ring on his bar; the earlier version moved
     * them by 72 or 168 as a boss bar came and went, and that moving was what distracted. TT_COOP_HUDNOMOVE: the game's places) */
 static int coop_bossbar_any(void) { int li; if (getenv("TT_COOP_NOBOSSBARMOVE") || !coop_hud_move_on()) return 0; for (li = 2; li <= 20; li++) if (coop_is_bossbar(li)) return 1; return 0; }
-static uint32_t coop_tag_el; static int coop_tag_slot = -1; static uint32_t coop_tag_saved[2]; static float coop_proj_z; static int coop_tag_hidden[4];   /* (2.1: four players) */
+static uint32_t coop_tag_el; static int coop_tag_slot = -1; static uint32_t coop_tag_saved[2]; static float coop_proj_z; static int coop_tag_hidden[VS_MAXP];
 static int coop_project_old(float wx, float wy, float wz, float *fx, float *fy);
 /* the frame position of a world point through the camera the game draws and culls with: SetPerspective's object
  * (0x4B2F80 in play) is a frustum -- +0 near, +4 far, +0xC / +0x10 the frame (640, 480), its four near corners in the
@@ -10028,8 +12333,10 @@ static int coop_project_frustum(float wx, float wy, float wz, float *fx, float *
     if (dist) *dist = b / sqrtf(a);   /* (along the view direction) */
     return 1;
 }
+extern int tt_split_mark_v; extern int tt_split_project(float wx, float wy, float wz, float *fx, float *fy, float *dist);
 static int coop_project(float wx, float wy, float wz, float *fx, float *fy)
 {
+    if (tt_split_mark_v >= 0) { float z; if (!tt_split_project(wx, wy, wz, fx, fy, &z)) return 0; coop_proj_z = z; return 1; }   /* (PD3: a piece drawn in one view, by its camera) */
     if (!getenv("TT_COOP_OLDPROJECT")) {   /* (the frustum, compared with the old way below while TT_COOP_PROJLOG) */
         float x2, y2, z2;
         if (coop_project_frustum(wx, wy, wz, &x2, &y2, &z2)) {
@@ -10102,7 +12409,7 @@ static void coop_aimdot_draw(uint32_t quiver)   /* in tt_coop_hud_pre, before th
     static uint32_t tex, el, last_t[4], last_e[4]; static int failed;   /* (2.1: four players; kept out of the slot section: one set for all) */
     float pm[5], kk, hx[4], hy[4], sz[4]; uint32_t tg[4] = { 0, 0, 0, 0 }; int w, on[4] = { 0, 0, 0, 0 };
     int np = coop_mode() == 3 && !tt_vs_on() ? coop_nx() + 1 : 2;   /* (2.1) players 3 and 4 too: their dots green and violet, as their head markers */
-    if (getenv("TT_COOP_NOAIMDOT") || failed || coop_mode() != 3 || coop_p2 < 0x10000u || coop_first_char < 0x10000u || coop_gameover || tt_in_scene()) return;
+    if (sv32_noaim() || getenv("TT_COOP_NOAIMDOT") || failed || coop_mode() != 3 || coop_p2 < 0x10000u || coop_first_char < 0x10000u || coop_gameover || tt_in_scene()) return;
     if (!tex) {   /* the texture object {vtable, 0, 0, 0, data}: data = a 0x80 header (the D3D texture at +0x2C), then swizzled ARGB */
         uint32_t so = MEM32(quiver + 0xB8), sd = so >= 0x10000u ? MEM32(so + 0x10) : 0, nd, f, i; static uint32_t px[COOP_DOT_PX * COOP_DOT_PH];
         if (sd < 0x10000u || MEM32(so) != 0x1709C4u) { failed = 1; tt_dbg("[AIMDOT] the quiver's texture object isn't as expected (%08X): no dots\n", so); return; }
@@ -10196,6 +12503,8 @@ static void coop_aimdot_draw(uint32_t quiver)   /* in tt_coop_hud_pre, before th
         coop_el_draw(e);
     }
 }
+/* (B13) the head markers drawn: all the players (5-8 too, 8 elements); TT_VS_OLD13=1: 4 at most, as before */
+static int vs13_ntags(void) { static int old = -1; int n = vs_nslots(); if (old < 0) old = getenv("TT_VS_OLD13") && atoi(getenv("TT_VS_OLD13")) == 1; return old && n > 4 ? 4 : n; }
 static void coop_tags(uint32_t tmpl)
 {
     extern int tt_coop_setting(int); extern int coop_hero_down(int); extern volatile float xbox_hud_excl_more[4][5];
@@ -10203,8 +12512,9 @@ static void coop_tags(uint32_t tmpl)
     float pm[5], kk, z = getenv("TT_COOP_TAGZ") ? (float)atof(getenv("TT_COOP_TAGZ")) : 6.8f; int w, any = 0, k;
     if (getenv("TT_COOP_TAGLOG")) { COOP_PS int n; if (n++ < 3) tt_dbg("[COOPTAG] icons setting %d, game over %d\n", tt_coop_setting(1), coop_gameover); }
     xbox_zprobe_n = 0;   /* (the depth probes only while markers are drawn: set again below) */
+    { extern int tt_split_on_now(void); if (tt_split_on_now()) return; }   /* (split screen: the markers are for one shared view; PD5 puts them in each view) */
     if (!tt_coop_setting(1) || coop_gameover || getenv("TT_COOP_NOTAGS")) return;
-    if (!coop_tag_el) { coop_tag_el = xbox_ContiguousAlloc(4 * 0xDC, 16u); if (!coop_tag_el) return; }
+    if (!coop_tag_el) { coop_tag_el = xbox_ContiguousAlloc(VS_MAXP * 0xDC, 16u); if (!coop_tag_el) return; }   /* (B13: 8, players 5-8's too) */
     xbox_PresentMap(pm); kk = pm[4] > 1.0f ? pm[4] : 1.0f;
     if (getenv("TT_COOP_ZPROBELOG")) {   /* (research) both markers' state each half second, timed from player 2's take-over (to match frames) */
         COOP_PS uint32_t lt; if (coop_p2_t0 && coop_now() - lt >= 500u) { lt = coop_now(); tt_dbg("[ZPROBE] t %u ms: P1 %s, P2 %s\n", coop_now() - coop_p2_t0, coop_tag_hidden[0] ? "hidden" : "shown", coop_tag_hidden[1] ? "hidden" : "shown"); }
@@ -10220,6 +12530,7 @@ static void coop_tags(uint32_t tmpl)
     for (w = 0; w < (coop_mode() == 3 && (!tt_vs_on() || tt_vs_tdm()) ? coop_nx() + 1 : 2) && w < 4; w++) {   /* (2.1: players 3 and 4 too) */
         uint32_t a = w ? coop_hero_n(w) : coop_first_char, e = coop_tag_el + (uint32_t)w * 0xDC; float fx, fy, hx, hy; char t[4] = { 'P', (char)('1' + w), 0, 0 }; int dimw = 0;
         coop_el_copy(e, tmpl); MEM8(e + 0x24) = 0;
+        if (w == 1 && (cq43_solo() || (sv_solo() && !sv_old23()))) continue;   /* (B23) Survival alone: no P2 marker */
         if (getenv("TT_COOP_TAGLOG")) { COOP_PS uint32_t lt; if (!w && coop_now() - lt > 3000) { uint32_t dev = MEM32(0x124180u); int q; lt = coop_now();
             tt_dbg("[COOPTAG] device %08X view:", dev); if (dev >= 0x10000u) for (q = 0; q < 16; q++) tt_dbg(" %.3f", MEMF(dev + 0x810 + 4 * q));
             tt_dbg(" | proj:"); if (dev >= 0x10000u) for (q = 0; q < 16; q++) tt_dbg(" %.3f", MEMF(dev + 0x850 + 4 * q)); tt_dbg("\n");
@@ -10239,10 +12550,11 @@ static void coop_tags(uint32_t tmpl)
             if (a < 0x10000u || !coop_project(MEMF(a + 0xF0), MEMF(a + 0xF4), MEMF(a + 0xF8) + hh, &fx, &fy)) continue;
             {   /* behind a wall? (the probe at the middle of the head, its result from two frames before) */
                 static int hidden[4], occ[4], clr[4]; static unsigned lseq[4]; float px, py, zh;
-                if (coop_project(MEMF(a + 0xF0), MEMF(a + 0xF4), MEMF(a + 0xF8) + hh * 0.75f, &px, &py)) {
-                    zh = coop_proj_z; xbox_zprobe_req[w][0] = px; xbox_zprobe_req[w][1] = py; if (xbox_zprobe_n < 2) xbox_zprobe_n = 2;
+                int e04 = !w && cq43_solo() && !getenv("TT_VS_OLDCQ12E04");   /* (CQ12E04) Conquest: the chest */
+                if (coop_project(MEMF(a + 0xF0), MEMF(a + 0xF4), MEMF(a + 0xF8) + hh * (e04 ? 0.5f : 0.75f), &px, &py)) {
+                    zh = coop_proj_z; xbox_zprobe_req[w][0] = px; xbox_zprobe_req[w][1] = py; if (xbox_zprobe_n < (w < 2 ? 2 : w + 1)) xbox_zprobe_n = w < 2 ? 2 : w + 1;
                     if (xbox_zprobe_seq != lseq[w]) { float zd = coop_depth_dist(xbox_zprobe_res[w]); int o = zd < zh - 3.0f; lseq[w] = xbox_zprobe_seq;   /* (3 units: 1.5 caught Gimli's own helmet and raised axe) */
-                        if (o) { clr[w] = 0; if (++occ[w] >= 8) hidden[w] = 1; } else { occ[w] = 0; if (++clr[w] >= 3) hidden[w] = 0; }
+                        if (o) { clr[w] = 0; if (++occ[w] >= (e04 ? 5 : 8)) hidden[w] = 1; } else { occ[w] = 0; if (++clr[w] >= 3) hidden[w] = 0; }
                         coop_tag_hidden[w] = hidden[w];
                         if (getenv("TT_COOP_ZPROBELOG")) { COOP_PS uint32_t lt[2]; if (coop_now() - lt[w] > 1000u) { lt[w] = coop_now();
                             tt_dbg("[ZPROBE] P%d head at %.0f,%.0f: %.1f away; depth there %.6f = %.1f away: %s%s\n", w + 1, px, py, zh, xbox_zprobe_res[w], zd, o ? "something in front" : "clear", hidden[w] ? " (hidden)" : ""); } } }
@@ -10265,8 +12577,10 @@ static void coop_tags(uint32_t tmpl)
             if (tdm) MEM32(e + 0x20) = (w & 1) ? 0xFF2828FFu : 0xFF1888FFu;   /* (2.1) Team Deathmatch: team 1 (players 1 and 3) orange, team 2 (2 and 4) red */
             else MEM32(e + 0x20) = w == 3 ? 0xFF00FF80u : w == 2 ? 0xFFFF4020u : w ? 0xFF1888FFu : 0xFF2828FFu; }   /* (Deathmatch: 1 red, 2 orange, (2.1) 3 deep blue, 4 lime -- not co-op's blue and green) */
         if (w < 2 ? coop_hero_down(w) : coop_hero_down_n(w)) MEM32(e + 0x20) = 0xFF8A8C8Au;   /* (grey, not the greyed art's 909090: the renderer tells the markers by their colour) */
+        if (tt_vs_on()) MEM32(e + 0x20) = vs_feel_tagcol(w, MEM32(e + 0x20));   /* (hits block 2: white a moment when hit) */
         if (w && getenv("TT_COOP_TAGDIMTEST")) dimw = 1;   /* (bot test: player 2's marker always dimmed, to see it) */
         if (dimw) MEM32(e + 0x20) = (MEM32(e + 0x20) & 0x00FFFFFFu) | 0x50000000u;   /* behind something: a third */
+        if (tt_vs_on() && w >= 2) { vs4_tag_text(w, a, t, sizeof t); MEM32(e + 8) = (uint32_t)(int32_t)(hx - 44.0f); MEM32(e + 0x10) = 88; }   /* (v2: their health, no gauge of their own) */
         coop_el_text(e, t); MEM8(e + 0x24) = 1; any = 1;
         { extern volatile uint32_t xbox_hud_own_col[8]; xbox_hud_own_col[w < 2 ? w : 2 + w] = MEM32(e + 0x20); }   /* (players 3 and 4: 4 and 5; 2 and 3 are the aim dots') */   /* kept out of the widescreen groups by its colour (hud_is_own), so a game piece under it keeps its place (with a box it did not, a playtest) */
         if (getenv("TT_COOP_TAGLOG")) { COOP_PS uint32_t lt[2]; if (coop_now() - lt[w] > (uint32_t)atoi(getenv("TT_COOP_TAGLOG")) * 1u) { lt[w] = coop_now(); tt_dbg("[COOPTAG] P%d head %.1f %.1f %.1f -> frame %.0f,%.0f -> HUD %.0f,%.0f (wide x%.2f)\n", w + 1, MEMF(a + 0xF0), MEMF(a + 0xF4), MEMF(a + 0xF8) + z, fx, fy, hx, hy, kk); } }
@@ -10282,7 +12596,7 @@ static void coop_tags(uint32_t tmpl)
 /* ---- (Versus) the match's results: a panel (the overlay, coop_overlay) and its lines in the game's font (HUD text
  * elements as player 2's counter, drawn through a switched-off HUD slot as the head markers) while the match is won
  * (vs_state 2). Two awards picked from those the match earned, a different pair each match */
-#define VS_RES_N 40
+#define VS_RES_N 112   /* (B10b: 64 before -- the MVP and the buttons; B13: 80 before, 8 columns) */
 static uint32_t vs_res_el; static int vs_res_slot = -1; static uint32_t vs_res_saved[2]; static int vs_res_on;
 static uint32_t vs_res_px[160 * 100]; static unsigned vs_res_ver;
 extern int tt_vs_results_shown(void);
@@ -10339,11 +12653,14 @@ static void vs_results_hud(uint32_t tmpl)
     static const char *aw[] = { "SHARPSHOOTER", "HEAVY HITTER", "IRON WALL", "SPEED DEMON", "BRAWLER", "RELENTLESS" };
     static const char *awd[] = { "best aim with the bow", "the biggest single hit", "the least damage taken", "the fastest round won", "the most blows landed", "the most damage dealt" };
     int n = 0, i, k; char t[48];
+    cq29_draw(tmpl);   /* (B29) Conquest HUD, same text elements as Survival */
     vs_res_on = tt_vs_results_shown();
     if (!vs_res_on) return;
     if (!tt_ovl_extra) tt_ovl_extra = coop_overlay;
     if (!vs_res_el) { vs_res_el = xbox_ContiguousAlloc(VS_RES_N * 0xDC, 16u); if (!vs_res_el) { vs_res_on = 0; return; } }
-    { extern int tt_vs_tdm(void), tt_vs_ffa(void); extern int tt_vs_ffa_score[4];
+    if (cq43_solo()) snprintf(t, sizeof t, "%s  %d - %d", cq_outcome_text(cq29_winner),
+        cq29_tickets[cq_player_villain()], cq29_tickets[!cq_player_villain()]);
+    else { extern int tt_vs_tdm(void), tt_vs_ffa(void); extern int tt_vs_ffa_score[4];
       if (tt_vs_ffa()) snprintf(t, sizeof t, "PLAYER %d WINS  %d", tt_vs_res_win + 1, tt_vs_ffa_score[tt_vs_res_win & 3]);
       else snprintf(t, sizeof t, tt_vs_tdm() ? "TEAM %d WINS  %d - %d" : "PLAYER %d WINS  %d - %d", tt_vs_res_win + 1, tt_vs_res_score[tt_vs_res_win], tt_vs_res_score[tt_vs_res_win ^ 1]); }
     {   uint32_t bt = COOP_P1SWORD + 7 * 0xDC;   /* the panel: the picture (versus\results_bg.bmp) or dark, a gold edge, a line under the title */
@@ -10386,6 +12703,14 @@ static void vs_results_hud(uint32_t tmpl)
             goto res_slot;
         }
     }
+    if (sv_results(&n, tmpl)) goto res_slot;   /* (B19) Survival */
+    if (cq43_solo() && !getenv("TT_VS_CQOLDHUD")) {
+        vs_res_line(&n, tmpl, 120, 104, 400, tt_mode_text("CONQUEST", "CONQUISTA"), 0xFF60D8FFu);
+        vs_res_line(&n, tmpl, 120, 176, 400, t, 0xFFFFFFFFu);
+        for (i = 0; i < 8; i++) { uint32_t c9 = cq9c_line(i, t, (int)sizeof t); if (!c9) break; vs_res_line(&n, tmpl, 120, 214 + i * 24, 400, t, c9); }   /* (CQ9C) */
+        goto res_slot;
+    }
+    if (vs_nslots() > 4) { vs4_results(&n, tmpl); goto res_slot; }   /* (5-8 players: phase 2b) */
     {   extern int tt_vs_tdm(void), tt_vs_ffa(void), tt_vs_ffa_n(void); extern int tt_vs_ffa_score[4], tt_vs_kills[4], tt_vs_deaths[4];
         if (tt_vs_tdm()) {   /* (2.0.1) Team Deathmatch and Free-for-all: their own results -- every player (3 or 4), his rounds or team, kills, deaths (a playtest:
                               * a three-player free-for-all showed only players 1 and 2, every number 0) */
@@ -10434,12 +12759,13 @@ static void vs_results_hud(uint32_t tmpl)
         if (a < 0) continue;
         snprintf(t, sizeof t, "%s: PLAYER %d", aw[a], w + 1); vs_res_line(&n, tmpl, 110, 350 + i * 22, 420, t, 0xFF40E0FFu); (void)awd; }
 res_slot:
+    vs10e_draw(&n, tmpl);   /* (B10b) */
     for (k = 20; k >= 0; k--) if (!MEM8(COOP_HUD_ON + k) && k != coop_sw_slot && k != coop_tag_slot) {
         vs_res_slot = k; vs_res_saved[0] = MEM32(COOP_HUD_LIST + k * 12); vs_res_saved[1] = MEM32(COOP_HUD_LIST + k * 12 + 4);
         MEM32(COOP_HUD_LIST + k * 12) = vs_res_el; MEM32(COOP_HUD_LIST + k * 12 + 4) = (uint32_t)n; MEM8(COOP_HUD_ON + k) = 1;
         break;
     }
-    xbox_hud_excl_more[2][0] = 80.0f; xbox_hud_excl_more[2][1] = 560.0f; xbox_hud_excl_more[2][2] = 240.0f + (80.0f - 240.0f) * 0.93f; xbox_hud_excl_more[2][3] = 240.0f + (430.0f - 240.0f) * 0.93f; xbox_hud_excl_more[2][4] = 1.0f;   /* (frame units: HUD y shrunk 0.93 about 240, as the banner's) */
+    xbox_hud_excl_more[2][0] = 80.0f; xbox_hud_excl_more[2][1] = 560.0f; xbox_hud_excl_more[2][2] = 240.0f + (80.0f - 240.0f) * 0.93f; xbox_hud_excl_more[2][3] = 240.0f + ((vs10e_off() ? 430.0f : 458.0f) - 240.0f) * 0.93f; xbox_hud_excl_more[2][4] = 1.0f;   /* (frame units: HUD y shrunk 0.93 about 240, as the banner's) */
     if (!vs_res_ver) {   /* the panel: dark, a gold edge, a line under the title */
         int x, y; for (y = 0; y < 100; y++) for (x = 0; x < 160; x++) {
             int edge = x < 2 || y < 2 || x >= 158 || y >= 98, line = (y == 22 || y == 23) && x > 8 && x < 152, in2 = x == 3 || y == 3 || x == 156 || y == 96;
@@ -10452,8 +12778,82 @@ int tt_vs_res_overlay(CoopOvlQuad *q)   /* (coop_overlay) the panel behind the r
     q->px = vs_res_px; q->w = 160; q->h = 100; q->ver = 7700 + vs_res_ver; q->x = 90.0f; q->y = 90.0f; q->dw = 460.0f; q->dh = 330.0f;
     return 1;
 }
+/* P3/P4 use owned guest memory, never the live front-end data after COOP_EL.
+ * Keep this display state out of the swapped actor identities. Each reservation
+ * lives for this draw only; post restores the complete descriptor and flag. */
+static uint32_t vs4_sword_el[2], vs4_sword_saved[2][3];
+static uint8_t vs4_sword_on[2];
+static int vs4_sword_slot[2] = { -1, -1 };
+static void vs4_swords_post(void)
+{
+    int i, j;
+    for (i = 0; i < 2; i++) if (vs4_sword_slot[i] >= 0) {
+        uint32_t li = (uint32_t)vs4_sword_slot[i];
+        for (j = 0; j < 3; j++) MEM32(COOP_HUD_LIST + li * 12u + (uint32_t)j * 4u) = vs4_sword_saved[i][j];
+        MEM8(COOP_HUD_ON + li) = vs4_sword_on[i]; vs4_sword_slot[i] = -1;
+    }
+}
+static void vs4_swords_pre(void)
+{
+    extern int tt_in_scene(void);
+    extern volatile float xbox_hud_edge_box[2][5];
+    int i, j, k, n = vs_nslots();
+    if (!tt_vs_on() || n < 3 || coop_depth || getenv("TT_VS4_NOHUD") || getenv("TT_VS4_OVLHUD") ||
+        MEM32(0x4AD050u) != 6 || tt_in_scene() || vs_cpu_paused() || vs_state == 2 || !MEM8(COOP_HUD_ON)) return;
+    for (i = 0; i < 2 && i + 2 < n; i++) {
+        uint32_t actor = vs_actor(i + 2), base, col; int32_t hp, mx; int down; float f;
+        if (actor < 0x10000u) continue;
+        if (!vs4_sword_el[i]) vs4_sword_el[i] = xbox_ContiguousAlloc(18u * 0xDCu, 16u);
+        base = vs4_sword_el[i]; if (!base) continue;
+        hp = (int32_t)MEM32(actor + 0x2FC); mx = (int32_t)MEM32(actor + 0x300);
+        down = vs_down_abs(i + 2) || vs_fell[i + 2] || hp <= 0;
+        f = down || mx <= 0 ? 0.0f : hp >= mx ? 1.0f : (float)hp / (float)mx;
+        col = vs4_tag_col(i + 2) ^ 0x00040404u; /* distinct from projected marker colours (tolerance 1) */
+        for (j = 0; j < 17; j++) {
+            uint32_t e = base + (uint32_t)j * 0xDCu;
+            int32_t x, y, w, h; float left;
+            coop_el_copy(e, COOP_P1SWORD + (uint32_t)j * 0xDCu);
+            x = (int32_t)MEM32(e + 8); y = (int32_t)MEM32(e + 12);
+            w = (int32_t)MEM32(e + 16); h = (int32_t)MEM32(e + 20);
+            if (j == 7 || j == 8) w = 171;
+            left = 23.0f + 0.65f * (float)(x - 23);
+            if (j == 8) w = (int32_t)(171.0f * f + 0.5f);
+            w = (int32_t)lroundf((float)w * 0.65f);
+            MEM32(e + 12) = (uint32_t)(int32_t)lroundf(110.0f + (float)(y - 25) * 0.65f);
+            MEM32(e + 20) = (uint32_t)(int32_t)lroundf((float)h * 0.65f);
+            if (i == 0) MEM32(e + 8) = (uint32_t)(int32_t)lroundf(left);
+            else if (j == 7 || j == 8 || j == 9) MEM32(e + 8) = (uint32_t)(int32_t)lroundf(640.0f - left - (float)w);
+            else { MEM32(e + 8) = (uint32_t)(int32_t)lroundf(640.0f - left); w = -w; }
+            MEM32(e + 16) = (uint32_t)w;
+            if (j == 0 || j == 7 || j == 8 || j == 16) MEM8(e + 0x24) = (uint8_t)(j != 8 || f > 0.0f);
+            if (down) MEM32(e + 0x20) = 0xFF808080u;
+            else if (j == 7) MEM32(e + 0x20) = 0xFF00048Bu;
+            else if (j == 8) MEM32(e + 0x20) = 0xFF00C747u;
+        }
+        { char tag[4] = { 'P', (char)('3' + i), 0, 0 }; uint32_t e = base + 17u * 0xDCu;
+            coop_el_copy(e, COOP_P1SWORD + 26u * 0xDCu);
+            MEM32(e + 8) = i ? 568u : 23u; MEM32(e + 12) = 104;
+            MEM32(e + 16) = 49; MEM32(e + 20) = 22; MEM32(e + 0x20) = down ? 0xFF808080u : col;
+            if (!vs10_tag34(e, i + 2)) coop_el_text(e, tag);   /* (B10a: "P3 LEGOLAS") */
+            MEM8(e + 0x24) = 1;
+        }
+        for (k = 2; k <= 20; k++) if (!MEM8(COOP_HUD_ON + k)) {
+            for (j = 0; j < 3; j++) vs4_sword_saved[i][j] = MEM32(COOP_HUD_LIST + (uint32_t)k * 12u + (uint32_t)j * 4u);
+            vs4_sword_on[i] = MEM8(COOP_HUD_ON + k); vs4_sword_slot[i] = k;
+            MEM32(COOP_HUD_LIST + (uint32_t)k * 12u) = base;
+            MEM32(COOP_HUD_LIST + (uint32_t)k * 12u + 4u) = 18; MEM8(COOP_HUD_ON + k) = 1; break;
+        }
+        if (vs4_sword_slot[i] >= 0) {
+            xbox_hud_edge_box[i][0] = i ? 430.0f : 16.0f; xbox_hud_edge_box[i][1] = i ? 624.0f : 210.0f;
+            xbox_hud_edge_box[i][2] = 108.0f; xbox_hud_edge_box[i][3] = 169.0f; xbox_hud_edge_box[i][4] = 1.0f;
+        }
+        if (getenv("TT_COOP_SWORDLOG")) { static uint32_t last[2]; if (coop_now() - last[i] > 1000u) {
+            last[i] = coop_now(); tt_dbg("[VS4SWORD] P%d hp %d/%d down %d fill %.3f slot %d memory %08X\n", i + 3, hp, mx, down, f, vs4_sword_slot[i], base); } }
+    }
+}
 void tt_coop_hud_pre(void)
 {
+    { extern volatile float xbox_hud_edge_box[2][5]; xbox_hud_edge_box[0][4] = xbox_hud_edge_box[1][4] = 0.0f; }
     { extern volatile float xbox_hud_excl_more[4][5], xbox_hud_right[5]; extern volatile uint32_t xbox_hud_own_col[8]; int q; for (q = 0; q < 4; q++) xbox_hud_excl_more[q][4] = 0.0f; xbox_hud_right[4] = 0.0f; for (q = 0; q < 8; q++) xbox_hud_own_col[q] = 0; }
     COOP_PS int checked, ok = 1; extern int coop_hero_down(int); extern uint32_t coop_down_time(void);
     coop_hudlist_dump();
@@ -10525,7 +12925,7 @@ void tt_coop_hud_pre(void)
     {   /* the respawn counter, font 0 (centres its text in the box) */
         uint32_t e = COOP_EL + 4 * 0xDC; extern uint32_t coop_down_time(void);
         coop_el_copy(e, a + 26 * 0xDC);   /* the arrows' count "30", font 0 */
-        MEM32(e + 8) = 220; MEM32(e + 0xC) = getenv("TT_COOP_CNTY") ? (uint32_t)atoi(getenv("TT_COOP_CNTY")) : 96; MEM32(e + 0x10) = 200; MEM32(e + 0x14) = 30; if (coop_bossbar_any()) MEM32(e + 0xC) = 180;   /* (the boss bar moved under the swords: the counter under it) */   /* (2026-10-18) just under the swords: kept out of the widescreen grouping by the renderer's exclusion box (xbox_hud_excl, set below), so it no longer has to stay 10 units clear of everything (it sat at 178) */   /* centred, under everything in the top band (swords y 25-89, the allies moved down to y 164): the text's drawn pieces span much wider than its box, and at y 110-160 (tested) they merged the whole top band into one centred group; 175 and 200 keep the swords in their corners: more than 10 units from both sword groups, so it neither drags them to the middle nor is pinned */
+        MEM32(e + 8) = 220; MEM32(e + 0xC) = getenv("TT_COOP_CNTY") ? (uint32_t)atoi(getenv("TT_COOP_CNTY")) : 96; MEM32(e + 0x10) = 200; MEM32(e + 0x14) = 30; if (coop_bossbar_any()) MEM32(e + 0xC) = 180;   /* (the boss bar moved under the swords: the counter under it) */ else if (rev4a_cq_low()) MEM32(e + 0xC) = 184;   /* (REV4A: Conquest's score box, objective and WANTED lines above) */   /* (2026-10-18) just under the swords: kept out of the widescreen grouping by the renderer's exclusion box (xbox_hud_excl, set below), so it no longer has to stay 10 units clear of everything (it sat at 178) */   /* centred, under everything in the top band (swords y 25-89, the allies moved down to y 164): the text's drawn pieces span much wider than its box, and at y 110-160 (tested) they merged the whole top band into one centred group; 175 and 200 keep the swords in their corners: more than 10 units from both sword groups, so it neither drags them to the middle nor is pinned */
         {   extern const char *tt_vs_banner(void); const char *vb = tt_vs_banner();
             int d1 = coop_hero_down(0), who = vb ? 9 : tt_vs_on() ? 0 : dn ? 2 : d1 ? 1 : 0;   /* (Versus: no respawn counter) */   /* whichever hero is down (both down is game over); 9: Versus' banner */
             MEM8(e + 0x24) = (uint8_t)(who != 0); MEM32(e + 0x20) = 0xFF3F41FDu;   /* (4040FF nudged: a colour of its own, the renderer tells it by that) */
@@ -10534,9 +12934,11 @@ void tt_coop_hud_pre(void)
                 xbox_hud_excl[0] = who == 9 ? 120.0f : 220.0f; xbox_hud_excl[1] = who == 9 ? 520.0f : 405.0f; xbox_hud_excl[2] = 240.0f + (y0 - 240.0f) * 0.93f; xbox_hud_excl[3] = 240.0f + (y1 - 240.0f) * 0.93f;
                 xbox_hud_excl[4] = (who == 9 && !getenv("TT_COOP_NOHUDEXCL")) ? 1.0f : 0.0f;   /* (Versus' banner: still its box) */
                 { extern volatile uint32_t xbox_hud_own_col[8]; xbox_hud_own_col[4] = (who && who != 9) ? 0xFF3F41FDu : 0; } }   /* (2026-10-26) the respawn counter by its colour instead (hud_is_own): its box took the game's pieces under it out of their groups */
+            rev4a_box[2] = 0;
             if (who == 9) {
                 int big = (vb[0] >= '1' && vb[0] <= '9' && !vb[1]) || !strcmp(vb, "FIGHT!");
-                if (big && !getenv("TT_VS_SMALLCD")) {   /* the countdown in the rating word's big letters, in the middle */
+                if (vs10_banner(e, vb)) ;   /* (B10a: a round's notice, big) */
+                else if (big && !getenv("TT_VS_SMALLCD")) {   /* the countdown in the rating word's big letters, in the middle */
                     uint32_t src = 0x4A3D80u + (uint32_t)(getenv("TT_VS_CDEL") ? atoi(getenv("TT_VS_CDEL")) : 14) * 0xDC;
                     coop_el_copy(e, src); MEM8(e + 0x24) = 1;
                     MEM32(e + 8) = 170; MEM32(e + 0xC) = 170; MEM32(e + 0x10) = 300; MEM32(e + 0x14) = 60;
@@ -10544,7 +12946,18 @@ void tt_coop_hud_pre(void)
                     MEM32(e + 0x20) = vb[1] ? 0xFF2020FFu : 0xFF40E0FFu;
                     {   extern volatile float xbox_hud_excl[5]; xbox_hud_excl[0] = 150.0f; xbox_hud_excl[1] = 490.0f; xbox_hud_excl[2] = 240.0f + (160.0f - 240.0f) * 0.93f; xbox_hud_excl[3] = 240.0f + (240.0f - 240.0f) * 0.93f; xbox_hud_excl[4] = 1.0f; }
                     coop_el_text(e, vb); }
-                else { MEM32(e + 8) = 120; MEM32(e + 0x10) = 400; MEM32(e + 0x20) = 0xFF40E0FFu; coop_el_text(e, vb); } }
+                else { MEM32(e + 8) = 120; MEM32(e + 0x10) = 400; MEM32(e + 0x20) = 0xFF40E0FFu;
+                    if (strlen(vb) > 30 && !getenv("TT_VS_OLDREV4J")) {   /* (REV4J) a long notice: its end was lost past ~38 letters */
+                        extern volatile float xbox_hud_excl[5];
+                        MEM32(e + 8) = 60; MEM32(e + 0x10) = 520; xbox_hud_excl[0] = 56.0f; xbox_hud_excl[1] = 584.0f; }
+                    coop_el_text(e, vb); }
+                {   /* (REV4A) where its text lies: the labels under it are not drawn */
+                    int bx = (int32_t)MEM32(e + 8), bw = (int32_t)MEM32(e + 0x10), bh = (int32_t)MEM32(e + 0x14), tw = (int)strlen(vb) * 13 + 24;
+                    if (tw > bw) tw = bw;
+                    rev4a_box[0] = bx + bw / 2 - tw / 2; rev4a_box[1] = (int32_t)MEM32(e + 0xC) - 4; rev4a_box[2] = tw; rev4a_box[3] = (bh < 32 ? 32 : bh) + 8;
+                    if (!getenv("TT_VS_OLDREV4H")) {   /* (REV4H) the whole box: a label crossing the exclusion box is pulled apart by the widescreen grouping */
+                        int l = bx - 4 < 116 ? bx - 4 : 116, r = bx + bw + 4 > 524 ? bx + bw + 4 : 524, hh = (bh < 32 ? 32 : bh) + 12;
+                        rev4a_box[0] = l; rev4a_box[2] = r - l; rev4a_box[1] = (int32_t)MEM32(e + 0xC) - 12; rev4a_box[3] = hh > 54 ? hh : 54; } } }
             else if (who) { uint32_t wait = coop_respawn_wait(), el = coop_down_time(); char t[24]; memcpy(t, "P1 RESPAWN ", 11); t[1] = (char)('0' + who); coop_put_int(t + 11, el >= wait ? 0 : (int)((wait - el + 999) / 1000)); coop_el_text(e, t); }
             {   /* (2.1) every player down, one under the other (a playtest: players 3 and 4 had no countdown): the first in this element, the
                  * others drawn under it by the overlay (coop_rs_overlay) */
@@ -10718,6 +13131,7 @@ void tt_coop_hud_pre(void)
             MEM32(COOP_HUD_LIST + li * 12) = c;
         }
     }
+    if (cq43_solo() || (sv_solo() && !sv_old23())) { int q; for (q = 0; q < COOP_EL_N; q++) if (q != 4) MEM8(COOP_EL + (uint32_t)q * 0xDC + 0x24) = 0; }   /* (B23) Survival alone: no P2 sword, gauge, name or arrows (4, the banners' line, kept) */
     for (k = 2; k <= 20; k++) if (!MEM8(COOP_HUD_ON + k)) {   /* a switched-off slot of the list table draws them:
         * the lowest (lists are drawn in order), so the game's own lists after it draw over player 2's HUD */
         coop_sw_slot = k; coop_sw_saved[0] = MEM32(COOP_HUD_LIST + k * 12); coop_sw_saved[1] = MEM32(COOP_HUD_LIST + k * 12 + 4);
@@ -10766,7 +13180,7 @@ void tt_coop_hud_pre(void)
             if (!own) own = xbox_ContiguousAlloc(27u * 0xDCu, 16u);
             if (own) { for (o = 0; o < 27u * 0xDCu; o += 4) MEM32(own + o) = coop_p2_sword_el((int)(o / 0xDCu), o % 0xDCu); sa = own; }
         }
-        if (coop_teeth_el) {
+        if (coop_teeth_el && !cq43_solo() && !(sv_solo() && !sv_old23())) {   /* (B23: alone, none) */
             for (j = 0; j < 19; j++) { uint32_t e = coop_teeth_el + (uint32_t)n * 0xDC, q = sa + (uint32_t)src[j] * 0xDC; int32_t x, w;
                 if (!MEM8(q + 0x24)) continue;
                 coop_el_copy(e, q); x = (int32_t)MEM32(e + 8); w = (int32_t)MEM32(e + 0x10);
@@ -10781,6 +13195,18 @@ void tt_coop_hud_pre(void)
     { extern void coop_px_swords(void); coop_px_swords(); }   /* (2.1) players 3 and 4 */
     coop_tags(a + 26 * 0xDC);
     vs_results_hud(a + 26 * 0xDC);
+    {   /* (PD3) in split screen, once per view, by that view's camera, in its rectangle */
+        extern int tt_split_marks_views(void); extern void tt_split_mark_begin(int v); extern void tt_split_mark_end(void);
+        int nvw = tt_split_marks_views(), v;
+        for (v = 0; v < (nvw ? nvw : 1); v++) {
+            if (nvw) tt_split_mark_begin(v);
+            vs_feel_draw(a + 26 * 0xDC);   /* (hits block 2: the health taken, over the head) */
+            sv_draw(a + 26 * 0xDC);   /* (B21: Survival's event mark) */
+            if (nvw) tt_split_mark_end();
+        }
+    }
+    vs10_names_draw(a + 26 * 0xDC); vs10_feed_draw(a + 26 * 0xDC);   /* (B10a: names over the swords, the knockout feed) */
+    vs4_swords_pre();
 }
 static void coop_gauge_probe(void)   /* (research) player 1's gauge (list 1) and rating text, when they change */
 {
@@ -10799,6 +13225,7 @@ static void coop_gauge_probe(void)   /* (research) player 1's gauge (list 1) and
 }
 void tt_coop_hud_post(void)
 {
+    vs4_swords_post();
     coop_gauge_probe();
     if (coop_nm_hid) { MEM8(0x4A3D80u + 15 * 0xDC + 0x24) = coop_nm_saved; coop_nm_hid = 0; }
     if (coop_pop_hid) { MEM8(0x4A3D80u + 10 * 0xDC + 0x24) = coop_pop_saved[0]; MEM8(0x4A3D80u + 14 * 0xDC + 0x24) = coop_pop_saved[1]; coop_pop_hid = 0; }
@@ -10938,6 +13365,7 @@ void coop_9c380_after(void)
     { extern void coop_p2_axe_hand(void); coop_p2_axe_hand(); }
     if (coop_slot_cur == 0) { coop_threat_track(); coop_threat_apply(); { extern void coop_pool_frame_x(void); coop_pool_frame_x(); } }   /* (2.1: the enemies' side once a frame) */
     coop_diff_health(); coop_death_frame();
+    if (sv26_on() && coop_slot_cur == 0) sv26_wall();
     if (coop_slot_cur == 0) { extern void coop_replace_allies(void); coop_replace_allies(); }
     if (coop_slot_cur == 0) { coop_hud_frame(); coop_exp_frame(); coop_ring_frame(); coop_px_hud_frame(); if (coop_nx() > 1 && !tt_ovl_extra) tt_ovl_extra = coop_overlay; } else coop_p2_unstick();   /* (2.1: player 2's HUD; players 3 and 4 have their own, tt_coop_px_hud) */
     if (getenv("TT_COOP_WPNSCAN") && coop_first_char >= 0x10000u && coop_p2 >= 0x10000u) {   /* (research) each hero's pointers to weapon objects (vtable 0x174980), every 5 s */
@@ -11333,8 +13761,10 @@ void coop_9c380_after(void)
 
 /* a placed character registered by the loader (0x000C5E20): remember the level's friendly one */
 uint32_t coop_wobjs[512]; int coop_nwobjs;
+uint32_t tt_spawners[256]; int tt_nspawners;   /* (B24) the level's spawners (class 0x174B60), as the loader registers them */
 void tt_coop_note_actor(uint32_t a)
 {
+    if (a >= 0x10000u && MEM32(a) == 0x174B60u && tt_nspawners < 256) { int i; for (i = 0; i < tt_nspawners && tt_spawners[i] != a; i++) {} if (i == tt_nspawners) tt_spawners[tt_nspawners++] = a; }
     if (a >= 0x10000u && MEM32(a) == 0x174980u && coop_nwobjs < 512) coop_wobjs[coop_nwobjs++] = a;
     if (getenv("TT_COOP_REGLOG") && a >= 0x10000u) {   /* (research) every registered object: its class and name (TT_COOP_REGLOG=substring to filter, or 1) */
         uint32_t h = MEM32(a + 0x18); const char *nm = h >= 0x10000u && h < 0x88000000u ? (const char *)XBOX_PTR(h) : "?", *f = getenv("TT_COOP_REGLOG");
@@ -11677,6 +14107,9 @@ void sub_000CCB30(void)
 {
     uint32_t id = MEM32(esp + 4), t0 = MEM32(0x4A4A98u), f0 = MEM32(0x4A55B8u); int his = coop_depth && coop_p2 >= 0x10000u && !getenv("TT_COOP_NOP2POPMOVE");
     sub_000CCB30_gen();
+    { extern uint32_t vs_award_n[VS_MAXP], vs_award_id[VS_MAXP]; int sl = coop_depth ? vs_cur_slot : 0;   /* (v2) a string paid, whose: the CPU's verdict, vs_cpu_judge */
+        if (sl >= 0 && sl < VS_MAXP) { vs_award_n[sl]++; vs_award_id[sl] = id; }
+        if (getenv("TT_VS_COMBOLOG")) { static int n; if (n++ < 40) tt_dbg("[VSAWARD] t %u slot %d award %u (depth %d)\n", coop_now(), sl, id, coop_depth); } }
     if (his && (MEM32(0x4A4A98u) != t0 || MEM32(0x4A55B8u) != f0) && MEM32(0x4A4A98u) >= 0x10000u) {
         coop_p2name_txt = MEM32(0x4A4A98u); coop_p2name_id = id; coop_p2name_on = 1; coop_p2name_t = coop_now(); coop_pxname_b = getenv("TT_COOP_OLDPXNAME") ? 0 : coop_name_text(id, coop_p2name_txt);
         coop_nm_t0 = coop_p2name_txt; coop_nm_f0 = MEM32(0x4A55B8u);   /* (the leave's check: already his) */
@@ -11732,7 +14165,7 @@ int tt_coop_enter_weapon2(uint32_t self, uint32_t fn)
         if (coop_now() - last > 5000) { last = coop_now(); for (i = 0; i < 2; i++) tt_dbg("[COOPWGATE] %s: updates %u, +110 bit13 %u, [1B0C21] %u, +5EC mode 1 %u, +420 set %u, +110 0x20000 %u\n", i ? "P2's copies" : "P1's weapons", g[i][0], g[i][1], g[i][2], g[i][3], g[i][4], g[i][5]); memset(g, 0, sizeof g); }
     }
     if (fn == 0x000905D0u && w >= 0 && !coop_phase) coop_phase = w ? 2 : 1;   /* COOP-TRACE: callees of weapon slot 3 by owner */
-    return tt_coop_enter_weapon(self);
+    return coop_enter_weapon_in(self);
 }
 void tt_coop_weapon_post(uint32_t fn) { if (fn == 0x000905D0u) coop_phase = 0; }
 void tt_coop_weapon_methods_dump(void)
@@ -12164,6 +14597,8 @@ static void sub_0008FC60_in(uint32_t ty_, uint32_t src_)
 /* (research) 0x000BA020 (thiscall contact manager [0x49E8DC]; 9 args; ret 36): an attack box (from @WeaponCollisionOn
  * via 0xC6750). Its record: +8 attacker, +0x4C collision mask. The last box per hero is kept and dumped with its
  * fields once a second, to compare player 1's and player 2's. */
+#include "versus_combat_probe.inc"
+#include "versus_combat.inc"
 uint32_t coop_box[2];
 extern void sub_000BA020_gen(void);
 void sub_000BA020(void)
@@ -12207,7 +14642,9 @@ void sub_000BA020(void)
             COOP_PS int n; if (n++ < 6) tt_dbg("[VS] an enemy's blow before the round began: harmless\n");
             MEM32(eax + 0x4C) &= 0x01000000u; }
         else tt_vs_foe_box(a[0]); }   /* (1.9.9) an enemy's blow (Versus with enemies) */
-    if (eax >= 0x10000u && tt_vs_on() && a[0] >= 0x10000u && (a[0] == coop_first_char || a[0] == coop_twin) && !getenv("TT_VS_NOPVP")) {
+    vs_b3_probe_box(eax,a);
+    if (eax >= 0x10000u && tt_vs_on() && vs_nslots() > 2 && a[0] >= 0x10000u && a[0] < 0x88000000u) { int who = vs4_slot_of(a[0]); if (who >= 0) v8_swing(who, (int)a[2], (int)a[3], (int)a[5]); }
+    else if (eax >= 0x10000u && tt_vs_on() && a[0] >= 0x10000u && (a[0] == coop_first_char || a[0] == coop_twin) && !getenv("TT_VS_NOPVP")) {
         /* (Versus) a hero's attack box gets the mask of a character on neither side (0x80008E: the enemies' bit 8 and the
          * heroes' bits 2 and 4), as the box maker gives one: it hits the other hero (its own maker is never hit) */
         COOP_PS int said; if (!said++) tt_dbg("[VS] attack boxes: the heroes' hit each other (mask %08X -> 0080008E)\n", MEM32(eax + 0x4C));
@@ -12252,6 +14689,8 @@ void sub_000BE0D0(void)
         if (k < 9) { COOP_PS int n; sw = tt_coop_enter_ctx(); if (n++ < 6) tt_dbg("[COOPOBB] player 2's attack box %08X tested in his context: %08X '%s' on the weapon-test list\n", b, MEM32(0x43B0E8u + 4u * k), coop_nm(MEM32(0x43B0E8u + 4u * k))); }
     }
     coop_bt_who = w;
+    vs_b3_probe_active(b);
+    int vs_hf = vs_hit_flag_begin(b, a);   /* (hits block 1: players 2-4's box tested with the attack flag up) */
     { extern void tt_clog_swing(uint32_t attack, int after); tt_clog_swing(b, 0); }   /* (The128ReBits' troll swing log) */
     {   /* (1.9.8) an extra hero's box tested as his swing: the test queries only while the attacker's +0x466 (@FlagAttacking) is
          * set. Player 2 moves as player 1's hero, with his own motions put in that hero's (heroes.c, compose): with player 1
@@ -12272,6 +14711,7 @@ void sub_000BE0D0(void)
         if (hid) tt_vs_ent_unhide();
     }
     { extern void tt_clog_swing(uint32_t attack, int after); tt_clog_swing(b, 1); }
+    vs_hit_flag_end(a, vs_hf);
     if (sw) tt_coop_leave();
     if (w >= 0 && coop_p2 && MEM32(b + 0x28)) coop_bt[w][5]++;
     if (getenv("TT_COOP_BOXSTAT") && a >= 0x10000u && a < 0x88000000u) { static unsigned bs[5][4]; static uint32_t bt; int pl = a == coop_first_char ? 1 : tt_coop_player_of(a);   /* (research) each player's boxes: tested, as his (w), contacts, a target */
@@ -12469,6 +14909,20 @@ void sub_000B4690(void)
     if (coop_wid_on && eax >= 0x10000u && MEM32(eax) == 0x174980u && !coop_wid_obj) { uint32_t k; coop_wid_obj = eax; for (k = 0; k < 0x200; k++) coop_wid_snap[k] = MEM32(eax + 4 * k); }
     if (coop_in_attach && ra == 0x000A0E2Au && eax >= 0x10000u) { if (coop_new_weapon_now) eax = coop_new_weapon_now; else { coop_attach_child_seen = eax; coop_attach_bone_seen = (int)ebx; } }   /* (ebx: the handler's second argument, the slot) */
     if (coop_head_cmd && eax >= 0x10000u && eax == coop_first_char && coop_p2 >= 0x10000u) { COOP_PS int n; if (n++ < 3) tt_dbg("[COOPHEAD] a heading command in player 2's context names player 1: him instead\n"); eax = coop_p2; }
+    if (((c7k_on() && c7k_changed) || cq_asc_swapped || (sv_solo() && sv_alt_active && sv_alt_level == coop_level_n)) && !coop_depth && !coop_twin_ev && MEM32(0x4AD050u) == 6u) {   /* (C7C3) */
+        uint32_t previous = eax;
+        if (eax == c7k_old) eax = c7k_new;
+        else {
+            int pair;
+            for (pair = 0; pair < coop_nwpn && pair < 4; ++pair)
+                if (eax == coop_wpn_copy[pair]) { eax = coop_wpn_orig[pair]; break; }
+        }
+        if (eax != previous) {
+            static unsigned logged;
+            if (logged++ < 12) tt_dbg("[C7KPROBE] player_lookup t %u previous %08X current %08X caller %08X\n",
+                coop_now()-c7k_start, previous, eax, ra);
+        }
+    }
     if (coop_mode() == 3 && eax >= 0x10000u && eax == coop_first_char && coop_twin >= 0x10000u) { extern int coop_resolved_hook(void); if (coop_resolved_hook()) eax = coop_twin; else coop_resolved_p1 = 1; }
     else if (coop_mode() == 3 && eax >= 0x10000u && MEM32(eax) == 0x174980u && !coop_in_attach) { int i; for (i = 0; i < coop_nwpn; i++) if (coop_wpn_orig[i] == eax) { extern int coop_resolved_hook(void); if (coop_resolved_hook()) eax = coop_wpn_copy[i]; break; } }
     if ((coop_twin_ev || coop_depth) && coop_mode() == 3 && coop_p2 >= 0x10000u && eax >= 0x10000u && eax < 0x88000000u && MEM32(eax) == 0x174980u
@@ -12552,6 +15006,8 @@ static int coop_rng_key(uint32_t m);
 void coop_p2_show_hands(uint32_t only)
 {
     int k;
+    if (sv_p2_block25(coop_p2 ? coop_p2 : coop_twin, "coop_p2_show_hands")) {
+        sv_p2_hide25(coop_p2 ? coop_p2 : coop_twin); return; }
     if (getenv("TT_COOP_NOP2SHOW")) return;
     for (k = 0; k < coop_np2w; k++) { uint32_t q = coop_p2w[k], qh = q >= 0x10000u ? MEM32(q + 0x18) : 0, qm = qh >= 0x10008u && qh < 0x88000000u ? MEM32(qh - 8 + 0x40) : 0;
         extern const char *tt_coop_p2_char_now;
@@ -12624,7 +15080,7 @@ static int coop_fm_alias(uint32_t l1, uint32_t l2, const char *name)
 static uint32_t coop_machine_from_file(const char *w)
 {
     extern uint32_t coop_fm, coop_fm_l; extern uint32_t tt_heroes_hero_script(const char *hero, unsigned *size); extern uint32_t tt_gcall(uint32_t va, uint32_t thisptr, int n, const uint32_t *args); extern uint32_t xbox_ContiguousAlloc(uint32_t size, uint32_t alignment);
-    static uint32_t m_[3], rec_[3], arena_[3], lw_[3]; const int ss_ = coop_slot_cur >= 0 && coop_slot_cur < 3 ? coop_slot_cur : 0;   /* (2.0.1) each extra player's own: one for all, player 3's
+    static uint32_t m_[COOP_MAXX], rec_[COOP_MAXX], arena_[COOP_MAXX], lw_[COOP_MAXX]; const int ss_ = coop_slot_cur >= 0 && coop_slot_cur < COOP_MAXX ? coop_slot_cur : 0;   /* (2.0.1) each extra player's own: one for all, player 3's
         * machine was built over player 2's (his memory, his script's arena) and the two shared it -- player 3 Gimli stuck in his hit reactions for
         * seconds, never swinging (a playtest: "not able to land any attacks") */
     uint32_t m = m_[ss_], rec = rec_[ss_], arena = arena_[ss_], left_word = lw_[ss_]; uint8_t sv0; uint32_t sv1, sv2; uint32_t pm = MEM32(coop_first_char + 0x3F8), b, l2, l1 = MEM32(0x43B438u), self = MEM32(0x43B4A4u), a[3], q; unsigned n = 0;
@@ -13179,7 +15635,7 @@ static void coop_pool_frame(void)
         int i, j, n = 0; oc_lv = coop_level_n;
         for (i = 0; i < coop_noc; i++) { for (j = 0; j < coop_npool && coop_pool[j].who != coop_oc[i].clone; j++) ;
             coop_oc[i].follow = coop_oc[i].out = 0;
-            if (j == coop_npool) { uint32_t c = coop_oc[i].clone; int q; MEM32(c + 0x110) = (MEM32(c + 0x110) | 0x200000u) & ~0x1000u; n++;
+            if (j == coop_npool && !coop_oc[i].army) { uint32_t c = coop_oc[i].clone; int q; MEM32(c + 0x110) = (MEM32(c + 0x110) | 0x200000u) & ~0x1000u; n++;
                 for (q = 0; q < coop_npool && coop_pool[q].who != coop_oc[i].orig; q++) ;
                 coop_oc[i].follow = q == coop_npool && !getenv("TT_COOP_NOCLONEFOLLOW"); } }
         tt_dbg("[COOPCLONE] start of play: %d copies, %d in no pool (hidden)\n", coop_noc, n);
@@ -13331,7 +15787,8 @@ void sub_000C6150(void)
             esp = sp; eax = r0; ecx = r1; edx = r2;
         }
     }
-}/* 0x0005A450 (cdecl, from 0x5AAC0 in the world update): a player-only pass over the world's objects with
+}
+/* 0x0005A450 (cdecl, from 0x5AAC0 in the world update): a player-only pass over the world's objects with
  * [0x43B15C]/[0x43B160]. After player 1's, the same for player 2 with his globals in place.
  * TT_COOP_NO5A450 turns it off. */
 extern void sub_0005A450_gen(void);
@@ -13445,6 +15902,7 @@ static void coop_hit_in(void)
 {
     COOP_PS int off = -1; int sw = 0; extern int tt_coop_enter_ctx(void); extern void tt_coop_leave(void);
     uint32_t v = ecx;
+    if(vs_b3_contact(v,MEM32(esp+4))){eax=0;esp+=8;return;}
     if (off < 0) off = getenv("TT_COOP_NOHITSWAP") != 0;
     {   /* an enemy copy's hit on a civilian (team 23): dropped. Copies are there for the heroes; since their weapons took real damage (f3fdd0b) three enemies stood where the level has one,
          * and villagers it gives time to save were gone first (Plains of Rohan, a playtest: wiped by 190 s with 10 copies, 3 left at 343 s with none). TT_COOP_COPYHURTSVILLAGERS: as before */
@@ -13460,6 +15918,14 @@ static void coop_hit_in(void)
         uint32_t m = MEM32(esp + 4), src = m >= 0x10000u && m < 0x88000000u && MEM32(m) == 0x103u ? MEM32(m + 4) : 0;
         if (coop_mode() == 3 && src >= 0x10000u && src < 0x88000000u && src != v && MEM32(src + 0x11Cu) == v && (v == coop_first_char || v == coop_p2) && !getenv("TT_SELFHIT")) {
             COOP_PS int n; if (n++ < 10) tt_dbg("[VS] P%d's own weapon %08X '%s' hit him: not taken\n", v == coop_p2 ? 2 : 1, src, coop_nm(src));
+            eax = 0; esp += 8; return;
+        }
+    }
+    {   /* (C35FF) Conquest: player 1's blow or shot on his own side is not taken */
+        extern int tt_cq_friendly_hit(uint32_t src, uint32_t v);
+        uint32_t m = MEM32(esp + 4), src = m >= 0x10000u && m < 0x88000000u && MEM32(m) == 0x103u ? MEM32(m + 4) : 0;
+        if (src && v >= 0x10000u && v < 0x88000000u && vs_src_player(src) == 1 && tt_cq_friendly_hit(src, v)) {
+            COOP_PS unsigned n; if (n++ < 10) tt_dbg("[C35FF] P1's hit on his own side's %08X '%s': not taken\n", v, coop_nm(v));
             eax = 0; esp += 8; return;
         }
     }
@@ -13535,6 +16001,15 @@ static void coop_hit_in(void)
         if (tdf) { int q; for (q = 0; q < 0x180; q++) tdb[q] = MEM32(v + 4 * q); }
         { float mb = coop_rec_addr ? MEMF(coop_rec_addr + 4) : 0.0f; uint32_t m1 = MEM32(esp + 4), wsrc = m1 >= 0x10000u && MEM32(m1) == 0x103u ? MEM32(m1 + 4) : 0;
         sub_000849F0_gen();
+        vs_b3_probe_hit(v,msg,hp0);
+        if (c7k_on() && c7k_changed && coop_va_ok(v, 0x500u)) {   /* (C7C1) native contact observation */
+            uint32_t owner = coop_va_ok(wsrc, 0x120u) ? MEM32(wsrc + 0x11Cu) : 0;
+            uint32_t by = wsrc == coop_first_char ? wsrc : owner;
+            if (v == coop_first_char || by == coop_first_char)
+                tt_dbg("[C7KPROBE] contact t %u victim %08X attacker %08X source %08X player %08X hp_before %d hp_after %d type %u state_before %u state_after %u\n",
+                    coop_now()-c7k_start, v, by, wsrc, coop_first_char, (int32_t)hp0,
+                    (int32_t)MEM32(v+0x2FCu), MEM32(v+0x114u), st0, MEM32(v+0x408u));
+        }
         if (coop_lurtz_hit && coop_lurtz_hit == v) { if (MEM32(v + 0x4BC) == coop_p2 && coop_first_char) MEM32(v + 0x4BC) = coop_first_char; coop_lurtz_hit = 0; }   /* (his last attacker player 1's) */
         if (getenv("TT_COOP_HITSRCLOG") && v >= 0x10000u && MEM32(v + 0x114) == 3 && (p2hit || wsrc == coop_first_char || (wsrc >= 0x10000u && wsrc < 0x88000000u && MEM32(wsrc + 0x11C) == coop_first_char))) { COOP_PS int k; if (k++ < 150)
             tt_dbg("[HITAFT] t %u %s hit by %s %08X '%s': hp %d -> %d, state %u -> %u, last attacker %08X -> %08X, player %08X, meter %.1f -> %.1f, msg +8..+18 %08X %08X %08X %08X %08X\n", coop_now(), p2hit ? "P2" : "P1", coop_nm(wsrc), v, coop_nm(v), (int32_t)hp0, (int32_t)MEM32(v + 0x2FC), st0, MEM32(v + 0x408), at, MEM32(v + 0x4BC),
@@ -13614,6 +16089,18 @@ void sub_0005A150(void)
         if (strip) { uint32_t r0 = eax; for (i = 0; i < n; i++) MEM32(0x411510u + 4 * i) = saved[i]; MEM32(0x411850u) = n; eax = r0;
             if (getenv("TT_COOP_AIMALLYLOG") && cut) { COOP_PS uint32_t lt; if (coop_now() - lt > 1000u) { lt = coop_now(); tt_dbg("[COOPAIM] %s's pick: %u of %u left out (allies), lock now %08X\n", h == coop_first_char ? "P1" : "P2", cut, n, MEM32(MEM32(h + 0x494) + 0x98)); } } }
     }
+    if (getenv("TT_VS_B5LOG") && tt_vs_on()) {   /* (block 5, log only) the calls for each hero, the context, the lock left */
+        static uint32_t n[3][6], t0; uint32_t now = coop_now(), c, tg, o; int w = h == coop_first_char ? 0 : h == coop_p2 ? 1 : 2, k;
+        o = w == 0 ? coop_p2 : coop_first_char;
+        n[w][0]++; if (coop_depth) n[w][1]++; if (sw) n[w][2]++;
+        if (w < 2 && h >= 0x10000u && (c = MEM32(h + 0x494)) >= 0x10000u) { tg = MEM32(c + 0x98); n[w][tg == o ? 3 : tg ? 5 : 4]++; }
+        if (!t0) t0 = now;
+        else if (now - t0 >= 10000u) {
+            for (k = 0; k < 3; k++) tt_dbg("[B5] AIM %s: calls %u, in his step %u, taken into his context %u, lock other/none/else %u/%u/%u\n", k == 0 ? "P1" : k == 1 ? "P2" : "other",
+                                          n[k][0], n[k][1], n[k][2], n[k][3], n[k][4], n[k][5]);
+            memset(n, 0, sizeof n); t0 = now;
+        }
+    }
     if (sw) { uint32_t r0 = eax; tt_coop_leave(); eax = r0; }
 }
 /* the hero's heading controller (a virtual method; ret 4; its argument's +8 the hero; the only caller of the set-heading 0x85E90). For the current player it takes the aim's
@@ -13624,7 +16111,7 @@ extern void sub_000C1710_gen(void);
 void sub_000C1710(void)
 {
     uint32_t o = MEM32(esp + 4), r1 = ecx, h = o >= 0x10000u && o < 0x88000000u ? MEM32(o + 8) : 0; int sw = 0;
-    if (coop_mode() == 3 && coop_p2 >= 0x10000u && h == coop_p2 && !coop_depth && !tt_vs_on() && (MEM32(COOP_PADREC(1u + (uint32_t)coop_slot_cur) + 0x34u) & 0x4000u) && !getenv("TT_COOP_NOP2AIMTURN")) { sw = tt_coop_enter_ctx(); ecx = r1; }
+    if (coop_mode() == 3 && coop_p2 >= 0x10000u && h == coop_p2 && !coop_depth && !tt_vs_on() && (MEM32(COOP_PADREC(coop_slot_port()) + 0x34u) & 0x4000u) && !getenv("TT_COOP_NOP2AIMTURN")) { sw = tt_coop_enter_ctx(); ecx = r1; }
     sub_000C1710_gen();
     if (sw) { uint32_t r0 = eax; tt_coop_leave(); eax = r0; }
 }
@@ -13938,7 +16425,7 @@ int coop_proj_pass(void)
 /* (research, TT_COOP_PROJSTACK) the projectile class (vtable 0x17BCB8): its update 0xDB150 and what it calls, marked
  * while they run, so a hit reaching 0x849F0 tells which of them sent it */
 unsigned coop_proj_mark; uint32_t coop_proj_cur;
-extern void sub_000DB150_gen(void); void sub_000DB150(void) { unsigned m = coop_proj_mark; uint32_t c = coop_proj_cur; coop_proj_mark |= 1u << 0; if (0 == 0) coop_proj_cur = ecx; sub_000DB150_gen(); coop_proj_mark = m; coop_proj_cur = c; }
+extern void sub_000DB150_gen(void); void sub_000DB150(void) { unsigned m = coop_proj_mark; uint32_t c = coop_proj_cur; coop_proj_mark |= 1u << 0; if (0 == 0) coop_proj_cur = ecx; {uint32_t projectile=ecx;sub_000DB150_gen();vs_b4_trace_step(projectile);} coop_proj_mark = m; coop_proj_cur = c; }
 extern void sub_000DE630_gen(void); void sub_000DE630(void) { unsigned m = coop_proj_mark; uint32_t c = coop_proj_cur; coop_proj_mark |= 1u << 1; if (1 == 0) coop_proj_cur = ecx; sub_000DE630_gen(); coop_proj_mark = m; coop_proj_cur = c; }
 /* (1.9.9) 0x000DAD20, a projectile's step: after its ordinary test it is tested against the objects the level script
  * put up for the player's weapons (0x43B0E8, @ForcePlayerWeaponObbTestOn: the Watcher's body and its stretched
@@ -14104,7 +16591,21 @@ static int coop_ranged_model(uint32_t w, uint32_t *km)
 /* built while the level loads (the heap is closed in play: "no memory for a weapon copy now"), from coop_p2_extra_weapons */
 COOP_PS uint32_t coop_p2_rng_pm;   /* (1.9.9) player 2's ranged model this level (heroes.c's skin_p2_ranged): Lurtz' own bow too */
 static int coop_rng_key(uint32_t m) { return m == 0x0834F2D4u || m == 0x36AC3F58u || m == 0xE7EEC090u || (coop_p2_rng_pm && m == coop_p2_rng_pm); }
-static int coop_is_rng_copy(uint32_t w) { int q; for (q = 0; q < coop_rng_n; q++) if (coop_rng_copy[q] == w) return 1; return 0; }
+/* (v2) every player's ranged copies this level, whoever's identity is in place (coop_rng_* are each player's: vs_id_vars),
+ * so player 3's build does not take player 2's copy for a level weapon */
+static uint32_t coop_rng_all[32]; static int coop_rng_all_n; static unsigned coop_rng_all_lv;
+static int coop_is_rng_copy(uint32_t w)
+{
+    int q;
+    for (q = 0; q < coop_rng_n; q++) if (coop_rng_copy[q] == w) return 1;
+    if (coop_rng_all_lv == coop_level_n) for (q = 0; q < coop_rng_all_n; q++) if (coop_rng_all[q] == w) return 1;
+    return 0;
+}
+static void coop_rng_note(uint32_t c)
+{
+    if (coop_rng_all_lv != coop_level_n) { coop_rng_all_lv = coop_level_n; coop_rng_all_n = 0; }
+    if (c && coop_rng_all_n < 32) coop_rng_all[coop_rng_all_n++] = c;
+}
 static void coop_p2_ranged_build(void)
 {
     extern const char *tt_coop_p2_char_now; extern uint32_t coop_wobjs[512]; extern int coop_nwobjs;
@@ -14126,19 +16627,19 @@ static void coop_p2_ranged_build(void)
         tt_dbg("[COOPWEAPON] player 2's ranged weapon: a copy of %08X '%s' (model %08X) with %s's %08X: %08X\n", w, (const char *)XBOX_PTR(MEM32(w + 0x18)), km, who, pm, c);
         if (getenv("TT_COOP_RECDUMP")) { uint32_t r = MEM32(w + 0x18) - 8, q; for (q = 0; q < 0x100; q += 16) tt_dbg("[RECDUMP] %s +%02X %08X %08X %08X %08X\n", (const char *)XBOX_PTR(MEM32(w + 0x18)), q, MEM32(r + q), MEM32(r + q + 4), MEM32(r + q + 8), MEM32(r + q + 12));
             if (c) for (q = 0; q < 0x500; q += 16) tt_dbg("[OBJDUMP] %s +%03X %08X %08X %08X %08X | copy %08X %08X %08X %08X\n", (const char *)XBOX_PTR(MEM32(w + 0x18)), q, MEM32(w + q), MEM32(w + q + 4), MEM32(w + q + 8), MEM32(w + q + 12), MEM32(c + q), MEM32(c + q + 4), MEM32(c + q + 8), MEM32(c + q + 12)); }   /* (research: the bow string) */
-        if (c) { coop_rng_orig[coop_rng_n] = w; coop_rng_copy[coop_rng_n] = c; coop_rng_n++; }
+        if (c) { coop_rng_orig[coop_rng_n] = w; coop_rng_copy[coop_rng_n] = c; coop_rng_n++; coop_rng_note(c); }
     }
     if (!coop_rng_n && !getenv("TT_COOP_NOP2RNGFALLBACK")) {   /* (1.9.9) no ranged weapon in the level to copy (player 1 a guest who throws, Frodo, Gandalf;
         * Versus): a copy of one of player 1's own weapons dressed in player 2's ranged model */
         uint32_t tm = 0, c;
         for (i = 0; i < coop_nwobjs && !tm; i++) { uint32_t w = coop_wobjs[i]; if (w >= 0x10000u && MEM32(w) == 0x174980u && MEM32(w + 0x11C) == coop_first_char && coop_first_char >= 0x10000u) tm = w; }
-        for (i = 0; i < coop_nwobjs && !tm; i++) { uint32_t w = coop_wobjs[i]; if (w >= 0x10000u && MEM32(w) == 0x174980u) tm = w; }
+        for (i = 0; i < coop_nwobjs && !tm; i++) { uint32_t w = coop_wobjs[i]; if (w >= 0x10000u && MEM32(w) == 0x174980u && !coop_is_rng_copy(w)) tm = w; }
         if (tm) {
             coop_force_model = pm; coop_force_tex = pt;
             c = coop_build_weapon_as(tm, 7, 1);
             coop_force_model = coop_force_tex = 0;
             tt_dbg("[COOPWEAPON] player 2's ranged weapon: none in the level; a copy of %08X '%s' with %s's %08X: %08X\n", tm, (const char *)XBOX_PTR(MEM32(tm + 0x18)), who, pm, c);
-            if (c) { coop_rng_orig[coop_rng_n] = tm; coop_rng_copy[coop_rng_n] = c; coop_rng_n++; }
+            if (c) { coop_rng_orig[coop_rng_n] = tm; coop_rng_copy[coop_rng_n] = c; coop_rng_n++; coop_rng_note(c); }
         }
     }
 }
@@ -14305,6 +16806,10 @@ static uint32_t coop_oc_weapon(uint32_t wo, int ci)   /* a pool copy's own weapo
     PUSH32(esp, 0x100u); PUSH32(esp, 0x000E6B50u); sub_000E6B50(); esp += 4; m = eax;
     if (m < 0x10000u) { tt_dbg("[COOPCLONE] no memory for a weapon copy (0xE6B50 gave %08X)\n", m); esp = sp; eax = ra; ecx = rc; edx = rd; return 0; }
     for (k = 0; k < 0x100; k += 4) MEM32(m + k) = MEM32(rec + k);
+    if (coop_oc[ci].army == 1 && wo == coop_oc[ci].worig && !coop_oc[ci].wclone && !getenv("TT_VS_OLDCQXWPN")) {   /* (C34W) a Rohan soldier: the Rohirrim's sword */
+        extern int tt_cqx_rohan_weapon(uint32_t *m, uint32_t *t); uint32_t m2, t2; static int nl;
+        if (tt_cqx_rohan_weapon(&m2, &t2)) { if (nl++ < 3) tt_dbg("[C34W] Rohan soldier %08X: weapon model %08X -> %08X, texture %08X -> %08X\n", coop_oc[ci].clone, MEM32(m + 0x40), m2, MEM32(m + 0x50), t2);
+            MEM32(m + 0x40) = m2; MEM32(m + 0x50) = t2; MEM32(m + 0x44) = MEM32(m + 0x48) = MEM32(m + 0x4C) = 0u; } }
     for (n = 0; n < 0x1C && MEM8(m + 8 + n); n++) ;
     MEM8(m + 8 + n) = 'k' + (char)(ci % 16); MEM8(m + 9 + n) = 0;   /* weaponObj131 -> weaponObj131k.. */
     coop_last_obj = 0;
@@ -14385,6 +16890,8 @@ static int vs_grid_spots(float (*c)[3], int max)
 int tt_vs_random_spot(float *p, uint32_t seed)
 {
     static float cand[1024][3]; int i, n = 0;
+    if (vs_arena_spawns()) { VsArenaPoint *c = &vs_arena.spawn[vs_nslots()][seed % (unsigned)vs_nslots()];
+        if (vs_arena_ground(c, p)) { tt_dbg("[ARENA] salida aleatoria usa punto curado\n"); return 1; } return 0; }
     for (i = coop_reckey_lv0; i < coop_nreckey && n < 1024; i++) { uint32_t r = coop_reckey[i].rec; char nm[16]; int k; float x, y, z;
         if (r < 0x10000u || r >= 0x88000000u) continue;
         for (k = 0; k < 15 && MEM8(r + 8 + k) >= 32 && MEM8(r + 8 + k) < 127; k++) nm[k] = (char)MEM8(r + 8 + k); nm[k] = 0;
@@ -14475,6 +16982,20 @@ void tt_recdump(const char *sub)
         if (!strstr(nm, sub)) continue;
         for (q = 0; q < 0x100; q += 16) tt_dbg("[REC] %s +%02X %08X %08X %08X %08X | %.2f %.2f %.2f %.2f\n", nm, q, MEM32(r + q), MEM32(r + q + 4), MEM32(r + q + 8), MEM32(r + q + 12), MEMF(r + q), MEMF(r + q + 4), MEMF(r + q + 8), MEMF(r + q + 12)); }
     tt_dbg("[REC] %d records seen\n", coop_nreckey);
+}
+static void vs_b2_decor_survey(void)
+{
+    static unsigned done = ~0u; int i; float cx = 0, cy = 0; int nb = vs_arena.nb;
+    if (done == coop_level_n) return; done = coop_level_n;
+    for (i = 0; i < nb; i++) { cx += vs_arena.bounds[i][0]; cy += vs_arena.bounds[i][1]; }
+    if (nb) { cx /= nb; cy /= nb; }
+    for (i = coop_reckey_lv0; i < coop_nreckey; i++) { uint32_t rec = coop_reckey[i].rec; char name[48]; int j; float x, y, z;
+        if (!coop_va_ok(rec, 0x60u)) continue;
+        x = MEMF(rec + 0x28); y = MEMF(rec + 0x2C); z = MEMF(rec + 0x30);
+        if (!isfinite(x) || !isfinite(y) || !isfinite(z) || fabsf(x-cx)>100 || fabsf(y-cy)>100 || fabsf(z)>200) continue;
+        for (j = 0; j < 47 && MEM8(rec+8+j)>=32 && MEM8(rec+8+j)<127; j++) name[j]=(char)MEM8(rec+8+j); name[j]=0;
+        tt_dbg("[CAMDECOR] %s at %.3f,%.3f,%.3f record40=%08X key=%08X\n", name, x,y,z,MEM32(rec+0x40),coop_reckey[i].key);
+    }
 }
 void coop_p2_extra_weapons_ext(uint32_t tmpl) { coop_p2_extra_weapons(tmpl); }
 /* @IsPlayerWeapon (0xABD00): true for a weapon (+0x114 0x16 or 0x11) whose owner (+0x11C) is [0x43B15C].
@@ -14597,7 +17118,12 @@ extern void sub_00061240_gen(void); void sub_00061240(void) { if (coop_probe_on(
 extern void sub_00061250_gen(void); void tt_coop_hp_set(uint32_t, uint32_t, uint32_t); void sub_00061250(void) { tt_coop_hp_set(ecx, MEM32(esp + 4), MEM32(esp)); if (coop_probe_on()) coop_count(7); sub_00061250_gen(); }
 extern void sub_00061260_gen(void); void sub_00061260(void) { if (coop_probe_on()) coop_count(8); sub_00061260_gen(); }
 extern void sub_000685E0_gen(void); void sub_000685E0(void) { int sw = tt_coop_enter(ecx, 0x000685E0u); tt_coop_p1_pre(ecx, 0x000685E0u); if (coop_probe_on()) coop_count(9); sub_000685E0_gen(); tt_coop_p1_post(); if (sw) tt_coop_leave(); }
-extern void sub_000695F0_gen(void); void sub_000695F0(void) { int sw = tt_coop_enter(ecx, 0x000695F0u); tt_coop_p1_pre(ecx, 0x000695F0u); if (coop_probe_on()) coop_count(10); sub_000695F0_gen(); tt_coop_p1_post(); if (sw) tt_coop_leave(); }
+static int vs_army_owns_death(void)
+{
+    return tt_vs_on() && (cq43_solo() || sv_on());
+}
+
+extern void sub_000695F0_gen(void); void sub_000695F0(void) { extern int cq_block_failcam(void); if (vs_army_owns_death() || cq_block_failcam()) { esp += 20; return; } /* (B27) Conquista: sin Ojo de fallo (ret 16) */ int sw = tt_coop_enter(ecx, 0x000695F0u); tt_coop_p1_pre(ecx, 0x000695F0u); if (coop_probe_on()) coop_count(10); sub_000695F0_gen(); tt_coop_p1_post(); if (sw) tt_coop_leave(); }
 extern void sub_0006CAB0_gen(void); void sub_0006CAB0(void) { int sw = tt_coop_enter(ecx, 0x0006CAB0u); tt_coop_p1_pre(ecx, 0x0006CAB0u); if (coop_probe_on()) coop_count(11); sub_0006CAB0_gen(); tt_coop_p1_post(); if (sw) tt_coop_leave(); }
 /* (1.9.7) the credits (the main menu's Credits): their scroll (0x3F9A0, called from 0x710E1 with the frame's seconds,
  * which it never reads) moved its speed (+0x14: 2 units, 8 with a button held) every frame, right only at 30 frames a
@@ -14643,6 +17169,7 @@ static unsigned dt_s3, dt_s4;
 extern void sub_00042AF0_gen(void);
 void sub_00042AF0(void)
 {
+    sv_p2_hide25(coop_twin); sv_p2_hide25(coop_p2);
     if (getenv("TT_DRAWTREE2")) { COOP_PS unsigned fv, fr; COOP_PS uint32_t lroot;
         if (MEM32(esp) == 0x000430D9u) { if (fr++ % 10 == 0) { uint32_t cm = MEM32(0x43B164u); tt_dbg("[DT2] t %u frame visits %u root %08X arg2 %08X arg3 %08X | cam %08X eye %.1f %.1f %.1f\n", coop_now(), fv, MEM32(esp + 4), MEM32(esp + 8), MEM32(esp + 12), cm, MEMF(cm + 0x50), MEMF(cm + 0x54), MEMF(cm + 0x58)); } fv = 0; lroot = MEM32(esp + 4); }
         fv++; (void)lroot; }
@@ -14782,7 +17309,8 @@ extern void sub_00084220_gen(void); void sub_00084220(void)
     if (getenv("TT_COOP4LOG") && self >= 0x10000u && self < 0x88000000u && tt_coop_player_of(self) >= 2) { COOP_PS int n; if (n++ < 40) tt_dbg("[COOP4DMG] 84220 on P%d (slot %d, coop_p2 %08X, sw %d, depth %d) hp %d args %08X %08X\n", tt_coop_player_of(self), coop_slot_cur, coop_p2, sw, coop_depth, (int32_t)MEM32(self + 0x2FC), MEM32(esp + 4), MEM32(esp + 8)); }
     if (self >= 0x10000u && tt_impossible() && (self == p1 || (coop_p2 && self == coop_p2))) {
         extern int coop_hero_down(int);
-        int guarded = coop_mode() == 3 && coop_p2 && (self == coop_p2 || (self == p1 && !coop_hero_down(1)));   /* (the co-op's guard takes it: imp_rule there) */
+        int guarded = coop_mode() == 3 && ((coop_p2 && (self == coop_p2 || (self == p1 && !coop_hero_down(1))))
+            || (self == p1 && vs_army_owns_death()));   /* (the co-op's guard takes it: imp_rule there) */
         h0 = (int32_t)MEM32(self + 0x2FC); mx = (int32_t)MEM32(self + 0x300);
         if (!guarded && h0 > 0 && mx > 0) {
             if (h0 > mx / 2 + 1) { mode = 1; MEM32(self + 0x2FC) = (uint32_t)(h0 + 100000); }
@@ -14791,7 +17319,34 @@ extern void sub_00084220_gen(void); void sub_00084220(void)
     }
     int32_t hb = self >= 0x10000u ? (int32_t)MEM32(self + 0x2FC) : 0;   /* (1.9.7) for the More page's damage percentages */
     uint32_t gra = MEM32(esp), garg[4] = { MEM32(esp + 4), MEM32(esp + 8), MEM32(esp + 12), MEM32(esp + 16) };
+    uint32_t attacker = (vs_metrics.enabled || cq43_solo()) && coop_va_ok(self, 0x500u)
+        ? MEM32(self + 0x4BCu) : 0;
+    if (attacker && cq43_solo())
+        MEM32(esp + 4u) = (uint32_t)cq_class_damage(self, attacker, (int32_t)garg[0]);
+    if (sv9r_shield(self)) MEM32(esp + 4u) = 0;   /* (F9R) the elven cloak */
+    /* CQ14B: per-hit evidence in the Courtyard, including AI vs AI. */
+    int cq14b_log = cq43_solo() && vs_state == 0 && MEM32(0x1BB2A4u) == 11u &&
+        attacker != self && garg[0] > 0 && hb > 0 && coop_va_ok(attacker, 0x500u) &&
+        getenv("TT_VS_DMGLOG") && getenv("TT_VS_CQLOG") && !getenv("TT_VS_OLDCQ14B");
+    int32_t cq14b_scaled = cq14b_log ? (int32_t)MEM32(esp + 4u) : 0;
     tt_coop_p1_pre(ecx, 0x00084220u); if (coop_probe_on()) coop_count(25); sub_00084220_gen(); tt_coop_p1_post();
+    if (cq14b_log)
+        tt_dbg("[CQ14B] hit t %u from %08X role %u name %s to %08X role %u name %s p1 %08X raw %d scaled %d hp %d -> %d\n",
+            coop_now(), attacker, MEM32(attacker + 0x114u), coop_nm(attacker), self,
+            MEM32(self + 0x114u), coop_nm(self), coop_first_char, (int32_t)garg[0], cq14b_scaled,
+            hb, (int32_t)MEM32(self + 0x2FCu));
+    vs_metrics_hit(self, attacker, hb);
+    if (((c7k_on() && c7k_changed) || cq_asc_on()) && coop_va_ok(self, 0x500u) && (self == coop_first_char || attacker == coop_first_char)) {   /* (C7C3) */   /* (C7C1) real damage evidence */
+        tt_dbg("[C7KPROBE] hit t %u victim %08X attacker %08X player %08X input %d hp_before %d hp_after %d type %u\n",
+            coop_now()-c7k_start, self, attacker, coop_first_char, (int32_t)garg[0], hb, (int32_t)MEM32(self+0x2FCu), MEM32(self+0x114u));
+    }
+    if (attacker == coop_first_char && cq_merit_enabled() && vs_state == 0 && hb > 0
+        && coop_va_ok(self, 0x500u) && (int32_t)MEM32(self + 0x2FCu) <= 0 && self != coop_p2 && self != attacker) {
+        uint32_t role = MEM32(self + 0x114u);
+        if (cq_player_villain() ? role == 2u || role == 23u : role == 3u) cq_earn_merit(1);
+    }
+    if (attacker == coop_first_char && cq43_solo() && hb > 0 && coop_va_ok(self, 0x500u) && (int32_t)MEM32(self + 0x2FCu) <= 0
+        && self != coop_p2 && self != attacker) { cq9e_slain(self); cqd_kill(coop_now()); }   /* (C7H3) the heat, (CQ9E) the revenge */
     if (coop_mode() == 3 && coop_p2 >= 0x10000u && self >= 0x10000u && MEM32(self + 0x114) == 3 && MEM32(self + 0x4BC) == coop_p2 && !MEM8(self + 0x526) && !tt_vs_on() && !getenv("TT_COOP_NOP2REWARD")) {
         /* an enemy hurt by player 2: its "hurt by the player" flag (+0x526), which the kill award at its death needs (0x856D9: +0x526 set,
          * +0x538 the award's own "given" mark still 0). 0x84220 sets it only when the last attacker (+0x4BC) is [0x43B15C], player 1 outside
@@ -15057,7 +17612,7 @@ void coop_p2_axe_hand(void)
     if (lv != coop_level_n) { lv = coop_level_n; held = shown = 0; }
     if (coop_mode() != 3 || coop_p2 < 0x10000u || !tt_coop_p2_char_now || strcmp(tt_coop_p2_char_now, "gimli") || tt_vs_on() || getenv("TT_COOP_NOP2AXEHAND")) return;
     w = coop_p2_bow(); if (w < 0x10000u || MEM32(w) != 0x174980u || MEM32(w + 0x11C) != coop_p2) return;
-    on = (MEM32(COOP_PADREC(1u + (uint32_t)coop_slot_cur) + 0x34u) & 0x4000u) && !tt_in_scene() && !coop_scene_cam() && !coop_hero_down(1);
+    on = (MEM32(COOP_PADREC(coop_slot_port()) + 0x34u) & 0x4000u) && !tt_in_scene() && !coop_scene_cam() && !coop_hero_down(1);
     if (on != held) {
         uint32_t inst = MEM32(coop_p2 + 0x3D0), n = inst >= 0x10000u ? MEM32(inst + 0x174) : 0, j;
         if (n > 32u) n = 0;
@@ -15262,8 +17817,8 @@ extern void sub_0003D9B0_gen(void); void sub_0003D9B0(void) { if (coop_phase) co
  * ran one level per launch, so nothing reset this. */
 void coop_level_reset(void)
 {
+    coop_slot_set(0); { int k7; for (k7 = 1; k7 < COOP_MAXX; k7++) coop_slot_fresh(k7); }   /* (2.1) players 3 and 4: as new for the level */
     { extern int tt_fang_nplayed; tt_fang_nplayed = 0; }   /* (2.0.3: Fangorn's cutscenes as new) */
-    coop_slot_set(0); coop_slot_fresh(1); coop_slot_fresh(2);   /* (2.1) players 3 and 4: as new for the level */
     { extern int tt_nallobj; tt_nallobj = 0; }   /* (the linked objects: the new level's from now) */
     coop_reckey_lv0 = coop_nreckey;
     tt_dbg("[COOP] new level: co-op state reset (player 2 was %08X, mode now %d)\n", coop_p2, coop_mode());
@@ -15276,7 +17831,7 @@ void coop_level_reset(void)
     coop_p2 = coop_p2_ally = coop_p2_t0 = 0; coop_depth = 0; coop_level_n++; { extern void coop_oc_reset(void); coop_oc_reset(); }
     coop_world = coop_rec = coop_key = coop_last_char = coop_hero_sel = coop_twin = coop_first_char = 0;
     coop_nwpn = 0; memset(coop_wpn_copy, 0, sizeof coop_wpn_copy); memset(coop_wpn_orig, 0, sizeof coop_wpn_orig); coop_np2w = 0;
-    coop_nchars = 0; memset(coop_thr, 0, sizeof coop_thr); { extern int coop_nwobjs; coop_nwobjs = 0; }
+    coop_nchars = 0; memset(coop_thr, 0, sizeof coop_thr); { extern int coop_nwobjs; coop_nwobjs = 0; } { extern int tt_nspawners; tt_nspawners = 0; }
     coop_rec_addr = 0; coop_p2rec_ok = 0; coop_p2pop_until = 0; coop_p2_wpnarg_p1 = 0;   /* (player 1's weapon name: the level's script data) */ { extern uint32_t coop_lurtz_p2_hits; coop_lurtz_p2_hits = 0; }
     if (coop_p2rec_mem) { uint32_t j; for (j = 0; j < 0x400u; j += 4) MEM32(coop_p2rec_mem + j) = 0; }   /* (his gauge's copy, ours: zeroed again, or the next co-op level refused it as in use and showed no gauge) */
     memset(coop_down, 0, sizeof coop_down); memset(coop_down_t, 0, sizeof coop_down_t); memset(coop_upwatch, 0, sizeof coop_upwatch);
@@ -15354,12 +17909,14 @@ void sub_000D1C10(void)
     extern volatile int tt_vs_start_pending; extern const char *tt_vs_hero_name(int pl); extern int tt_vs_arena_level(void);
     extern int tt_heroes_p1_pick(const char *name); extern char tt_coop_p2_selected[32];
     sub_000D1C10_gen();
+    { static int once; if (!once && getenv("TT_VS_MENUSTART")) { once = 1; tt_vs_start_pending = 1; tt_vs_menu_on = 1; tt_dbg("[VS] (test) the new game started as the Versus menu's match\n"); } }
     if (tt_vs_start_pending && !tt_vs_menu_on && !getenv("TT_VS_STRICTSTART")) { tt_vs_menu_on = 1; tt_dbg("[VS] new game with Versus' start pending but its menu flag off: on again\n"); }   /* (1.9.8) */
     if (tt_vs_start_pending && tt_vs_menu_on) {
         uint32_t sa = eax, sc = ecx, sd = edx, sp = esp; int hb;
         tt_vs_start_pending = 0;
         MEM32(0x1BB2A4u) = (uint32_t)tt_vs_arena_level();
         hb = tt_heroes_p1_pick(tt_vs_hero_name(0));
+        snprintf(vs_p1_pick, sizeof vs_p1_pick, "%s", tt_vs_hero_name(0));
         if (hb >= 1 && hb <= 4) MEM8(0x4AB69Du) = (uint8_t)hb;
         snprintf(tt_coop_p2_selected, 32, "%s", tt_vs_hero_name(1));
         tt_dbg("[VS] new game as a match: level %u, player 1 %s (hero %d), player 2 %s\n", MEM32(0x1BB2A4u), tt_vs_hero_name(0), hb, tt_coop_p2_selected);
@@ -15497,6 +18054,11 @@ extern void sub_000C3B90_gen(void);
 void sub_000C3B90(void)
 {
     COOP_PS int on = -1; if (on < 0) on = getenv("TT_SNDLOG") != NULL;
+    if (sv26_on()) { float sv26_p26[3]; uint32_t sv26_e26 = MEM32(esp) == 0x00085B90u ? esi : 0;
+        sv26_p26[0] = MEMF(esp + 16); sv26_p26[1] = MEMF(esp + 20); sv26_p26[2] = MEMF(esp + 24);
+        if (sv26_sound(sv26_e26, sv26_p26)) { eax = 0; esp += 4; return; }
+    }
+    if (MEM32(esp) == 0x00085B90u && tt_sv_mute_emitter(esi)) { eax = 0; esp += 4; return; }
     tt_snd3d_last_id = MEM32(esp + 4); tt_snd3d_last_from = MEM32(esp);
     if (on) { float x = MEMF(esp + 16), y = MEMF(esp + 20); int who = -1; float b = 9.0f, d; int w;
         for (w = 0; w < 2; w++) { uint32_t h = w ? coop_p2 : coop_first_char; if (h < 0x10000u) continue; d = (MEMF(h + 0xF0) - x) * (MEMF(h + 0xF0) - x) + (MEMF(h + 0xF4) - y) * (MEMF(h + 0xF4) - y); if (d < b) { b = d; who = w; } }
@@ -15517,7 +18079,7 @@ void sub_000C3B90(void)
         if (tt_vs_on() && cm >= 0x10000u && !getenv("TT_VS_SNDFAR")) {
             float k = getenv("TT_VS_SNDNEAR") ? (float)atof(getenv("TT_VS_SNDNEAR")) : 0.35f, ex = MEMF(cm + 0x50), ey = MEMF(cm + 0x54), ez = MEMF(cm + 0x58);
             float x = MEMF(esp + 16), y = MEMF(esp + 20), z = MEMF(esp + 24), d2 = (x - ex) * (x - ex) + (y - ey) * (y - ey) + (z - ez) * (z - ez);
-            if (d2 > 4.0f && d2 < 3600.0f) { MEMF(esp + 16) = ex + (x - ex) * k; MEMF(esp + 20) = ey + (y - ey) * k; MEMF(esp + 24) = ez + (z - ez) * k; }
+            if (d2 > 4.0f && d2 < 3600.0f && (!sv26_on() || sv26_nearest26((const float *)XBOX_PTR(esp + 16)) < 25.0f)) { MEMF(esp + 16) = ex + (x - ex) * k; MEMF(esp + 20) = ey + (y - ey) * k; MEMF(esp + 24) = ez + (z - ez) * k; }
         }
     }
     {   /* (1.9.7, Versus) the heroes' own motions' sounds: each his own voice, the blows at full strength (versus.c) */
@@ -15581,6 +18143,11 @@ void sub_000C3640(void)
 extern void sub_0002D5C0_gen(void);
 void sub_0002D5C0(void)
 {
+    { uint32_t a = ecx;
+        if (coop_va_ok(a, 0x120u) && MEM32(a) == 0x174980u) a = MEM32(a + 0x11Cu);
+        if (sv_p2_block25(a, "skinned draw") || sv_ally25(a)
+            || (sv_fix25("TT_VS_SVNOVAR") && !sv_variant_ok25(a))) { esp += 8; return; } }
+
     uint32_t o = ecx, m = o >= 0x10000u && o < 0x88000000u ? MEM32(o + 0x5ECu) : 0, n = m >= 0x10000u && m < 0x88000000u ? MEM32(m + 0x2Cu) : 0xFFFFFFFFu;
     if (getenv("TT_SKINDRAWLOG")) { static uint32_t seen[64]; static int ns; int i; for (i = 0; i < ns && seen[i] != o; i++) ;
         if (i == ns && ns < 64) { seen[ns++] = o; tt_dbg("[SKINDRAW] %08X vt %08X owner %08X model %08X parts %u\n", o, MEM32(o), MEM32(o + 0x11Cu), m, n); } }
@@ -15969,6 +18536,7 @@ void coop_slot_set(int k)
     coop_slot_copy(coop_slot_mem[coop_slot_cur], 1);
     coop_slot_copy(coop_slot_mem[k], 0);
     coop_slot_cur = k;
+    if (!c2k_pad_lock && (k >= 3 || c2k_pad_at >= 3)) c2k_pad_res(k);   /* (C2k) players 5-8: his pad record in port 4's */
     { extern void tt_heroes_coop_slot(int k); tt_heroes_coop_slot(k); }   /* (2.1) his hero's pairs (model, moves, weapons: heroes.c) with his context -- player 3's weapons were made from player 4's (a playtest: Boromir with Saruman's staff) */
 }
 /* a slot back to the program's starting state (players 3 and 4 at a new level) */
@@ -15983,6 +18551,19 @@ int tt_coop_nplayers(void)
 {
     extern int tt_coop_setting(int i); int n = tt_coop_setting(7) + 2;   /* (options.c: CO_PLAYERS) */
     if (getenv("TT_COOP_PLAYERS")) n = atoi(getenv("TT_COOP_PLAYERS"));
+    if (tt_vs_on() && !c2k_old()) { extern int tt_vs_n(void); static uint32_t at_; static int v_, old_ = -1; int v; uint32_t t_ = tt_sim_tick();
+        if (old_ < 0) old_ = getenv("TT_VS_OLDC2K4") != NULL;
+        if (old_ || !at_ || t_ != at_) { v_ = tt_vs_n(); at_ = t_ ? t_ : 1; }   /* (C2k4) once a tick: coop_nx() calls this thousands of times a frame */
+        v = v_;
+        if (v == 4 && cq43_solo() && tt_vs_cq_party() && !getenv("TT_VS_OLDCQ14U")) {
+            static unsigned logged_level = ~0u;
+            if (logged_level != coop_level_n && getenv("TT_VS_CQLOG")) {
+                logged_level = coop_level_n;
+                tt_dbg("[CQ14U] t %u Conquest party keeps both companion slots active\n", coop_now());
+            }
+            return 4;
+        }
+        if (v > 4) return v > COOP_MAXX + 1 ? COOP_MAXX + 1 : v; }   /* (C2k) 5 to 8 */
     if (tt_vs_on()) { extern int tt_vs_tdm(void), tt_vs_ffa(void), tt_vs_ffa_n(void); return tt_vs_ffa() ? tt_vs_ffa_n() : tt_vs_tdm() ? 4 : 2; }   /* (2.1: Team Deathmatch, four; Free-for-all three or four) */
     return n < 2 ? 2 : n > 4 ? 4 : n;
 }
@@ -16163,6 +18744,8 @@ const char *tt_coop_px_char(int k, const char *level)
 {
     extern char tt_coop_px_selected[2][32]; const char *r = NULL, *e; int prev = coop_slot_cur;
     int p1w = 0;
+    if (coop_mode() == 3 && k >= 3 && k < coop_nx() && k < COOP_MAXX) { const char *m = NULL; if (k >= 4) coop_slot_peek(k - 4, &tt_coop_p2_char_now, &m, sizeof m);   /* (C2k) players 5-8: P1's copy, P2's, P3's, P4's hero */
+        coop_slot_set(k); tt_coop_p2_char_now = m; coop_p2_p1wpn = 0; coop_slot_set(prev); return m; }
     if (coop_mode() != 3 || k < 1 || k > 2 || k >= coop_nx()) return NULL;
     e = getenv(k == 1 ? "TT_COOP_P3CHAR" : "TT_COOP_P4CHAR");
     if (e) r = *e && _stricmp(e, "same") ? e : NULL;
@@ -16605,7 +19188,7 @@ static void vs_px_edge(uint32_t now)
                 if (vs_ffa_spot_all(coop_slot_cur, q, 1)) { p[0] = q[0]; p[1] = q[1]; p[2] = q[2]; } }
         }
         back_t = now | 1u;
-        vs_place(h, p); MEMF(h + 0x90) = p[0]; MEMF(h + 0x94) = p[1]; MEMF(h + 0x98) = p[2];
+        vs_set_position(h, p); MEMF(h + 0x90) = p[0]; MEMF(h + 0x94) = p[1]; MEMF(h + 0x98) = p[2];
         memset(ht, 0, sizeof ht);
         if (o) { sx = p[0]; sy = p[1]; sz = MEMF(o + 0xF8); }
         tt_dbg("[VS] P%d fell %s at %.1f %.1f %.1f: back at %.1f %.1f %.1f%s\n", me, z < vs_floor(x, y) ? "through the map" : "far", x, y, z, p[0], p[1], p[2], o ? " (beside another)" : "");
@@ -16673,10 +19256,12 @@ static int pool_spill_high_take(void)
  * its buffer's end into the next one -- the start the game jumps to every frame -- and the picture broke up for good, then the game crashed
  * (two playtests: the GPU's commands lost their place at 0x699000, the second buffer's start, every frame). Each now 8 MB, in the memory
  * above the window (the 3 MB the game had given back). TT_PB3MB: as the game */
+static void split_pb_arg(void);   /* (U203: split_probe.inc, TT_SPLIT_PBMB) */
 void sub_0011AF30(void)
 {
-    uint32_t size = MEM32(esp + 4), cpu = MEM32(esp + 8), ra = MEM32(esp), o, hi;
+    uint32_t size, cpu = MEM32(esp + 8), ra = MEM32(esp), o, hi;
     extern void sub_0011AF30_gen(void);
+    split_pb_arg(); size = MEM32(esp + 4);
     sub_0011AF30_gen();
     o = eax;
     if (size == 0x300000u && ra == 0x000E089Cu && !cpu && o >= 0x10000u && o < 0x88000000u && MEM32(o + 0x10) == size && !getenv("TT_PB3MB")
@@ -16742,7 +19327,7 @@ static int pool_floor_take(uint32_t size)
             fl = v ? (uint32_t)atoi(v) * 1024u : xbox_ContiguousHigh(NULL) && !getenv("TT_POOL_SPILLLOW") ? 0x100000u : 0x30000u; }
         return MEM32(0x6B1CE4u) < size + fl; }
 }
-#define POOL_WRAP(fn) extern void fn##_gen(void); void fn(void) { uint32_t ra = MEM32(esp), b0 = MEM32(0x6B1CE4u), aw = MEM32(0x6B1D04u), a0 = aw >= 0x10000u && aw < 0x88000000u ? MEM32(aw) : 0, a1 = MEM32(esp + 4), a2 = MEM32(esp + 8), a3 = MEM32(esp + 12); \
+#define POOL_BODY(fn) {   /* (C1: the definition outside the macro, for manual_scan) */ uint32_t ra = MEM32(esp), b0 = MEM32(0x6B1CE4u), aw = MEM32(0x6B1D04u), a0 = aw >= 0x10000u && aw < 0x88000000u ? MEM32(aw) : 0, a1 = MEM32(esp + 4), a2 = MEM32(esp + 8), a3 = MEM32(esp + 12); \
     if ((fn##_spill_ok) && pool_floor_take(a1)) { uint32_t sp0_ = pool_spill(a1, fn##_spill_align, ra); if (sp0_) { esp += 4; eax = sp0_; return; } }   /* (its ret: the return address off) */ \
     fn##_gen(); if (getenv("TT_POOLTRACE")) pool_trace(ra, b0, a0, aw); \
     if (getenv("TT_POOLTRACE") && coop_oc_building()) { static int nl; if (nl++ < 60) tt_dbg("[POOLCOPY] " #fn " from %06X (%08X %08X %08X) -> %08X, pool -%u\n", ra, a1, a2, a3, eax, b0 - MEM32(0x6B1CE4u)); } \
@@ -16754,11 +19339,15 @@ static int pool_floor_take(uint32_t size)
 #define sub_000E6CE0_spill_align 16u
 #define sub_000E6D30_spill_ok 1   /* (size, alignment: from the top) */
 #define sub_000E6D30_spill_align (a2 > 16u && a2 <= 4096u ? a2 : 16u)
-POOL_WRAP(sub_000E6BD0)
-POOL_WRAP(sub_000E6CE0)
-POOL_WRAP(sub_000E6D30)
+extern void sub_000E6BD0_gen(void);
+void sub_000E6BD0(void) POOL_BODY(sub_000E6BD0)
+extern void sub_000E6CE0_gen(void);
+void sub_000E6CE0(void) POOL_BODY(sub_000E6CE0)
+extern void sub_000E6D30_gen(void);
+void sub_000E6D30(void) POOL_BODY(sub_000E6D30)
 /* (2.1) the game's allocator (0x000E6B50, cdecl size): wrapped. TT_POOLTRACE: what is taken from the pool, by caller, logged
  * at the first frame of play and every 10 s */
+extern void sub_000E6B50_gen(void);   /* (C1: missing in 2.0.1 as published -- without it gen does not emit the wrapped body) */
 void sub_000E6B50(void)
 {
     uint32_t ra = MEM32(esp), b0, aw = MEM32(0x6B1D04u), a0 = aw >= 0x10000u && aw < 0x88000000u ? MEM32(aw) : 0;
@@ -16772,6 +19361,745 @@ void sub_000E6B50(void)
 }
 void tt_coop_god_tick(void) { int k_, n_, pv_; if (!coop_mode()) return; if (getenv("TT_ENEMYKILL")) { static uint32_t tk; int i; if (coop_now() - tk > (uint32_t)atoi(getenv("TT_ENEMYKILL"))) { tk = coop_now(); for (i = 0; i < coop_nchars; i++) { uint32_t e = coop_chars[i]; if (MEM32(e) == 0x1741C0u && MEM32(e + 0x114) == 3 && (int32_t)MEM32(e + 0x2FC) > 0) { MEM32(e + 0x2FC) = 0; coop_hero_state(e, 1u); tt_dbg("[TEST] enemy %08X killed\n", e); break; } } } }   /* (testing) */ if (getenv("TT_ENEMYHP1")) { int i; for (i = 0; i < coop_nchars; i++) if (MEM32(coop_chars[i] + 0x114) == 3 && (int32_t)MEM32(coop_chars[i] + 0x2FC) > 1) MEM32(coop_chars[i] + 0x2FC) = 1; } n_ = coop_nx(); pv_ = coop_slot_cur; for (k_ = 0; k_ < n_; k_++) { coop_slot_set(k_); if (coop_p2 >= 0x10000u && (int32_t)MEM32(coop_p2 + 0x300) > 0) MEM32(coop_p2 + 0x2FC) = MEM32(coop_p2 + 0x300); } coop_slot_set(pv_); }   /* (testing: TT_GOD) */
 int tt_coop_players_n(void) { return coop_mode() ? coop_nx() + 1 : 1; }   /* (2.0.1, achievements) the players in co-op */
+
+/* ---- (The128ReBits v2, C2) our Versus modes on 2.0.1's slots: the adapter ----
+ * Our modes' code names the players p = 0..n-1 (0 player 1, 1 player 2, 2.. players 3..); 2.0.1 keeps players 2-4 in its
+ * slots (coop_slot_cur 0-2): player p >= 1 is slot p - 1. Up to four players, 2.0.1's own Versus does it all (its blows, falls,
+ * rounds, results: COMPARATIVA B1) and our vs4 module is idle (vs_nslots() 2); five to eight: phase 2b. Our identity table,
+ * its swap (vs_slot_swap: only a compatibility one, below) and its slot loops are gone: 2.0.1's COOP_PS section is the identity. */
+static void *coop_slot_ptr(int k, void *p)   /* slot k's copy of the slot variable at p, to read or write (p itself: the slot in place, or not one) */
+{
+    uint8_t *q = (uint8_t *)p; uint32_t i, o;
+    if (k == coop_slot_cur || k < 0 || k >= COOP_MAXX || !coop_slot_mem[k]) return p;
+    if (q >= COOP_SEC_BEG && q < COOP_SEC_END) return coop_slot_mem[k] + (q - COOP_SEC_BEG);
+    o = (uint32_t)(COOP_SEC_END - COOP_SEC_BEG);
+    for (i = 0; i < COOP_NREG; i++) { uint8_t *r = (uint8_t *)coop_slot_reg[i].p; if (q >= r && q < r + coop_slot_reg[i].n) return coop_slot_mem[k] + o + (q - r); o += coop_slot_reg[i].n; }
+    return p;
+}
+static int vs_nslots(void)   /* the players our vs4 module runs (2: none of its own -- 2.0.1's Versus up to four) */
+{
+    int n;
+    if (!tt_vs_on() || coop_mode() != 3 || getenv("TT_VS_NO4P")) return 2;
+    n = tt_coop_nplayers();
+    return n > 4 ? (n > VS_MAXP ? VS_MAXP : n) : 2;
+}
+int tt_vs_nslots(void) { return vs_nslots(); }
+int tt_vs_cur_slot(void) { return vs_cur_slot; }
+static void *vs_slot_var(int p, void *live) { return p < 1 ? live : coop_slot_ptr(p - 1, live); }
+static uint32_t vs_actor(int p) { return coop_hero_n(p); }
+static uint32_t vs_twin_of(int p) { return p <= 0 ? coop_first_char : *(uint32_t *)vs_slot_var(p, &coop_twin); }
+uint32_t tt_vs_actor(int p) { return p >= tt_coop_nplayers() ? 0 : vs_actor(p); }
+static int vs_down_abs(int p) { return coop_hero_down_n(p); }
+int tt_vs_down_abs(int p) { return vs_down_abs(p); }
+static const char *vs_skin_abs(int p)
+{
+    const char *n = NULL;
+    if (p <= 0) return vs_skin_name(0);
+    coop_slot_peek(p - 1, &tt_coop_p2_char_now, &n, sizeof n);
+    return n && *n ? n : "aragorn";
+}
+const char *tt_vs_skin_abs(int p) { return vs_skin_abs(p); }
+uint32_t tt_vs_take_port(void) { return (uint32_t)coop_slot_cur + 1u; }
+static int vs_swap_prev = -1;   /* (C2) our old swap, on 2.0.1's slots: the first call puts player k's slot in place, the second puts the previous one back */
+int vs_slot_swap(int k)
+{
+    if (vs_swap_prev >= 0) { coop_slot_set(vs_swap_prev); vs_swap_prev = -1; return 1; }
+    if (k < 1 || k - 1 >= coop_nx()) return 0;
+    vs_swap_prev = coop_slot_cur; coop_slot_set(k - 1); return 1;
+}   /* (players 2-4: ports 2-4 -- 2.0.1's) */
+static int vs_hurt_by[VS_MAXP] = { -1, -1, -1, -1, -1, -1, -1, -1 }; static uint32_t vs_hurt_t[VS_MAXP];   /* (v2, AI: who last hurt each, and when -- vs4_hurt) */
+/* (C2h) the CPU's count: every player in the match -- vs_nslots() is 2 up to four (2.0.1's Versus runs 3-4) */
+static int vs_ai_n(void) { int n = vs_nslots();
+    if (n <= 2 && tt_vs_on() && coop_mode() == 3 && tt_vs_tdm() && !getenv("TT_VS_OLDC2H")) { n = tt_coop_nplayers(); if (n < 2) n = 2; if (n > 4) n = 4; }
+    return n; }
+static int vs_pick_foe(int me, uint32_t prev, uint32_t *foe)
+{
+    extern int tt_vs_teams(void); int n = vs_ai_n(), p, best = -1, keep = -1, hb = me >= 0 && me < VS_MAXP && coop_now() - vs_hurt_t[me] < 3000u ? vs_hurt_by[me] : -1;
+    float bd = 1e18f, kd = 1e18f, hd = 1e18f; uint32_t s = vs_actor(me);
+    if (n <= 2) { p = me ? 0 : 1; *foe = vs_actor(p); return p; }
+    for (p = 0; p < n; p++) { uint32_t a = vs_actor(p); float dx, dy, d;
+        if (p == me || a < 0x10000u || a == s || (vs_nslots() <= 2 && tt_vs_tdm() ? vs_side_of(p + 1) == vs_side_of(me + 1) : tt_vs_teams() && (p & 1) == (me & 1)) || vs_down_abs(p) || (int32_t)MEM32(a + 0x2FC) <= 0) continue;
+        dx = MEMF(a + 0xF0) - MEMF(s + 0xF0); dy = MEMF(a + 0xF4) - MEMF(s + 0xF4); d = dx * dx + dy * dy;
+        if (vs_on_ground(a)) { d = sqrtf(d) + 5.0f; d *= d; }   /* (v2, AI: one on the ground, 5 units further off -- another standing first) */
+        if (d < bd) { bd = d; best = p; }
+        if (p == hb) hd = d;
+        if (a == prev) { keep = p; kd = d; } }
+    if (keep >= 0 && sqrtf(kd) < sqrtf(bd) + 3.0f) best = keep;
+    if (hd < 1e17f && sqrtf(hd) < sqrtf(bd) + 4.0f) best = hb;   /* (v2, AI: the one who just hurt it -- it hits back) */
+    *foe = best >= 0 ? vs_actor(best) : 0;
+    return best;
+}
+
+/* ---- (The128ReBits v2) Versus for 3 and 4 players: blows, shots, falls, rounds, camera ----
+ * With more than two players the game's own contact between the heroes is off (their attack boxes keep the mask the
+ * box maker gives them: no hero is hit by another's) and every blow is judged here, against whoever of the other side
+ * is in reach in front of the striker: free for all, everyone; 2 vs 2 (tt_vs_teams), P1 and P3 against P2 and P4, no
+ * friendly hits. A blow lands 450 ms after the swing (a knock back 200 ms) if the victim is still in reach; a victim
+ * holding his guard and facing the striker parries it (the clang), and the fifth parry in a row breaks his guard for
+ * 6 per cent of his health. A round ends when one player (free for all) or one side (2 vs 2) is left standing: a point
+ * to him (them); the first to the menu's goal wins the match. The two-player Versus does not come here at all. */
+static struct { uint32_t t, t0, st; int dmg, k2, k4, vic; } vs4_sw[2 * VS_MAXP];   /* (v2, AI: 4..7 -- each one's blow still due when his next comes) */
+static struct { uint32_t t; int who, vic, dmg; float x, y; } vs4_shots[16];
+static struct { uint32_t t0; float dx, dy, done; } vs4_push[VS_MAXP];
+static int vs4_score[VS_MAXP], vs4_guard_n[VS_MAXP]; static uint32_t vs4_guard_last[VS_MAXP];
+static int vs4_foes(int a, int b) { extern int tt_vs_teams(void); if (vs_nslots() <= 2 && tt_vs_tdm()) return a != b && vs_side_of(a + 1) != vs_side_of(b + 1);   /* (C2h: 2.0.1's sides) */
+    return a != b && !(tt_vs_teams() && (a & 1) == (b & 1)); }
+static int vs4_slot_of(uint32_t o)   /* the player (0-3) whose actor or twin o is; -1 none */
+{
+    int p, n = vs_nslots();
+    if (o < 0x10000u) return -1;
+    if (o == coop_first_char) return 0;
+    if (o == coop_p2 || o == coop_twin) return vs_cur_slot;
+    for (p = 1; p < n; p++) if (o == vs_actor(p) || o == vs_twin_of(p)) return p;
+    return -1;
+}
+static void vs4_set_down(int p, uint32_t now)
+{
+    if (p <= 0) { coop_down[0] = 1; coop_down_t[0] = now; return; }
+    *(int *)vs_slot_var(p, &coop_down[1]) = 1; *(uint32_t *)vs_slot_var(p, &coop_down_t[1]) = now;
+}
+static uint32_t vs4_guard_t(int p) { return p <= 0 ? vs_guard_t[0] : *(uint32_t *)vs_slot_var(p, &vs_guard_t[1]); }
+static float vs4_body(int p) { const char *k = vs_skin_abs(p); return k && (!strcmp(k, "troll") || !strcmp(k, "troll2") || !strcmp(k, "ent")) ? 2.5f : 0.0f; }
+static float vs4_reach(int p)
+{
+    const char *k = vs_skin_abs(p);
+    if (getenv("TT_VS_REACH")) return (float)atof(getenv("TT_VS_REACH"));
+    /* (the two-player judge's 3.6 is short of the game's own blade, which there lands too: here it is the only judge, and
+     * a bot test had nine swings in ten from 4 to 4.5 units, the distance the fighters keep, all of them short) */
+    if (k && (!strcmp(k, "troll") || !strcmp(k, "troll2") || !strcmp(k, "ent"))) return 6.5f;
+    if (k && (!strcmp(k, "uruk") || !strcmp(k, "urukcap") || !strcmp(k, "urukhai") || !strcmp(k, "urukarcher") || !strcmp(k, "lurtz") || !strcmp(k, "sauron"))) return 5.3f;
+    return 4.8f;
+}
+static int vs4_alive(int p) { uint32_t a = vs_actor(p); return a >= 0x10000u && !vs_down_abs(p) && !vs_fell[p]; }
+/* (C2j) a fighter's blows, per cent of the game's own (its weights were for a hero against hordes): set from [VSDMG] runs
+ * of every fighter, so that one blow weighs about the same whoever lands it. TT_VS_HEROPCT="name=pct,..." overrides; TT_VS_OLDC2J off */
+static const struct { const char *n; int pct; } vs_hero_pct_tab[] = {
+    { "aragorn", 105 }, { "legolas", 150 }, { "gimli", 60 }, { "isildur", 45 }, { "boromir", 125 }, { "gandalf", 95 },
+    { "frodo", 130 }, { "lurtz", 85 }, { "elrond", 70 }, { "sauron", 75 }, { "uruk", 80 }, { "troll", 140 },
+    { "urukcap", 80 }, { "saruman", 145 }, { "elvenwarrior", 90 }, { "nazgul", 110 }, { "orc", 120 }, { "eomer", 105 },
+    { "ent", 130 }, { "urukhai", 100 }, { "urukarcher", 110 }, { "rohanwarrior", 120 }, { "rohanarcher", 110 }, { 0, 100 } };
+int tt_vs_hero_pct(int p)
+{
+    const char *nm, *e; size_t l; int i;
+    if (p < 0 || p >= VS_MAXP || getenv("TT_VS_OLDC2J")) return 100;
+    nm = vs_skin_abs(p); if (!nm) return 100; l = strlen(nm);
+    if ((e = getenv("TT_VS_HEROPCT")) != NULL) for (; *e; e++) {
+        if ((e == getenv("TT_VS_HEROPCT") || e[-1] == ',') && !strncmp(e, nm, l) && e[l] == '=') return atoi(e + l + 1); }
+    for (i = 0; vs_hero_pct_tab[i].n; i++) if (!strcmp(vs_hero_pct_tab[i].n, nm)) return vs_hero_pct_tab[i].pct;
+    return 100;
+}
+int tt_vs_guess_attacker(int v)   /* the game's own hit on player v (0-based): who landed it; -1 unknown */
+{
+    int n = vs_ai_n(), p, best = -1; float bd = 49.0f; uint32_t f = vs_actor(v);
+    if (n <= 2) return v >= 0 && v < 2 ? v ^ 1 : -1;
+    if (f < 0x10000u) return -1;
+    for (p = 0; p < n; p++) { uint32_t a = vs_actor(p); float dx, dy;
+        if (p == v || a < 0x10000u || !vs4_foes(p, v) || !vs4_alive(p)) continue;
+        dx = MEMF(a + 0xF0) - MEMF(f + 0xF0); dy = MEMF(a + 0xF4) - MEMF(f + 0xF4);
+        if (dx * dx + dy * dy < bd) { bd = dx * dx + dy * dy; best = p; } }
+    return best;
+}
+int tt_vs_hero_dmg(int p, int dmg, const char *path)   /* damage dmg landed by player p (0-based, -1 unknown): his per cent */
+{
+    int pc = p >= 0 ? tt_vs_hero_pct(p) : 100, d = dmg > 0 ? (int)((dmg * pc + 50) / 100) : dmg;
+    if (dmg > 0 && d < 1) d = 1;
+    if (getenv("TT_VS_DMGLOG") && dmg > 0) tt_dbg("[VSDMG] %s P%d %s raw %d pct %d -> %d\n", path, p + 1, p >= 0 ? vs_skin_abs(p) : "?", dmg, pc, d);
+    return d;
+}
+/* the match's numbers for the results (vs4_results): reset with the score. dmg and best: the health taken (a blow past 0
+ * counts what was left); kos and downs once a fall, at the moment he is out (vs4_frame) */
+static struct { int rounds, hits, dmg, best, shots, shots_hit, kos, downs; } vs4_st[VS_MAXP];
+static int vs4_kicker[VS_MAXP] = { -1, -1, -1, -1, -1, -1, -1, -1 };   /* (who last knocked him back: a fall soon after is that one's knockout) */
+static int vs4_by[VS_MAXP] = { -1, -1, -1, -1, -1, -1, -1, -1 };   /* (v2, B5: who last hurt him: his fall is that one's knockout) */
+static int vs4_out_was[VS_MAXP];   /* (v2, B5: out of the round, last frame) */
+static int vs_b3_guard_damage(uint32_t actor,int32_t hp,int dmg)
+{
+    int v=vs4_slot_of(actor),by,got;uint32_t now=coop_now();
+    if(v<0)return dmg;
+    if(vs_down_abs(v) || vs_fell[v]){if(dmg>0)tt_dbg("[COMBAT3] REJECT_DAMAGE t=%u P%d reason=eliminated_target\n",now,v+1);return 0;}
+    by=vs_b3_last_by[v];
+    if(by<0 || now-vs_b3_last_t[v]>1500u)return dmg;
+    if(vs_down_abs(by) || vs_fell[by]){tt_dbg("[COMBAT3] REJECT_DAMAGE t=%u P%d->P%d reason=eliminated_attacker\n",now,by+1,v+1);return 0;}
+    if(vs_b3_last_k4[v]==3){int cap=(int32_t)MEM32(actor+0x300)*(getenv("TT_VS_KICKPCT")?atoi(getenv("TT_VS_KICKPCT")):2)/100;
+        if(dmg>cap)dmg=cap;vs4_kicker[v]=by;vs_kicked_t[v]=now|1u;}
+    if(vs_b3_last_k2[v]==6){int cap=(int32_t)MEM32(actor+0x300)*(getenv("TT_VS_STABPCT")?atoi(getenv("TT_VS_STABPCT")):40)/100;if(dmg>cap)dmg=cap;}
+    if(dmg<=0)return dmg;
+    got=dmg<hp?dmg:hp;if(got<0)got=0;
+    vs4_st[by].hits++;vs4_st[by].dmg+=got;if(got>vs4_st[by].best)vs4_st[by].best=got;
+    vs4_by[v]=by;vs_hurt_by[v]=by;vs_hurt_t[v]=now;
+    tt_dbg("[COMBAT3] DAMAGE t=%u round=%d P%d->P%d dmg=%d hp=%d->%d kind=%d/%d reaction=native\n",now,vs_round,by+1,v+1,dmg,hp,hp-dmg,vs_b3_last_k2[v],vs_b3_last_k4[v]);
+    return dmg;
+}
+static void vs4_settle(uint32_t now)   /* (v2, B5) through the countdown: a hero built after the round's start set out; one not where
+                                        * he was put (a hero just built took his own spawn after it) put there again, 4 times at most */
+{
+    static uint32_t tl; int n = vs_nslots(), k;
+    if (vs_arena_spawns()) return;
+    if (n <= 2 || now - tl < 250u) return;
+    tl = now;
+    for (k = 2; k < n; k++) if (!vs4_set[k] && vs_actor(k) >= 0x10000u) vs4_late |= 1 << k;
+    if (vs4_late) { tt_dbg("[VS4] heroes built after the round's start (mask %d): set out now\n", vs4_late); vs4_round_start(); vs4_late = 0; return; }
+    for (k = 2; k < n; k++) { uint32_t a = vs_actor(k); float dx, dy;
+        if (a < 0x10000u || vs4_tgt_n[k] < 0 || vs4_tgt_n[k] >= 4) continue;
+        dx = MEMF(a + 0xF0) - vs4_tgt[k][0]; dy = MEMF(a + 0xF4) - vs4_tgt[k][1];
+        if (dx * dx + dy * dy > 4.0f) { vs4_tgt_n[k]++; vs_set_position(a, vs4_tgt[k]); tt_dbg("[VS4] P%d %.1f units from where he was put: put there again (%d)\n", k + 1, sqrtf(dx * dx + dy * dy), vs4_tgt_n[k]); } }
+}
+static int vs4_ready(uint32_t now)   /* (v2, B5) every player's hero built (FFA3 is not started as two); one built late set out now */
+{
+    static uint32_t tl; static int held; int n = vs_nslots(), p, miss = -1;
+    if (n <= 2) return 1;
+    for (p = 0; p < n && miss < 0; p++) if (vs_actor(p) < 0x10000u) miss = p;
+    if (miss >= 0) {
+        if (!held || now - tl > 2000u) { char t[40]; tl = now; snprintf(t, sizeof t, "WAITING FOR PLAYER %d", miss + 1); vs_say(t, 2100u); tt_dbg("[VS4] the countdown held: P%d's hero not built\n", miss + 1); }
+        held = 1; return 0;
+    }
+    if (held) { held = 0; tt_dbg("[VS4] all %d heroes built: the round set out again\n", n); vs4_place_all = 1; vs4_round_start(); vs4_place_all = 0; vs_t = now - 3000u; return 0; }   /* (from "1" again) */
+    for (p = 2; p < n; p++) if (!vs4_set[p]) vs4_late |= 1 << p;   /* (built after the round's start, before the countdown's end: set out now) */
+    if (vs4_late) { tt_dbg("[VS4] heroes built after the round's start (mask %d): set out now\n", vs4_late); vs4_round_start(); vs4_late = 0; }
+    return 1;
+}
+/* the other side's player nearest in front of player me, within r units (cosine at least cmin); -1 none */
+static int vs4_front_foe(int me, float r, float cmin)
+{
+    uint32_t a = vs_actor(me); int n = vs_nslots(), p, best = -1; float bd = r, fx, fy, fn;
+    if (a < 0x10000u) return -1;
+    fx = MEMF(a + 0x70); fy = MEMF(a + 0x74); fn = sqrtf(fx * fx + fy * fy);
+    for (p = 0; p < n; p++) { uint32_t v = vs_actor(p); float dx, dy, d;
+        if (!vs4_foes(me, p) || !vs4_alive(p)) continue;
+        dx = MEMF(v + 0xF0) - MEMF(a + 0xF0); dy = MEMF(v + 0xF4) - MEMF(a + 0xF4); d = sqrtf(dx * dx + dy * dy);
+        if (d > r + vs4_body(p) || d - vs4_body(p) >= bd) continue;
+        if (fn > 1e-3f && d > 1.8f && (fx * dx + fy * dy) / (fn * d) < cmin) continue;   /* (v2, AI: closer, the bodies touch -- any side) */
+        bd = d - vs4_body(p); best = p; }
+    return best;
+}
+static void v8_swing(int who, int dmg, int k2, int k4)
+{
+    if(vs_b3_native())return; /* engine contact owns timing and reaction; no delayed duplicate */
+    uint32_t now = coop_now(), a; int v;
+    if (who < 0 || who >= vs_nslots() || vs_state != 0 || !vs4_alive(who) || getenv("TT_VS_NOSWINGJUDGE")) return;
+    a = vs_actor(who);
+    /* (one swing makes several boxes: the same move state within 450 ms is the same swing. (v2, AI) Another state is the
+     * string's next blow -- two bot runs had 26 of them dropped here, 250-437 ms after the last, every one a new state) */
+    if (vs4_sw[who].t0 && now - vs4_sw[who].t0 < 450u && (MEM32(a + 0x408) == vs4_sw[who].st || now - vs4_sw[who].t0 < 200u)) return;
+    vs4_sw[who].t0 = now; vs4_sw[who].st = MEM32(a + 0x408);
+    {   extern int tt_vs_voice(const char *who, int slot, float vol); static uint32_t last[VS_MAXP];
+        if (now - last[who] > 1200u && (now / 11u) & 1u) { last[who] = now; tt_vs_voice(vs_skin_abs(who), (int)((now / 17u) % 4u), 0.7f); } }
+    v = vs4_front_foe(who, k4 == 3 ? 4.4f : vs4_reach(who), -0.2f);   /* (in front or to the side: not behind him) */
+    if (getenv("TT_VS_SWINGLOG")) { int p, nb = -1; float bd = 1e9f, bc = 0, fx = MEMF(a + 0x70), fy = MEMF(a + 0x74), fn = sqrtf(fx * fx + fy * fy);
+        for (p = 0; p < vs_nslots(); p++) { uint32_t o = vs_actor(p); float dx, dy, d; if (!vs4_foes(who, p) || o < 0x10000u) continue;
+            dx = MEMF(o + 0xF0) - MEMF(a + 0xF0); dy = MEMF(o + 0xF4) - MEMF(a + 0xF4); d = sqrtf(dx * dx + dy * dy);
+            if (d < bd) { bd = d; nb = p; bc = fn > 1e-3f && d > 1e-3f ? (fx * dx + fy * dy) / (fn * d) : 1.0f; } }
+        tt_dbg("[VS4] P%d swings (%d, kind %d/%d) state %u: %s P%d (nearest P%d %.1f away, facing %.2f)\n", who + 1, dmg, k2, k4, MEM32(a + 0x408), v >= 0 ? "at" : "no one in reach", v + 1, nb + 1, bd, bc); }
+    if (v < 0) return;
+    if (k4 != 3) {
+        if (k2 == 6) { int32_t cap = (int32_t)MEM32(vs_actor(v) + 0x300) * (getenv("TT_VS_STABPCT") ? atoi(getenv("TT_VS_STABPCT")) : 40) / 100; if (dmg > cap) dmg = cap; }   /* (the kill move: at most 40 per cent) */
+        else if (dmg > 1000) return;
+        if (dmg <= 0) return;
+    }
+    if (vs4_sw[who].t && !vs4_sw[who + VS_MAXP].t) vs4_sw[who + VS_MAXP] = vs4_sw[who];   /* (his last blow still due: kept) */
+    vs4_sw[who].t = now + vs_blow_ms(k2, k4); vs4_sw[who].dmg = k4 == 3 ? -1 : dmg; vs4_sw[who].k2 = k2; vs4_sw[who].k4 = k4; vs4_sw[who].vic = v;
+}
+static void vs4_push_start(int v, uint32_t from)
+{
+    uint32_t h = vs_actor(v); float dx, dy, d;
+    if (h < 0x10000u || from < 0x10000u || getenv("TT_VS_NOKNOCKPUSH")) return;
+    dx = MEMF(h + 0xF0) - MEMF(from + 0xF0); dy = MEMF(h + 0xF4) - MEMF(from + 0xF4); d = sqrtf(dx * dx + dy * dy);
+    if (d < 0.01f) { dx = MEMF(from + 0x70); dy = MEMF(from + 0x74); d = sqrtf(dx * dx + dy * dy); if (d < 0.01f) return; }
+    vs4_push[v].t0 = coop_now() | 1u; vs4_push[v].dx = dx / d; vs4_push[v].dy = dy / d; vs4_push[v].done = 0;
+}
+static void vs4_push_frame(uint32_t now)
+{
+    int v; float dist = getenv("TT_VS_KNOCKDIST") ? (float)atof(getenv("TT_VS_KNOCKDIST")) : 1.2f;
+    for (v = 0; v < VS_MAXP; v++) if (vs4_push[v].t0) {
+        uint32_t h = vs_actor(v); float f = (float)(now - vs4_push[v].t0) / 380.0f, want, step;
+        if (f > 1.0f) f = 1.0f;
+        want = dist * (1.0f - (1.0f - f) * (1.0f - f)); step = want - vs4_push[v].done; vs4_push[v].done = want;
+        if (h >= 0x10000u && step > 0) { MEMF(h + 0xF0) += vs4_push[v].dx * step; MEMF(h + 0xF4) += vs4_push[v].dy * step; MEMF(h + 0x90) = MEMF(h + 0xF0); MEMF(h + 0x94) = MEMF(h + 0xF4); }
+        if (f >= 1.0f) vs4_push[v].t0 = 0;
+    }
+}
+/* a blow or shot landing on player v: his health, the hit's reaction, his fall at 0 (held at 1) */
+static int vs_heavy_kind(int k2, int k4) { return !getenv("TT_VS_NOHEAVYDOWN") && (k2 == 8 || k2 == 9 || k4 == 4); }   /* (v2, AI) the blows that throw him down */
+static int vs4_hurt_inp = 5;   /* (v2, AI) the reaction of the blow vs4_hurt is given: 5 the stagger, 2 thrown down */
+static uint32_t vs4_kd_t[VS_MAXP]; static int vs4_kd_k[VS_MAXP];   /* (v2, AI, a look) when each was thrown down; the next of the state checks */
+static void v8_hurt(int v, int dmg, uint32_t now, int by)
+{
+    uint32_t f = vs_actor(v), st0; int32_t h;
+    if (f < 0x10000u || !vs4_alive(v)) return;   /* (v2: down already -- another blow this frame felled him) */
+    st0 = MEM32(f + 0x408);
+    if (dmg > 0) dmg = vs_shield_take_abs(v, dmg);   /* (v2: the shield orc's shield with three or four too) */
+    h = (int32_t)MEM32(f + 0x2FC) - dmg;
+    vs_impact(f);
+    {   extern int tt_vs_voice(const char *who, int slot, float vol); static uint32_t last[VS_MAXP];
+        if (now - last[v] > 700u && (now / 7u) % 3u) { last[v] = now; tt_vs_voice(vs_skin_abs(v), 4 + (int)((now / 13u) % 3u), 0.85f); } }
+    if (by >= 0 && by < VS_MAXP && dmg > 0) { int got = dmg < (int32_t)MEM32(f + 0x2FC) ? dmg : (int32_t)MEM32(f + 0x2FC);   /* (v2: the health taken, not the blow's whole) */
+        if (got < 0) got = 0;
+        vs4_st[by].hits++; vs4_st[by].dmg += got; if (got > vs4_st[by].best) vs4_st[by].best = got; vs4_by[v] = by; vs_hurt_by[v] = by; vs_hurt_t[v] = now; }
+    if (h <= 0) { MEM32(f + 0x2FC) = 1; vs4_set_down(v, now); tt_dbg("[VS4] P%d down (by P%d)\n", v + 1, by + 1); }   /* (his fall counted once, vs4_frame) */
+    else { MEM32(f + 0x2FC) = (uint32_t)h; coop_hero_state(f, (uint32_t)vs4_hurt_inp); if (vs4_hurt_inp == 2 && getenv("TT_VS_KDLOG")) { vs4_kd_t[v] = now | 1u; vs4_kd_k[v] = 0; } }
+    { static int n; if (n++ < 60 || getenv("TT_VS_SWINGLOG")) tt_dbg("[VS4] P%d hits P%d: %d, health %d%s (state %u -> %u)\n", by + 1, v + 1, dmg, h, vs4_hurt_inp == 2 ? " (thrown down)" : "", st0, MEM32(f + 0x408)); }
+}
+static void v8_swings_due(uint32_t now)
+{
+    int w, i, n = vs_nslots(), up0[VS_MAXP];
+    for (w = 0; w < VS_MAXP; w++) if (vs4_kd_t[w]) {   /* (a look: his states after a throw down) */
+        static const uint32_t at[3] = { 100u, 300u, 600u }; uint32_t f = vs_actor(w);
+        if (now - vs4_kd_t[w] >= at[vs4_kd_k[w]]) { tt_dbg("[KDLOG] P%d %u ms after: state %u\n", w + 1, at[vs4_kd_k[w]], f >= 0x10000u ? MEM32(f + 0x408) : 0u); if (++vs4_kd_k[w] >= 3) vs4_kd_t[w] = 0; }
+    }
+    for (w = 0; w < VS_MAXP; w++) up0[w] = w < n && vs4_alive(w);   /* (v2, B5: who stood as the frame began -- blows due together all land, whatever
+                                                                 * the slots' order: both fall, and the round is a draw) */
+    for (i = 0; i < 2 * VS_MAXP; i++) if ((w = i % VS_MAXP) < n && vs4_sw[i].t && (int32_t)(now - vs4_sw[i].t) >= 0) {
+        int v = vs4_sw[i].vic, dmg = vs4_sw[i].dmg; uint32_t a = vs_actor(w), f = vs_actor(v); float dx, dy, d, rr;
+        vs4_sw[i].t = 0;
+        if (vs_state != 0 || !up0[w] || !vs4_alive(v) || a < 0x10000u || f < 0x10000u) continue;
+        dx = MEMF(f + 0xF0) - MEMF(a + 0xF0); dy = MEMF(f + 0xF4) - MEMF(a + 0xF4); d = sqrtf(dx * dx + dy * dy);
+        rr = (dmg < 0 ? 4.4f : vs4_reach(w)) + vs4_body(v) + 1.0f;   /* (a step back dodges it) */
+        if (d > rr) { if (getenv("TT_VS_SWINGLOG")) tt_dbg("[VS4] P%d's blow at P%d missed (%.1f away)\n", w + 1, v + 1, d); continue; }
+        if (vs_on_ground(f)) { if (getenv("TT_VS_SWINGLOG")) tt_dbg("[VS4] P%d's blow passes over P%d, on the ground\n", w + 1, v + 1); continue; }
+        if (dmg < 0) {   /* the knock back: no damage, he is thrown back */
+            extern int tt_vs_voice(const char *who, int slot, float vol);
+            coop_hero_state(f, 3u); vs4_push_start(v, a); vs4_guard_n[v] = 0;
+            vs_kicked_t[v] = now | 1u; vs4_kicker[v] = w;   /* (off a ledge within 4 s: out of the round, vs_edge_guard) */
+            tt_vs_voice(vs_skin_abs(v), 4 + (int)(now % 3u), 0.9f);
+            { static int k; if (k++ < 30) tt_dbg("[VS4] P%d knocks back P%d\n", w + 1, v + 1); }
+            continue;
+        }
+        {   /* his guard held, facing the striker: parried */
+            uint32_t g = vs4_guard_t(v); float gx = MEMF(f + 0x70), gy = MEMF(f + 0x74), gn = sqrtf(gx * gx + gy * gy);
+            if (g && now - g < 200u && gn > 1e-3f && d > 1e-3f && -(gx * dx + gy * dy) / (gn * d) > 0.2f && !getenv("TT_VS_NOGUARD4")) {
+                int lim = getenv("TT_VS_GUARDN") ? atoi(getenv("TT_VS_GUARDN")) : 4;
+                if (now - vs4_guard_last[v] > 3000u) vs4_guard_n[v] = 0;
+                vs4_guard_last[v] = now;
+                if (++vs4_guard_n[v] <= lim) { vs_clang(f); { static int k; if (k++ < 30) tt_dbg("[VS4] P%d parries P%d (%d)\n", v + 1, w + 1, vs4_guard_n[v]); } continue; }
+                vs4_guard_n[v] = 0; dmg = (int32_t)MEM32(f + 0x300) * (getenv("TT_VS_GUARDPCT") ? atoi(getenv("TT_VS_GUARDPCT")) : 6) / 100;
+                tt_dbg("[VS4] P%d's guard broken (%d parries in a row)\n", v + 1, lim);
+            }
+        }
+        vs4_guard_n[v] = 0;
+        vs4_hurt_inp = vs_heavy_kind(vs4_sw[i].k2, vs4_sw[i].k4) ? 2 : 5;
+        v8_hurt(v, dmg, now, w);
+        vs4_hurt_inp = 5;
+    }
+}
+/* a hero's arrow or throw: at his lock if that is one of the other side, else the one of the other side nearest in front
+ * of him (within 50 degrees, 40 units); it lands when it would get there if he is still within 2.2 units of that spot */
+#include "versus_arrow_probe.inc"
+#include "versus_ai_probe.inc"
+#include "versus_ai5.inc"
+#include "versus_ai9.inc"
+#include "versus_hit_assist.inc"   /* (hits block 1) */
+#include "versus_hit_feel.inc"   /* (hits block 2) */
+#include "versus_ui10.inc"   /* (B10a: the interface in the match) */
+#include "versus_end10.inc"   /* (B10b: the results' MVP and buttons) */
+#include "versus_arena_grid.inc"
+#include "versus_arrow.inc"
+#include "split_probe.inc"   /* (PD0: split screen probe) */
+static void vs4_shot(uint32_t o, uint32_t pid)
+{
+    int me = vs4_slot_of(o), v = -1, p, n = vs_nslots(), i; uint32_t c, lk, f; float dx, dy, d;
+    if (me < 0 || vs_state != 0 || !vs4_alive(me)) return;
+    c = MEM32(o + 0x494); lk = c >= 0x10000u ? MEM32(c + 0x98) : 0;
+    for (p = 0; p < n && lk >= 0x10000u; p++) if (vs4_foes(me, p) && vs4_alive(p) && vs_actor(p) == lk) v = p;
+    if (v < 0) v = vs4_front_foe(me, 40.0f, 0.64f);
+    if (v < 0) { static int k; if (k++ < 20) tt_dbg("[VS4] P%d shoots at no one\n", me + 1); return; }
+    f = vs_actor(v); dx = MEMF(f + 0xF0) - MEMF(o + 0xF0); dy = MEMF(f + 0xF4) - MEMF(o + 0xF4); d = sqrtf(dx * dx + dy * dy);
+    if (d > 40.0f) return;
+    for (i = 0; i < 16 && vs4_shots[i].t; i++) ;
+    if (i == 16) return;
+    vs4_shots[i].t = coop_now() + (uint32_t)(d * 25.0f) + 1u; vs4_shots[i].who = me; vs4_shots[i].vic = v; vs4_shots[i].dmg = vs_shot_dmg(pid);
+    vs4_shots[i].x = MEMF(f + 0xF0); vs4_shots[i].y = MEMF(f + 0xF4); vs4_st[me].shots++;
+    { static int k; if (k++ < 30) tt_dbg("[VS4] P%d shoots at P%d, %.1f away\n", me + 1, v + 1, d); }
+}
+static void vs4_shots_due(uint32_t now)
+{
+    if(vs_b4_on())return;
+    int i;
+    for (i = 0; i < 16; i++) if (vs4_shots[i].t && (int32_t)(now - vs4_shots[i].t) >= 0) {
+        int v = vs4_shots[i].vic; uint32_t f = vs_actor(v); float dx, dy;
+        vs4_shots[i].t = 0;
+        if (vs_state != 0 || !vs4_alive(v) || f < 0x10000u) continue;
+        dx = MEMF(f + 0xF0) - vs4_shots[i].x; dy = MEMF(f + 0xF4) - vs4_shots[i].y;
+        if (dx * dx + dy * dy > 2.2f * 2.2f) { static int k; if (k++ < 20) tt_dbg("[VS4] P%d's shot at P%d missed (moved %.1f)\n", vs4_shots[i].who + 1, v + 1, sqrtf(dx * dx + dy * dy)); continue; }
+        vs4_st[vs4_shots[i].who].shots_hit++;
+        v8_hurt(v, vs4_shots[i].dmg, now, vs4_shots[i].who);
+    }
+}
+/* players 3 and 4 down: their fall, as coop_down_pose's for players 1 and 2 (INP_KNOCKDOWN, lying until the next round) */
+static void vs4_down_pose(uint32_t now)
+{
+    if(!vs_b3_old()){int p;for(p=2;p<vs_nslots();p++)vs_b3_ko_step(p,now);return;}
+    static int stage[VS_MAXP], tries[VS_MAXP]; static uint32_t ts[VS_MAXP]; int n = vs_nslots(), p;
+    for (p = 2; p < n; p++) { uint32_t h = vs_actor(p), st;
+        if (!vs_down_abs(p) || h < 0x10000u) { stage[p] = 0; tries[p] = 0; continue; }
+        st = MEM32(h + 0x408);
+        if (getenv("TT_VS4_DOWNLOG")) { static uint32_t lst[VS_MAXP]; if (st != lst[p]) tt_dbg("[VS4DOWN] P%d down %u ms: state %u -> %u (stage %d, tries %d)\n", p + 1, now - *(uint32_t *)vs_slot_var(p, &coop_down_t[1]), lst[p], st, stage[p], tries[p]); lst[p] = st; }
+        MEM32(h + 0x49C) |= 0x40u; MEM32(h + 0x110) &= ~0x20u;   /* (no hits reach him while down; the respawn puts them back) */
+        if (st == 50) { stage[p] = 3; continue; }
+        if (st == 44 || st == 45 || st == 46) { stage[p] = 2; continue; }
+        if (!getenv("TT_VS4_NOHOLD")) {   /* (v2, AI) the knockdown (47 falling, 48 lying, 52 getting up) raised again while he lies,
+                                            * every 1 s -- 48 then goes 52 -> 47, as players 1 and 2 -- and at once out of it; no cap */
+            if (now - ts[p] > (st == 47 || st == 48 ? 1000u : 100u)) { stage[p] = 1; ts[p] = now; tries[p]++; coop_hero_state(h, 2u); }
+            continue;
+        }
+        if (stage[p] >= 2 && now - ts[p] < 8000u) continue;
+        if (stage[p] == 0 || (now - ts[p] > 1500u && (tries[p] < 30 || !getenv("TT_VS4_NOHOLD")))) { stage[p] = 1; ts[p] = now; tries[p]++; coop_hero_state(h, 2u); }
+    }
+}
+/* players 3 and 4 kept on the map's walkable ground and within the leash of the others (as vs_leash does players 1 and 2) */
+static void vs4_leash(void)
+{
+    static float px[VS_MAXP], py[VS_MAXP]; static int ww[VS_MAXP]; static unsigned lvl = ~0u; int n = vs_nslots(), p, q;
+    float R = getenv("TT_VS4_LEASH") ? (float)atof(getenv("TT_VS4_LEASH")) : 28.0f;   /* (21 units from the others' middle: the camera, held at 18 apart, keeps them in view) */
+    uint32_t now = coop_now();
+    if (vs_arena.loaded && vs_arena.nb) { vs_arena_soft_leash(2, n); return; }
+    if (lvl != coop_level_n || vs_state == 3) { lvl = coop_level_n; for (p = 0; p < n; p++) { uint32_t h = vs_actor(p); if (h >= 0x10000u) { px[p] = MEMF(h + 0xF0); py[p] = MEMF(h + 0xF4); } ww[p] = 0; } return; }
+    for (p = 0; p < n; p++) {   /* (v2, B5) every player by one rule: no further than 21 units from the middle of the others standing -- the
+                                 * downed and the fallen neither held nor holding (a body left lying held the rest to it); one knocked back
+                                 * flies free for 2 s (a kick off a ledge still throws him off) */
+        uint32_t h = vs_actor(p); float cx = 0, cy = 0, dn, d0; int m = 0, u;
+        if (h < 0x10000u) continue;
+        if (vs4_alive(p) && !vs4_push[p].t0 && !(vs_kicked_t[p] && now - vs_kicked_t[p] < 2000u)) {
+            for (q = 0; q < n; q++) { uint32_t o = vs_actor(q); if (q == p || !vs4_alive(q)) continue; cx += MEMF(o + 0xF0); cy += MEMF(o + 0xF4); m++; }
+            if (m) { cx /= (float)m; cy /= (float)m;
+                dn = sqrtf((MEMF(h + 0xF0) - cx) * (MEMF(h + 0xF0) - cx) + (MEMF(h + 0xF4) - cy) * (MEMF(h + 0xF4) - cy)); d0 = sqrtf((px[p] - cx) * (px[p] - cx) + (py[p] - cy) * (py[p] - cy));
+                if (dn > R * 0.75f && dn > d0 + 0.001f && !getenv("TT_VS_NOLEASH") && !vs_split_free()) { MEMF(h + 0xF0) = px[p]; MEMF(h + 0xF4) = py[p]; MEMF(h + 0x90) = px[p]; MEMF(h + 0x94) = py[p]; } }
+        }
+        if (p < 2) { px[p] = MEMF(h + 0xF0); py[p] = MEMF(h + 0xF4); continue; }   /* (players 1 and 2: the map's edge in vs_leash) */
+        u = vs_union_walk(MEMF(h + 0xF0), MEMF(h + 0xF4));
+        if (u != 1 && ww[p] && !getenv("TT_VS_NOMAPWALL") && !vs_down_abs(p) && !vs4_push[p].t0) { MEMF(h + 0xF0) = px[p]; MEMF(h + 0xF4) = py[p]; MEMF(h + 0x90) = px[p]; MEMF(h + 0x94) = py[p]; }
+        else ww[p] = u == 1;
+        px[p] = MEMF(h + 0xF0); py[p] = MEMF(h + 0xF4);
+    }
+}
+/* every frame of a 3- or 4-player match (vs_frame) */
+static void vs4_frame(uint32_t now)
+{
+    int n = vs_nslots(), p; static int was[VS_MAXP];
+    vs_b3_probe_frame();
+    if(getenv("TT_VS_KOPROBE") && vs_state==0){static int round=-1;static unsigned mask;uint32_t elapsed=now-vs_round_t0;
+        if(round!=vs_round){round=vs_round;mask=0;}
+        for(p=0;p<n;p++){int mode=atoi(getenv("TT_VS_KOPROBE"));uint32_t at;
+            if((mode==2 && p==1) || (mode!=2 && p==0))continue;
+            at=mode==2?(p==0?6000u:p==2?9000u:12000u):(p==2?6000u:p==3?9000u:25000u);
+            if(!(mask>>p&1u) && elapsed>=at){mask|=1u<<p;if(vs4_alive(p)){tt_dbg("[KO3] FORCED t=%u round=%d P%d\n",now,vs_round,p+1);v8_hurt(p,(int32_t)MEM32(vs_actor(p)+0x2FC),now,0);}}}}
+    for (p = 2; p < n; p++) { uint32_t a = vs_actor(p);   /* (health at 0: down, held at 1) */
+        if (a >= 0x10000u && !vs_down_abs(p) && (int32_t)MEM32(a + 0x2FC) <= 0) { MEM32(a + 0x2FC) = 1; vs4_set_down(p, now); } }
+    {   /* knocked off a ledge (vs_edge_guard's vs_fell, put back on the ground): out of the round, lying as one knocked out --
+         * the knockout his who knocked him back */
+        static int fell_was[VS_MAXP];
+        for (p = 0; p < n; p++) { int f = vs_fell[p] && vs_state == 0;
+            if (f && !fell_was[p]) { int k = vs4_kicker[p];
+                if (!vs_down_abs(p)) vs4_set_down(p, now);   /* (v2: his fall counted below, once) */
+                tt_dbg("[VS4] P%d knocked off the edge%s%d: out of the round\n", p + 1, k >= 0 ? " by P" : "", k + 1); }
+            fell_was[p] = vs_fell[p]; } }
+    for (p = 0; p < n; p++) { int d = vs_down_abs(p); if (p >= 2 && d && !was[p]) { extern int tt_vs_voice(const char *who, int slot, float vol); tt_vs_voice(vs_skin_abs(p), 7, 1.0f); } was[p] = d; }
+    for (p = 0; p < n; p++) { int out = vs_actor(p) >= 0x10000u && (vs_down_abs(p) || vs_fell[p]);   /* (v2, B5) out of the round: one down, one knockout -- the
+                                                                                                       * kicker's (a fall) or the last to hurt him; none if his own */
+        if (out && !vs4_out_was[p]) { int k = vs_fell[p] ? vs4_kicker[p] : vs4_by[p];
+            vs4_st[p].downs++; if (k >= 0 && k < n && k != p) vs4_st[k].kos++;
+            vs10_feed_add(p, k >= 0 && k < n && k != p ? k : -1, vs_fell[p]);   /* (B10a) */
+            tt_dbg("[VS4] P%d out of round %d (%s P%d)\n", p + 1, vs_round, vs_fell[p] ? "off the edge, kicked by" : "felled by", k + 1); }
+        vs4_out_was[p] = out; }
+    v8_swings_due(now); vs4_shots_due(now); vs4_push_frame(now);
+    vs4_down_pose(now);
+    if (getenv("TT_VS_PMRAW")) { static unsigned lv = ~0u; unsigned pi; float x0, y0, x1, y1, x, y;   /* (research) one pathmap's cells */
+        if (lv != coop_level_n && vs_have && sscanf(getenv("TT_VS_PMRAW"), "%u,%f,%f,%f,%f", &pi, &x0, &y0, &x1, &y1) == 5 && pi < 256u) {
+            uint32_t q = MEM32(0x41F428u + 0x1088u + 4u * pi); lv = coop_level_n;
+            if (vs_pm_ok(q)) { float ox = MEMF(q + 0x48), oy = MEMF(q + 0x4C), sz = (float)(int32_t)MEM32(q + 0x68); int k;
+                for (k = 0; k < 2; k++) for (y = y1; y >= y0; y -= 2.0f) { char b[400]; int n2 = 0;
+                    for (x = x0; x <= x1 && n2 < 390; x += 2.0f) { int c = (int)floorf((x - ox) / sz), rr = (int)floorf((y - oy) / sz);
+                        if (c < 0 || rr < 0 || c >= (int)MEM32(q + 0x70) || rr >= (int)MEM32(q + 0x74)) { b[n2++] = ' '; continue; }
+                        { int v = MEM8(MEM32(q + 0x6Cu) + (uint32_t)((int)MEM32(q + 0x70) * rr + c)); v = k ? v >> 4 : v & 15; b[n2++] = "0123456789ABCDEF"[v]; } }
+                    b[n2] = 0; tt_dbg("[PMRAW] %s y %6.1f |%s|\n", k ? "hi" : "lo", y, b); } } } }
+    if (getenv("TT_VS_PMGRID")) { static unsigned lv = ~0u; float x0, y0, x1, y1, x, y, z = 0.0f; int nz;   /* (research) the open ground over a box, once a level */
+        if (lv != coop_level_n && vs_have && (nz = sscanf(getenv("TT_VS_PMGRID"), "%f,%f,%f,%f,%f", &x0, &y0, &x1, &y1, &z)) >= 4) { uint32_t i; lv = coop_level_n;
+            for (i = 0; i < 256; i++) { uint32_t q = MEM32(0x41F428u + 0x1088u + 4u * i);
+                if (vs_pm_ok(q) && MEMF(q + 0x48) <= x1 && MEMF(q + 0x58) >= x0 && MEMF(q + 0x4C) <= y1 && MEMF(q + 0x5C) >= y0)
+                    tt_dbg("[PMGRID] pathmap %u: %.1f %.1f %.1f to %.1f %.1f %.1f, cell %d, %ux%u\n", i, MEMF(q + 0x48), MEMF(q + 0x4C), MEMF(q + 0x50), MEMF(q + 0x58), MEMF(q + 0x5C), MEMF(q + 0x60), (int32_t)MEM32(q + 0x68), MEM32(q + 0x70), MEM32(q + 0x74)); }
+            for (y = y1; y >= y0; y -= 2.0f) { char b[400]; int q = 0;
+                for (x = x0; x <= x1 && q < 390; x += 2.0f) { int u = nz == 5 ? vs_union_walk_z(x, y, z) : vs_union_walk(x, y); b[q++] = u == 1 ? '.' : u == 0 ? '#' : ' '; }
+                b[q] = 0; tt_dbg("[PMGRID] y %6.1f |%s|\n", y, b); } } }
+    if (vs_have) vs4_leash();
+    if (getenv("TT_VS4LOG")) { static uint32_t tl; if (now - tl > 2000u) { char b[200]; int q = 0; tl = now;
+        for (p = 0; p < n; p++) { uint32_t a = vs_actor(p); if (a >= 0x10000u) q += snprintf(b + q, sizeof b - q, " | P%d %.1f %.1f hp %d%s", p + 1, MEMF(a + 0xF0), MEMF(a + 0xF4), (int32_t)MEM32(a + 0x2FC), vs_down_abs(p) ? " down" : ""); }
+        tt_dbg("[VS4] t %u state %d%s\n", now, vs_state, b); } }
+}
+/* (block 8) the sides' names: HEROES / VILLAINS in Heroes vs Villains (options.c, tt_vs_side_name), else TEAM 1 / TEAM 2 */
+extern const char *tt_vs_side_name(int team);
+static const char *vs4_side(int team, char *b, size_t n) { const char *s = tt_vs_side_name(team); if (s) return s; snprintf(b, n, "TEAM %d", team + 1); return b; }
+static void vs4_win_head(char *h, size_t n, int win)
+{
+    extern int tt_vs_teams(void); const char *s = tt_vs_teams() ? tt_vs_side_name(win) : NULL;
+    if (s) snprintf(h, n, "%s WIN  ", s); else snprintf(h, n, tt_vs_teams() ? "TEAM %d WINS  " : "P%d WINS  ", win + 1);
+}
+static void vs4_score_text(char *t, size_t sz, const char *head)
+{
+    extern int tt_vs_teams(void); int n = vs_nslots();
+    if (tt_vs_teams()) { char a[12], b[12]; snprintf(t, sz, "%s%s %d - %d %s", head, vs4_side(0, a, sizeof a), vs4_score[0], vs4_score[1], vs4_side(1, b, sizeof b)); }
+    else if (n == 3) snprintf(t, sz, "%sP1 %d  P2 %d  P3 %d", head, vs4_score[0], vs4_score[1], vs4_score[2]);
+    else if (n <= 4) snprintf(t, sz, "%sP1 %d  P2 %d  P3 %d  P4 %d", head, vs4_score[0], vs4_score[1], vs4_score[2], vs4_score[3]);
+    else { int k; size_t L; snprintf(t, sz, "%s", head); for (k = 0; k < n && (L = strlen(t)) + 1 < sz; k++) snprintf(t + L, sz - L, "%sP%d %d", k ? " " : "", k + 1, vs4_score[k]); }   /* (B13: 5 to 8) */
+}
+static void vs4_round_end(uint32_t now)
+{
+    extern int tt_vs_teams(void); extern void tt_vs_play_mode_wav(const char *name, float vol);
+    int n = vs_nslots(), p, up = 0, last = -1, side[2] = { 0, 0 }, win; char t[48], h[24];
+    for (p = 0; p < n; p++) if (vs4_alive(p)) { up++; last = p; side[p & 1]++; }
+    if (tt_vs_teams()) { if (side[0] && side[1]) return; win = side[0] ? 0 : side[1] ? 1 : -1; }
+    else { if (up > 1) return; win = last; }
+    if (win >= 0) vs4_score[win]++;
+    for (p = 0; p < n && win >= 0; p++) if (tt_vs_teams() ? (p & 1) == win : p == win) vs4_st[p].rounds++;
+    vs_last_win = -1; vs_state = 1; vs_t = now;
+    if (win >= 0 && vs4_score[win] >= vs_goal()) {
+        vs_state = 2; vs4_win_head(h, sizeof h, win); vs4_score_text(t, sizeof t, h); vs_big_next = vs10_col(win); vs_say_big(t, 6000u);
+        tt_vs_play_mode_wav("match_win.wav", 1.0f);
+    } else if (win >= 0) {
+        if (tt_vs_teams() && tt_vs_side_name(win)) snprintf(t, sizeof t, "%s WIN ROUND %d", tt_vs_side_name(win), vs_round);   /* (block 8) */
+        else snprintf(t, sizeof t, tt_vs_teams() ? "TEAM %d WINS ROUND %d" : "PLAYER %d WINS ROUND %d", win + 1, vs_round);
+        vs_big_next = vs10_col(win); vs_say_big(t, 4000u);
+        tt_vs_play_mode_wav("round_win.wav", 1.0f);
+    } else { snprintf(t, sizeof t, "ROUND %d: A DRAW", vs_round); vs_say_big(t, 4000u); }
+    if (tt_vs_side_name(0)) tt_dbg("[B8] round %d: %s %d - %d %s\n", vs_round, tt_vs_side_name(0), vs4_score[0], vs4_score[1], tt_vs_side_name(1));
+    tt_dbg("[VS4] round %d over: %s %d; scores %d %d %d %d (goal %d)%s\n", vs_round, tt_vs_teams() ? "team" : "player", win + 1, vs4_score[0], vs4_score[1], vs4_score[2], vs4_score[3], vs_goal(), vs_state == 2 ? ": the match won" : "");
+}
+/* (The128ReBits, block 5, build 24) player k's start at one of the level's own points (as the random starts'): on its ground
+ * at its own height, 6 units at least from those set already, the nearest to x0, y0 within 20. Set at the others' height + 8
+ * while player 2 still fell, players 3 and 4 began 24 units over Balin's Tomb's floor (a playtest: "sometimes one does not
+ * come in"). 1: found (within 60); 2: none free -- only p[2], the height of the nearest within 30. TT_VS_OLD24 / TT_VS_OLD5:
+ * none (as before) */
+static int vs4_level_spot(int k, float x0, float y0, float *p)
+{
+    int i, j, got = 0; float best = 60.0f, hz = 0.0f, hd = 30.0f;
+    if (vs_b5_off() || getenv("TT_VS_OLD24")) return 0;
+    for (i = coop_reckey_lv0; i < coop_nreckey; i++) { uint32_t r = coop_reckey[i].rec; char nm[16]; int c, ok = 1; float x, y, z, d;
+        if (r < 0x10000u || r >= 0x88000000u) continue;
+        for (c = 0; c < 15 && MEM8(r + 8 + c) >= 32 && MEM8(r + 8 + c) < 127; c++) nm[c] = (char)MEM8(r + 8 + c); nm[c] = 0;
+        if (!vs_point_name(nm)) continue;
+        x = MEMF(r + 0x28); y = MEMF(r + 0x2C); z = MEMF(r + 0x30);
+        if (!(x == x) || !(y == y) || !(z == z) || fabsf(x) > 5000.0f || fabsf(y) > 5000.0f || fabsf(z) > 5000.0f || (x == 0.0f && y == 0.0f)) continue;
+        if (vs_union_walk(x, y) != 1 || !vs_spot_ok(x, y, z)) continue;
+        for (j = 0; j < k && ok; j++) { uint32_t o = vs_actor(j); if (o >= 0x10000u && (MEMF(o + 0xF0) - x) * (MEMF(o + 0xF0) - x) + (MEMF(o + 0xF4) - y) * (MEMF(o + 0xF4) - y) < 36.0f) ok = 0; }
+        d = sqrtf((x - x0) * (x - x0) + (y - y0) * (y - y0));
+        if (d < hd) { hd = d; hz = z; }
+        if (ok && d < best) { best = d; p[0] = x; p[1] = y; p[2] = z; got = 1; } }
+    if (got) tt_dbg("[VS4] P%d's start at a level point %.1f %.1f %.1f (%.1f from %.1f %.1f)\n", k + 1, p[0], p[1], p[2], best, x0, y0);
+    else if (hd < 30.0f) { p[2] = hz; got = 2; tt_dbg("[VS4] P%d: no level point free within 60 of %.1f %.1f -- there, at the nearest one's height %.1f\n", k + 1, x0, y0, hz); }
+    else tt_dbg("[VS4] P%d: no level point free within 60 of %.1f %.1f -- set as before\n", k + 1, x0, y0);
+    return got;
+}
+/* (B13b) 5 to 8 players, free for all: a start as far as can be from those already set. The level's points ran out after
+ * 3 or 4 of them, and the rest went to the fallbacks, the first of which is out past player 1, 8 units from him: bots, 8 heroes,
+ * 33 rounds -- player 1 started with 0.88 others within 10 units (2-8: 0.21-0.70), the nearest at 8.3 (9.3-12.5), fell first
+ * 9 times in 29 (2-8: 2-5) and lived 45 s (49-58). Each of the level's points (within 1.6 times the middle's radius, plus 4)
+ * and 36 spots round the middle (12 ways, 3 radii, walkable from it) scored by the nearest one already set; the best if 6
+ * or more, else as before. TT_VS_OLDSPREAD: as before */
+static int vs4_spread_spot(int k, int n, uint32_t A, uint32_t B, float *p, float *gz)
+{
+    extern int tt_vs_teams(void); float mx, my, R, best = -1.0f, bx = 0.0f, by = 0.0f, bz = 1e9f, bm = 0.0f; int j, c;
+    if (n <= 4 || tt_vs_teams() || getenv("TT_VS_OLDSPREAD") || A < 0x10000u || B < 0x10000u) return 0;
+    mx = 0.5f * (MEMF(A + 0xF0) + MEMF(B + 0xF0)); my = 0.5f * (MEMF(A + 0xF4) + MEMF(B + 0xF4));
+    R = fmaxf(8.0f, 0.5f * sqrtf((MEMF(B + 0xF0) - MEMF(A + 0xF0)) * (MEMF(B + 0xF0) - MEMF(A + 0xF0)) + (MEMF(B + 0xF4) - MEMF(A + 0xF4)) * (MEMF(B + 0xF4) - MEMF(A + 0xF4))));
+    for (c = -(coop_nreckey - coop_reckey_lv0); c < 36; c++) { float x, y, z = 1e9f, md = 1e9f;
+        if (c < 0) { uint32_t r = coop_reckey[coop_nreckey + c].rec; char nm[16]; int q;
+            if (r < 0x10000u || r >= 0x88000000u) continue;
+            for (q = 0; q < 15 && MEM8(r + 8 + q) >= 32 && MEM8(r + 8 + q) < 127; q++) nm[q] = (char)MEM8(r + 8 + q); nm[q] = 0;
+            if (!vs_point_name(nm)) continue;
+            x = MEMF(r + 0x28); y = MEMF(r + 0x2C); z = MEMF(r + 0x30);
+            if (!(x == x) || !(y == y) || !(z == z) || fabsf(x) > 5000.0f || fabsf(y) > 5000.0f || fabsf(z) > 5000.0f || (x == 0.0f && y == 0.0f)) continue;
+            if (vs_union_walk(x, y) != 1 || !vs_spot_ok(x, y, z) || hypotf(x - mx, y - my) > 1.6f * R + 4.0f) continue; }
+        else { float an = (float)(c % 12) * 0.5235988f, rr = R * (c < 12 ? 0.6f : c < 24 ? 1.0f : 1.4f);
+            vs_free_spot(A, mx, my, cosf(an), sinf(an), rr, &x, &y);
+            if (vs_union_walk(x, y) != 1 || hypotf(x - mx, y - my) < 0.4f * rr) continue; }
+        for (j = 0; j < n && j < VS_MAXP; j++) { uint32_t o; float d;
+            if (j == k || (j >= 2 && j > k) || (o = vs_actor(j)) < 0x10000u) continue;   /* (those already set: 1, 2 and those before him) */
+            d = hypotf(MEMF(o + 0xF0) - x, MEMF(o + 0xF4) - y); if (d < md) md = d; }
+        if (md > best + 0.25f || (md > best - 0.25f && hypotf(x - mx, y - my) < bm)) { best = md; bx = x; by = y; bz = z; bm = hypotf(x - mx, y - my); } }
+    if (best < 6.0f) { tt_dbg("[VS4] P%d: no start 6 from the others (best %.1f) -- set as before\n", k + 1, best); return 0; }
+    p[0] = bx; p[1] = by; *gz = bz;
+    tt_dbg("[VS4] P%d's start spread: %.1f %.1f (%.1f from the nearest set, %.1f from the middle, %s)\n", k + 1, bx, by, best, bm, bz < 1e8f ? "a level point" : "round the middle");
+    return 1;
+}
+/* the round's start for players 3 and 4 (vs_round_start, after players 1 and 2's): up again, full health and ammo; on the
+ * first round (or after a fall) set beside his side's player (2 vs 2) or across the middle from the other two */
+static void vs4_round_start(void)
+{
+    extern int tt_vs_teams(void); extern int tt_vs_no_ranged(void);
+    int n = vs_nslots(), k; uint32_t A = coop_first_char, B = coop_p2;
+    if (n <= 2) return;
+    if (!vs4_late) vs_safe_ok[0] = vs_safe_ok[1] = 0;   /* (v2, B5) P1's and P2's safe ground from where this round set them, as players 3 and 4's */
+    if (vs_round == 0) { memset(vs4_score, 0, sizeof vs4_score); memset(vs4_st, 0, sizeof vs4_st); }
+    for (k = 0; k < VS_MAXP; k++) { vs4_kicker[k] = -1; vs4_by[k] = -1; vs4_out_was[k] = 0; if (!vs4_late) { vs4_set[k] = 0; vs4_tgt_n[k] = -1; } }
+    memset(vs4_sw, 0, sizeof vs4_sw); memset(vs4_shots, 0, sizeof vs4_shots); memset(vs4_push, 0, sizeof vs4_push); memset(vs4_guard_n, 0, sizeof vs4_guard_n);
+    for (k = 2; k < n; k++) {
+        int was = vs_down_abs(k), am = tt_vs_no_ranged() ? 0 : getenv("TT_VS_AMMO") ? atoi(getenv("TT_VS_AMMO")) : 10; uint32_t a;
+        if (vs4_late && !(vs4_late >> k & 1)) continue;
+        if (was && vs_slot_swap(k)) { coop_respawn(1); vs_slot_swap(k); }
+        a = vs_actor(k); if (a < 0x10000u) continue;
+        vs4_set[k] = 1;
+        vs_full(a); MEM32(a + 0x304) = (MEM32(a + 0x304) & 0xFFFF0000u) | (uint32_t)(am & 0xFFFF);
+        if (!vs_arena_spawns() && (vs_round == 0 || was || vs4_place_all || vs4_late) && A >= 0x10000u && B >= 0x10000u) {
+            float ux = MEMF(B + 0xF0) - MEMF(A + 0xF0), uy = MEMF(B + 0xF4) - MEMF(A + 0xF4), un = sqrtf(ux * ux + uy * uy), p[3], gz = 1e9f;
+            if (un < 1e-3f) { ux = 1.0f; uy = 0.0f; un = 1.0f; } ux /= un; uy /= un;
+            if (tt_vs_teams()) { uint32_t m = k == 2 ? A : B; float s = k == 2 ? 1.0f : -1.0f;   /* (beside his side's player) */
+                vs_free_spot(m, MEMF(m + 0xF0), MEMF(m + 0xF4), -uy * s, ux * s, 5.0f, &p[0], &p[1]); }
+            else { float mx = 0.5f * (MEMF(A + 0xF0) + MEMF(B + 0xF0)), my = 0.5f * (MEMF(A + 0xF4) + MEMF(B + 0xF4)), s = k == 2 ? 1.0f : -1.0f, r = fmaxf(8.0f, un * 0.5f);   /* (across the middle) */
+                vs_free_spot(A, mx, my, -uy * s, ux * s, r, &p[0], &p[1]); }
+            if (!vs4_spread_spot(k, n, A, B, p, &gz))   /* (B13b, 5-8 free for all: the farthest start) */
+            {   /* (v2, B5) not on another's spot: 6 units at least from those already set (a bot test had P4 on P2's very spot -- the
+                 * search for a clear way turned round onto him). Else the other side of the middle, out past P1 or P2, then one
+                 * of the level's own points near the middle */
+                extern int tt_vs_spot_from(float x0, float y0, float lo, float want, float hi, float *p);
+                float mx = 0.5f * (MEMF(A + 0xF0) + MEMF(B + 0xF0)), my = 0.5f * (MEMF(A + 0xF4) + MEMF(B + 0xF4)), r = fmaxf(8.0f, un * 0.5f), q[3]; int tr, j, ok = 0;
+                if ((j = vs4_level_spot(k, p[0], p[1], q)) == 1) { p[0] = q[0]; p[1] = q[1]; gz = q[2]; ok = 1; } else if (j == 2) gz = q[2];   /* (block 5, build 24: one of the level's own points first) */
+                for (tr = 0; tr < 5 && !ok; tr++) {
+                    if (tr == 1) vs_free_spot(A, mx, my, uy * (k == 2 ? 1.0f : -1.0f), -ux * (k == 2 ? 1.0f : -1.0f), r, &p[0], &p[1]);
+                    else if (tr == 2) vs_free_spot(A, MEMF(A + 0xF0), MEMF(A + 0xF4), -ux, -uy, 8.0f, &p[0], &p[1]);
+                    else if (tr == 3) vs_free_spot(B, MEMF(B + 0xF0), MEMF(B + 0xF4), ux, uy, 8.0f, &p[0], &p[1]);
+                    else if (tr == 4) { if (tt_vs_spot_from(mx, my, 6.0f, r, 60.0f, q)) { p[0] = q[0]; p[1] = q[1]; } }
+                    ok = 1;
+                    for (j = 0; j < k && ok; j++) { uint32_t o = vs_actor(j); if (o >= 0x10000u && (MEMF(o + 0xF0) - p[0]) * (MEMF(o + 0xF0) - p[0]) + (MEMF(o + 0xF4) - p[1]) * (MEMF(o + 0xF4) - p[1]) < 36.0f) ok = 0; }
+                    if (!ok) tt_dbg("[VS4] P%d's start %.1f %.1f on another's (try %d)\n", k + 1, p[0], p[1], tr + 1);
+                }
+            }
+            p[2] = (gz < 1e8f ? gz : fmaxf(MEMF(A + 0xF8), MEMF(B + 0xF8))) + vs_lift();
+            vs_set_position(a, p); memcpy(vs4_tgt[k], p, sizeof vs4_tgt[k]); vs4_tgt_n[k] = 0;
+            tt_dbg("[VS4] P%d at the start: %.1f %.1f %.1f%s\n", k + 1, p[0], p[1], p[2], was ? " (up again)" : vs4_late ? " (built late)" : vs4_place_all && vs_round > 0 ? " (set again)" : "");
+            vs_rs_pos[k][0] = p[0]; vs_rs_pos[k][1] = p[1]; vs_rs_pos[k][2] = gz < 1e8f ? gz : fmaxf(MEMF(A + 0xF8), MEMF(B + 0xF8));   /* (where vs_edge_guard puts him after falls in a row) */
+        }
+        else { vs_rs_pos[k][0] = MEMF(a + 0xF0); vs_rs_pos[k][1] = MEMF(a + 0xF4); vs_rs_pos[k][2] = MEMF(a + 0xF8); }
+        vs_safe_ok[k] = 0;   /* (his safe ground from here) */
+    }
+}
+static void vs4_banner_round(void)
+{
+    char t[48], h[16];
+    if (vs_nslots() <= 2) return;
+    snprintf(h, sizeof h, "ROUND %d  ", vs_round); vs4_score_text(t, sizeof t, h); vs_say_big(t, 1000u);
+}
+/* the lock (vs_targets) and a shot's homing (tt_vs_proj_foe) with more than two: the other side's nearest */
+static uint32_t vs4_other(int me, uint32_t a, uint32_t dflt)
+{
+    uint32_t c, foe = 0;
+    if (vs_nslots() <= 2) return dflt;
+    if (vs_b5_lock(me, &foe)) return foe;   /* (block 5: a CPU's lock on the one it fights) */
+    c = a >= 0x10000u ? MEM32(a + 0x494) : 0;
+    return vs_pick_foe(me, c >= 0x10000u ? MEM32(c + 0x98) : 0, &foe) >= 0 ? foe : 0;
+}
+/* the camera on the players standing (all of them, if none is) */
+static void vs4_cam_mid(float *x, float *y, float *z)
+{
+    int n = vs_nslots(), p, m = 0, all; float sx = 0, sy = 0, sz = 0;
+    for (all = 0; all < 2 && !m; all++) for (p = 0; p < n; p++) { uint32_t a = vs_actor(p);
+        if (a < 0x10000u || (!all && !vs4_alive(p))) continue;
+        sx += MEMF(a + 0xF0); sy += MEMF(a + 0xF4); sz += MEMF(a + 0xF8); m++; }
+    if (m) { *x = sx / (float)m; *y = sy / (float)m; *z = sz / (float)m; }
+}
+static float vs4_cam_sep(void)
+{
+    int n = vs_nslots(), p, q; float best = 0;
+    for (p = 0; p < n; p++) for (q = p + 1; q < n; q++) { uint32_t a = vs_actor(p), b = vs_actor(q); float dx, dy;
+        if (a < 0x10000u || b < 0x10000u || !vs4_alive(p) || !vs4_alive(q)) continue;
+        dx = MEMF(a + 0xF0) - MEMF(b + 0xF0); dy = MEMF(a + 0xF4) - MEMF(b + 0xF4); if (dx * dx + dy * dy > best) best = dx * dx + dy * dy; }
+    /* (held at 18: the eye goes back and up with it, and at 35 apart it stood 31 back and 17 up -- over the roof or behind
+     * the walls of an arena with them, a black screen in a bot test) */
+    return fminf(sqrtf(best), getenv("TT_VS4_CAMSEP") ? (float)atof(getenv("TT_VS4_CAMSEP")) : 18.0f);
+}
+/* the head markers' colours (ABGR) for players 3 and 4: 2 vs 2, a lighter shade of their side's (P1 red, P2 orange);
+ * free for all, green and blue */
+static uint32_t vs4_tag_col(int w)
+{
+    extern int tt_vs_teams(void);
+    if (w >= 4) return w == 4 ? 0xFF2828FFu : w == 5 ? vs10_p2col() : vs4_tag_col(w - 4);   /* (B13: players 5-8 in 1-4's colours) */
+    if (tt_vs_teams()) return w == 2 ? 0xFF8C78FFu : !getenv("TT_VS_OLD10") && !getenv("TT_VS_OLD10COL") ? 0xFFFFD878u : 0xFF40D8FFu;   /* (B10a: P4 light blue, P2's side) */
+    return w == 2 ? 0xFF40E040u : 0xFFFF9030u;
+}
+/* players 3 and 4 have no gauge of their own: their health in their head marker's words, "P3 72%" ("P3 KO" down) */
+static void vs4_tag_text(int w, uint32_t a, char *t, size_t sz)
+{
+    int32_t h = a >= 0x10000u ? (int32_t)MEM32(a + 0x2FC) : 0, m = a >= 0x10000u ? (int32_t)MEM32(a + 0x300) : 1;
+    if (!getenv("TT_VS4_TAGHP")) { snprintf(t, sz, "P%d", w + 1); return; }   /* (their gauges show it now, vs4_hud_frame; the game's font drew '%' as "up") */
+    if (vs_down_abs(w) || vs_fell[w]) { snprintf(t, sz, "P%d KO", w + 1); return; }
+    if (m <= 0) m = 1; if (h < 0) h = 0; if (h > m) h = m;
+    snprintf(t, sz, "P%d %d%%", w + 1, (int)((h * 100 + m - 1) / m));
+}
+/* the camera drawn in while a wall hides most of those standing: their head markers' depth probes (coop_tags; with the
+ * markers off there are none, and the camera stays as it is). With four the eye is held well back, and the arena's walls
+ * stood between it and the fight (Balin's Tomb, a bot test). In fast; held 2 s after the last of it, then slowly out.
+ * TT_VS4_NOCAMPULL: off */
+static float vs4_cam_pull(void)
+{
+    extern int tt_coop_setting(int); static float k = 1.0f, hk = 1.0f; static uint32_t ht, tl; uint32_t now = coop_now();
+    int n = vs_nslots(), p, up = 0, hid = 0; float want, dt = tl ? (float)(now - tl) / 1000.0f : 0.0f;
+    tl = now; if (dt > 0.1f) dt = 0.1f;
+    if (getenv("TT_VS4_NOCAMPULL") || !tt_coop_setting(1)) { k = hk = 1.0f; return 1.0f; }
+    for (p = 0; p < n; p++) if (vs4_alive(p)) { up++; if (coop_tag_hidden[p]) hid++; }
+    want = !up ? 1.0f : hid * 2 >= up ? 0.45f : hid ? 0.7f : 1.0f;
+    if (want <= hk) { hk = want; ht = now; } else if (now - ht > 2000u) hk = want;
+    k = hk < k ? fmaxf(hk, k - 1.2f * dt) : fminf(hk, k + 0.35f * dt);
+    if (getenv("TT_VS4_CAMPULLLOG")) { static uint32_t lg; if (now - lg > 1000u) { lg = now; tt_dbg("[VS4] camera: %d of %d standing hidden, drawn to %.2f\n", hid, up, k); } }
+    return k;
+}
+/* a big hero (troll, Ent) among players 3 and 4 with none among 1 and 2: the eye back and up as vs_camera does for theirs */
+static int vs4_big_extra(void)
+{
+    int p, n = vs_nslots();
+    for (p = 0; p < 2; p++) { const char *k = vs_skin_name(p); if (k && (!strcmp(k, "ent") || !strcmp(k, "troll") || !strcmp(k, "troll2"))) return 0; }
+    for (p = 2; p < n; p++) if (vs4_body(p) > 0.0f) return 1;
+    return 0;
+}
+/* the results for three and four (vs_results_hud): the winner, then each player's numbers in his column, his marker's colour */
+static void vs4_results(int *n, uint32_t tmpl)
+{
+    extern int tt_vs_teams(void);
+    static const char *lab[7] = { "ROUNDS WON", "HITS LANDED", "DAMAGE DEALT", "BIGGEST HIT", "SHOTS ON TARGET", "KNOCKOUTS", "TIMES DOWNED" };
+    int np = vs_nslots(), i, k, win = 0; char t[64], h[24];
+    int c0 = np > 4 ? 262 : 306, cs = np > 4 ? 44 : 58, lx = np > 4 ? 56 : 106;   /* (B13: 5 to 8 columns, narrower) */
+    for (k = 1; k < (tt_vs_teams() ? 2 : np); k++) if (vs4_score[k] > vs4_score[win]) win = k;   /* (v2: the players there are; two sides in 2 vs 2) */
+    vs4_win_head(h, sizeof h, win); vs4_score_text(t, sizeof t, h);
+    vs_res_line(n, tmpl, 120, 104, 400, "MATCH RESULTS", 0xFF60D8FFu);
+    vs_res_line(n, tmpl, 100, 128, 440, t, 0xFFFFFFFFu);
+    for (k = 0; k < np; k++) { snprintf(t, sizeof t, "P%d", k + 1);
+        vs_res_line(n, tmpl, c0 + cs * k, 160, cs - 2, t, k == 0 ? 0xFF2828FFu : k == 1 ? vs10_p2col() : vs4_tag_col(k)); }
+    for (i = 0; i < 7; i++) {
+        int y = 186 + i * 22; vs_res_line(n, tmpl, lx, y, 196, lab[i], 0xFFC8E0E8u);
+        for (k = 0; k < np; k++) {
+            switch (i) {
+            case 0: snprintf(t, sizeof t, "%d", vs4_st[k].rounds); break;
+            case 1: snprintf(t, sizeof t, "%d", vs4_st[k].hits); break;
+            case 2: snprintf(t, sizeof t, "%d", vs4_st[k].dmg); break;
+            case 3: snprintf(t, sizeof t, "%d", vs4_st[k].best); break;
+            case 4: snprintf(t, sizeof t, "%d/%d", vs4_st[k].shots_hit, vs4_st[k].shots); break;
+            case 5: snprintf(t, sizeof t, "%d", vs4_st[k].kos); break;
+            default: snprintf(t, sizeof t, "%d", vs4_st[k].downs); break; }
+            vs_res_line(n, tmpl, c0 + cs * k, y, cs - 2, t, 0xFFFFFFFFu); }
+    }
+    {   /* two awards: the most knockouts, the most damage (ties: the first) */
+        int bk = 0, bd = 0;
+        for (k = 1; k < np; k++) { if (vs4_st[k].kos > vs4_st[bk].kos) bk = k; if (vs4_st[k].dmg > vs4_st[bd].dmg) bd = k; }
+        if (vs4_st[bk].kos > 0) { snprintf(t, sizeof t, "MOST KNOCKOUTS: PLAYER %d", bk + 1); vs_res_line(n, tmpl, 110, 350, 420, t, 0xFF40E0FFu); }
+        if (vs4_st[bd].dmg > 0) { snprintf(t, sizeof t, "MOST DAMAGE: PLAYER %d", bd + 1); vs_res_line(n, tmpl, 110, 372, 420, t, 0xFF40E0FFu); }
+    }
+}
+
+/* (C3b) sub_0005C160 adds the object [esp+4] to a list of the object in ecx: 64 slots at +0x7C, count at +0x17C,
+ * with no check. Conquest puts more than 64 in it: entry 65 overwrote the count with a pointer and the next one
+ * wrote outside memory (c3b_conq). Now a full list doesn't take more (logged up to 8 times). TT_VS_OLDC3B=1: as
+ * before. */
+extern void sub_0005C160_gen(void);
+void sub_0005C160(void)
+{
+    static int old_ = -1, said_;
+    uint32_t n_;
+    if (old_ < 0) old_ = getenv("TT_VS_OLDC3B") != NULL;
+    n_ = MEM32((uint32_t)g_ecx + 0x17Cu);
+    if (!old_ && n_ >= 64u) {
+        if (said_ < 8) { extern void tt_dbg(const char *fmt, ...); said_++;
+            tt_dbg("[C3B] list %08X full (%u): object %08X not added\n", (unsigned)g_ecx, (unsigned)n_, (unsigned)MEM32((uint32_t)g_esp + 4u)); }
+        g_esp += 8u;   /* ret 4 */
+        return;
+    }
+    sub_0005C160_gen();
+}
 
 /* (2.0.2) the character shadow volume (0x00030360): the game builds it on the CPU -- each vertex moved by its bone
  * (0x2FA10, to 0x2A5658), each face lit or not by the light at 0x21162C (0x2FAC0, flags at 0x210A28), the silhouette's

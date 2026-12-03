@@ -1074,18 +1074,20 @@ int xbox_ToastRender(int scw, int sch, const uint32_t **px, int *w, int *h, unsi
     return s_tpxa[0] != NULL;
 }
 /* (1.9.7) a banner: a note at the top of the screen for as long as it is set (the difficulty screen's Impossible) */
-static char s_ban_t[96], s_ban_l[160];
+static char s_ban_t[96], s_ban_l[160], s_ban_d[160];   /* (The128ReBits v2, B10b: d, a third smaller line -- the Versus pause's bots) */
 static unsigned s_ban_ver = 1, s_ban_drawn;
-void xbox_BannerSet(const char *title, const char *line)
+void xbox_BannerSet3(const char *title, const char *line, const char *d)
 {
     gfx_init();
     EnterCriticalSection(&s_lock);
     if (!title) title = "";
     if (!line) line = "";
     if (*title) title = TR(title); if (*line) line = TR(line);   /* (1.9.9: in the chosen language -- Restart Round, P2 Teleport) */
-    if (strcmp(s_ban_t, title) || strcmp(s_ban_l, line)) { snprintf(s_ban_t, sizeof s_ban_t, "%s", title); snprintf(s_ban_l, sizeof s_ban_l, "%s", line); s_ban_ver++; }
+    if (!d) d = "";
+    if (strcmp(s_ban_t, title) || strcmp(s_ban_l, line) || strcmp(s_ban_d, d)) { snprintf(s_ban_t, sizeof s_ban_t, "%s", title); snprintf(s_ban_l, sizeof s_ban_l, "%s", line); snprintf(s_ban_d, sizeof s_ban_d, "%s", d); s_ban_ver++; }
     LeaveCriticalSection(&s_lock);
 }
+void xbox_BannerSet(const char *title, const char *line) { xbox_BannerSet3(title, line, NULL); }
 /* (2.1) the FPS counter: the frames presented in the last half second, as a rate, in a small dark box in the top-left corner */
 int xbox_FpsRender(int scw, int sch, const uint32_t **px, int *w, int *h, unsigned *ver, int *x, int *y)
 {
@@ -1165,7 +1167,8 @@ int xbox_BannerRender(int scw, int sch, const uint32_t **px, int *w, int *h, uns
     fp = sch / 34; if (fp < 13) fp = 13;
     tw = fp * 26; th = fp * 4;
     if (tw > scw - 16) tw = scw - 16;
-    if (s_ban_drawn != s_ban_ver && note_draw(1, tw, th, fp, s_ban_t, s_ban_l)) s_ban_drawn = s_ban_ver;
+    if (s_ban_d[0]) { char ln[3][128]; int nl = wrap3(s_ban_d, (tw - 2 * fp) * 2 / fp - 2, ln); th = fp * 4 + nl * fp * 5 / 4; }   /* (B10b) */
+    if (s_ban_drawn != s_ban_ver && (s_ban_d[0] ? note_draw3(1, tw, th, fp, s_ban_t, s_ban_l, s_ban_d) : note_draw(1, tw, th, fp, s_ban_t, s_ban_l))) s_ban_drawn = s_ban_ver;
     *px = s_tpxa[1]; *w = s_twa[1]; *h = s_tha[1]; *ver = s_ban_drawn;
     *x = (scw - s_twa[1]) / 2; *y = fp * 2;
     LeaveCriticalSection(&s_lock);

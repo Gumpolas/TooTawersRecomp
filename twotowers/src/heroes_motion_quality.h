@@ -51,6 +51,10 @@ static unsigned mq_ease(unsigned char *r,size_t len,const unsigned char *G,size_
 static uint32_t mq_attack_limit(int g,uint32_t duration){
     static const unsigned pct[N_EXTRA]={115,130,115,120,115,150,135,130,140,175,115,115,115,115,175};   /* (1.9.9: Saruman, the Uruk captain, the troll, then Versus' four) */
     static const unsigned extra[N_EXTRA]={50,65,50,55,50,85,70,65,75,100,50,50,50,50,100};
+    /* (FIN11T) the guests after the 15th (the Ent, the Uruk-hai, the archer, the Rohirrim)
+     * have no entry: pct 0 gave every attack of theirs 0 ms -- the soldier P1 stood in the
+     * T-pose while he swung. Those get the default. TT_OLDFIN11T: the old way */
+    if (g>=0 && g<N_EXTRA && !pct[g] && !getenv("TT_OLDFIN11T")) return duration*115/100+50;
     return g>=0 &&g<N_EXTRA?duration*pct[g]/100+extra[g]:duration*115/100+50;
 }
 #endif

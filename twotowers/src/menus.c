@@ -53,9 +53,17 @@ extern uint32_t tt_gcall(uint32_t va, uint32_t thisptr, int n, const uint32_t *a
 #define COOP_TXT    0x4BA2A0u
 #define ITEM_COOP   4
 #define ITEM_VS     5   /* (1.9.7) Versus, under Co-op: Exit moves down to item 6 */
-#define ITEM_EXIT   6
+/* (B22) Survival, its own mode under Versus: Exit moves down to item 7. TT_VS_OLD22=1 (or OLD21/OLD20, OLD19): not there */
+static int mm_sv_on(void) { const char *e; return !getenv("TT_VS_OLD19") && !((e = getenv("TT_VS_OLD22")) && atoi(e) == 1) && !((e = getenv("TT_VS_OLD21")) && atoi(e) == 1) && !((e = getenv("TT_VS_OLD20")) && atoi(e) == 1); }
+#define ITEM_SV     6
+/* (B28) Conquest, its own mode under Survival: Exit moves down to item 8. TT_VS_OLD28=1: not there */
+static int mm_cq_on(void) { const char *e = getenv("TT_VS_OLD28"); return mm_sv_on() && !(e && atoi(e) == 1); }
+#define ITEM_CQ     7
+#define ITEM_EXIT   (mm_cq_on() ? 8 : mm_sv_on() ? 7 : 6)
 static uint32_t s_vs_el, s_vs_txt;   /* its element and words (contiguous memory of ours) */
-extern volatile int tt_vs_menu_on, tt_vs_screen_req;
+static uint32_t s_sv_el, s_sv_txt;   /* (B22) Survival's */
+static uint32_t s_cq_el, s_cq_txt;   /* (B28) Conquest's */
+extern volatile int tt_vs_menu_on, tt_vs_screen_req, tt_sv_menu_on, tt_cq_menu_on;
 extern volatile int tt_coop_menu_on;
 
 static int exit_on(void)
@@ -367,19 +375,22 @@ static int32_t mm_step(void)
     int32_t d = (int32_t)G32(MM_CREDITS + 0x0C) - (int32_t)G32(MM_CREDITS - EL_SIZE + 0x0C);
     return d >= 16 && d <= 40 ? d : 26;
 }
+/* (B22) the step between our items: with Survival four of them in the room of three, Exit where it was */
+static int32_t mm_ostep(void) { int32_t s = mm_step(); if (mm_cq_on() && exit_on() && !getenv("TT_MM_FULLSTEP")) return (7 * s + 9) / 10;   /* (B28) */
+    return mm_sv_on() && exit_on() && !getenv("TT_MM_FULLSTEP") ? (3 * s + 3) / 4 : s; }
 static void exit_el_setup(void)
 {
     extern int tt_tr16(const char *en, uint16_t *out, int max);
     uint16_t txt[24];
     uint32_t i, n = (uint32_t)tt_tr16("Exit", txt, 24);   /* (in the chosen language: lang.c) */
     for (i = 0; i < EL_SIZE; i += 4) G32(EXIT_EL + i) = G32(MM_CREDITS + i);
-    G32(EXIT_EL + 0x0C) = G32(MM_CREDITS + 0x0C) + 3 * mm_step();   /* (under Co-op and Versus) */
+    G32(EXIT_EL + 0x0C) = G32(MM_CREDITS + 0x0C) + (mm_cq_on() ? 5 * mm_ostep() : mm_sv_on() ? 4 * mm_ostep() : 3 * mm_step());   /* (B28: and Conquest) */   /* (under Co-op and Versus; B22: and Survival) */
     for (i = 0; i < n; i++) G16(EXIT_TXT + 2 * i) = txt[i];
     G16(EXIT_TXT + 2 * i) = 0;
     G32(EXIT_EL + 0x34) = EXIT_TXT;
     n = (uint32_t)tt_tr16("Co-op", txt, 24);
     for (i = 0; i < EL_SIZE; i += 4) G32(COOP_EL + i) = G32(MM_CREDITS + i);
-    G32(COOP_EL + 0x0C) = G32(MM_CREDITS + 0x0C) + mm_step();
+    G32(COOP_EL + 0x0C) = G32(MM_CREDITS + 0x0C) + mm_ostep();
     for (i = 0; i < n; i++) G16(COOP_TXT + 2 * i) = txt[i];
     G16(COOP_TXT + 2 * i) = 0;
     G32(COOP_EL + 0x34) = COOP_TXT;
@@ -387,10 +398,30 @@ static void exit_el_setup(void)
     if (s_vs_el) {
         n = (uint32_t)tt_tr16("Versus", txt, 24);
         for (i = 0; i < EL_SIZE; i += 4) G32(s_vs_el + i) = G32(MM_CREDITS + i);
-        G32(s_vs_el + 0x0C) = G32(MM_CREDITS + 0x0C) + 2 * mm_step();
+        G32(s_vs_el + 0x0C) = G32(MM_CREDITS + 0x0C) + 2 * mm_ostep();
         for (i = 0; i < n; i++) G16(s_vs_txt + 2 * i) = txt[i];
         G16(s_vs_txt + 2 * i) = 0;
         G32(s_vs_el + 0x34) = s_vs_txt;
+    }
+    if (!mm_sv_on()) return;
+    if (!s_sv_el) { extern uint32_t xbox_ContiguousAlloc(uint32_t size, uint32_t alignment); s_sv_el = xbox_ContiguousAlloc(0x200, 16u); s_sv_txt = s_sv_el ? s_sv_el + 0x100 : 0; }
+    if (s_sv_el) {   /* (B22) */
+        n = (uint32_t)tt_tr16("Survival", txt, 24);
+        for (i = 0; i < EL_SIZE; i += 4) G32(s_sv_el + i) = G32(MM_CREDITS + i);
+        G32(s_sv_el + 0x0C) = G32(MM_CREDITS + 0x0C) + 3 * mm_ostep();
+        for (i = 0; i < n; i++) G16(s_sv_txt + 2 * i) = txt[i];
+        G16(s_sv_txt + 2 * i) = 0;
+        G32(s_sv_el + 0x34) = s_sv_txt;
+    }
+    if (!mm_cq_on()) return;
+    if (!s_cq_el) { extern uint32_t xbox_ContiguousAlloc(uint32_t size, uint32_t alignment); s_cq_el = xbox_ContiguousAlloc(0x200, 16u); s_cq_txt = s_cq_el ? s_cq_el + 0x100 : 0; }
+    if (s_cq_el) {   /* (B28) */
+        n = (uint32_t)tt_tr16("Conquest", txt, 24);
+        for (i = 0; i < EL_SIZE; i += 4) G32(s_cq_el + i) = G32(MM_CREDITS + i);
+        G32(s_cq_el + 0x0C) = G32(MM_CREDITS + 0x0C) + 4 * mm_ostep();
+        for (i = 0; i < n; i++) G16(s_cq_txt + 2 * i) = txt[i];
+        G16(s_cq_txt + 2 * i) = 0;
+        G32(s_cq_el + 0x34) = s_cq_txt;
     }
 }
 static void play_sound(uint32_t id, float pan)
@@ -411,9 +442,11 @@ int tt_mm_down(uint32_t scr)
 {
     uint32_t cur = G32(scr + 0x14), to = cur + 1;
     if (getenv("TT_MMLOG")) tt_dbg("[MMDOWN] scr %08X cur %u here %d sub %u screen %u\n", scr, cur, mm_here(scr), G32(scr + 0x10), G32(FE_SCREEN));
-    if (!mm_here(scr) || cur < 3 || to > (uint32_t)(exit_on() ? ITEM_EXIT : ITEM_VS)) return 0;   /* Credits -> Co-op -> Versus -> Exit */
+    if (!mm_here(scr) || cur < 3 || to > (uint32_t)(exit_on() ? ITEM_EXIT : mm_cq_on() ? ITEM_CQ : mm_sv_on() ? ITEM_SV : ITEM_VS)) return 0;   /* Credits -> Co-op -> Versus -> (B22) Survival -> Exit */
     G32(scr + 0x14) = to;
-    swoosh_to((int)to);
+    if (to >= ITEM_COOP && mm_sv_on()) { uint32_t el = to == ITEM_COOP ? COOP_EL : to == ITEM_VS ? s_vs_el : to == ITEM_SV ? s_sv_el : to == ITEM_CQ && mm_cq_on() ? s_cq_el : EXIT_EL; int32_t y = el ? (int32_t)G32(el + 0x0C) - 6 : (int32_t)to * 0x1C + 0x104;   /* (B22: our items closer) */
+        uint32_t a[3] = { 0x1A, 0x140, (uint32_t)y }; tt_gcall(0x000CB590u, MM_SWOOSH, 3, a); }
+    else swoosh_to((int)to);
     play_sound(0xA9D, -1.0f);   /* (the game's two cues for a move) */
     play_sound(0xA9E, 1.0f);
     return 1;
@@ -432,7 +465,7 @@ static void mm_net(uint32_t scr)
     uint32_t c;
     if (scr != MM_OBJ || G32(FE_SCREEN) != 4 || G32(scr + 0x10) != 0 || getenv("TT_TEST_NONET")) return;
     c = G32(scr + 0x14);
-    if (c == ITEM_COOP || c == ITEM_VS) { G32(scr + 4) = 5; s_net_item = c; }
+    if (c == ITEM_COOP || c == ITEM_VS || (c == ITEM_SV && mm_sv_on()) || (c == ITEM_CQ && mm_cq_on())) { G32(scr + 4) = 5; s_net_item = c; }
     else if (s_net_item) { if (G32(scr + 4) == 5 && c != 2) G32(scr + 4) = 0; s_net_item = 0; }   /* (on Options -- where the press on Co-op or Versus is handed over -- its 5 stays) */
 }
 static void mm_net_tick(void)
@@ -442,8 +475,9 @@ static void mm_net_tick(void)
     if (!c || G32(FE_SCREEN) != 5) return;
     s_net_item = 0;
     if (tt_coop_screen_req || tt_vs_screen_req || s_coop_opening) return;   /* (the press went as ours) */
-    tt_coop_menu_on = 1; tt_vs_menu_on = c == ITEM_VS; if (c == ITEM_VS) tt_vs_screen_req = 1; else tt_coop_screen_req = 1;
-    tt_dbg("[MENU] %s pressed through to the game: opened as its menu (Options)\n", c == ITEM_VS ? "Versus" : "Co-op");
+    { int sv = c == ITEM_SV && mm_sv_on(), cq = c == ITEM_CQ && mm_cq_on();   /* (B22; B28) */
+    tt_coop_menu_on = 1; tt_vs_menu_on = c == ITEM_VS || sv || cq; tt_sv_menu_on = sv; tt_cq_menu_on = cq; if (c == ITEM_VS || sv || cq) tt_vs_screen_req = 1; else tt_coop_screen_req = 1;
+    tt_dbg("[MENU] %s pressed through to the game: opened as its menu (Options)\n", cq ? "Conquest" : sv ? "Survival" : c == ITEM_VS ? "Versus" : "Co-op"); }
 }
 /* (1.9.7) the last guard, on the game thread each frame (the pad poll, twotowers_manual.c): the main menu on its way
  * out (state not 0) with a next screen the front end has no object for (+4 outside 1-11) -- left that way by a press on
@@ -500,17 +534,18 @@ void tt_mm_guard(void)
          * Game, Options or Credits with no next screen (the item changed after the press was taken: a black screen, the front end calling
          * screen 0's null object, 0x000D1907): the item's own screen, as the game sets it at the press (0x00079EB5) */
         G32(MM_OBJ + 4) = nx = it == 1 ? 3u : it == 2 ? 5u : 2u; tt_dbg("[MENU] guard: the main menu leaving on item %u with no next screen: screen %u\n", it, nx); }
-    if (st == 0 && (it == ITEM_COOP || it == ITEM_VS)) { s_mm_last = it; G32(MM_OBJ + 4) = 5; s_net_item = it; }   /* (before the game's update this frame: a press it takes as itself leaves for Options, mm_net_tick opening ours) */
+    if (st == 0 && (it == ITEM_COOP || it == ITEM_VS || (it == ITEM_SV && mm_sv_on()) || (it == ITEM_CQ && mm_cq_on()))) { s_mm_last = it; G32(MM_OBJ + 4) = 5; s_net_item = it; }   /* (before the game's update this frame: a press it takes as itself leaves for Options, mm_net_tick opening ours) */
     if (st == 0 || it == 0 || (nx >= 1 && nx <= 11)) return;   /* (New Game, item 0, leaves with +4 unchanged: its difficulty) */
-    tt_dbg("[MENU] guard: the main menu leaving (state %u, item %u) for screen %u: Options, as the %s menu\n", st, it, nx, s_mm_last == ITEM_VS ? "Versus" : "Co-op");
+    tt_dbg("[MENU] guard: the main menu leaving (state %u, item %u) for screen %u: Options, as the %s menu\n", st, it, nx, s_mm_last == ITEM_VS ? "Versus" : s_mm_last == ITEM_SV && mm_sv_on() ? "Survival" : s_mm_last == ITEM_CQ && mm_cq_on() ? "Conquest" : "Co-op");
     G32(MM_OBJ + 4) = 5;
     if (!tt_coop_screen_req && !tt_vs_screen_req) {
-        tt_coop_menu_on = 1; tt_vs_menu_on = s_mm_last == ITEM_VS;
-        if (s_mm_last == ITEM_VS) tt_vs_screen_req = 1; else tt_coop_screen_req = 1;
+        int sv = s_mm_last == ITEM_SV && mm_sv_on(), cq = s_mm_last == ITEM_CQ && mm_cq_on();   /* (B22; B28) */
+        tt_coop_menu_on = 1; tt_vs_menu_on = s_mm_last == ITEM_VS || sv || cq; tt_sv_menu_on = sv; tt_cq_menu_on = cq;
+        if (s_mm_last == ITEM_VS || sv || cq) tt_vs_screen_req = 1; else tt_coop_screen_req = 1;
     }
 }
-static uint32_t s_keep3;
-void tt_mm_colors_pre(uint32_t scr) { s_keep = G32(MM_TABLE + 12 * EL_SIZE + 0x20); s_keep2 = G32(MM_TABLE + 13 * EL_SIZE + 0x20); s_keep3 = G32(MM_TABLE + 14 * EL_SIZE + 0x20); (void)scr; }
+static uint32_t s_keep3, s_keep4, s_keep5;
+void tt_mm_colors_pre(uint32_t scr) { s_keep = G32(MM_TABLE + 12 * EL_SIZE + 0x20); s_keep2 = G32(MM_TABLE + 13 * EL_SIZE + 0x20); s_keep3 = G32(MM_TABLE + 14 * EL_SIZE + 0x20); s_keep4 = G32(MM_TABLE + 15 * EL_SIZE + 0x20); s_keep5 = G32(MM_TABLE + 16 * EL_SIZE + 0x20); (void)scr; }
 /* (2.1) Online: to the right of the main menu's items (right from any of them, left or B back), its own menu (options.c's
  * page over the Options screen, as Co-op's: net.c's lobby) -- hosting or joining a game played over the network, apart from
  * the local Co-op and Versus. Back from an online game the game opens it again by itself (net.c, TT_NET_LOBBY) */
@@ -550,7 +585,7 @@ static void online_draw(uint32_t scr)
 }
 void tt_mm_colors_post(uint32_t scr)
 {
-    if (G32(scr + 0x14) >= 4) { G32(MM_TABLE + 12 * EL_SIZE + 0x20) = s_keep; G32(MM_TABLE + 13 * EL_SIZE + 0x20) = s_keep2; G32(MM_TABLE + 14 * EL_SIZE + 0x20) = s_keep3; }   /* (its write for a choice of 4 or 5 lands past its table) */
+    if (G32(scr + 0x14) >= 4) { G32(MM_TABLE + 12 * EL_SIZE + 0x20) = s_keep; G32(MM_TABLE + 13 * EL_SIZE + 0x20) = s_keep2; G32(MM_TABLE + 14 * EL_SIZE + 0x20) = s_keep3; if (mm_sv_on()) G32(MM_TABLE + 15 * EL_SIZE + 0x20) = s_keep4; if (mm_cq_on()) G32(MM_TABLE + 16 * EL_SIZE + 0x20) = s_keep5; }   /* (its write for a choice of 4 or 5 lands past its table; B22: 7, element 15) */
     if (s_coop_opening && mm_shown(scr)) G32(MM_TABLE + 10 * EL_SIZE + 0x20) = COL_OFF;   /* (Options, the item the game was handed) */
     mm_net(scr);
     if (!mm_here(scr)) return;
@@ -612,12 +647,23 @@ void tt_mm_draw(uint32_t scr)
     exit_el_setup();
     online_draw(scr);
     G32(COOP_EL + 0x20) = (G32(scr + 0x14) == ITEM_COOP && !s_on_sel) || (s_coop_opening && !tt_vs_menu_on) ? COL_ON : COL_OFF;
+    if (getenv("TT_MMLOG")) { static int n2; if (n2++ % 120 == 0) tt_dbg("[MMDRAW] B22 y: credits %d coop %d vs %d sv %d exit %d, h %d, ostep %d\n", (int)G32(MM_CREDITS + 0x0C), (int)G32(COOP_EL + 0x0C), s_vs_el ? (int)G32(s_vs_el + 0x0C) : -1, s_sv_el ? (int)G32(s_sv_el + 0x0C) : -1, (int)G32(EXIT_EL + 0x0C), (int)G32(MM_CREDITS + 0x14), (int)mm_ostep()); }
     G8(COOP_EL + 0x24) = 1;
     tt_gcall(0x000C8940u, COOP_EL, 0, NULL);
     if (s_vs_el) {
-        G32(s_vs_el + 0x20) = (G32(scr + 0x14) == ITEM_VS && !s_on_sel) || (s_coop_opening && tt_vs_menu_on) ? COL_ON : COL_OFF;
+        G32(s_vs_el + 0x20) = (G32(scr + 0x14) == ITEM_VS && !s_on_sel) || (s_coop_opening && tt_vs_menu_on && !(tt_sv_menu_on && mm_sv_on()) && !(tt_cq_menu_on && mm_cq_on())) ? COL_ON : COL_OFF;
         G8(s_vs_el + 0x24) = 1;
         tt_gcall(0x000C8940u, s_vs_el, 0, NULL);
+    }
+    if (s_sv_el && mm_sv_on()) {   /* (B22) */
+        G32(s_sv_el + 0x20) = G32(scr + 0x14) == ITEM_SV || (s_coop_opening && tt_vs_menu_on && tt_sv_menu_on && !tt_cq_menu_on) ? COL_ON : COL_OFF;
+        G8(s_sv_el + 0x24) = 1;
+        tt_gcall(0x000C8940u, s_sv_el, 0, NULL);
+    }
+    if (s_cq_el && mm_cq_on()) {   /* (B28) */
+        G32(s_cq_el + 0x20) = G32(scr + 0x14) == ITEM_CQ || (s_coop_opening && tt_vs_menu_on && tt_cq_menu_on) ? COL_ON : COL_OFF;
+        G8(s_cq_el + 0x24) = 1;
+        tt_gcall(0x000C8940u, s_cq_el, 0, NULL);
     }
     if (!exit_on()) return;
     G32(EXIT_EL + 0x20) = G32(scr + 0x14) == ITEM_EXIT && !s_on_sel ? COL_ON : COL_OFF;
@@ -638,17 +684,25 @@ static int tt_mm_input(unsigned long port, int a_down, int start_down)
     /* (1.9.7) Co-op and Versus act on the press being down, not only on its first poll: the edge is per pad, and a
      * press that reached the game without it left the game acting on item 4 or 5, which it has no screen for (a black
      * screen, the front end calling a null screen object, 0x000D1907, in a playtest). Once acted on the item is 2 */
-    if (getenv("TT_TEST_RAWCOOP") && cur >= ITEM_COOP && cur <= ITEM_VS) return 0;   /* (testing: the game gets the press itself, for the safety net in tt_mm_colors_post) */
+    if (getenv("TT_TEST_RAWCOOP") && cur >= ITEM_COOP && cur <= (mm_cq_on() ? ITEM_CQ : mm_sv_on() ? ITEM_SV : ITEM_VS)) return 0;   /* (testing: the game gets the press itself, for the safety net in tt_mm_colors_post) */
     if (cur == ITEM_COOP) {   /* co-op on, and the press goes to the game as Options: opened on the Co-op menu (options.c) */
-        if (now) { extern volatile int tt_coop_screen_req; tt_coop_menu_on = 1; tt_vs_menu_on = 0; tt_coop_screen_req = 1; s_coop_opening = 1; s_open_t = GetTickCount(); s_open_item = ITEM_COOP; s_open_tries = 0; G32(MM_OBJ + 0x14) = 2; tt_dbg("[MENU] Co-op chosen: co-op on, into the Co-op menu\n"); }
+        if (now) { extern volatile int tt_coop_screen_req; tt_coop_menu_on = 1; tt_vs_menu_on = 0; tt_sv_menu_on = 0; tt_cq_menu_on = 0; tt_coop_screen_req = 1; s_coop_opening = 1; s_open_t = GetTickCount(); s_open_item = ITEM_COOP; s_open_tries = 0; G32(MM_OBJ + 0x14) = 2; tt_dbg("[MENU] Co-op chosen: co-op on, into the Co-op menu\n"); }
         return getenv("TT_TEST_EATNET") != NULL;   /* (testing: the press lost) */
     }
     if (cur == ITEM_VS) {   /* (1.9.7) Versus: co-op's two heroes against each other; as Co-op, the Versus menu (options.c) */
-        if (now) { tt_coop_menu_on = 1; tt_vs_menu_on = 1; tt_vs_screen_req = 1; s_coop_opening = 1; s_open_t = GetTickCount(); s_open_item = ITEM_VS; s_open_tries = 0; G32(MM_OBJ + 0x14) = 2; tt_dbg("[MENU] Versus chosen: into the Versus menu\n"); }
+        if (now) { tt_coop_menu_on = 1; tt_vs_menu_on = 1; tt_sv_menu_on = 0; tt_cq_menu_on = 0; tt_vs_screen_req = 1; s_coop_opening = 1; s_open_t = GetTickCount(); s_open_item = ITEM_VS; s_open_tries = 0; G32(MM_OBJ + 0x14) = 2; tt_dbg("[MENU] Versus chosen: into the Versus menu\n"); }
+        return 0;
+    }
+    if (cur == ITEM_SV && mm_sv_on()) {   /* (B22) Survival: the same menu screen, as its own mode */
+        if (now) { tt_coop_menu_on = 1; tt_vs_menu_on = 1; tt_sv_menu_on = 1; tt_cq_menu_on = 0; tt_vs_screen_req = 1; s_coop_opening = 1; s_open_t = GetTickCount(); s_open_item = ITEM_SV; s_open_tries = 0; G32(MM_OBJ + 0x14) = 2; tt_dbg("[MENU] Survival chosen: into the Survival menu\n"); }
+        return 0;
+    }
+    if (cur == ITEM_CQ && mm_cq_on()) {   /* (B28) Conquest: the same menu screen, as its own mode */
+        if (now) { tt_coop_menu_on = 1; tt_vs_menu_on = 1; tt_sv_menu_on = 0; tt_cq_menu_on = 1; tt_vs_screen_req = 1; s_coop_opening = 1; s_open_t = GetTickCount(); s_open_item = ITEM_CQ; s_open_tries = 0; G32(MM_OBJ + 0x14) = 2; tt_dbg("[MENU] Conquest chosen: into the Conquest menu\n"); }
         return 0;
     }
     if (edge && cur <= 1 && s_coop_keep) { s_coop_keep = 0; tt_coop_menu_on = 1; tt_dbg("[MENU] %s from the Co-op menu: co-op on\n", cur ? "Load Game" : "New Game"); return 0; }
-    if (edge && cur <= 1 && tt_coop_menu_on && !tt_coop_menu_go) { extern volatile int tt_vs_start_pending;   /* (2.0.1: not while the Co-op/Versus menu's choice waits to be pressed: a press still down from it) */ tt_coop_menu_on = 0; tt_vs_menu_on = 0; tt_vs_start_pending = 0; tt_dbg("[MENU] %s chosen: co-op off (solo)\n", cur ? "Load Game" : "New Game"); }
+    if (edge && cur <= 1 && tt_coop_menu_on && !tt_coop_menu_go) { extern volatile int tt_vs_start_pending;   /* (2.0.1: not while the Co-op/Versus menu's choice waits to be pressed: a press still down from it) */ tt_coop_menu_on = 0; tt_vs_menu_on = 0; tt_sv_menu_on = 0; tt_cq_menu_on = 0; tt_vs_start_pending = 0; tt_dbg("[MENU] %s chosen: co-op off (solo)\n", cur ? "Load Game" : "New Game"); }
     if (!exit_on() || cur != ITEM_EXIT) return 0;
     if (edge) s_exit_go = 1;
     return 1;
@@ -741,7 +795,7 @@ static void snapshot(void)
         for (k = 0; k < s_nit; k++) if (s_it[k].a == e) { t = &s_it[k]; break; }
         if (!t) { if (s_nit >= MAXEL) break; t = &s_it[s_nit++]; }
         t->a = e; t->ret = s_ret[p][i];
-        if (e == EXIT_EL || e == COOP_EL || (s_vs_el && e == s_vs_el)) t->ret = 0x00079017u;   /* (drawn by us, one of the main menu's) */
+        if (e == EXIT_EL || e == COOP_EL || (s_vs_el && e == s_vs_el) || (s_sv_el && e == s_sv_el) || (s_cq_el && e == s_cq_el)) t->ret = 0x00079017u;   /* (drawn by us, one of the main menu's) */
         if (s_imp_el && e == s_imp_el) t->ret = s_ret[p][0];   /* (the difficulty row's fourth: one of its list) */
         t->x = (int)G32(e + 8); t->y = (int)G32(e + 0xC); t->w = (int)G32(e + 0x10); t->h = (int)G32(e + 0x14);
         t->col = G32(e + 0x20); t->on = G8(e + 0x24) != 0; t->font = G32(e + 0x2C);
@@ -1551,6 +1605,13 @@ static void vs_return_nav(XState *st)
 {
     /* steps timed (a press held 300 ms: the filter runs for more than one read of the same pad a frame) */
     static uint32_t t0, tlast, lstep; static int ph; uint32_t now = GetTickCount(), fe = G32(FE_SCREEN), e, step;
+    static int return_item = ITEM_VS;
+    extern int tt_vs_conquest(void), tt_vs_survival(void);
+    if (tt_vs_played && (fe == 6 || fe == 8)) {
+        if (mm_cq_on() && tt_vs_conquest()) return_item = ITEM_CQ;
+        else if (mm_sv_on() && tt_vs_survival()) return_item = ITEM_SV;
+        else return_item = ITEM_VS;
+    }
     if (tt_vs_played && !tt_vs_return && fe == 4) { tt_vs_return = 2; t0 = now; tt_dbg("[VSMENU] a Versus game left (screen %u): back to the Versus menu\n", fe); }
     if (!tt_vs_return) { s_vs_cover = 0; return; }
     if (now - tlast > 3000u) { t0 = now; ph = 0; }
@@ -1564,7 +1625,7 @@ static void vs_return_nav(XState *st)
     { static uint32_t lf; if (fe != lf) { lf = fe; tt_dbg("[VSMENU] the way back: screen %u (main menu state %u)\n", fe, G32(MM_OBJ + 0x10)); } }
     if (fe == 5) { if (++ph > 30) { tt_vs_return = 0; tt_vs_played = 0; s_vs_cover = 0; tt_dbg("[VSMENU] back in the Versus menu\n"); } return; }
     if (fe == 4 && G32(MM_OBJ + 0x10) == 0) {
-        G32(MM_OBJ + 0x14) = ITEM_VS;
+        G32(MM_OBJ + 0x14) = (uint32_t)return_item;
         if ((e % 1200u) < 300u) { st->Gamepad.bAnalogButtons[0] = 255; st->dwPacketNumber += (e / 1200u + 1) << 24; }
     }
 }
@@ -1638,12 +1699,30 @@ static void vs_restart_ask(int round, const char *how)   /* (tt_vs_restart_req: 
     tt_vs_restart_req = round ? 2 : 1; s_vs_unpause = 6;
     tt_dbg("[VSMENU] Restart %s (%s)\n", round ? "Round" : "Match", how);
 }
+/* (The128ReBits v2, B10b) a third line on the note when the CPU plays: the bots' level, changed by X (the J key) or a click
+ * on it (options.c, tt_vs_bots_cycle). TT_VS_OLD10PAUSE (or TT_VS_OLD10): as before */
+extern void tt_vs_bots_cycle(const char *how);
+static int s_vs_bots_shown;   /* (the level the note shows; 0 none) */
+static int vs_bots_on(void) { extern int tt_vs_bots_level(void); return getenv("TT_VS_OLD10") || getenv("TT_VS_OLD10PAUSE") ? 0 : tt_vs_bots_level(); }
 static void vs_pause_restart_tick(void)
 {
-    extern void xbox_BannerSet(const char *title, const char *line); static int shown;
-    int p = vs_paused_now() && !getenv("TT_VS_NORESTART");
-    if (p && !shown) { xbox_BannerSet("Restart Match: BACK (Backspace / Tab) or click", "Restart Round: Y (the I key) or click this line"); shown = 1; }
-    else if (!p && shown) { xbox_BannerSet("", ""); shown = 0; }
+    extern void xbox_BannerSet(const char *title, const char *line); extern void xbox_BannerSet3(const char *title, const char *line, const char *d); static int shown;
+    static const char *const lv[5] = { "", "Easy", "Normal", "Hard", "Expert" };
+    int p = vs_paused_now() && !getenv("TT_VS_NORESTART"), b = p ? vs_bots_on() : 0;
+    if (b < 0 || b > 4) b = 0;
+    if (p && (!shown || b != s_vs_bots_shown)) {
+        extern const char *tt_mode_text(const char *english, const char *spanish);
+        static const char *const lv_es[5] = { "", "Facil", "Normal", "Dificil", "Experto" };
+        int e11 = !getenv("TT_VS_OLDCQ12E11");   /* (CQ12E11) the game's language, lines that fit */
+        const char *l1 = e11 ? tt_mode_text("Restart match: BACK (Backspace / Tab)", "Reiniciar partida: BACK (Retroceso / Tab)") : "Restart Match: BACK (Backspace / Tab) or click";
+        const char *l2 = e11 ? tt_mode_text("Restart round: Y (I key)", "Reiniciar ronda: Y (tecla I)") : "Restart Round: Y (the I key) or click this line";
+        if (b > 0) { char d[80];
+            if (e11) snprintf(d, sizeof d, tt_mode_text("Bots: %s - X (J key)", "Bots: %s - X (tecla J)"), tt_mode_text(lv[b], lv_es[b]));
+            else snprintf(d, sizeof d, "Bots: %s - X (the J key) or click here", lv[b]);
+            xbox_BannerSet3(l1, l2, d); }
+        else xbox_BannerSet(l1, l2);
+        shown = 1; s_vs_bots_shown = b; }
+    else if (!p && shown) { xbox_BannerSet("", ""); shown = 0; s_vs_bots_shown = 0; }
 }
 /* (1.9.9) co-op's pause: P2 Teleport (the Co-op Options' catch-up) on or off from a note at the top -- Y (the I key) or a click on
  * it -- without going to the settings, for a player 2 stuck somewhere (a playtest). TT_COOP_NOTELEKEY: none */
@@ -1715,9 +1794,25 @@ static void vs_pause_restart_pad(unsigned long port, XState *st)
         WORD b = st->Gamepad.wButtons;
         if ((b & 0x0020u) && !(prevb[port] & 0x0020u) && p1_port(port)) vs_restart_ask(0, "BACK");
         if (st->Gamepad.bAnalogButtons[3] > 30 && !(prevb[port] & 0x8000u) && p1_port(port)) vs_restart_ask(1, "Y");
-        prevb[port] = (WORD)(b | (st->Gamepad.bAnalogButtons[3] > 30 ? 0x8000u : 0u));
+        if (st->Gamepad.bAnalogButtons[2] > 30 && !(prevb[port] & 0x4000u) && s_vs_bots_shown) tt_vs_bots_cycle("X");   /* (B10b) */
+        prevb[port] = (WORD)(b | (st->Gamepad.bAnalogButtons[3] > 30 ? 0x8000u : 0u) | (st->Gamepad.bAnalogButtons[2] > 30 ? 0x4000u : 0u));
+        if (s_vs_bots_shown) st->Gamepad.bAnalogButtons[2] = 0;
         st->Gamepad.wButtons &= (WORD)~0x0020u; st->Gamepad.bAnalogButtons[3] = 0;
     } else prevb[port] = st->Gamepad.wButtons;
+}
+/* (The128ReBits v2, B10b) the results' buttons (twotowers_manual.c, versus_end10.inc): A Rematch, X Swap sides, B Change heroes
+ * from any pad; while the buttons show, A, B and X do nothing else (no blows at the end) */
+static void vs_end_pad(unsigned long port, XState *st)
+{
+    extern int tt_vs_end_shown(void); extern int tt_vs_end_live(void); extern volatile int tt_vs_end_choice;
+    static int prev[4]; int b, e;
+    if (port >= 4) return;
+    if (!tt_vs_end_shown() || tt_vs_return || !(G32(0x4AD050u) == 6 || G32(0x4AD050u) == 8)) { prev[port] = 7; return; }   /* (in play only: the way back presses A on the main menu) */
+    b = (st->Gamepad.bAnalogButtons[0] > 30 ? 1 : 0) | (st->Gamepad.bAnalogButtons[2] > 30 ? 2 : 0) | (st->Gamepad.bAnalogButtons[1] > 30 ? 4 : 0);
+    if (!tt_vs_end_live()) b = 7;   /* (the first 1.5 s: held, chosen only when pressed again) */
+    e = b & ~prev[port]; prev[port] = b;
+    if (e && !tt_vs_end_choice) { tt_vs_end_choice = (e & 1) ? 1 : (e & 2) ? 2 : 3; tt_dbg("[UI10B] results: button %s (port %lu)\n", (e & 1) ? "A" : (e & 2) ? "X" : "B", port); }
+    st->Gamepad.bAnalogButtons[0] = st->Gamepad.bAnalogButtons[1] = st->Gamepad.bAnalogButtons[2] = 0;
 }
 /* the pad on the main menu (any thread, before the game sees it): right to Online, left / B back, A or Start opens it */
 static void online_pad(unsigned long port, XState *st)
@@ -1777,6 +1872,7 @@ static void pad_filter(unsigned long port, XState *st)
         static DWORD t0; DWORD now = GetTickCount(); if (!t0) t0 = now;
         if (now - t0 > 1500u && ((now - t0) / 250u) % 4u == 0u) { st->Gamepad.wButtons |= 0x0010u; st->dwPacketNumber += 0x10000u; } }
     coop_pause_tele_pad(port, st);
+    vs_end_pad(port, st);   /* (B10b) */
     {   /* (test) player 1's stick from twotowers_manual.c's walk-to (TT_VS_WALKTO) */
         extern volatile int tt_p1_autostick_on; extern volatile int16_t tt_p1_autostick[2];
         if (tt_p1_autostick_on && port < 4 && (port == 0 || port == G32(0x1CB8B4u)) && (G32(0x4AD050u) == 6 || G32(0x4AD050u) == 8)) { st->Gamepad.sThumbLX = tt_p1_autostick[0]; st->Gamepad.sThumbLY = tt_p1_autostick[1]; st->dwPacketNumber += 0x10000u; }
@@ -2283,6 +2379,7 @@ static void pointer_frame(void)
      * to the game as A -- the item chosen was pressed) */
     if (!menu && scr != 6 && scr != 8 && (find_sel() >= 0 || s_nls[s_cur ^ 1] > 0 || leaf_label(0) || leaf_label(1))) menu = 1;
     if (!menu && scr == 6 && !xbox_MoviePlaying() && (find_sel() >= 0 || s_nls[s_cur ^ 1] > 0)) menu = 1;
+    { extern int tt_vs_end_live(void); if (!menu && scr == 6 && !xbox_MoviePlaying() && tt_vs_end_live()) menu = 1; }   /* (B10b: the results' buttons, the pointer shown) */
     if (xbox_GfxGet(GFX_MOUSE) != 0 || !front) menu = 0;
     if (s_cheat_t && GetTickCount() - s_cheat_t < 250u && scr == 6) menu = 0;   /* (2.0.3) a cheat being put in (the pause, both triggers held): the
         * mouse buttons are the game's (their bound buttons), not the pointer's click and back -- a right button bound to Y went back */
@@ -2536,6 +2633,14 @@ static void pointer_frame(void)
     }
     if (!press_tick()) return;
     clk = lclk; rclk = lrclk; lclk = lrclk = 0;
+    {   /* (B10b) the results' buttons: Rematch, Swap sides, Change heroes (frame units: the HUD's y shrunk 0.93 about 240) */
+        extern int tt_vs_end_live(void); extern volatile int tt_vs_end_choice;
+        if (tt_vs_end_live() && (clk || rclk)) {
+            if (clk && s_shown && inside && s_gy >= 405.0f && s_gy < 442.0f && s_gx >= 90.0f && s_gx < 550.0f && !tt_vs_end_choice) {
+                tt_vs_end_choice = s_gx < 206.0f ? 1 : s_gx < 352.0f ? 2 : 3;   /* (versus_end10.inc's bx) */
+                tt_dbg("[UI10B] results: click %d (%.0f,%.0f)\n", tt_vs_end_choice, s_gx, s_gy); }
+            go_clear(); return; }
+    }
 
     /* right click: back */
     if (rclk) {
@@ -2578,8 +2683,8 @@ static void pointer_frame(void)
             return;
         }
     }
-    if (clk && s_shown && inside && vs_paused_now() && !getenv("TT_VS_NORESTART") && s_gy >= 16.0f && s_gy < 100.0f && s_gx >= 120.0f && s_gx < 520.0f) {   /* (1.9.9) the restart note at the top: its title the match, its line the round */
-        go_clear(); vs_restart_ask(s_gy >= 58.0f, "click"); return; }
+    if (clk && s_shown && inside && vs_paused_now() && !getenv("TT_VS_NORESTART") && s_gy >= 16.0f && s_gy < (s_vs_bots_shown ? 112.0f : 100.0f) && s_gx >= 120.0f && s_gx < 520.0f) {   /* (1.9.9) the restart note at the top: its title the match, its line the round (B10b: its third line the bots' level) */
+        go_clear(); if (s_vs_bots_shown && s_gy >= 79.0f) tt_vs_bots_cycle("click"); else vs_restart_ask(s_gy >= 58.0f, "click"); return; }
     if (clk && s_shown && inside && coop_paused_now() && s_gy >= 16.0f && s_gy < 100.0f && s_gx >= 120.0f && s_gx < 520.0f) {   /* (1.9.9) co-op's P2 Teleport note */
         go_clear(); coop_tele_toggle("click"); return; }
     if (diff_here() && s_shown && inside && s_gy >= 396.0f && s_gy < 440.0f) {   /* (1.9.7) the difficulty row: Impossible ours */
@@ -2980,6 +3085,14 @@ void tt_menus_tick(void)
                 tt_dbg("[SHOTS] %s at %lu ms (front-end screen %u, main menu state %u item %u, co-op %d)\n", path, now, G32(FE_SCREEN), G32(MM_OBJ + 0x10), G32(MM_OBJ + 0x14), tt_coop_menu_on); }
             if (!end) break; v = end + 1; i++; }
     }
+    if (getenv("TT_SHOTBURST")) {   /* bot test: "start_ms,count,step_ms,dir" -- a run of frame dumps */
+        static DWORD t0, next; static int n, cnt, step; static char dir[200];
+        extern void xbox_PresentDumpRequest(const char *path);
+        DWORD now;
+        if (!t0) { unsigned long st = 0; t0 = GetTickCount(); if (sscanf(getenv("TT_SHOTBURST"), "%lu,%d,%d,%199s", &st, &cnt, &step, dir) != 4) cnt = 0; next = st; if (step < 30) step = 30; }
+        now = GetTickCount() - t0;
+        if (n < cnt && now >= next) { char path[260]; snprintf(path, sizeof path, "%s/b_%06lu.bmp", dir, (unsigned long)now); xbox_PresentDumpRequest(path); tt_dbg("[BURST] b_%06lu\n", (unsigned long)now); n++; next += (DWORD)step; if (next < now) next = now + (DWORD)step; }
+    }
     el_log();
     el_flip();
     pointer_frame();
@@ -3038,9 +3151,9 @@ void tt_menus_tick(void)
             DWORD el = GetTickCount() - s_open_t;
             if (el > 1200u) {   /* (1.9.8 playtest: no presses of our own -- Start pressed for it chose things on the main menu) */
                 extern volatile int tt_coop_screen_req;
-                s_coop_opening = 0; tt_coop_screen_req = 0; tt_vs_screen_req = 0; tt_coop_menu_on = 0; tt_vs_menu_on = 0;
+                s_coop_opening = 0; tt_coop_screen_req = 0; tt_vs_screen_req = 0; tt_coop_menu_on = 0; tt_vs_menu_on = 0; tt_sv_menu_on = 0; tt_cq_menu_on = 0;
                 if (G32(MM_OBJ + 0x14) == 2u) G32(MM_OBJ + 0x14) = (uint32_t)s_open_item;
-                tt_dbg("[MENU] %s: the menu stayed, the choice undone\n", s_open_item == ITEM_VS ? "Versus" : "Co-op");
+                tt_dbg("[MENU] %s: the menu stayed, the choice undone\n", s_open_item == ITEM_VS ? "Versus" : s_open_item == ITEM_SV ? "Survival" : s_open_item == ITEM_CQ ? "Conquest" : "Co-op");
             }
         }
     }

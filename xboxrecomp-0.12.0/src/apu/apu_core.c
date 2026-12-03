@@ -233,6 +233,11 @@ void mcpx_apu_monitor_init(MCPXAPUState *d, Error **errp)
         fprintf(stderr, "[APU] Using the XAudio2 / SDL audio backend\n");
         return;
     }
+    {   /* (C2) [Audio] output=0 / RECOMP_AUDIO_OUT=0 means no sound at all: before, xa2_init said no and the waveOut fallback
+         * played anyway (the APU is still emulated; nothing reaches the speakers) */
+        const char *out = getenv("RECOMP_AUDIO_OUT");
+        if (out && out[0] == '0') { fprintf(stderr, "[APU] audio output disabled: no waveOut either\n"); g_waveout.initialized = false; return; }
+    }
     fprintf(stderr, "[APU] XAudio2 unavailable, falling back to waveOut\n");
 
     WAVEFORMATEX wfx = { 0 };

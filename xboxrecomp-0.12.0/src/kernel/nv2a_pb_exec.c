@@ -280,6 +280,14 @@ static struct {
     Texture  tex;
 } s_gpu;
 
+/* (split screen, The128ReBits) one view's rectangle on the 640x480-sized frame. The title (split_probe.inc) writes
+ * it into its own pushbuffer as SET_WINDOW_CLIP_HORIZONTAL[7] (x | w << 16) then SET_WINDOW_CLIP_VERTICAL[7]
+ * (y | h << 16), slots its D3D never uses, so it arrives in order with the draws; w or h 0 = the whole frame again.
+ * While it is on, the 3D draws go to that rectangle (the D3D11 viewport) and nowhere else (the scissor): each view
+ * is drawn as a whole frame of its own shape and lands in its part of the screen. RECOMP_NOSPLITVP=1: ignored. */
+static uint32_t s_split_vp[4], s_split_hx;
+static int s_split_vp_on;
+
 /* Unhandled methods, ranked. The interesting output is not that something was
  * skipped but which things dominate, because that is the order to implement
  * them in. */
@@ -424,6 +432,39 @@ static void note_unhandled(uint32_t method, uint32_t param)
     }
 }
 
+/* (split screen PD0, The128ReBits) RECOMP_VTX_DIAG: where the vertex arrays point (1 MB regions), how far the
+ * render thread is behind the game's GET, and any vertex read outside guest RAM -- logged and refused instead of
+ * crashing. Diagnosis only. */
+static int s_vtx_diag = -1;
+static uint32_t s_vd_reg[64][2]; static unsigned s_vd_bad;
+static void vtx_diag_note(uint32_t off)
+{
+    static DWORD t; int i;
+    extern uint32_t nv2a_pb_get(void); extern long xbox_pb_ring_fill(void);
+    for (i = 0; i < 64 && s_vd_reg[i][1] && s_vd_reg[i][0] != (off >> 20); i++) ;
+    if (i < 64) { s_vd_reg[i][0] = off >> 20; s_vd_reg[i][1]++; }
+    if (GetTickCount() - t >= 2000) {
+        char b[700]; int k = 0;
+        t = GetTickCount();
+        for (i = 0; i < 64 && s_vd_reg[i][1]; i++) {
+            if (k < 640) k += snprintf(b + k, sizeof b - k, " %03XMB:%u", s_vd_reg[i][0], s_vd_reg[i][1]);
+            s_vd_reg[i][0] = s_vd_reg[i][1] = 0;
+        }
+        fprintf(stderr, "  [VTXDIAG] game GET %08X, ring %ld entries behind, bad reads %u; array offsets by 1 MB:%s\n",
+                nv2a_pb_get(), xbox_pb_ring_fill(), s_vd_bad, b);
+    }
+}
+static int vtx_diag_bad(const VertexAttr *a, uint32_t index)
+{
+    uint64_t at = (uint64_t)a->offset + (uint64_t)index * a->stride;
+    int ok = (at >= 0x10000u && at + 16 <= XBOX_CONTIG_SIZE) || (at >= XBOX_CONTIG_BASE && at + 16 <= (uint64_t)XBOX_CONTIG_BASE + XBOX_CONTIG_SIZE);
+    if (ok) return 0;
+    if (s_vd_bad++ < 40)
+        fprintf(stderr, "  [VTXDIAG] bad vertex read: attr %d offset %08X index %u stride %u type %u size %u -> %08llX; prim %u, %u indices\n",
+                (int)(a - s_gpu.attr), a->offset, index, a->stride, a->type, a->size, (unsigned long long)at, s_gpu.prim, s_gpu.idx_count);
+    return 1;
+}
+
 /* Read attribute `a` of vertex `index` as floats. Only the float and the
  * normalised-byte types appear in practice; anything else returns 0 so a
  * caller sees a degenerate vertex rather than reading past the array. */
@@ -449,6 +490,8 @@ static int fetch_attr(const VertexAttr *a, uint32_t index, float out[4])
         p = (const uint8_t *)s_gpu.inline_buf + at;
     } else {
         if (!a->offset)
+            return 0;
+        if (s_vtx_diag > 0 && vtx_diag_bad(a, index))
             return 0;
         p = mem + a->offset + (size_t)index * a->stride;
     }
@@ -1952,6 +1995,24 @@ volatile float xbox_hud_right[5];   /* (1.9.8) a box whose pieces all go against
  * frame (ARGB, 0 = unused), alpha ignored. They stay centred and out of the groups, and a game piece under one keeps its
  * place (with boxes, the enemy counter, Frodo's bar and the boss bar under a marker or a dot lost their edge, a playtest) */
 volatile uint32_t xbox_hud_own_col[8];
+/* Compact player swords: explicit left/right bands. World-space markers
+ * (s_hud_own) retain their projected position even when crossing these bands. */
+volatile float xbox_hud_edge_box[2][5];
+/* (The128ReBits, split screen PD2) each player's HUD into his own view: the title sets, every frame, boxes of the
+ * 640x480 frame (x0 x1 y0 y1) and how a 2D piece whose centre falls in one is moved (x' = [4]x + [5], y' = [4]y + [6];
+ * [7] on), and black bars between the views (x0 x1 y0 y1, [4] on), with the time it set them (GetTickCount): older
+ * than 250 ms means off (a menu, the results, a frame the title no longer draws in views). */
+volatile float xbox_hud_split[8][8];
+volatile float xbox_split_bars[4][5];
+volatile unsigned xbox_hud_split_t;
+static int hud_split_on(void) { unsigned t = xbox_hud_split_t; return t && (unsigned)GetTickCount() - t < 250u; }
+static int hud_split_find(float cx, float cy)
+{
+    int i;
+    for (i = 0; i < 8; i++) if (xbox_hud_split[i][7] != 0.0f && cx >= xbox_hud_split[i][0] && cx <= xbox_hud_split[i][1]
+                                && cy >= xbox_hud_split[i][2] && cy <= xbox_hud_split[i][3]) return i;
+    return -1;
+}
 static int s_hud_own;   /* this piece is one of them (hud_note, hud_wide_x) */
 static unsigned s_hud_own_n, s_hud_own_fr;   /* (RECOMP_HUDOWNLOG: how many were seen) */
 static int hud_is_own(uint32_t c)
@@ -1982,6 +2043,8 @@ static int hud_own_piece(uint32_t c, float x0, float x1, float y0, float y1)
 static void hud_note(float x0, float x1, float y0, float y1)
 {
     if (s_hud_own) { s_hud_own_n++; return; }
+    { int i; float cx = (x0 + x1) * 0.5f, cy = (y0 + y1) * 0.5f;
+      for (i = 0; i < 2; i++) if (xbox_hud_edge_box[i][4] && cx >= xbox_hud_edge_box[i][0] && cx <= xbox_hud_edge_box[i][1] && cy >= xbox_hud_edge_box[i][2] && cy <= xbox_hud_edge_box[i][3]) return; }
     if (xbox_hud_excl[4] != 0.0f) { float cx = 0.5f * (x0 + x1), cy = 0.5f * (y0 + y1);
         if (cx >= xbox_hud_excl[0] && cx <= xbox_hud_excl[1] && cy >= xbox_hud_excl[2] && cy <= xbox_hud_excl[3]) return; }
     {   float cx = 0.5f * (x0 + x1), cy = 0.5f * (y0 + y1); int i;
@@ -2029,6 +2092,8 @@ void xbox_PresentMap(float m[5]) { int i; for (i = 0; i < 5; i++) m[i] = s_prese
 static float hud_wide_x(float x, float cx, float cy, float kk)
 {
     int centre = xbox_GfxGet(GFX_HUDPOS) == 1 || s_hud_own, i;
+    if (!centre) for (i = 0; i < 2; i++) if (xbox_hud_edge_box[i][4] && cx >= xbox_hud_edge_box[i][0] && cx <= xbox_hud_edge_box[i][1] && cy >= xbox_hud_edge_box[i][2] && cy <= xbox_hud_edge_box[i][3])
+        return i ? 640.0f - (640.0f - x) / kk : x / kk;
     /* a piece in one of the excluded boxes stays centred, also inside an edge group's box (a co-op head marker
      * beside player 2's ammo counter had its "2" pulled to the edge, observed) */
     if (xbox_hud_excl[4] != 0.0f && cx >= xbox_hud_excl[0] && cx <= xbox_hud_excl[1] && cy >= xbox_hud_excl[2] && cy <= xbox_hud_excl[3]) centre = 1;
@@ -2532,6 +2597,23 @@ void nv2a_pb_exec_method(uint32_t subch, uint32_t method, uint32_t param)
      * write the time never advances and the title spins forever right after
      * device creation, with PUT == GET. The semaphore DMA object covers
      * physical memory, so the offset resolves like any other DMA offset. */
+    case 0x02DC: /* (split screen) SET_WINDOW_CLIP_HORIZONTAL[7]: x | w << 16, kept until the vertical half */
+        s_split_hx = param;
+        break;
+    case 0x02FC: { /* (split screen) SET_WINDOW_CLIP_VERTICAL[7]: y | h << 16, the view's rectangle complete */
+        static int off = -1;
+        int on;
+        if (off < 0) off = getenv("RECOMP_NOSPLITVP") != NULL;
+        on = !off && (s_split_hx >> 16) && (param >> 16);
+        gpu_mb_flush();
+        s_split_vp[0] = s_split_hx & 0xFFFF; s_split_vp[2] = s_split_hx >> 16;
+        s_split_vp[1] = param & 0xFFFF;      s_split_vp[3] = param >> 16;
+        s_split_vp_on = on;
+        { static int lg = -1, k; if (lg < 0) lg = getenv("RECOMP_SPLITVP_LOG") != NULL;
+          if (lg && k++ < 40) fprintf(stderr, "  [SPLITVP] rect %u %u %u %u on %d (surface clip %u %u %u %u)\n", s_split_vp[0], s_split_vp[1],
+                                       s_split_vp[2], s_split_vp[3], on, s_gpu.clip_x, s_gpu.clip_y, s_gpu.clip_w, s_gpu.clip_h); }
+        break;
+    }
     case 0x1D8C: /* scratch: D3D callback address (ZSTENCIL_CLEAR_VALUE) */
         s_cb_scratch[0] = param;
         break;
@@ -2771,6 +2853,8 @@ void nv2a_pb_exec_method(uint32_t subch, uint32_t method, uint32_t param)
              * the window when it names contiguous memory. */
             s_gpu.attr[(method - NV097_SET_VERTEX_DATA_ARRAY_OFFSET) / 4].offset =
                 dma_resolve(param);
+            if (s_vtx_diag < 0) s_vtx_diag = getenv("RECOMP_VTX_DIAG") != NULL;
+            if (s_vtx_diag > 0) vtx_diag_note(s_gpu.attr[(method - NV097_SET_VERTEX_DATA_ARRAY_OFFSET) / 4].offset);
         } else if (method >= NV097_SET_VERTEX_DATA_ARRAY_FORMAT
                 && method < NV097_SET_VERTEX_DATA_ARRAY_FORMAT + NV_VERTEX_ATTRS * 4) {
             VertexAttr *a = &s_gpu.attr[(method - NV097_SET_VERTEX_DATA_ARRAY_FORMAT) / 4];

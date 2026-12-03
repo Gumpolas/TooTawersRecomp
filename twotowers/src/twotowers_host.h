@@ -389,7 +389,17 @@ static void twotowers_setup_paths_and_log(void)
      * pointer is the global at 0x00124180. NOP 5 in the pushbuffer sets it. */
     /* D3D's kickoff ring (0x389000, 64 KB) and its two 3 MB command
      * buffers (0x399000, 0x699000): every jump/call target is in here. */
-    if (!getenv("RECOMP_PB_RANGE")) _putenv_s("RECOMP_PB_RANGE", "0x389000-0x999000");
+    /* (split screen, The128ReBits) split screen on (TT_SPLIT=2..4): 6 MB frame pushbuffers unless TT_SPLIT_PBMB says */
+    if (getenv("TT_SPLIT") && atoi(getenv("TT_SPLIT")) >= 2 && !getenv("TT_SPLIT_PBMB")) _putenv_s("TT_SPLIT_PBMB", "6");
+    if (!getenv("RECOMP_PB_RANGE")) {
+        /* (split screen, The128ReBits) TT_SPLIT_PBMB=N makes the two command buffers N MB each (split_probe.inc) */
+        const char *pbmb = getenv("TT_SPLIT_PBMB");
+        int mb = pbmb ? atoi(pbmb) : 0;
+        char rng[40];
+        if (mb > 16) mb = 16;
+        if (mb > 3) { snprintf(rng, sizeof rng, "0x389000-0x%X", 0x399000u + ((unsigned)mb << 21)); _putenv_s("RECOMP_PB_RANGE", rng); }
+        else _putenv_s("RECOMP_PB_RANGE", "0x389000-0x999000");
+    }
     if (!getenv("RECOMP_D3D_IDLE_EVENT")) _putenv_s("RECOMP_D3D_IDLE_EVENT", "0x124180,0x2564");
 
     if (GetPrivateProfileIntA("Input", "keyboard", 1, g_ini_path) && !getenv("RECOMP_KEYBOARD"))
@@ -419,7 +429,16 @@ static void twotowers_setup_paths_and_log(void)
     /* DirectSound's effect-image download (0x0012C0FF) posts command 3 in the
      * DSP scratch block and spins until the DSP clears it; the DSP is a stub
      * here, so the runtime completes that word for it. */
-    if (!getenv("RECOMP_DSP_ACK")) _putenv_s("RECOMP_DSP_ACK", "0x82E90810");
+    if (!getenv("RECOMP_DSP_ACK")) {
+        /* (split screen, The128ReBits) the DSP block is made after the two frame pushbuffers: TT_SPLIT_PBMB=N
+         * (N MB each instead of 3) moves it up by 2 * (N - 3) MB */
+        const char *pbmb = getenv("TT_SPLIT_PBMB");
+        int mb = pbmb ? atoi(pbmb) : 0;
+        char ack[24];
+        if (mb > 16) mb = 16;
+        if (mb > 3) { snprintf(ack, sizeof ack, "0x%X", 0x82E90810u + ((unsigned)(mb - 3) << 21)); _putenv_s("RECOMP_DSP_ACK", ack); }
+        else _putenv_s("RECOMP_DSP_ACK", "0x82E90810");
+    }
 
     /* The Xbox has one CPU. The game's own bookkeeping (e.g. the profiler
      * at 0x000E60B0, shared by the main and loader threads) is not
