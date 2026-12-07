@@ -1,8 +1,11 @@
 ULTRA TEXTURES
 ==============
 
-Turn on "Ultra textures" in the launcher's Graphics settings or in the
-game's Display Options.
+"High resolution menu text" (on by default) sharpens the menu text and
+fonts only. "Ultra textures (GLOS69 pack)" turns on everything else here
+(the HUD, upgrade and level select pictures) and, with the GLOS69 pack,
+every texture. Both are in the launcher, the F10 menu and the game's
+Display Options.
 
 What is in this folder (comes with the game):
   ui\          the game's own menus, level select (and its pictures of each

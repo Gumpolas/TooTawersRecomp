@@ -3922,3 +3922,176 @@ twotowers/src/twotowers_manual.c, heroes.c, menus.c, options.c, e3hud.c
   - Upgrade screens: an upgrade's name and its price are two lists side by side; the mouse's at-once choice (+0xF0) set
     only the one under the pointer and split them apart (a playtest). The row is now set in both (upg_sync_lists: every
     list drawn with the same items and first row). TT_UPG_STEPS: a step at a time there.
+  - Co-op: Sharku on his warg (Road to Helm's Deep). The game's pick is always player 1 and the others' blows land on his warg, so
+    he never turned (a playtest log: on player 1 the whole fight); with player 1 down he went still (state 13 for 50 s, also after
+    the pause's Show Upgrades). Now (coop_sharku_aggro, after the threat pass): the nearest living player (another 4 units nearer,
+    kept 2.5 s at least), the one who hurt him most when there is one, now and then another for 6 s, never a downed one; held in
+    one state under 2 units moved for 6 s: on another player ([SHARKU]). Single player as before; TT_COOP_SHARKUOLD: as before.
+    (test) TT_COOP_BIGNAME for TT_COOP_TROLLLOG, TT_TEST_KILLFOES / TT_TEST_KILLHP, TT_P1PATH.
+  - Windows 7: the game closed at once (a player's log, Windows 7 SP1: the contiguous window at 0x80000000 and four RAM
+    mirrors failed with error 487 -- address in use -- and the first read of the window crashed). The guest's base
+    landed at 0x10000000 as on Windows 10 and 11, but Windows 7 has its own mappings in the span the fixed views need
+    (0x74000000 up). xbox_memory_layout.c: if any of the guest's fixed spans (its RAM, mirrors, the window and the memory
+    above it; the device apertures) is in use at that base, the base moves to a free 4 GB found by the system (as the
+    Linux build's arena). RECOMP_FIXEDBASE: as before; RECOMP_MOVEBASE: moved anyway (to test).
+  - 2.0.4: Survival and Conquest, by The128ReBits (PR #25, on 2.0.3): versus_survival.inc, versus_sv_bloque3.inc,
+    versus_conquest*.inc, versus_ia_nativa.inc, versus_voices_c6.inc, mode_i18n.h, the arenas' .ini files
+    (versus/arenas), Versus CPU players, the game's own soldiers fighting for players 2-4, and docs/modding. Every
+    change carries a tag; TT_VS_OLD<TAG>=1 brings back what was there before it. Split screen (TT_SPLIT) stays off
+    and out of the menu. See SURVIVAL_CONQUEST.md.
+  - 2.0.4, merging it: _putenv for the Linux and macOS builds (win32_compat_host.c: "NAME=VALUE" by _putenv_s);
+    twotowers_manual.c declares sub_0011AF30_gen at file level, so the generator keeps the game's CreatePushBuffer as
+    _gen for the 8 MB push buffers' wrap (manual_scan finds wraps only at the start of a line).
+  - 2.0.4, main menu: the list as it was in 2.0.3 (Co-op, Versus and Exit at the game's step); Survival (item 7) and
+    Conquest (item 8) in a column of their own at the right (x 405-605, at Credits' and Co-op's heights). side_pad:
+    right from any item of the list into it, up and down in it, left or B back to the item it was entered from; A or
+    Start opens it as before. The mouse: mm_jump_to knows our elements by address (the column's, Co-op, Versus,
+    Exit), so hovering either word selects it at once; the swoosh follows the column.
+  - 2.0.5, custom textures (issue #24): textures_custom, pictures named by the game texture's ID (as the dumps name
+    it: 24F5177B.png, 24F5177B_boromir.dds), in it or any folder inside it, PNG/BMP/DDS, any size. Drawn as they are
+    (no matching by look, no alphafix/bleed, no sky check) and before anything else: ultra_lookup and
+    ultra_lookup_known look at them first. nv2a_ultra.inc: ultra_custom_poll looks at the folder at the start and every
+    2 s (new or changed pictures get a new place in the index, every texture paired again); ultra_custom_file reads a
+    BC7 DDS as it is, anything else through textures_ultra/custom_cache/<path>_<time>_<size>.dds, made once by the
+    title's converter (lang_ultra.cpp tt_ul_convert: PNG, 24/32-bit BMP, BC7 DDS). RECOMP_ULTRA_CUSTOM_OFF,
+    RECOMP_ULTRA_CUSTOM_NOWATCH. g_uban (the sky check) sized by the index's room, not its count at the time.
+  - 2.0.5, texture dumps: a textures_dump folder in the game's folder dumps without RECOMP_TEX_DUMP, and the dumps
+    are PNG files (transparency kept; tt_ul_write_png), BMP with RECOMP_TEX_DUMP_BMP. See TEXTURES.md.
+  - 2.0.5, transparency made the game texture's (nv2a_ultra.inc ultra_alpha_set, lang_ultra.cpp tt_ul_alphafix, copies in
+    textures_ultra/alpha_cache, made once): a pack picture whose transparency did not match the game texture's (kept
+    out before) given the game texture's alpha, scaled up, instead (mode 2); a textures_custom picture with no alpha of
+    its own given the game texture's (3); a picture paired with a light sheet (the select wheel's white layers, alpha
+    only) drawn white (4). RECOMP_ULTRA_ALPHA_OLD: as before.
+  - 2.0.5, the heroes' light sheets (93BF9CC5 Aragorn's, 39BF9CC5 Legolas's, 90BF9CC5 Gimli's, 80BF9CC5 Isildur's:
+    white, the shine in their alpha, stage 2 with the skin on stage 0). On the select wheel the game binds the chosen
+    hero's for every hero drawn (the others and the guests: the shine on the wrong places, white blobs); in a level a
+    guest as hero 4 has Isildur's. There (menus.c xbox_SheetSetMode: 1 the wheel, 2 a level with a guest, heroes.c
+    tt_guest_in_level) a hero's skin gets his own sheet as last bound (sheet_note, its picture if replaced) and a skin
+    with none, or whose sheet is not loaded yet, a white one with no alpha: no shine (sheet_fix). Nothing is made from
+    the skins (the first take derived a sheet from each; taken out). Levels without a guest: as the game draws them.
+    RECOMP_SHEET_OLD: as before; RECOMP_SHEETLOG logs the draws and each swap.
+  - 2.0.5, textures_custom takes pictures named as the pack's too ("tex1_..._14.png"): drawn wherever that pack picture
+    would be (ultra_redir: every index place with the name -> the picture's), as a textures_custom picture (as it is,
+    the game's transparency if it has none). Dumping (textures_dump) also writes _pictures.txt: each ID and the
+    picture it gets.
+  - 2.0.5, the texture dumps in a folder per screen (nv2a_sw3d.inc xbox_TexDumpSetPlace; menus.c tt_texdump_place):
+    Title screen, Main menu, Options, Co-op/Versus/Survival/Conquest menus, Map select, Character select, Load and save,
+    Results (9), Upgrades (10), Saving, Levels/<level file> (heroes.c tt_level_code), Movies and start-up; a texture in
+    each folder of a screen it is decoded on. RECOMP_TEX_DUMP_FLAT: all in one folder, as before.
+  - 2.0.5, a textures_custom picture whose name ends "_solid" (24F5177B_solid.png, tex1_..._14_solid.png) is drawn as
+    it is, never given the game texture's transparency (ultra_custom_solid; ultra_pack_key leaves "_solid" out).
+  - 2.0.5, the main menu's Survival and Conquest (the right-hand column) answered the mouse only once the pad or keys
+    had chosen one of them: the pointer takes a list's items it has seen chosen or in the chosen one's column
+    (target_at), and the column was neither. Now always the pointer's on the main menu (a playtest).
+  - 2.0.4, Survival and Conquest are played, never watched: Survival's players and Conquest's player 1 are always Human (options.c vs_sv_human, vs_ctrl_now: the menu
+    shows Human, < > leave it, the match's tt_vs_cpu 0 for players 1-4; the grid's hint "Y: Pick the rest"). The saved
+    p1-p4_control stay for the other modes. TT_VS_OLD_SVCPU: as before.
+  - 2.0.4, Conquest on the Breached Wall (18HOLE1): P1's spawns (start and respawn) in the play between the points
+    (versus_conquest.inc cq_hole_band): the hidden graph sites nearest a side's front were Rohan's stair behind the great
+    door and Isengard's ground behind the catapult, both shut off (a playtest). Rohan from y -100, Isengard to y 5 (point B itself is in the catapult's frame), never
+    the stair (x < -15, y < -100); a second pass takes a seen site in the band before none. TT_VS_OLDHOLESPAWN: as before.
+  - 2.0.4, a model's centre (its instance +0x214, the test of whether it is on screen) kept on its character in Versus,
+    Survival and Conquest (vs_model_centre): the game moves it only while the model is drawn, so off screen it stayed
+    behind and the model with it -- in Survival the heroes and the enemies walked 11-17 units from theirs and were gone,
+    their weapons, markers and health bars still there (a playtest log). Put back at him when more than 3 units off (was 20
+    once drawn), and every living drawn character's, not only the heroes'. TT_VS_OLDMODELCENTRE: as before.
+  - 2.0.4, Survival and Conquest taken out of the release (PR #25's Versus improvements kept): keeping them working on
+    every map was too much to playtest. The main menu's right-hand column is gone (menus.c mm_sv_on) and the Versus menu's
+    modes are Deathmatch and Troll Battle again (options.c vs_mode_open; tt_vs_survival and tt_vs_conquest off, a saved
+    mode 2 or 3 read as Deathmatch). Their code stays in the source, unreached. TT_VS_NEWMODES=1: both back (development).
+  - 2.0.4, co-op's hero select: player 1's pick was undone at once and players 2-4 never chose (a playtest: three clicks to
+    take a hero, the players' markers blinking, every player the same hero). heroes.c stamps the select (tt_select_obj_t)
+    by its clock, tt_sim_tick, odd since PR #25's REV2 and so up to 1 ms ahead of GetTickCount in menus.c: the plain
+    difference went round to 4294967295 ms and the select was taken as left. Compared signed now (menus.c sel_fresh).
+  - 2.0.4, co-op with player 1 a hero of the game's own and player 2 (to 4) an extra hero: player 1 mangled in the cutscenes
+    (Fangorn's most). The level built with player 2's skin added had the cutscenes' clips of the hero -- player 1's --
+    retargeted to player 2's bones (heroes.c cine_clips_build). Now only to player 1's own skin (s_build_cine; p2only: left
+    as they are); HEROES_BUILD 156, the levels built before rebuilt. TT_OLDCOOPCINE: as before.
+  - 2.0.4, the Versus menu at 85-90 fps (the others 700-900): the Ent's test read the ini (giants_in_deathmatch) at every
+    call, many a frame in the grid's hero list (a playtest log: 11.5 ms of the game's code a frame). Read at most every 2 s.
+  - 2.0.4, Display Options' Frame Rate: the F10 panel's twelve (30 to 300, Unlocked), one setting. Its three columns were the
+    list's first three -- Unlocked set 75 fps, and a rate set on F10 had no column.
+  - 2.0.4, Controls' Sensitivity dragged by the mouse: shown at once, set on letting go (options.c s_sens_drag). Set as it
+    moved, the pointer's own speed changed under the hand (and at Normal it went back to the system pointer's place): the
+    knob stuck or jumped. TT_OLDSENSDRAG: as before.
+  - 2.0.4, Impossible: General Options' Difficulty takes a click on it (from another difficulty: Expert first, then it); a click
+    on another turns it off. New Game's difficulty screen: the pointer over Impossible shows it, off again once the pointer
+    leaves without a click -- it was set by passing over and kept, and games were started on it by the keys or pad after (a
+    playtest: "it selects itself"). TT_OLDIMPHOVER, TT_OLDGOCLICK: as before.
+  - 2.0.4, General Options' Right past Expert (Impossible) only by the player's own press with the row seen this moment
+    (menus.c s_go_t, 100 ms; not while a press of ours goes): the pointer's Right for another row's value, the row's cursor
+    not yet moved off Difficulty, turned Impossible on. TT_OLDIMPKEYS: as before.
+  - 2.0.4, Versus without a leash for any player (twotowers_manual.c vs_leash_on): the arenas' soft pull and their 4 s
+    put-back (versus_arena.inc vs_arena_soft_leash, C5R), and three and four players' 21 units from the others' middle, off --
+    players were put back toward each other, player 1 the most (a playtest; Amon Hen's log: 10 put-backs, 100 pulls in two
+    matches). The map's edge (its pathmaps) still holds them in. TT_VS_LEASHON=1: as before.
+  - 2.0.4, Impossible: the third blow fells (was the second; a playtest asked three). twotowers_manual.c imp_rule: a blow from
+    above two thirds of his most health leaves two thirds (and more than a third), from above a third a third, from a third or
+    less he falls -- one tier a blow however hard; the pre-hit test's last tier a third (was half). Solo and co-op alike; the
+    other difficulties as they were. TT_IMP2HITS: the second, as before.
+  - 2.0.4, co-op players 3 and 4: the perfect meter's ring round their small medallion again (twotowers_manual.c, the
+    experience gauge's q 5). The ring is a fan (0xC8940: +8,+0xC its middle, its width the radius) and the game adds 24 to every
+    fan vertex (0xE1370) before the 0.925 screen shrink, which the sprites (the medallion) don't get; player 1's 40,389 is laid out
+    for that (its middle at his medallion's 64 across, 34 below its middle). Scaling the 24 with the rest put the small ring below
+    and right of the small medallion (a playtest's picture). Now: player 1's offset from his medallion's middle, scaled, with the
+    24 taken off unscaled; player 4's middle mirrored in the fan's terms. Its radius as 2.0.1's. TT_PXRING_OLD2: 2.0.1's place.
+    Test switches: TT_PXRINGANG (a fixed angle), TT_PXRINGXY, TT_PXRINGSHOT, TT_PXRINGLOG.
+  - 2.0.4, the texture settings split in three (nv2a_ultra.inc, gfx_menu.c, options.c, twotowers_host.h, setup_launcher.cpp,
+    recomplauncher.json): "High resolution menu text" ([Display] hires_menu_text, GFX_ULTRA_TEXT, on by default: the menus' own
+    pictures, textures_ultra/ and lang_cache/ -- as Ultra textures were without the GLOS69 folder), "Ultra textures (GLOS69)"
+    ([Display] ultra_textures, GFX_ULTRA: the pack's pictures, and the pack's build), "Ultra textures (custom)" ([Display]
+    ultra_custom, GFX_ULTRA_CUSTOM: textures_custom). Each picture is used only while its setting is on (the look-alike search
+    only among those; every texture paired again when one changes). An ini from before with ultra_textures=1 and no
+    ultra_custom: textures_custom on, as before. In the F10 panel, the Display page and the launchers. The two settings
+    read by number in twotowers_manual.c (wide cutscenes, the E3 HUD -- 27 had become the full-screen resolution) by key.
+  - 2.0.4, Colour grading and Grading amount under Colour on the F10 panel's Graphics page (no longer on More) and on the
+    Display page, and in the launchers; their notes (and Colour's) give the recommended look: Vivid colour, Rich grading.
+  - 2.0.4, textures_custom's character folders (twotowers_manual.c tt_texcat_*, nv2a_sw3d.inc texcat_note / xbox_TexCatSetFolder,
+    nv2a_pb_exec.c, nv2a_gl.inc, nv2a_d3d11.inc, nv2a_ultra.inc): a folder per character (heroes, extra heroes, enemies, bosses,
+    allies, Menus; tools/textures_custom). With Ultra textures (custom) on, each character's skinned draw (0x2D5C0) is marked in
+    the pushbuffer -- a NO_OPERATION 0x7A6C0000 | his folder's tag before it, 0 after (D3D's put pointer, [0x124180]) -- and
+    every texture the renderer binds under a mark goes once into his folder: its ID and size in _texture_IDs.txt, the game's
+    picture in originals (never read by textures_custom). The drawn object's character: his +0x3D0 list's +4 (noted as his
+    methods run, tt_coop_enter); a weapon's or shield's carrier (+0x11C); a player's played hero (an extra hero's own name);
+    in the menus, Menus. Names from the actors' (lesserOrcMeleeObj6 -> "Orc (Lesser)", a table), anyone else's split into
+    words. TT_TEXCAT=1/0: on/off whatever the setting.
+  - 2.0.4, Versus: Gates of Moria, Amon Hen, Fangorn and the Plains of Rohan open to explore again -- 2.0.3's camera
+    (vs_camera_legacy, with 3 and 4 players) and its ground and fall rules (vs_explore_map); the other maps keep the arena camera
+    (Mount Doom, Orthanc Summit, Hornburg Courtyard ...). TT_VS_ARENACAMALL: the arena camera everywhere.
+  - 2.0.4, Versus menu with the mouse (menus.c, options.c): our pages take the pointer before the galleries' rule (the menu's
+    picture behind is as big as a gallery picture, and every click there went as Left or Right: the modes "can't be clicked",
+    a click "jumps to something else"); with the arenas' pictures open, passing over the other rows on the way to them leaves
+    them open (another row by a click, or resting on it 0.35 s). TT_OLDVSGAL / TT_VS_OLDGALHOVER: as before.
+  - 2.0.4, the Versus menu's hero and arena pictures in textures_custom ("Versus menu/<hero>", "Versus menu/Arena - <arena>"):
+    the title's own textures, watched by their data address (xbox_TexCatWatch) as they are drawn with the menu's elements.
+  - 2.0.4, Versus: the kill move on a player standing does nothing at all -- no stab guard, no banner, none of his two guards
+    used (vs_stab_on_ground: falling, lying or getting up, 44-54, or down).
+  - 2.0.4, Versus CPUs and the bow: off it for 4 s, at him with the blade, when out of arrows (+0x304) or 2.6 s drawn with not
+    one gone (two CPUs stood drawing their bows at each other for a whole match: Orthanc Summit, four players); the no-bow
+    time whatever the build. [VSCPU] ... leaves the bow. TT_VS_OLDAMMO / TT_VS_OLDBOWCAP: as before. TT_VS_BOWLOG: [BOW] lines.
+  - 2.0.4, Ultra textures on a solid game texture (the characters' skins, alpha all 255): the picture drawn solid too (the
+    fixer's mode 1) -- a pack picture's own alpha (the GameCube's) made characters see-through in places and took their
+    lighting; a pack picture of yours (named as GLOS69's) on a texture with transparency: the game's (mode 2). A textures_custom
+    picture named by its ID keeps its own transparency only where the game's texture has some. RECOMP_ULTRA_OLDALPHA2: as before.
+  - 2.0.4, Versus CPUs one state each (vs_cpu[VS_MAXP]): players 2, 3 and 4's CPUs shared one -- the plan, the aim, the shots
+    written by each in turn -- and two stood shooting at each other a whole match (a playtest, Orthanc Summit, four players);
+    after giving up the bow, 5 s at him with the blade (was 2.5). TT_VS_SHAREDCPU / TT_VS_OLDNOBOW: as before.
+  - 2.0.4, the Co-op / Versus menu's choice leaving Options: B held on every pad the game reads for 200 ms (not 8 reads), and
+    again every 1.5 s while Options stays up -- after a match and the way back to the Versus menu, Start Match left a black
+    screen on Options (a playtest; a restart cleared it). TT_OPT_OLDEXIT: as before. [COOPMENU] still on Options ... out again.
+  - 2.0.4, Versus: players 3 and 4's Perfect ring not drawn (players 1 and 2 have none in Versus); co-op keeps it. TT_VS_PXRING: shown.
+  - 2.0.4, the Versus menu's rows by the pointer: each row's box on its words (4 lower, Start Match 6 more room above) -- a click
+    on Start Match's lower half changed Players (a playtest). TT_VS_OLDROWHIT: as before.
+  - 2.0.4, Versus's kill move by any player into any player (1-4, every mode): the thrust known by the hit itself -- its kind
+    (+0x18 = 6) and its weapon's carrier (+0x11C) -- not by each player's last box kind (kept until his next: players 3 and 4's
+    thrusts, and those into them, were missed or put on the wrong player). TT_VS_OLDSTABWHO: as before.
+  - 2.0.4, still on Options 3 s after the Co-op / Versus menu's choice (B not taken, after a match and the way back): left as
+    the Back leaf leaves it, for the main menu (its screen to go back to set to 4 if it was another). TT_OPT_NOFORCEEXIT: not.
+  - 2.0.4, textures_custom's character folders: the pushbuffer marks only in play (screen 6) -- written in the front end's draws
+    (the Options screen, from the main menu or the pause) they left the screen black and the game stuck there (a playtest:
+    Start Match after a match, and Options from the pause in Versus). No Menus folder. TT_TEXCAT_MENUS: the menus too, as before.
+  - 2.0.4, "High resolution menu text" only the words: the fonts and the word pictures of textures_ultra/ui (ultra_text_ids:
+    the fonts, Level N, Upgrade points, the ratings, Loading; or textures_ultra/ui_text.txt) and lang_cache; the rest of
+    textures_ultra/ui (the HUD's icons, the upgrade screens, the level select's pictures, effects) with "Ultra textures (GLOS69)"
+    (a playtest: the menu text setting turned the boss icons and the upgrade screens on). RECOMP_ULTRA_UIALLTEXT: as before.
+    The settings' notes, the ini's, the launchers' and textures_ultra's README say so.

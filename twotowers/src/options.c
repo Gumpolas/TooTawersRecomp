@@ -41,8 +41,8 @@ extern void xbox_GfxSetIndex(int id, int v);
 enum { GFX_FPS, GFX_FULLSCREEN, GFX_ASPECT, GFX_SCALE, GFX_ANISO, GFX_MIPS, GFX_AA,
        GFX_VSYNC, GFX_STRETCH, GFX_VP, GFX_BRIGHT, GFX_SHARP, GFX_COLOR,
        GFX_PROMPTS, GFX_HUDPOS, GFX_MENUFILL, GFX_MOVIEFILL, GFX_MOUSE, GFX_MOUSE_SENS, GFX_CURSOR_SIZE,
-       GFX_MOUSE_AIM, GFX_MOUSE_INVERT, GFX_SPRINT, GFX_MOUSE_STEER, GFX_WINSIZE, GFX_ULTRA, GFX_WIDE_SCENES,
-       GFX_FS_RES };
+       GFX_MOUSE_AIM, GFX_MOUSE_INVERT, GFX_SPRINT, GFX_MOUSE_STEER, GFX_WINSIZE, GFX_ULTRA, GFX_ULTRA_TEXT, GFX_ULTRA_CUSTOM, GFX_WIDE_SCENES,
+       GFX_FS_RES, GFX_E3HUD, GFX_E3PICKUPS, GFX_LOOK, GFX_LOOKSTR };
 extern const char *xbox_GfxItemName(int id, int v);
 
 /* the game's Options page elements we copy */
@@ -66,7 +66,7 @@ typedef struct {
     const char *names[24];    /* short names for the choices (columns, cycling) */
 } Row;
 static const Row s_display[] = {
-    { "Frame Rate:", GFX_FPS, K_COLS, { "30", "60", "Unlocked" } },
+    { "Frame Rate:", GFX_FPS, K_CYCLE, { "30", "60", "75", "90", "100", "120", "144", "165", "200", "240", "300", "Unlocked" } },   /* (2.0.4) the F10 panel's list, one setting: the 3 columns were its first 3 (Unlocked set 75) */
     { "Display Mode:", GFX_FULLSCREEN, K_COLS, { "Window", "Borderless", "Exclusive" } },
     { "Full Screen Res:", GFX_FS_RES, K_CYCLE, { 0 } },   /* (the monitor's own: their names from the settings) */
     { "Window Size:", GFX_WINSIZE, K_CYCLE, { "Automatic", "1280x720", "1280x960", "1600x900", "1920x1080", "1920x1200",
@@ -75,7 +75,9 @@ static const Row s_display[] = {
     { "Resolution:", GFX_SCALE, K_CYCLE, { "1x", "2x", "3x", "4x", "2160p", "5x", "6x", "7x", "8x", "9x", "10x", "11x", "12x" } },
     { "Anisotropic:", GFX_ANISO, K_SLIDER, { 0 } },
     { "Mipmaps:", GFX_MIPS, K_COLS, { "Off", "On" } },
-    { "Ultra Textures:", GFX_ULTRA, K_COLS, { "Off", "On" } },
+    { "Hi-Res Menu Text:", GFX_ULTRA_TEXT, K_COLS, { "Off", "On" } },   /* (2.0.4) the three texture settings */
+    { "Ultra (GLOS69):", GFX_ULTRA, K_COLS, { "Off", "On" } },
+    { "Ultra (Custom):", GFX_ULTRA_CUSTOM, K_COLS, { "Off", "On" } },
     { "Wide Cutscenes:", GFX_WIDE_SCENES, K_COLS, { "Off", "On" } },
     { "Anti-aliasing:", GFX_AA, K_CYCLE, { "Off", "FXAA", "MSAA 2x", "MSAA 4x", "MSAA 8x", "MSAA 4x+FXAA", "MSAA 8x+FXAA" } },
     { "VSync:", GFX_VSYNC, K_COLS, { "Off", "On" } },
@@ -84,6 +86,8 @@ static const Row s_display[] = {
     { "Brightness:", GFX_BRIGHT, K_SLIDER, { 0 } },
     { "Sharpening:", GFX_SHARP, K_SLIDER, { 0 } },
     { "Colour:", GFX_COLOR, K_COLS, { "Original", "Vivid", "Muted" } },
+    { "Colour Grading:", GFX_LOOK, K_CYCLE, { "None", "Cinema", "Rich", "Shadow" } },   /* (2.0.4) under Colour, as in the F10 panel */
+    { "Grading Amount:", GFX_LOOKSTR, K_CYCLE, { "25%", "50%", "75%", "Full" } },
     { "HUD Widescreen:", GFX_HUDPOS, K_COLS, { "Edges", "Centred" } },
     { "Menus:", GFX_MENUFILL, K_COLS, { "Fill", "Original" } },
     { "Movies:", GFX_MOVIEFILL, K_COLS, { "As Made", "Fill" } },
@@ -243,7 +247,10 @@ static void coop_set(int i, int v)
 }
 /* a row's value: the F10 settings, or ours */
 static int opt_count(int id) { return id >= GFX_COOP ? s_coop_cnt[id - GFX_COOP] : xbox_GfxItemCount(id); }
-static int opt_get(int id) { return id >= GFX_COOP ? tt_coop_setting(id - GFX_COOP) : xbox_GfxIndex(id); }
+/* (2.0.4) the Sensitivity knob dragged by the mouse: shown at once, set on letting go -- set as it moved, the pointer's own speed
+ * changed under the hand (and at Normal it goes back to the system pointer's place): the knob stuck or jumped (a playtest) */
+static int s_sens_drag = -1;
+static int opt_get(int id) { if (id == GFX_MOUSE_SENS && s_sens_drag >= 0) return s_sens_drag; return id >= GFX_COOP ? tt_coop_setting(id - GFX_COOP) : xbox_GfxIndex(id); }
 static void opt_set(int id, int v) { if (id >= GFX_COOP) coop_set(id - GFX_COOP, v); else xbox_GfxSetIndex(id, v); }
 
 /* (1.9.6) each co-op player's device (src/input/xinput_device.c): -1 automatic, 0 the keyboard and mouse, n the n-th
@@ -384,7 +391,7 @@ static volatile uint32_t s_fe_before = 4;   /* the last screen before Options (5
  * presses that item of the main menu with co-op kept on (New Game: then the difficulty screen with the co-op
  * Difficulty as the game's). B: back to the main menu, co-op off */
 volatile int tt_coop_screen_req, tt_coop_menu_go;
-static int s_exit_frames;
+static int s_exit_frames; static void opt_leave(void);
 static const char *const s_cm_top[2] = { "New Game", "Load Game" };
 /* (1.9.7) the Versus menu (menus.c: the main menu's Versus opens Options on it): Start at the top right, then each
  * player's hero and the arena. Start goes as the Co-op menu's New Game (tt_coop_menu_go 1: the main menu's New Game
@@ -633,7 +640,8 @@ static int vs_arena_cq(int i) {
 static int vs_arena_mode(int i) { return s_vs_mode == 1 ? (vs_arena_troll(i) ? 1 : -1) : s_vs_mode == 2 ? (vs_arena_surv(i) ? 2 : -1) : s_vs_mode == 3 ? (vs_arena_cq(i) ? 3 : -1) : 0; }
 extern int tt_heroes_on(void);
 static int vs_old19(void) { return getenv("TT_VS_OLD19") != NULL; }   /* (B19) rollback: no Survival */
-static int vs_mode_open(int m) { if (vs_cqm()) return m == 3; if (vs_svm()) return m == 2; if (m == 3) return 0; return m == 0 || (m == 1 && tt_heroes_on()) || (m == 2 && !vs_old19() && !vs_b22()); }   /* (B22: Survival from the main menu, the Versus menu without it) */
+int tt_newmodes_on(void) { static int v = -1; if (v < 0) { const char *e = getenv("TT_VS_NEWMODES"); v = e && atoi(e) == 1; } return v; }   /* (2.0.4) Survival and Conquest: off (menus.c mm_sv_on) */
+static int vs_mode_open(int m) { if (m >= 2 && !tt_newmodes_on()) return 0; if (vs_cqm()) return m == 3; if (vs_svm()) return m == 2; if (m == 3) return 0; return m == 0 || (m == 1 && tt_heroes_on()) || (m == 2 && !vs_old19() && !vs_b22()); }   /* (B22: Survival from the main menu, the Versus menu without it) */
 #define VS_NARENA ((int)(sizeof s_vs_arenas / sizeof s_vs_arenas[0]))
 /* (The128ReBits v2, block 7) the map selector: Random, an arena of the mode drawn at the start ([Versus] arena_random=1),
  * and the arenas' pictures (vg_draw_gallery). TT_VS_OLD7=1: the arena row as before (the name only, no Random) */
@@ -656,8 +664,19 @@ static void vs_ctrl_load(void)
         s_vs_ctrl[pl] = v < 0 || v >= VS_NCTRL ? 0 : v;
     }
 }
+/* (2.0.4) Survival and Conquest are played, never watched: Survival's players and Conquest's player 1 are always Human
+ * (the CPU choices off; the menu shows Human and < > leave it). Conquest's rival hero and party stay the CPU's
+ * (vs_cpu_base). The saved controls are kept for the other modes. TT_VS_OLD_SVCPU: as before */
+static int vs_sv_human(int pl)
+{
+    if (pl < 0 || pl > 3 || getenv("TT_VS_OLD_SVCPU")) return 0;
+    if (s_vs_mode == 2) return !vs_old19() && !vs_old20();
+    return s_vs_mode == 3 && pl == 0;
+}
+static int vs_ctrl_now(int pl) { return vs_sv_human(pl) ? 0 : s_vs_ctrl[pl]; }
 static void vs_ctrl_change(int pl, int d)
 {
+    if (vs_sv_human(pl)) { tt_dbg("[VSMENU] player %d: Human (Survival and Conquest are Human only)\n", pl + 1); return; }
     static const char *const key[4] = { "p1_control", "p2_control", "p3_control", "p4_control" };
     char ini[MAX_PATH], t[8];
     vs_ctrl_load();
@@ -680,7 +699,7 @@ static int vs_cpu_base(int pl)
     if (pl >= 4) { int k; if (!tt_vs_menu_on) return 2; vs_ctrl_load(); for (k = 1; k < 4; k++) if (s_vs_ctrl[k] > 0) return s_vs_ctrl[k]; return 2; }   /* (B12: players 5-8 the CPU; B13: at the menu's bots' level) */
     if (!tt_vs_menu_on) return 0;
     vs_ctrl_load();
-    return s_vs_ctrl[pl];
+    return vs_ctrl_now(pl);
 }
 /* (The128ReBits v2, B10b) the pause's bot level (menus.c: X, the J key, or a click on the note's third line): every CPU player
  * of this match at that level from now on (tt_vs_cpu is read every frame), and the Versus menu's controls set to it when it
@@ -891,7 +910,12 @@ static int vs_hero_mode_ok(int pl, int h)
     }
     if (s_vs_mode == 1) return h == VS_TROLL_HERO || h == VS_ENT_HERO || h == VS_YARDTROLL_HERO;
     if (h == VS_TROLL_HERO || h == VS_YARDTROLL_HERO) return 0;
-    if (h == VS_ENT_HERO) { char ini[MAX_PATH]; coop_ini(ini, sizeof ini); return GetPrivateProfileIntA("Versus", "giants_in_deathmatch", 0, ini) != 0; }
+    if (h == VS_ENT_HERO) {   /* (2.0.4) the ini read at most every 2 s: read here for every hero test, many a frame in the Versus menu's grid,
+         * it took the menu from 700 to under 90 fps (a playtest log: 11.5 ms of the game's code a frame) */
+        static int v = -1; static DWORD at;
+        if (v < 0 || GetTickCount() - at > 2000u) { char ini[MAX_PATH]; coop_ini(ini, sizeof ini); v = GetPrivateProfileIntA("Versus", "giants_in_deathmatch", 0, ini) != 0; at = GetTickCount(); }
+        return v;
+    }
     if (pl == 0 && s_vs_arenas[s_vs_arena].level == 1 && h >= 1 && h <= 3 && getenv("TT_VS_HEROBYARENA")) return 0;
     return 1;   /* (1.9.9: the same hero for both if they like -- player 2 the other's copy) */
 }
@@ -1047,8 +1071,8 @@ static void vs_px_picks(void)
 }
 int tt_vs_mode(void) { const char *e = getenv("TT_VS_MODE"); return e ? atoi(e) : 0; }   /* (Find the Shield: TT_VS_MODE=1, testing only) */
 int tt_vs_troll_mode(void) { return getenv("TT_VS_TROLL") ? 1 : s_vs_mode == 1; }   /* (1.9.9) Troll Battle */
-int tt_vs_survival(void) { return getenv("TT_VS_TROLL") ? 0 : getenv("TT_VS_SURVIVAL") ? 1 : s_vs_mode == 2 && !vs_old19(); }   /* (B19) Survival */
-int tt_vs_conquest(void) { const char *e = getenv("TT_VS_CONQUEST"); if (e) return atoi(e) == 1; return tt_vs_menu_on && s_vs_mode == 3 && vs_cqm(); }   /* (B28) Conquest: from its own menu item (TT_VS_CONQUEST=1 for the bots) */
+int tt_vs_survival(void) { return getenv("TT_VS_TROLL") ? 0 : getenv("TT_VS_SURVIVAL") ? 1 : s_vs_mode == 2 && !vs_old19() && tt_newmodes_on(); }   /* (B19) Survival */
+int tt_vs_conquest(void) { const char *e = getenv("TT_VS_CONQUEST"); if (e) return atoi(e) == 1; return tt_vs_menu_on && s_vs_mode == 3 && vs_cqm() && tt_newmodes_on(); }   /* (B28) Conquest: from its own menu item (TT_VS_CONQUEST=1 for the bots) */
 int tt_vs_surv_best(int waves)   /* (B19) the waves survived: the best on record before ([Versus] survival_best); a better one kept */
 {
     char ini[MAX_PATH], v[16]; int best;
@@ -1361,6 +1385,15 @@ static int vg_b_local(void)
 /* the pictures: a 64 x 64 swizzled 32-bit texture each, made once -- a copy of the Options markers' texture object and
  * header (64 x 64) with our own pixels, as the background's (draw_coopmenu); never written again (the renderer knows a
  * texture by a few hundred of its bytes: one changed in place may not show). [VS_NHERO]: white, for frames and panels */
+/* (2.0.4) the menu's pictures in textures_custom's folders (Versus menu/<hero>, Versus menu/Arena - <arena>): once each, while
+ * Ultra textures (custom) is on -- a picture of yours there, by its ID, replaces it (tt_texcat_watch, nv2a_sw3d.inc) */
+static void vg_tc_watch(uint32_t obj, const char *name)
+{
+    extern int tt_texcat_watch(uint32_t data_off, const char *name); static uint32_t done[96]; static int nd; int k; uint32_t blk;
+    for (k = 0; k < nd; k++) if (done[k] == obj) return;
+    blk = G32(obj + 0x10); if (!blk) return;
+    if (tt_texcat_watch(G32(blk + 0x30), name) && nd < 96) done[nd++] = obj;
+}
 static uint32_t s_vg_tex[VS_NHERO + 1]; static signed char s_vg_tex_st[VS_NHERO + 1];
 static uint32_t vg_tex(int i)
 {
@@ -1386,6 +1419,7 @@ static uint32_t vg_tex(int i)
         s_vg_tex[i] = obj; s_vg_tex_st[i] = 1;
         if (i < VS_NHERO) tt_dbg("[VSGRID] %s: picture, texture %08X (format %08X -> %08X)\n", s_vs_heroes[i][1], obj, G32(sd + 0x38), G32(blk + 0x38));
     }
+    if (s_vg_tex_st[i] == 1 && i < VS_NHERO) { char nm[64]; snprintf(nm, sizeof nm, "Versus menu/%s", s_vs_heroes[i][1]); vg_tc_watch(s_vg_tex[i], nm); }
     return s_vg_tex_st[i] == 1 ? s_vg_tex[i] : 0;
 }
 static void vg_quad(uint32_t obj, int x, int y, int w, int h, uint32_t col)
@@ -1419,7 +1453,7 @@ static void vg_value(int r, char *t, int n)
     else if (r == 4 && (vs_svm() || vs_cqm()) && vs44_menu_diff(s_vs_mode)) snprintf(t, n, "%s", vs42_diff_text(s_vs_mode));
     else if (r == 4) snprintf(t, n, "%s", tt_vs_mode_label(s_vs_mode));
     else if (r == 5) snprintf(t, n, "%s", tt_vs_camera_mode() ? "Whole fight" : "Follow player");
-    else if (r >= 6) { if (r - 6 >= np) snprintf(t, n, "Not playing"); else { vs_ctrl_load(); snprintf(t, n, "%s", s_vs_ctrls[s_vs_ctrl[r - 6]]); } }
+    else if (r >= 6) { if (r - 6 >= np) snprintf(t, n, "Not playing"); else { vs_ctrl_load(); snprintf(t, n, "%s", s_vs_ctrls[vs_ctrl_now(r - 6)]); } }
 }
 /* (The128ReBits v2, block 7) the map selector: while the Arena row is chosen, the mode's arenas' pictures in the heroes'
  * place (tt_vs_arena_pixels, heroes.c: the game's level-select medallions, Isengard's still for Orthanc's two), Random
@@ -1446,6 +1480,7 @@ static uint32_t vg_atex(int a)
         s_vg_atex[a] = obj; s_vg_atex_st[a] = 1;
         tt_dbg("[B7] %s: picture, texture %08X\n", nm, obj);
     }
+    if (s_vg_atex_st[a] == 1) { char nm[64]; snprintf(nm, sizeof nm, "Versus menu/Arena - %s", a < VS_NARENA ? s_vs_arenas[a].name : "Random"); vg_tc_watch(s_vg_atex[a], nm); }
     return s_vg_atex_st[a] == 1 ? s_vg_atex[a] : 0;
 }
 static int vg_gallery(void) { return vs_b7_on() && s_vg_focus == 1 && s_vg_row == 2; }
@@ -1518,7 +1553,7 @@ static void vb_fill(void)
             if (h < 0) h = first >= 0 ? first : s_vs_hero[k];
         }
         s_vs_hero[k] = h; s_vg_ready[k] = 1; filled++;
-        tt_dbg("[UI10B] fill: player %d %s (%s)\n", k + 1, s_vs_heroes[h][1], s_vs_ctrls[s_vs_ctrl[k]]);
+        tt_dbg("[UI10B] fill: player %d %s (%s)\n", k + 1, s_vs_heroes[h][1], s_vs_ctrls[vs_ctrl_now(k)]);
     }
     if (filled) {
         memcpy(was, s_vs_hero, sizeof was); vs_fix(); vg_unready(was, -1);
@@ -1584,8 +1619,8 @@ static void vb_hint(void)
     int np = vg_n(), k, open = 0, lv = 0; char t[48];
     if (!vb_grid_on() || s_vg_help) return;
     vs_ctrl_load();
-    for (k = 1; k < np; k++) { if (!s_vg_ready[k]) open = 1; if (!lv && s_vs_ctrl[k] > 0) lv = s_vs_ctrl[k]; }
-    if (open) snprintf(t, sizeof t, "Y: Fill with CPU");
+    for (k = 1; k < np; k++) { if (!s_vg_ready[k]) open = 1; if (!lv && vs_ctrl_now(k) > 0) lv = vs_ctrl_now(k); }
+    if (open) snprintf(t, sizeof t, "%s", vs_sv_human(0) ? "Y: Pick the rest" : "Y: Fill with CPU");
     else if (lv) snprintf(t, sizeof t, "Y: Bot level %s", s_vs_ctrls[lv] + 6);
     else return;
     text_el(T_LABEL, 24, back_y(), 0, COL_OFF, t);
@@ -1708,7 +1743,7 @@ static void vg_draw(void)
         else if (s_vs_mode == 0 && vg_n() == 4 && (s_vs_format == 1 || s_vs_format == VS_4V4)) snprintf(t, sizeof t, s_vs_format == VS_4V4 ? "P%d+%d - Team %d" : "P%d - Team %d", k + 1, s_vs_format == VS_4V4 ? k + 5 : (k & 1) + 1, (k & 1) + 1);   /* (B13: with his bot, "P1+5 - Team 1") */
         else snprintf(t, sizeof t, "P%d", k + 1);
         text_el(T_VALUE, x, y + 3, VG_CW, s_vg_col[k], t);
-        text_el(T_VALUE, x, y + 20, VG_CW, COL_OFF, s_vs_ctrls[s_vs_ctrl[k]]);
+        text_el(T_VALUE, x, y + 20, VG_CW, COL_OFF, s_vs_ctrls[vs_ctrl_now(k)]);
         if (fin9_on()) {   /* (FIN9) the side, and the soldier who ascends to its hero */
             text_el(T_VALUE, x, y + 20, VG_CW, 0xFFFFFFFFu, c6s_menu_faction(fin9_side()));
             text_el(T_VALUE, x, y + 37, VG_CW, COL_OFF, fin9_side() ? "Uruk-hai" : tt_mode_text("Soldier", "Soldado"));
@@ -1801,13 +1836,13 @@ static void draw_coopmenu(void)
             if (w->gfx == 8 || w->gfx == 9) {   /* players 3 and 4: their control */
                 vs_ctrl_load();
                 if (tt_vs_n() < w->gfx - 5) snprintf(t3, sizeof t3, "Not playing");
-                else snprintf(t3, sizeof t3, "%s", s_vs_ctrls[s_vs_ctrl[w->gfx - 6]]);
+                else snprintf(t3, sizeof t3, "%s", s_vs_ctrls[vs_ctrl_now(w->gfx - 6)]);
             }
             if (w->gfx == 10 || w->gfx == 11) {   /* their heroes */
                 if (tt_vs_n() < w->gfx - 7) snprintf(t3, sizeof t3, "Not playing");
                 else snprintf(t3, sizeof t3, "%s", s_vs_heroes[s_vs_hero[w->gfx - 8]][1]);
             }
-            text_el(T_VALUE, s_colx[0] + 12, y, 340, sel ? COL_ON : COL_OFF, w->gfx >= 7 ? t3 : w->gfx >= 5 ? (vs_ctrl_load(), s_vs_ctrls[s_vs_ctrl[w->gfx - 5]]) : w->gfx == 4 ? s_vs_modes[s_vs_mode] : w->gfx == 3 ? (s_vs_mode == 2 && !vs_old20() ? vs_sv_start_name() : s_vs_goals[s_vs_goal_i]) : w->gfx == 2 ? (s_vs_arena_rand && vs_b7_on() ? "Random" : s_vs_arenas[s_vs_arena].name) : s_vs_heroes[s_vs_hero[w->gfx]][1]);
+            text_el(T_VALUE, s_colx[0] + 12, y, 340, sel ? COL_ON : COL_OFF, w->gfx >= 7 ? t3 : w->gfx >= 5 ? (vs_ctrl_load(), s_vs_ctrls[vs_ctrl_now(w->gfx - 5)]) : w->gfx == 4 ? s_vs_modes[s_vs_mode] : w->gfx == 3 ? (s_vs_mode == 2 && !vs_old20() ? vs_sv_start_name() : s_vs_goals[s_vs_goal_i]) : w->gfx == 2 ? (s_vs_arena_rand && vs_b7_on() ? "Random" : s_vs_arenas[s_vs_arena].name) : s_vs_heroes[s_vs_hero[w->gfx]][1]);
             text_el(T_VALUE, 585, y, 40, COL_OFF, ">");
             continue;
         }
@@ -1949,7 +1984,15 @@ void tt_opt_filter(unsigned long port, XState *st)
         return;
     }
     if (s_page == PG_COOPMENU && s_exit_frames > 0) {   /* New / Load chosen: the game leaves Options (B held a few frames) */
-        memset(p, 0, sizeof *p); p->bAnalogButtons[1] = 255; s_exit_frames--;
+        /* (2.0.4) held on every pad the game reads for 200 ms, not 8 reads: after a match and the way back to the Versus menu the
+         * game listens on another port, the 8 reads went to the others and Start Match left the screen black on Options (a
+         * playtest: "happens often when leaving a game back to the versus menu then starting a new match"); and again every 1.5 s
+         * while Options stays (tt_opt_tick). TT_OPT_OLDEXIT: as before */
+        static uint32_t t0; uint32_t now = GetTickCount();
+        memset(p, 0, sizeof *p); p->bAnalogButtons[1] = 255;
+        if (getenv("TT_OPT_OLDEXIT")) { s_exit_frames--; return; }
+        if (!t0 || s_exit_frames == 8) { t0 = now; s_exit_frames = 7; }
+        if (now - t0 > 200u) { s_exit_frames = 0; t0 = 0; }
         return;
     }
     {   /* (1.9.8) B or Back on the first page or the Co-op / Versus menu, from any device: every pad the game reads gets
@@ -2246,6 +2289,7 @@ static int vg_mouse(float x, float y, int moved, int clk)
 {
     int lst[VS_NHERO], n = vg_list(lst), np = vg_n(), i;
     if (!moved && !clk) return 1;
+    if (clk && getenv("TT_MOUSELOG")) tt_dbg("[VGMOUSE] click at %.0f,%.0f: focus %d row %d cell %d gallery %d help %d\n", x, y, s_vg_focus, s_vg_row, s_vg_cur, vg_gallery(), s_vg_help);
     if (s_vg_help) { if (clk) { s_vg_help = 0; move_sound(); } return 1; }   /* (B10b: a click closes the rules) */
     if (vg_gallery()) {   /* (block 7) an arena's picture: that arena; elsewhere over the gallery nothing */
         int l[VS_NARENA + 1], cur, na = vg_gallery_list(l, &cur);
@@ -2277,9 +2321,18 @@ static int vg_mouse(float x, float y, int moved, int clk)
         if (vb_text_on() && x >= 284 && x < 372) { if (clk) { s_vg_help = 1; move_sound(); tt_dbg("[UI10B] the rules shown (mouse)\n"); } return 1; }
     }
     for (i = 0; i < VG_NROW; i++) {   /* a setting */
-        int ry = vg_vy(i);
+        int ry = vg_vy(i) + (getenv("TT_VS_OLDROWHIT") ? 0 : 4);   /* (2.0.4) the row's box on its words: they sit 16 below the row's top
+            * (the marker's 17), the box was 4 too high -- a click on Start Match's lower half went to Players (a playtest) */
         if (vg_hide(i)) continue;
-        if (x < VG_PX - 4 || x >= 636 || y < ry || y >= ry + VG_PSTEP) continue;
+        if (x < VG_PX - 4 || x >= 636 || y < ry - (i == 0 ? 6 : 0) || y >= ry + VG_PSTEP) continue;   /* (Start Match: a little more room above) */
+        /* (2.0.4) the arenas' pictures open (the Arena row chosen): passing over the other rows on the way to them leaves them open --
+         * the rows between closed them and the heroes' grid came back under the pointer, a click there chose a hero (a playtest: the
+         * arena select "jumps to something else"). Another row by a click, or the pointer resting on it 0.35 s. TT_VS_OLDGALHOVER: as before */
+        if (vg_gallery() && i != 2 && !clk && !getenv("TT_VS_OLDGALHOVER")) {
+            static int hr = -1; static uint32_t ht;
+            if (hr != i) { hr = i; ht = GetTickCount(); return 1; }
+            if (GetTickCount() - ht < 350u) return 1;
+            hr = -1; }
         if (s_vg_focus != 1 || s_vg_row != i) { s_vg_focus = 1; s_vg_row = i; move_sound(); }
         if (clk) { if (i == 0) vg_start(); else vg_row_change(i, x < VG_PX + 64 + 93 ? -1 : 1); }
         return 1;
@@ -2367,6 +2420,18 @@ void tt_opt_tick(void)
         return;
     }
     if (s_page == PG_COOPMENU) {
+        {   /* (2.0.4) the choice made and Options still up 1.5 s on: B again (a black screen otherwise, the cover on and no way on) */
+            static uint32_t gt; static int tries;
+            if (!tt_coop_menu_go || s_exit_frames > 0 || G32(0x4AD050u) != 5 || getenv("TT_OPT_OLDEXIT")) { if (!tt_coop_menu_go) { gt = 0; tries = 0; } }
+            else if (!gt) gt = GetTickCount();
+            else if (GetTickCount() - gt > 1500u && tries < 6) { uint32_t o = s_opt_obj;
+                gt = GetTickCount(); tries++; s_exit_frames = 8;
+                tt_dbg("[COOPMENU] still on Options after the choice: out again (%d) -- its state %u, to screen %u, next %u\n", tries, o >= 0x10000u ? G32(o + 0x10) : 0, o >= 0x10000u ? G32(o + 8) : 0, o >= 0x10000u ? G32(o + 4) : 0);
+                if (tries >= 2 && o >= 0x10000u && !getenv("TT_OPT_NOFORCEEXIT")) {   /* (2.0.4) B not taken (after a match and the way back): left
+                    * as our Back leaf leaves it, for the main menu -- the screen it was to go back to may be play's, from the pause */
+                    if (G32(o + 8) != 4u) { tt_dbg("[COOPMENU] Options was to go back to screen %u: the main menu instead\n", G32(o + 8)); G32(o + 8) = 4u; }
+                    if (G32(o + 0x10) == 2u) opt_leave(); } }
+        }
         if (s_exit_frames > 0 || tt_coop_menu_go || G32(0x4AD050u) != 5) return;
         if (s_vsmenu && vg_on()) { vg_tick(edge); return; }
         if (edge & B_UP) { if (s_sel > 0) { s_sel--; move_sound(); } }
@@ -2445,7 +2510,7 @@ int tt_opt_mouse(float x, float y, int moved, int clk, int down)
     int n, i;
     const Row *r;
     s_mouse_down = down;
-    if (!ours()) { drag = -1; return 0; }
+    if (!ours()) { if (s_sens_drag >= 0) { int v = s_sens_drag; s_sens_drag = -1; opt_set(GFX_MOUSE_SENS, v); } drag = -1; return 0; }
     if (s_leave_pending) return 1;
     if (getenv("TT_MOUSELOG")) {   /* testing */
         static int lp = -1, lh = -1, ls = -1;
@@ -2498,14 +2563,18 @@ int tt_opt_mouse(float x, float y, int moved, int clk, int down)
     if (s_cap) return 1;   /* taking a key (a click is one too) */
     r = rows(&n);
     if (!r) return 1;
-    if (!down) drag = -1;
+    if (!down) {
+        if (s_sens_drag >= 0) { int v = s_sens_drag; s_sens_drag = -1; if (v != opt_get(GFX_MOUSE_SENS)) opt_set(GFX_MOUSE_SENS, v); }   /* (2.0.4) let go: set */
+        drag = -1;
+    }
     if (drag >= 0 && drag < n && r[drag].kind == K_SLIDER) {   /* a knob dragged */
         int cnt = opt_count(r[drag].gfx), v;
         if (cnt > 1) {
             v = (int)floorf((x - 262.0f) / 317.0f * (cnt - 1) + 0.5f);
             if (v < 0) v = 0;
             if (v > cnt - 1) v = cnt - 1;
-            if (v != opt_get(r[drag].gfx)) { opt_set(r[drag].gfx, v); move_sound(); }
+            if (r[drag].gfx == GFX_MOUSE_SENS && !getenv("TT_OLDSENSDRAG")) { if (v != opt_get(GFX_MOUSE_SENS)) { s_sens_drag = v; move_sound(); } }
+            else if (v != opt_get(r[drag].gfx)) { opt_set(r[drag].gfx, v); move_sound(); }
         }
         return 1;
     }

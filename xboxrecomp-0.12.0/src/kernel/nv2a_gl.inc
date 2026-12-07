@@ -342,15 +342,15 @@ static void gpu_filter_opts(void)
 static float g_post[20] = { 1, 0, 1, 0 };   /* brightness (gamma), sharpening, saturation; (2.0.0) the colour look */
 /* (2.0.0) the picture's adjustments from the settings, as the Direct3D 11 renderer's post_fill (1.9.7): brightness,
  * sharpening (a movie's own while one plays: "Movie sharpness") and saturation, and the More page's colour grading
- * (Athelas' four looks, MIT) -- the OpenGL renderer had only the first three, so "Colour grading" did nothing on
+ * (four looks) -- the OpenGL renderer had only the first three, so "Colour grading" did nothing on
  * Linux and macOS. (No HDR here.) */
 static void post_fill(void)
 {
-    static const float looks[4][11] = {   /* contrast, pivot, sat, vibrance, gamma, shadow rgb, light rgb */
-        { 1.00f, 0.30f, 1.00f, 0.00f, 1.00f,  0.000f, 0.000f,  0.000f,  0.000f, 0.000f,  0.000f },
-        { 1.12f, 0.30f, 1.06f, 0.15f, 0.97f, -0.012f, 0.006f,  0.028f,  0.045f, 0.018f, -0.030f },
-        { 1.08f, 0.30f, 1.30f, 0.35f, 0.93f,  0.000f, 0.000f,  0.000f,  0.010f, 0.005f,  0.000f },
-        { 1.15f, 0.30f, 0.72f, 0.00f, 1.05f, -0.020f, 0.000f,  0.025f,  0.012f, 0.006f, -0.006f } };
+    static const float looks[4][11] = {   /* contrast, offset, sat, vibrance, gamma, shadow rgb, light rgb */
+        { 1.00f,  0.000f, 1.00f, 0.00f, 1.00f,  0.000f, 0.000f, 0.000f,   0.000f, 0.000f,  0.000f },   /* None */
+        { 1.10f, -0.010f, 1.04f, 0.12f, 0.98f, -0.015f, 0.005f, 0.030f,   0.040f, 0.015f, -0.025f },   /* Cinema: cool shadows, warm lights */
+        { 1.06f,  0.000f, 1.25f, 0.30f, 0.95f,  0.000f, 0.000f, 0.000f,   0.012f, 0.006f,  0.000f },   /* Rich */
+        { 1.14f, -0.030f, 0.75f, 0.00f, 1.06f, -0.020f, 0.000f, 0.020f,   0.010f, 0.005f, -0.005f } };   /* Shadow */
     extern int xbox_MoviePlaying(void);
     int lk = xbox_GfxGet(GFX_LOOK); float st = xbox_GfxGetF(GFX_LOOKSTR), ms = xbox_GfxGetF(GFX_MOVIESHARP);
     if (lk < 0 || lk > 3) lk = 0;
@@ -1005,6 +1005,7 @@ static GLuint ultra_gpu_get(int idx)
     return 0;
 }
 
+static GLuint gtex_get(const Texture *t);
 static GLuint gtex_get(const Texture *t)
 {
     uint32_t ver = 0;
@@ -1013,8 +1014,11 @@ static GLuint gtex_get(const Texture *t)
     int i;
     s_ultra_used = 0;
     argb = texc_get_ver(t, &ver);
+    s_gtex_hash = 0;
     if (!argb) return 0;
+    s_gtex_hash = s_texc_last_hash;
     fhash_note(s_texc_last_hash);
+    if (s_tc_tag || s_tc_nwatch) texcat_note_at(t->offset, s_texc_last_hash, t->width, t->height, argb);
     if (s_texc_last_uidx >= 0 && g_ultra_on == 1 && ultra_sky_check(s_texc_last_uidx, t, s_3d.depth_test, s_3d.depth_mask)) {   /* Ultra textures: the pack's picture, once it is read */
         GLuint hd = ultra_gpu_get(s_texc_last_uidx);
         if (hd) { s_ultra_used = 1; return hd; }
@@ -1344,20 +1348,20 @@ static const char s_glsl_ps_tri[] =
 "  }\n"
 "  return c;\n"
 "}\n"
-/* (2.0.0) the colour looks (nv2a_d3d11_shaders.h's post_look): look = contrast, pivot, saturation, vibrance;
- * look2 = gamma, strength; a tint over the shadows and one over the lights */
+/* (2.0.0) the colour looks (nv2a_d3d11_shaders.h's post_look): look = contrast, offset, saturation,
+ * vibrance; look2 = gamma, strength; shade / light = the shadows' and the lights' tints */
 "vec3 post_look(vec3 c) {\n"
 "  if (look2.y <= 0.0) return c;\n"
-"  vec3 in0 = clamp(c, 0.0, 1.0);\n"
-"  vec3 x = look.y + (pow(in0, vec3(look2.x)) - look.y) * look.x;\n"
-"  x = max(x, vec3(0.0));\n"
-"  x = mix(x, 0.9 + 0.1 * (1.0 - 2.0 / (exp(min((x - 0.9) / 0.05, vec3(60.0))) + 1.0)), step(vec3(0.9), x));\n"
-"  float l = dot(x, vec3(0.2126, 0.7152, 0.0722));\n"
-"  float mx = max(x.r, max(x.g, x.b)), mn = min(x.r, min(x.g, x.b));\n"
-"  float sat = look.z * (1.0 + look.w * (1.0 - (mx - mn) / (mx + 1e-4)));\n"
-"  float ws = (1.0 - l) * min(l * 6.0, 1.0);\n"
-"  vec3 v = l + (x - l) * sat + ws * shade.rgb + l * light.rgb;\n"
-"  return mix(in0, clamp(v, 0.0, 1.0), look2.y);\n"
+"  vec3 src = clamp(c, 0.0, 1.0);\n"
+"  vec3 x = pow(src, vec3(look2.x));\n"
+"  x = (x - 0.5) * look.x + 0.5 + look.y;\n"
+"  vec3 h = max(x - 0.9, vec3(0.0)) / 0.1;\n"
+"  x = max(min(x, vec3(0.9)) + 0.1 * h / (1.0 + h), vec3(0.0));\n"
+"  float y = dot(x, vec3(0.299, 0.587, 0.114));\n"
+"  float ch = max(x.r, max(x.g, x.b)) - min(x.r, min(x.g, x.b));\n"
+"  x = y + (x - y) * (look.z + look.w * (1.0 - clamp(ch * 2.0, 0.0, 1.0)));\n"
+"  x += shade.rgb * (1.0 - smoothstep(0.0, 0.5, y)) + light.rgb * smoothstep(0.5, 1.0, y);\n"
+"  return mix(src, clamp(x, 0.0, 1.0), look2.y);\n"
 "}\n"
 "vec3 post_grade(vec3 c) {\n"
 "  c = pow(clamp(c, 0.0, 1.0), vec3(1.0 / post.x));\n"
@@ -1973,6 +1977,7 @@ static void gpu_bind_stages(void)
     tail.atest[0] = s_3d.alpha_test; tail.atest[1] = (int)s_3d.alpha_func; tail.atest[2] = (int)s_3d.alpha_ref;
     tail.atest[3] = s_stage[0].enabled;
 
+    uint32_t hk[4] = { 0, 0, 0, 0 };   /* (2.0.5: the stages' textures, for the wheel's light sheets) */
     for (k = 0; k < 4; k++) {
         const SwStage *S = &s_stage[k];
         int fl = 0, isd = 0;
@@ -2008,6 +2013,7 @@ static void gpu_bind_stages(void)
                 if (!S->normalized) { tail.sscale[k][0] = 1.0f / (float)gs->w; tail.sscale[k][1] = 1.0f / (float)gs->h; }
             } else {
                 tex[k] = gtex_get(&S->t);
+                hk[k] = s_gtex_hash;
             }
             if (!tex[k]) fl &= ~1;
             /* (a pack picture: always through its levels) */
@@ -2015,6 +2021,29 @@ static void gpu_bind_stages(void)
                                     (S->mip || (!gs && s_ultra_used)) && !gs && S->normalized);
         }
         tail.sflags[k] = fl;
+    }
+    sheet_log(hk, 4);
+    for (k = 1; k < 4; k++) {   /* (2.0.5) each his own light sheet (sheet_fix) */
+        int r;
+        sheet_note(hk, k);
+        if ((r = sheet_fix(hk, k)) < 0) continue;
+        if (r < 4) { GLuint st = gtex_get(&s_sheet_t[r]); if (st && s_gtex_hash == k_sheet[r][0]) { tex[k] = st; continue; } }
+        {   /* none: a sheet with no shine */
+            static GLuint none;
+            if (!none) {
+                static const uint32_t px = 0x00FFFFFFu;
+                glActiveTexture(GL_TEXTURE0);
+                glGenTextures(1, &none);
+                glBindTexture(GL_TEXTURE_2D, none);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, 0);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0);
+                glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+                glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+                glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 1, 1, 0, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, &px);
+                g_sh.tex_ok = 0;
+            }
+            if (none) tex[k] = none;
+        }
     }
     {
         PsKey *K = &g_pskey;

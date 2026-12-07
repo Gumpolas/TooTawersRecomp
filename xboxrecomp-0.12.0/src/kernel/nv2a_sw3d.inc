@@ -764,6 +764,16 @@ typedef struct {
 extern volatile uint32_t g_pb_runs;
 static TexCacheEnt s_texc[TEXC_SLOTS];
 static uint64_t s_texc_clock;
+/* (2.0.4) a texture's ID (the hash textures_custom names it by) from its address: the cache's entry for it, decoded already, or 0 */
+uint32_t xbox_TexHashAt(uint32_t off, uint32_t *w, uint32_t *h)
+{
+    int i;
+    for (i = 0; i < TEXC_SLOTS; i++) {
+        const TexCacheEnt *e = &s_texc[i];
+        if (e->argb && e->hash && ((e->off ^ off) & 0x03FFFFFFu) == 0) { if (w) *w = e->w; if (h) *h = e->h; return e->hash; }
+    }
+    return 0;
+}
 /* (1.9.3) Frames presented (the D3D11 renderer counts them). Swizzled
  * textures -- loaded art the CPU does not rewrite as it goes -- have their
  * content checked once a frame rather than once a kick: re-summing a couple
@@ -828,9 +838,70 @@ static uint32_t texc_sum(const Texture *t)
 static uint32_t s_texc_last_ver, s_texc_last_hash;
 static int s_texc_last_uidx = -1;
 static const uint32_t *texc_get(const Texture *t);
+/* (2.0.5) the heroes' light sheets (white, the shine in their alpha), each made for one hero's skin. On the select
+ * wheel the guests (heroes.c) and the heroes beside the chosen one are drawn with another hero's sheet, and in a level a
+ * guest playing as hero 4 with Isildur's: the shine on the wrong places. There a draw gets its own hero's sheet (the
+ * game's own, or the picture replacing it), and a skin with none of its own (a guest's) no shine; nothing is made.
+ * The hash of the texture last bound (gtex_get), the stages' of a draw, and the sheet's partner */
+static uint32_t s_gtex_hash;
+static const uint32_t k_sheet[4][2] = { { 0x93BF9CC5u, 0x7016C467u },   /* Aragorn's */
+                                        { 0x39BF9CC5u, 0x309C0622u },   /* Legolas's */
+                                        { 0x90BF9CC5u, 0xC29442F6u },   /* Gimli's */
+                                        { 0x80BF9CC5u, 0x74F8E8CDu } }; /* Isildur's */
+static uint32_t sheet_partner(uint32_t h)
+{
+    int i;
+    for (i = 0; i < 4; i++) if (k_sheet[i][0] == h) return k_sheet[i][1];
+    return 0;
+}
+/* set by the game each frame: 0 the game's draws as they are, 1 the select wheel, 2 a level with a guest as hero 4 */
+static volatile int g_sheet_mode;
+void xbox_SheetSetMode(int m) { g_sheet_mode = m; }
+static Texture s_sheet_t[4];   /* each hero's sheet as last bound (to bind it for him where another's is) */
+static int s_sheet_have[4];
+static void sheet_note(const uint32_t *hk, int k)
+{
+    int i;
+    if (k <= 0) return;
+    for (i = 0; i < 4; i++) if (hk[k] == k_sheet[i][0]) { s_sheet_t[i] = s_stage[k].t; s_sheet_have[i] = 1; }   /* (the wheel binds the chosen hero's for all) */
+}
+/* stage k's sheet in this draw: -1 as bound, 0..3 that hero's sheet, 4 none (no shine). RECOMP_SHEET_OLD: as before */
+static int sheet_fix(const uint32_t *hk, int k)
+{
+    static int on = -1;
+    int si, i;
+    if (on < 0) on = !getenv("RECOMP_SHEET_OLD");
+    if (!on || !g_sheet_mode || k <= 0 || !hk[0]) return -1;
+    for (si = 0; si < 4 && k_sheet[si][0] != hk[k]; si++) {}
+    if (si == 4 || hk[0] == k_sheet[si][1]) return -1;
+    if (g_sheet_mode == 2 && si != 3) return -1;   /* (a level: only Isildur's, the guest's hero 4) */
+    for (i = 0; i < 4 && hk[0] != k_sheet[i][1]; i++) {}
+    i = i < 4 && s_sheet_have[i] ? i : 4;
+    if (getenv("RECOMP_SHEETLOG")) {
+        static uint32_t seen[64][3]; static int ns; int q;
+        for (q = 0; q < ns && !(seen[q][0] == hk[0] && seen[q][1] == hk[k] && seen[q][2] == (uint32_t)i); q++) {}
+        if (q == ns && ns < 64) { seen[ns][0] = hk[0]; seen[ns][1] = hk[k]; seen[ns][2] = (uint32_t)i; ns++;
+            fprintf(stderr, "  [SHEET] mode %d: skin %08X with %08X -> %s\n", g_sheet_mode, hk[0], hk[k], i < 4 ? (i == 0 ? "Aragorn's sheet" : i == 1 ? "Legolas's sheet" : i == 2 ? "Gimli's sheet" : "Isildur's sheet") : "no shine"); fflush(stderr); }
+    }
+    return i;
+}
+static void sheet_log(const uint32_t *hk, int n)
+{
+    static uint32_t seen[256][4]; static int ns; int i, q, any = 0;
+    static int on = -1;
+    if (on < 0) on = getenv("RECOMP_SHEETLOG") != NULL;
+    if (!on) return;
+    for (i = 0; i < n; i++) if (sheet_partner(hk[i])) any = 1;
+    if (!any) return;
+    for (q = 0; q < ns; q++) if (!memcmp(seen[q], hk, 16)) return;
+    if (ns < 256) memcpy(seen[ns++], hk, 16);
+    fprintf(stderr, "  [SHEET] stages %08X %08X %08X %08X\n", hk[0], hk[1], hk[2], hk[3]); fflush(stderr);
+}
 /* Every decoded texture passes here once per (re)decode.
  *  - RECOMP_TEX_DUMP=<dir>: each distinct texture (by content hash) is saved
  *    once as <dir>/<hash>_<w>x<h>_f<fmt>.bmp, for finding textures to change.
+ *    (2.0.5) Without it, a folder named textures_dump in the game's folder.
+ *    The hash is the ID a picture of textures_custom is named by.
  *  - xbox_TexRecolorSet(hash, mode): the title's texture mods (recolour).
  * The hash is FNV-1a over the decoded ARGB pixels, so it is the same every
  * run and every load of that texture. */
@@ -877,6 +948,32 @@ static uint32_t texrec_amber(uint32_t c)
 }
 
 static int s_texc_hook_changed;
+/* (2.0.5) the dumps as PNG files (transparency kept, opened by any editor), when the title gives a writer: argb as the
+ * decoder has it (B G R A bytes) */
+static int (*s_texdump_png)(const char *path, const uint32_t *argb, int w, int h);
+static const char *s_texdump_dir;   /* (2.0.5: the dump's folder, for nv2a_ultra.inc's list of pictures) */
+void xbox_TexDumpSetPngWriter(int (*fn)(const char *path, const uint32_t *argb, int w, int h)) { s_texdump_png = fn; }
+/* (2.0.5) the dumps in a folder per screen ("Main menu", "Upgrades", "Levels/16ROHAN3"...), named by the title: each
+ * screen's textures together, a texture in each screen's folder it is decoded on */
+static const char *(*s_texdump_place)(void);
+void xbox_TexDumpSetPlace(const char *(*fn)(void)) { s_texdump_place = fn; }
+static void texdump_mkdirs(char *path)   /* (every folder of the path made) */
+{
+    char *p;
+    for (p = path + 1; ; p++) {
+        if (*p == '/' || *p == '\\' || !*p) {
+            char c = *p;
+            *p = 0;
+#ifdef _WIN32
+            CreateDirectoryA(path, NULL);
+#else
+            mkdir(path, 0755);
+#endif
+            *p = c;
+            if (!c) break;
+        }
+    }
+}
 static uint32_t texc_hook(uint32_t *argb, const Texture *t)
 {
     static const char *dump = (const char *)1;
@@ -885,16 +982,43 @@ static uint32_t texc_hook(uint32_t *argb, const Texture *t)
     s_texc_hook_changed = 0;
     for (i = 0; i < n; i++) h = (h ^ argb[i]) * 16777619u;
     h ^= (t->width << 16) | t->height;
-    if (dump == (const char *)1) { dump = getenv("RECOMP_TEX_DUMP"); dump_big = getenv("RECOMP_TEX_DUMP_ALL") != NULL; }
+    if (dump == (const char *)1) {
+        dump = getenv("RECOMP_TEX_DUMP"); dump_big = getenv("RECOMP_TEX_DUMP_ALL") != NULL;
+        if (!dump || !dump[0]) {   /* (2.0.5) or a folder named textures_dump in the game's folder: made, the textures are saved there */
+            static char dd[600];
+            struct stat st;
+            const char *r = getenv("RECOMP_ULTRA_ROOT");
+            snprintf(dd, sizeof dd, "%s/textures_dump", r && r[0] ? r : ".");
+            dump = stat(dd, &st) == 0 && (st.st_mode & S_IFDIR) ? dd : NULL;
+            if (dump) { fprintf(stderr, "  [TEXDUMP] saving the game's textures in textures_dump (by their IDs, for textures_custom)\n"); fflush(stderr); }
+        }
+        s_texdump_dir = dump;
+    }
     if (dump && (n < 512u * 448u || dump_big)) {    /* not movie frames / full-screen surfaces */
-        static uint32_t seen[8192]; static int ns;
+        static uint32_t seen[32768]; static int ns;
+        static char lastsub[128];
+        char dir[700], sub[128];
+        uint32_t key = h;
         int k;
-        for (k = 0; k < ns && seen[k] != h; k++) {}
-        if (k == ns && ns < 8192) {
-            char nm[400]; FILE *o;
-            seen[ns++] = h;
-            snprintf(nm, sizeof nm, "%s/%08X_%ux%u_f%02X.bmp", dump, h, t->width, t->height, t->color & 0xFF);
-            if ((o = fopen(nm, "wb"))) {
+        const char *pl = s_texdump_place && !getenv("RECOMP_TEX_DUMP_FLAT") ? s_texdump_place() : NULL;
+        snprintf(sub, sizeof sub, "%s", pl ? pl : "");
+        for (k = 0; sub[k]; k++) {   /* (a folder's name: no characters Windows refuses) */
+            char c = sub[k];
+            if (c == ':' || c == '*' || c == '?' || c == '"' || c == '<' || c == '>' || c == '|' || c == '\\') sub[k] = '_';
+        }
+        for (k = 0; sub[k]; k++) key = (key ^ (uint8_t)sub[k]) * 16777619u;
+        if (sub[0]) snprintf(dir, sizeof dir, "%s/%s", dump, sub); else snprintf(dir, sizeof dir, "%s", dump);
+        for (k = 0; k < ns && seen[k] != key; k++) {}
+        if (k == ns && ns < 32768) {
+            char nm[800]; FILE *o = NULL;
+            seen[ns++] = key;
+            if (strcmp(sub, lastsub)) { snprintf(lastsub, sizeof lastsub, "%s", sub); texdump_mkdirs(dir); }
+            snprintf(nm, sizeof nm, "%s/%08X_%ux%u_f%02X.png", dir, h, t->width, t->height, t->color & 0xFF);
+            if (!s_texdump_png || getenv("RECOMP_TEX_DUMP_BMP") || !s_texdump_png(nm, argb, (int)t->width, (int)t->height)) {
+                snprintf(nm, sizeof nm, "%s/%08X_%ux%u_f%02X.bmp", dir, h, t->width, t->height, t->color & 0xFF);
+                o = fopen(nm, "wb");
+            }
+            if (o) {
                 uint8_t hd[54] = { 'B', 'M' }; uint32_t img = n * 4, tot = img + 54; int32_t hh = -(int32_t)t->height;
                 memcpy(hd + 2, &tot, 4); hd[10] = 54; hd[14] = 40; memcpy(hd + 18, &t->width, 4); memcpy(hd + 22, &hh, 4);
                 hd[26] = 1; hd[28] = 32; memcpy(hd + 34, &img, 4);
@@ -924,6 +1048,87 @@ static uint32_t texc_hook(uint32_t *argb, const Texture *t)
 }
 
 #include "nv2a_ultra.inc"
+
+/* ---- (2.0.4) textures_custom's character folders. The title marks each character's draw in the pushbuffer (a NO_OPERATION
+ * with 0x7A6C0000 | its tag, 0 after it: nv2a_pb_exec.c) and names each tag's folder (xbox_TexCatSetFolder). Every texture
+ * drawn under a tag goes, once, into its folder's _texture_IDs.txt (its ID and size), and its picture into the folder's
+ * originals (left out by textures_custom): the IDs to name a picture by, and the game's own picture to start from ---- */
+static volatile uint32_t s_tc_tag;
+static char *s_tc_folder[4096];
+static struct { uint32_t tag, hash; } s_tc_seen[16384];
+int xbox_TexCatRootOk(void) { char p[700]; struct stat st; snprintf(p, sizeof p, "%s/textures_custom", ultra_root()); return stat(p, &st) == 0 && (st.st_mode & S_IFDIR); }
+void xbox_TexCatSetFolder(int tag, const char *name)   /* (its folder made, with a note on what is in it) */
+{
+    char p[800], rd[860]; FILE *f; struct stat st;
+    if (tag <= 0 || tag >= 4096 || !name || s_tc_folder[tag]) return;
+    snprintf(p, sizeof p, "%s/textures_custom/%s", ultra_root(), name);
+    texdump_mkdirs(p);
+    s_tc_folder[tag] = strdup(p);
+    snprintf(rd, sizeof rd, "%s/README.txt", p);
+    if (stat(rd, &st) != 0 && !strcmp(name, "Menus") && (f = fopen(rd, "w"))) {
+        fprintf(f, "Menus: the characters drawn in the menus\n\n"
+                   "_texture_IDs.txt lists the textures of the models the menus draw that belong to no one in a level (the\n"
+                   "character select's heroes, the upgrade and results screens), and originals has the game's own picture of each.\n"
+                   "They fill in as the menus show them, with the setting \"Ultra textures (custom)\" on.\n\n"
+                   "A hero on the wheel mostly uses the same textures as in the levels: his own folder's pictures change him here too.\n"
+                   "To change one listed here: copy its picture from originals into this folder (or any folder in textures_custom),\n"
+                   "keep its ID at the start of the name, and paint it.\n");
+        fclose(f);
+    } else if (stat(rd, &st) != 0 && (f = fopen(rd, "w"))) {
+        const char *bn = strrchr(name, '/'); bn = bn ? bn + 1 : name;
+        fprintf(f, "Textures for %s\n\n"
+                   "_texture_IDs.txt lists the textures the game draws %s with, by their IDs and sizes, and the originals\n"
+                   "folder has the game's own picture of each. Both fill in as %s appears in the game, with the setting\n"
+                   "\"Ultra textures (custom)\" on.\n\n"
+                   "To change one: copy its picture from originals into this folder, keep its ID at the start of the name\n"
+                   "(\"24F5177B.png\" or \"24F5177B_my_version.png\"), and paint it. Any size; PNG, BMP or DDS.\n"
+                   "It replaces that texture wherever the game uses it: in play, on the character select's wheel, in the\n"
+                   "upgrade and results screens. Saved while the game runs, it shows a moment later.\n"
+                   "The pictures in originals are never used: they are there to start from.\n", bn, bn, bn);
+        fclose(f);
+    }
+}
+/* (2.0.4) pictures the title makes itself (the Versus menu's heroes and arenas): their texture's data address, and the folder
+ * they go to when drawn (no pushbuffer mark for them: they are drawn with the menu's elements, later) */
+static struct { uint32_t off; int tag; } s_tc_watch[160]; static volatile int s_tc_nwatch;
+void xbox_TexCatWatch(uint32_t data_off, int tag)
+{
+    int i, n = s_tc_nwatch;
+    for (i = 0; i < n; i++) if (!((s_tc_watch[i].off ^ data_off) & 0x03FFFFFFu)) { s_tc_watch[i].tag = tag; return; }
+    if (n < 160) { s_tc_watch[n].off = data_off; s_tc_watch[n].tag = tag; s_tc_nwatch = n + 1; }
+}
+static void texcat_note_t(uint32_t h, uint32_t w, uint32_t hh, const uint32_t *argb, uint32_t tag);
+static void texcat_note_at(uint32_t off, uint32_t h, uint32_t w, uint32_t hh, const uint32_t *argb)
+{
+    uint32_t tag = s_tc_tag; int i;
+    if (!tag) for (i = 0; i < s_tc_nwatch; i++) if (!((s_tc_watch[i].off ^ off) & 0x03FFFFFFu)) { tag = (uint32_t)s_tc_watch[i].tag; break; }
+    if (tag) texcat_note_t(h, w, hh, argb, tag);
+}
+static void texcat_note(uint32_t h, uint32_t w, uint32_t hh, const uint32_t *argb) { texcat_note_t(h, w, hh, argb, s_tc_tag); }
+static void texcat_note_t(uint32_t h, uint32_t w, uint32_t hh, const uint32_t *argb, uint32_t tag)
+{
+    uint32_t k, i; const char *fo; char p[900]; FILE *f; struct stat st;
+    if (!tag || !h || tag >= 4096 || !(fo = s_tc_folder[tag])) return;
+    k = ((h * 2654435761u) ^ (tag * 40503u)) & 16383u;
+    for (i = 0; i < 16384; i++, k = (k + 1) & 16383u) {
+        if (s_tc_seen[k].tag == tag && s_tc_seen[k].hash == h) return;
+        if (!s_tc_seen[k].tag) break;
+    }
+    if (i == 16384) return;
+    s_tc_seen[k].tag = tag; s_tc_seen[k].hash = h;
+    if (w < 8 || hh < 8) return;   /* (a dot of colour, a lookup table: not a picture to paint) */
+    if (!argb) { for (i = 0; i < TEXC_SLOTS; i++) if (s_texc[i].argb && s_texc[i].hash == h && s_texc[i].w == w && s_texc[i].h == hh) { argb = s_texc[i].argb; break; } }
+    snprintf(p, sizeof p, "%s/_texture_IDs.txt", fo);
+    {   /* (listed once: the file may hold it from an earlier game) */
+        int there = 0; char ln[64], id[16];
+        snprintf(id, sizeof id, "%08X", h);
+        if ((f = fopen(p, "r"))) { while (fgets(ln, sizeof ln, f)) if (!strncmp(ln, id, 8)) { there = 1; break; } fclose(f); }
+        if (!there && (f = fopen(p, "a"))) { fprintf(f, "%08X   %ux%u   originals/%08X_%ux%u.png\n", h, w, hh, h, w, hh); fclose(f); }
+    }
+    snprintf(p, sizeof p, "%s/originals", fo); texdump_mkdirs(p);
+    snprintf(p, sizeof p, "%s/originals/%08X_%ux%u.png", fo, h, w, hh);
+    if (argb && stat(p, &st) != 0 && s_texdump_png) s_texdump_png(p, argb, (int)w, (int)hh);
+}
 
 /* (1.9.5) A whole texture decoded at once, giving exactly what
  * sample_texture gives texel by texel: a DXT block decoded once for its 16

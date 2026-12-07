@@ -314,4 +314,14 @@ int _putenv_s(const char *name, const char *value)
     return setenv(name, value, 1) == 0 ? 0 : errno;
 }
 
+int _putenv(const char *nv)   /* "NAME=VALUE" ("NAME=" removes it), as the CRT's */
+{
+    char name[256];
+    const char *eq = nv ? strchr(nv, '=') : NULL;
+    size_t n;
+    if (!eq || eq == nv || (n = (size_t)(eq - nv)) >= sizeof name) return -1;
+    memcpy(name, nv, n); name[n] = 0;
+    return _putenv_s(name, eq + 1) == 0 ? 0 : -1;
+}
+
 #endif /* !_WIN32 */

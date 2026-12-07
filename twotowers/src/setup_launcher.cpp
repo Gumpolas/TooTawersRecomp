@@ -495,8 +495,12 @@ static void gfxBuildOptions()
         {{L"As made (4:3)", L"0"}, {L"Fill the width (black bands cut off)", L"1"}}});
     g_gfx.push_back({L"Widescreen cutscenes", L"wide_scenes", L"0",
         {{L"Off (4:3, side bars)", L"0"}, {L"On (the sky's edges can show)", L"1"}}});
-    g_gfx.push_back({L"Ultra textures", L"ultra_textures", L"0",
-        {{L"Off", L"0"}, {L"On (sharper menus and HUD; everything with the GLOS69 pack)", L"1"}}});
+    g_gfx.push_back({L"High resolution menu text", L"hires_menu_text", L"1",
+        {{L"On (sharper menu text and fonts)", L"1"}, {L"Off", L"0"}}});   /* (2.0.4) */
+    g_gfx.push_back({L"Ultra textures (GLOS69 pack)", L"ultra_textures", L"0",
+        {{L"Off", L"0"}, {L"On (sharper HUD, upgrade and level select pictures; every texture with the GLOS69 pack)", L"1"}}});
+    g_gfx.push_back({L"Ultra textures (textures_custom)", L"ultra_custom", L"0",
+        {{L"Off", L"0"}, {L"On (your own pictures in the textures_custom folder)", L"1"}}});
     g_gfx.push_back({L"Internal resolution", L"render_scale", L"1",
         {{L"1x  (640 x 480, original)", L"1"}, {L"2x  (1280 x 960)", L"2"}, {L"3x  (1920 x 1440)", L"3"}, {L"4x  (2560 x 1920)", L"4"}, {L"4.5x (2160 lines: 3840 x 2160 at 16:9)", L"4.5"}, {L"5x  (3200 x 2400)", L"5"}, {L"6x  (3840 x 2880)", L"6"}, {L"7x  (4480 x 3360)", L"7"}, {L"8x  (5120 x 3840)", L"8"},
          {L"9x  (5760 x 4320)", L"9"}, {L"10x (6400 x 4800)", L"10"}, {L"11x (7040 x 5280)", L"11"}, {L"12x (7680 x 5760)", L"12"}}});
@@ -513,7 +517,10 @@ static void gfxBuildOptions()
         {{L"Darker", L"0.85"}, {L"Original", L"1"}, {L"Brighter", L"1.15"}, {L"Brighter +", L"1.3"}, {L"Brightest", L"1.45"}}});
     g_gfx.push_back({L"Sharpening", L"sharpening", L"0",
         {{L"Off", L"0"}, {L"Low", L"0.4"}, {L"Medium", L"0.7"}, {L"High", L"1"}}});
-    g_gfx.push_back({L"Colour", L"colour", L"1", {{L"Original", L"1"}, {L"Vivid", L"1.25"}, {L"Muted", L"0.8"}}});
+    g_gfx.push_back({L"Colour", L"colour", L"1", {{L"Original", L"1"}, {L"Vivid (recommended, with Rich grading)", L"1.25"}, {L"Muted", L"0.8"}}});
+    g_gfx.push_back({L"Colour grading", L"colour_look", L"original", {{L"None", L"original"}, {L"Cinema (warm lights, cool shadows)", L"film"},
+        {L"Rich (recommended, with Vivid colour)", L"vivid"}, {L"Shadow (colder and darker)", L"dark"}}});   /* (2.0.4) under Colour */
+    g_gfx.push_back({L"Grading amount", L"look_strength", L"1", {{L"25%", L"0.25"}, {L"50%", L"0.5"}, {L"75%", L"0.75"}, {L"Full", L"1"}}});
     g_gfx.push_back({L"Button prompts", L"prompts", L"auto",
         {{L"Automatic (follows the pad or keys you use)", L"auto"}, {L"Xbox", L"xbox"}, {L"Xbox One", L"xboxone"}, {L"PlayStation", L"playstation"},
          {L"Keyboard / mouse (your bound keys)", L"keyboard"}}});
@@ -596,7 +603,7 @@ static LRESULT CALLBACK gfxProc(HWND h, UINT m, WPARAM wp, LPARAM lp)
             gfxSave();
             DestroyWindow(h);
             if (was != L"1" && iniGet(L"Display", L"ultra_textures", L"0") == L"1" && ultra_build::find_pack(exeDir()).empty())
-                MessageBoxW(g_hwnd, (std::wstring(T(L"Ultra textures are on: the menus, level select and HUD are sharper.\n\n")) +
+                MessageBoxW(g_hwnd, (std::wstring(T(L"Ultra textures (GLOS69 pack) are on.\n\n")) +
                                      T(L"For every texture, download the GameCube high-resolution texture pack (GLOS69) ") +
                                      T(L"from its author and put its GLOS69 folder here:\n\n") + exeDir().wstring() +
                                      T(L"\n\nThe launcher makes it ready the next time you press Play (once; a few minutes).")).c_str(),

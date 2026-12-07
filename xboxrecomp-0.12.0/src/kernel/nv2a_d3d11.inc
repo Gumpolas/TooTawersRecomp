@@ -143,14 +143,14 @@ static float g_post[24] = { 1, 0, 1, 0 };   /* brightness (gamma), sharpening, s
 static int g_hdr_on, g_hdr_want = -1, g_sc_recreate;   /* (1.9.7) HDR: on the screen now, asked for, the swap chain to be made again */
 static float g_hdr_peak = 600.0f;   /* the screen's peak brightness, nits */
 /* (1.9.7) the picture's adjustments from the settings: brightness, sharpening (a movie's own while one plays), saturation,
- * the colour look (Athelas' four, MIT) and HDR */
+ * the colour look (four of them) and HDR */
 static void post_fill(void)
 {
-    static const float looks[4][13] = {   /* contrast, pivot, sat, vibrance, gamma, shadow rgb, light rgb */
-        { 1.00f, 0.30f, 1.00f, 0.00f, 1.00f,  0.000f, 0.000f,  0.000f,  0.000f, 0.000f,  0.000f },
-        { 1.12f, 0.30f, 1.06f, 0.15f, 0.97f, -0.012f, 0.006f,  0.028f,  0.045f, 0.018f, -0.030f },
-        { 1.08f, 0.30f, 1.30f, 0.35f, 0.93f,  0.000f, 0.000f,  0.000f,  0.010f, 0.005f,  0.000f },
-        { 1.15f, 0.30f, 0.72f, 0.00f, 1.05f, -0.020f, 0.000f,  0.025f,  0.012f, 0.006f, -0.006f } };
+    static const float looks[4][13] = {   /* contrast, offset, sat, vibrance, gamma, shadow rgb, light rgb */
+        { 1.00f,  0.000f, 1.00f, 0.00f, 1.00f,  0.000f, 0.000f, 0.000f,   0.000f, 0.000f,  0.000f },   /* None */
+        { 1.10f, -0.010f, 1.04f, 0.12f, 0.98f, -0.015f, 0.005f, 0.030f,   0.040f, 0.015f, -0.025f },   /* Cinema: cool shadows, warm lights */
+        { 1.06f,  0.000f, 1.25f, 0.30f, 0.95f,  0.000f, 0.000f, 0.000f,   0.012f, 0.006f,  0.000f },   /* Rich */
+        { 1.14f, -0.030f, 0.75f, 0.00f, 1.06f, -0.020f, 0.000f, 0.020f,   0.010f, 0.005f, -0.005f } };   /* Shadow */
     extern int xbox_MoviePlaying(void);
     int lk = xbox_GfxGet(GFX_LOOK); float st = xbox_GfxGetF(GFX_LOOKSTR), ms = xbox_GfxGetF(GFX_MOVIESHARP);
     if (lk < 0 || lk > 3) lk = 0;
@@ -703,13 +703,18 @@ static ID3D11ShaderResourceView *gtex_get(const Texture *t)
                 && m->ep == texc_epoch(t) && m->wgen == s_wgen && m->trev == xbox_tex_rev && m->uon == g_ultra_on
                 && m->e->srv == m->srv && m->e->off == t->offset && m->e->color == t->color) {
             fhash_note(m->hash);
+            s_gtex_hash = m->hash;
+            if (s_tc_tag || s_tc_nwatch) texcat_note_at(t->offset, m->hash, t->width, t->height, NULL);
             m->e->used = ++g_clock;
             return m->srv;
         }
     }
     argb = texc_get_ver(t, &ver);
+    s_gtex_hash = 0;
     if (!argb) return NULL;
     fhash_note(s_texc_last_hash);
+    s_gtex_hash = s_texc_last_hash;
+    if (s_tc_tag || s_tc_nwatch) texcat_note_at(t->offset, s_texc_last_hash, t->width, t->height, argb);
     if (s_texc_last_uidx >= 0 && g_ultra_on == 1 && ultra_sky_check(s_texc_last_uidx, t, s_3d.depth_test, s_3d.depth_mask)) {   /* Ultra textures: the pack's picture, once it is read */
         ID3D11ShaderResourceView *hd = ultra_gpu_get(s_texc_last_uidx);
         if (getenv("RECOMP_ULTRA_STATELOG")) {   /* testing: the draw state of each pack picture's first uses */
@@ -1730,6 +1735,7 @@ static void gpu_bind_stages(void)
     tail.atest[0] = s_3d.alpha_test; tail.atest[1] = (int)s_3d.alpha_func; tail.atest[2] = (int)s_3d.alpha_ref;
     tail.atest[3] = s_stage[0].enabled;
 
+    uint32_t hk[4] = { 0, 0, 0, 0 };   /* (2.0.5: the stages' textures, for the wheel's light sheets) */
     for (k = 0; k < 4; k++) {
         const SwStage *S = &s_stage[k];
         int fl = 0, isd = 0;
@@ -1776,6 +1782,7 @@ static void gpu_bind_stages(void)
                 if (!S->normalized) { tail.sscale[k][0] = 1.0f / (float)gs->w; tail.sscale[k][1] = 1.0f / (float)gs->h; }
             } else {
                 { PT_T0(pt_t0); srv[k] = gtex_get(&S->t); PT_ADD(PT_TEX, pt_t0); }
+                hk[k] = s_gtex_hash;
                 if ((texc_epoch(&S->t) & 0xC0000000u) == 0) g_stg_lin = 1;   /* (checked again every run: see gpu_stages) */
             }
             if (!srv[k]) fl &= ~1;
@@ -1784,6 +1791,28 @@ static void gpu_bind_stages(void)
                                     (S->mip || (!gs && s_ultra_used)) && !gs && S->normalized);
         }
         tail.sflags[k] = fl;
+    }
+    sheet_log(hk, 4);
+    for (k = 1; k < 4; k++) {   /* (2.0.5) each his own light sheet (sheet_fix) */
+        int r;
+        sheet_note(hk, k);
+        if ((r = sheet_fix(hk, k)) < 0) continue;
+        if (r < 4) { ID3D11ShaderResourceView *sv = gtex_get(&s_sheet_t[r]); if (sv && s_gtex_hash == k_sheet[r][0]) { srv[k] = sv; continue; } }
+        {   /* none: a sheet with no shine */
+            static ID3D11Texture2D *nt; static ID3D11ShaderResourceView *none;
+            if (!none) {
+                static const uint32_t px = 0x00FFFFFFu;
+                D3D11_TEXTURE2D_DESC td; D3D11_SUBRESOURCE_DATA sd;
+                memset(&td, 0, sizeof td);
+                td.Width = 1; td.Height = 1; td.MipLevels = 1; td.ArraySize = 1;
+                td.Format = DXGI_FORMAT_B8G8R8A8_UNORM; td.SampleDesc.Count = 1;
+                td.Usage = D3D11_USAGE_IMMUTABLE; td.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+                sd.pSysMem = &px; sd.SysMemPitch = 4; sd.SysMemSlicePitch = 0;
+                if (SUCCEEDED(ID3D11Device_CreateTexture2D(g_dev, &td, &sd, &nt))
+                    && FAILED(ID3D11Device_CreateShaderResourceView(g_dev, (ID3D11Resource *)nt, NULL, &none))) none = NULL;
+            }
+            if (none) srv[k] = none;
+        }
     }
     {
         PsKey *K = &g_pskey;

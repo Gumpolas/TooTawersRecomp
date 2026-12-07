@@ -223,7 +223,10 @@ static int vs_b5_guard(VsCpu *c, int ma, int fi, int lvl, float df, float reach,
  * aimed up to 2.9 s for nothing, standing -- a playtest: "it stands still, then reacts"); given up with no lock 0.8 s after LT,
  * after two arrows, or one of its foes within 4.5 (a blade at hand), then no bow for 2.5 s. 1: given up. [B5] BOW */
 static uint32_t vs_b5_nobow[VS_MAXP];
-static int vs_b5_bow_ok(int ma, uint32_t now) { return !vs_b5_b24() || (int32_t)(now - vs_b5_nobow[ma & 7]) >= 0; }
+static void vs_b5_nobow_for(int ma, uint32_t now, uint32_t ms) { if ((int32_t)(now + ms - vs_b5_nobow[ma & 7]) > 0) vs_b5_nobow[ma & 7] = now + ms; }
+/* (2.0.4) arrows (axes, stones) left: its count (+0x304), as player 2's bot reads it. TT_VS_OLDAMMO: not looked at */
+static int vs_cpu_ammo(uint32_t self) { return getenv("TT_VS_OLDAMMO") || (self >= 0x10000u && (int16_t)MEM16(self + 0x304) > 0); }
+static int vs_b5_bow_ok(int ma, uint32_t now) { return (int32_t)(now - vs_b5_nobow[ma & 7]) >= 0; }   /* (2.0.4: the no-bow time whatever the build) */
 static int vs_b5_bow_quit(VsCpu *c, int ma, int *locked, uint32_t cm, uint32_t now)
 {
     static uint32_t lt[VS_MAXP]; static int s0[VS_MAXP]; int k = ma & 7, n = vs_ai_n(), p; const char *why = 0; uint32_t sa = vs_actor(ma);   /* (C2i: vs_ai_n) */
@@ -235,7 +238,7 @@ static int vs_b5_bow_quit(VsCpu *c, int ma, int *locked, uint32_t cm, uint32_t n
     else if (sa >= 0x10000u) for (p = 0; p < n; p++) { uint32_t a = vs_actor(p);
         if (p != ma && vs4_foes(ma, p) && vs4_alive(p) && a >= 0x10000u && hypotf(MEMF(a + 0xF0) - MEMF(sa + 0xF0), MEMF(a + 0xF4) - MEMF(sa + 0xF4)) < (vs_style(vs_skin_abs(ma))->kite && !getenv("TT_VS_OLDC2I") ? 3.8f : 4.5f)) { why = "a foe at hand"; break; } }   /* (C2i: an archer's 3.8, as plan 2's) */
     if (!why) return 0;
-    vs_b5_nobow[k] = now + 2500u; c->beat = 0;
+    vs_b5_nobow[k] = now + (getenv("TT_VS_OLDNOBOW") ? 2500u : 5000u); c->beat = 0;   /* (2.0.4: 5 s -- at him with the blade between, not arrow after arrow) */
     if (getenv("TT_VS_B5LOG")) tt_dbg("[B5] BOW t=%u P%d gives up the bow: %s (%u ms, %d arrows)\n", now, ma + 1, why, now - c->lt_t, c->shots - s0[k]);
     return 1;
 }

@@ -54,12 +54,18 @@ extern uint32_t tt_gcall(uint32_t va, uint32_t thisptr, int n, const uint32_t *a
 #define ITEM_COOP   4
 #define ITEM_VS     5   /* (1.9.7) Versus, under Co-op: Exit moves down to item 6 */
 /* (B22) Survival, its own mode under Versus: Exit moves down to item 7. TT_VS_OLD22=1 (or OLD21/OLD20, OLD19): not there */
-static int mm_sv_on(void) { const char *e; return !getenv("TT_VS_OLD19") && !((e = getenv("TT_VS_OLD22")) && atoi(e) == 1) && !((e = getenv("TT_VS_OLD21")) && atoi(e) == 1) && !((e = getenv("TT_VS_OLD20")) && atoi(e) == 1); }
-#define ITEM_SV     6
-/* (B28) Conquest, its own mode under Survival: Exit moves down to item 8. TT_VS_OLD28=1: not there */
+/* (2.0.4) Survival and Conquest taken out of the release (too much to keep working on every map): the column and the modes only with TT_VS_NEWMODES=1 */
+static int mm_sv_on(void) { const char *e; extern int tt_newmodes_on(void); return tt_newmodes_on() && !getenv("TT_VS_OLD19") && !((e = getenv("TT_VS_OLD22")) && atoi(e) == 1) && !((e = getenv("TT_VS_OLD21")) && atoi(e) == 1) && !((e = getenv("TT_VS_OLD20")) && atoi(e) == 1); }
+/* (B28) Conquest, its own mode under Survival. TT_VS_OLD28=1: not there */
 static int mm_cq_on(void) { const char *e = getenv("TT_VS_OLD28"); return mm_sv_on() && !(e && atoi(e) == 1); }
-#define ITEM_CQ     7
-#define ITEM_EXIT   (mm_cq_on() ? 8 : mm_sv_on() ? 7 : 6)
+/* (2.0.4) Survival and Conquest in a column of their own at the right of the main menu (right from any item, left or B back),
+ * the list as it was: Co-op, Versus, Exit. Their item numbers follow Exit's */
+#define ITEM_EXIT   6
+#define ITEM_SV     7
+#define ITEM_CQ     8
+#define SIDE_CX     505   /* the column's middle (640-wide frame) */
+#define SIDE_W      200
+static int s_side_from = ITEM_VS;   /* (the list's item the column was entered from: left goes back there) */
 static uint32_t s_vs_el, s_vs_txt;   /* its element and words (contiguous memory of ours) */
 static uint32_t s_sv_el, s_sv_txt;   /* (B22) Survival's */
 static uint32_t s_cq_el, s_cq_txt;   /* (B28) Conquest's */
@@ -173,19 +179,23 @@ static const uint32_t s_go_ring[3][2] = { { 0x00434AC4u, 0x00434BA0u }, { 0x0043
 static uint32_t s_go_el;   /* ours: the word, then the ring pair */
 static volatile int s_go_expert, s_go_row, s_go_seen;   /* the game's Expert chosen, the row the cursor's, seen this frame */
 static int s_go_hid[2];
+static DWORD s_go_t;   /* (2.0.4) when the row was last seen: its cursor and Expert are this moment's, not a page's ago */
+static int s_go_imp_pending;   /* (2.0.4) a click on Impossible while another difficulty was chosen: Impossible once Expert is */
+static int s_imp_hover;   /* (2.0.4) New Game's Impossible set by the pointer passing over it only */
 static int go_here(void) { return (G32(FE_SCREEN) == 5 || G32(FE_SCREEN) == 8 || G32(FE_SCREEN) == 6) && G32(s_go_word[2] + 0x0C) == 333u && G32(s_go_word[2] + 0x30) == 1u && !getenv("TT_NOIMPWORD"); }
 static void go_layout(uint32_t el)
 {
     static const int cx[4] = { 255, 373, 499, 590 };   /* (the game's own three kept where they are: its cursor's glow is drawn there) */
     extern int tt_coop_setting(int i); extern void tt_coop_setting_set(int i, int v);
     int k;
-    if (!go_here()) return;
+    if (!go_here()) { s_go_imp_pending = 0; return; }
     for (k = 0; k < 3; k++) {
-        if (el == s_go_word[k]) { if (k == 2) G32(el + 8) = (uint32_t)(cx[k] - 64 - 8); if (k == 2) { s_go_seen = 1; s_go_row = G32(GO_LBL + 0x20) == 0xFF77EAF8u; } }
+        if (el == s_go_word[k]) { if (k == 2) G32(el + 8) = (uint32_t)(cx[k] - 64 - 8); if (k == 2) { s_go_seen = 1; s_go_row = G32(GO_LBL + 0x20) == 0xFF77EAF8u; s_go_t = GetTickCount(); } }
         if (el == s_go_ring[k][0] || el == s_go_ring[k][1]) {
             int j = el == s_go_ring[k][1];
             if (k == 2) {
                 s_go_expert = G8(el + 0x24) != 0 || s_go_hid[j];
+                if (s_go_expert && s_go_imp_pending && j == 0) { s_go_imp_pending = 0; tt_coop_setting_set(6, 1); tt_dbg("[MENU] General Options: Impossible (click, by Expert)\n"); }
                 if (!s_go_expert && tt_coop_setting(6) == 1 && j == 0) { tt_coop_setting_set(6, 0); tt_dbg("[MENU] General Options: Impossible off (another difficulty)\n"); }
                 if (tt_coop_setting(6) == 1 && G8(el + 0x24)) { s_go_hid[j] = 1; G8(el + 0x24) = 0; }
             }
@@ -375,22 +385,19 @@ static int32_t mm_step(void)
     int32_t d = (int32_t)G32(MM_CREDITS + 0x0C) - (int32_t)G32(MM_CREDITS - EL_SIZE + 0x0C);
     return d >= 16 && d <= 40 ? d : 26;
 }
-/* (B22) the step between our items: with Survival four of them in the room of three, Exit where it was */
-static int32_t mm_ostep(void) { int32_t s = mm_step(); if (mm_cq_on() && exit_on() && !getenv("TT_MM_FULLSTEP")) return (7 * s + 9) / 10;   /* (B28) */
-    return mm_sv_on() && exit_on() && !getenv("TT_MM_FULLSTEP") ? (3 * s + 3) / 4 : s; }
 static void exit_el_setup(void)
 {
     extern int tt_tr16(const char *en, uint16_t *out, int max);
     uint16_t txt[24];
     uint32_t i, n = (uint32_t)tt_tr16("Exit", txt, 24);   /* (in the chosen language: lang.c) */
     for (i = 0; i < EL_SIZE; i += 4) G32(EXIT_EL + i) = G32(MM_CREDITS + i);
-    G32(EXIT_EL + 0x0C) = G32(MM_CREDITS + 0x0C) + (mm_cq_on() ? 5 * mm_ostep() : mm_sv_on() ? 4 * mm_ostep() : 3 * mm_step());   /* (B28: and Conquest) */   /* (under Co-op and Versus; B22: and Survival) */
+    G32(EXIT_EL + 0x0C) = G32(MM_CREDITS + 0x0C) + 3 * mm_step();   /* (under Co-op and Versus) */
     for (i = 0; i < n; i++) G16(EXIT_TXT + 2 * i) = txt[i];
     G16(EXIT_TXT + 2 * i) = 0;
     G32(EXIT_EL + 0x34) = EXIT_TXT;
     n = (uint32_t)tt_tr16("Co-op", txt, 24);
     for (i = 0; i < EL_SIZE; i += 4) G32(COOP_EL + i) = G32(MM_CREDITS + i);
-    G32(COOP_EL + 0x0C) = G32(MM_CREDITS + 0x0C) + mm_ostep();
+    G32(COOP_EL + 0x0C) = G32(MM_CREDITS + 0x0C) + mm_step();
     for (i = 0; i < n; i++) G16(COOP_TXT + 2 * i) = txt[i];
     G16(COOP_TXT + 2 * i) = 0;
     G32(COOP_EL + 0x34) = COOP_TXT;
@@ -398,7 +405,7 @@ static void exit_el_setup(void)
     if (s_vs_el) {
         n = (uint32_t)tt_tr16("Versus", txt, 24);
         for (i = 0; i < EL_SIZE; i += 4) G32(s_vs_el + i) = G32(MM_CREDITS + i);
-        G32(s_vs_el + 0x0C) = G32(MM_CREDITS + 0x0C) + 2 * mm_ostep();
+        G32(s_vs_el + 0x0C) = G32(MM_CREDITS + 0x0C) + 2 * mm_step();
         for (i = 0; i < n; i++) G16(s_vs_txt + 2 * i) = txt[i];
         G16(s_vs_txt + 2 * i) = 0;
         G32(s_vs_el + 0x34) = s_vs_txt;
@@ -408,7 +415,8 @@ static void exit_el_setup(void)
     if (s_sv_el) {   /* (B22) */
         n = (uint32_t)tt_tr16("Survival", txt, 24);
         for (i = 0; i < EL_SIZE; i += 4) G32(s_sv_el + i) = G32(MM_CREDITS + i);
-        G32(s_sv_el + 0x0C) = G32(MM_CREDITS + 0x0C) + 3 * mm_ostep();
+        G32(s_sv_el + 0x08) = SIDE_CX - SIDE_W / 2; G32(s_sv_el + 0x10) = SIDE_W;   /* (2.0.4) the right-hand column */
+        G32(s_sv_el + 0x0C) = G32(MM_CREDITS + 0x0C);
         for (i = 0; i < n; i++) G16(s_sv_txt + 2 * i) = txt[i];
         G16(s_sv_txt + 2 * i) = 0;
         G32(s_sv_el + 0x34) = s_sv_txt;
@@ -418,7 +426,8 @@ static void exit_el_setup(void)
     if (s_cq_el) {   /* (B28) */
         n = (uint32_t)tt_tr16("Conquest", txt, 24);
         for (i = 0; i < EL_SIZE; i += 4) G32(s_cq_el + i) = G32(MM_CREDITS + i);
-        G32(s_cq_el + 0x0C) = G32(MM_CREDITS + 0x0C) + 4 * mm_ostep();
+        G32(s_cq_el + 0x08) = SIDE_CX - SIDE_W / 2; G32(s_cq_el + 0x10) = SIDE_W;
+        G32(s_cq_el + 0x0C) = G32(MM_CREDITS + 0x0C) + mm_step();
         for (i = 0; i < n; i++) G16(s_cq_txt + 2 * i) = txt[i];
         G16(s_cq_txt + 2 * i) = 0;
         G32(s_cq_el + 0x34) = s_cq_txt;
@@ -435,6 +444,11 @@ static void play_sound(uint32_t id, float pan)
 static void swoosh_to(int idx)
 {
     uint32_t a[3] = { 0x1A, 0x140, (uint32_t)(idx * 0x1C + 0x104) };
+    if (idx >= ITEM_SV) {   /* (2.0.4) the right-hand column: across from its word, at its height (Credits', row 3, by its element's y) */
+        uint32_t el = idx == ITEM_SV ? s_sv_el : s_cq_el;
+        if (!el) return;
+        a[1] = (uint32_t)SIDE_CX; a[2] = (uint32_t)((int)G32(el + 0xC) + (3 * 0x1C + 0x104) - (int)G32(MM_CREDITS + 0x0C));
+    }
     tt_gcall(0x000CB590u, MM_SWOOSH, 3, a);
 }
 /* the main menu's "down" (0x00079180): from Credits to Exit; 1 = done here */
@@ -442,11 +456,10 @@ int tt_mm_down(uint32_t scr)
 {
     uint32_t cur = G32(scr + 0x14), to = cur + 1;
     if (getenv("TT_MMLOG")) tt_dbg("[MMDOWN] scr %08X cur %u here %d sub %u screen %u\n", scr, cur, mm_here(scr), G32(scr + 0x10), G32(FE_SCREEN));
-    if (!mm_here(scr) || cur < 3 || to > (uint32_t)(exit_on() ? ITEM_EXIT : mm_cq_on() ? ITEM_CQ : mm_sv_on() ? ITEM_SV : ITEM_VS)) return 0;   /* Credits -> Co-op -> Versus -> (B22) Survival -> Exit */
+    if (mm_here(scr) && cur >= ITEM_SV) return 1;   /* (2.0.4: the right-hand column moves by side_pad) */
+    if (!mm_here(scr) || cur < 3 || to > (uint32_t)(exit_on() ? ITEM_EXIT : ITEM_VS)) return 0;   /* Credits -> Co-op -> Versus -> Exit */
     G32(scr + 0x14) = to;
-    if (to >= ITEM_COOP && mm_sv_on()) { uint32_t el = to == ITEM_COOP ? COOP_EL : to == ITEM_VS ? s_vs_el : to == ITEM_SV ? s_sv_el : to == ITEM_CQ && mm_cq_on() ? s_cq_el : EXIT_EL; int32_t y = el ? (int32_t)G32(el + 0x0C) - 6 : (int32_t)to * 0x1C + 0x104;   /* (B22: our items closer) */
-        uint32_t a[3] = { 0x1A, 0x140, (uint32_t)y }; tt_gcall(0x000CB590u, MM_SWOOSH, 3, a); }
-    else swoosh_to((int)to);
+    swoosh_to((int)to);
     play_sound(0xA9D, -1.0f);   /* (the game's two cues for a move) */
     play_sound(0xA9E, 1.0f);
     return 1;
@@ -647,7 +660,7 @@ void tt_mm_draw(uint32_t scr)
     exit_el_setup();
     online_draw(scr);
     G32(COOP_EL + 0x20) = (G32(scr + 0x14) == ITEM_COOP && !s_on_sel) || (s_coop_opening && !tt_vs_menu_on) ? COL_ON : COL_OFF;
-    if (getenv("TT_MMLOG")) { static int n2; if (n2++ % 120 == 0) tt_dbg("[MMDRAW] B22 y: credits %d coop %d vs %d sv %d exit %d, h %d, ostep %d\n", (int)G32(MM_CREDITS + 0x0C), (int)G32(COOP_EL + 0x0C), s_vs_el ? (int)G32(s_vs_el + 0x0C) : -1, s_sv_el ? (int)G32(s_sv_el + 0x0C) : -1, (int)G32(EXIT_EL + 0x0C), (int)G32(MM_CREDITS + 0x14), (int)mm_ostep()); }
+    if (getenv("TT_MMLOG")) { static int n2; if (n2++ % 120 == 0) tt_dbg("[MMDRAW] y: credits %d coop %d vs %d sv %d exit %d, h %d, step %d\n", (int)G32(MM_CREDITS + 0x0C), (int)G32(COOP_EL + 0x0C), s_vs_el ? (int)G32(s_vs_el + 0x0C) : -1, s_sv_el ? (int)G32(s_sv_el + 0x0C) : -1, (int)G32(EXIT_EL + 0x0C), (int)G32(MM_CREDITS + 0x14), (int)mm_step()); }
     G8(COOP_EL + 0x24) = 1;
     tt_gcall(0x000C8940u, COOP_EL, 0, NULL);
     if (s_vs_el) {
@@ -684,7 +697,7 @@ static int tt_mm_input(unsigned long port, int a_down, int start_down)
     /* (1.9.7) Co-op and Versus act on the press being down, not only on its first poll: the edge is per pad, and a
      * press that reached the game without it left the game acting on item 4 or 5, which it has no screen for (a black
      * screen, the front end calling a null screen object, 0x000D1907, in a playtest). Once acted on the item is 2 */
-    if (getenv("TT_TEST_RAWCOOP") && cur >= ITEM_COOP && cur <= (mm_cq_on() ? ITEM_CQ : mm_sv_on() ? ITEM_SV : ITEM_VS)) return 0;   /* (testing: the game gets the press itself, for the safety net in tt_mm_colors_post) */
+    if (getenv("TT_TEST_RAWCOOP") && (cur == ITEM_COOP || cur == ITEM_VS || cur == ITEM_SV || cur == ITEM_CQ)) return 0;   /* (testing: the game gets the press itself, for the safety net in tt_mm_colors_post) */
     if (cur == ITEM_COOP) {   /* co-op on, and the press goes to the game as Options: opened on the Co-op menu (options.c) */
         if (now) { extern volatile int tt_coop_screen_req; tt_coop_menu_on = 1; tt_vs_menu_on = 0; tt_sv_menu_on = 0; tt_cq_menu_on = 0; tt_coop_screen_req = 1; s_coop_opening = 1; s_open_t = GetTickCount(); s_open_item = ITEM_COOP; s_open_tries = 0; G32(MM_OBJ + 0x14) = 2; tt_dbg("[MENU] Co-op chosen: co-op on, into the Co-op menu\n"); }
         return getenv("TT_TEST_EATNET") != NULL;   /* (testing: the press lost) */
@@ -877,9 +890,14 @@ static void swoosh_to(int idx);
 static int mm_jump_to(const Item *s, const Item *t)
 {
     int idx, mx = exit_on() ? ITEM_EXIT : ITEM_VS;
-    if (getenv("TT_MOUSE_STEPS") || G32(FE_SCREEN) != 4 || G32(MM_OBJ + 0x10) != 0 || t->x != 100 || t->w != 440 || s->x != 100 || s->w != 440) return 0;
-    idx = (t->y - 260 + 15) / 30;
-    if (t->y < 245 || idx < 0 || idx > mx) return 0;
+    int side_t = (s_sv_el && t->a == s_sv_el) || (s_cq_el && t->a == s_cq_el), side_s = (s_sv_el && s->a == s_sv_el) || (s_cq_el && s->a == s_cq_el);
+    if (getenv("TT_MOUSE_STEPS") || G32(FE_SCREEN) != 4 || G32(MM_OBJ + 0x10) != 0 || (!side_t && (t->x != 100 || t->w != 440)) || (!side_s && (s->x != 100 || s->w != 440))) return 0;
+    if (side_t) { idx = t->a == s_sv_el ? ITEM_SV : ITEM_CQ; if (!mm_sv_on() || (idx == ITEM_CQ && !mm_cq_on())) return 0; }   /* (2.0.4) the right-hand column */
+    else {
+        idx = t->a == COOP_EL ? ITEM_COOP : (s_vs_el && t->a == s_vs_el) ? ITEM_VS : t->a == EXIT_EL ? ITEM_EXIT : (t->y - 260 + 15) / 30;
+        if (t->y < 245 || idx < 0 || idx > mx) return 0;
+        if (!side_s) s_side_from = idx;
+    }
     if ((int)G32(MM_OBJ + 0x14) != idx) { G32(MM_OBJ + 0x14) = (uint32_t)idx; swoosh_to(idx); play_sound(0xA9D, -1.0f); play_sound(0xA9E, 1.0f); }
     return 1;
 }
@@ -1214,6 +1232,36 @@ static int charsel_here(void)
 }
 int tt_rmb_charsel(void) { return charsel_here(); }
 
+/* (2.0.5) the texture dumps' folder for the screen up (nv2a_sw3d.inc xbox_TexDumpSetPlace): each screen's textures
+ * together, to find and replace (the pictures themselves all go in textures_custom, any folder) */
+static const char *tt_texdump_place(void)
+{
+    static char b[96];
+    uint32_t fe = G32(FE_SCREEN);
+    switch (fe) {
+    case 4:
+        if (G32(MM_OBJ + 0x10) == 1) return "Title screen";
+        if (tt_coop_menu_on || tt_vs_menu_on || tt_sv_menu_on || tt_cq_menu_on) return "Co-op and Versus menus";
+        return G32(MM_OBJ + 0x10) == 0 ? "Main menu" : "Options and other menus";
+    case 1: return charsel_here() ? "Character select" : "Map select";
+    case 3: return "Load and save";
+    case 6: {
+        extern const char *tt_level_code(void);
+        const char *c = tt_level_code();
+        snprintf(b, sizeof b, "Levels/%s", c && *c ? c : "unknown");
+        return b;
+    }
+    case 0: return "Start-up";
+    case 5: return "Options";
+    case 7: return "Saving";
+    case 8: return "Movies and start-up";
+    case 9: return "Results";
+    case 10: return "Upgrades";
+    default: snprintf(b, sizeof b, "Other screens/screen %u", fe); return b;
+    }
+}
+void tt_texdump_place_init(void) { extern void xbox_TexDumpSetPlace(const char *(*fn)(void)); xbox_TexDumpSetPlace(tt_texdump_place); }
+
 /* ---- co-op: player 2's turn of the character select ----
  * The select's object (heroes.c, [0x4AD058] here): +0x18 the game's cursor (min(place, 3) with the extra heroes'
  * ring), +0x20 2 turning, 3 one picked (Continue lit; B back to 2). Player 1 picks as always; then B for him,
@@ -1235,14 +1283,18 @@ static DWORD s_p2wait;
 static char s_p2msg[80], s_p1msg[80];
 static char s_p1tmpl[48], s_p2tmpl[48], s_p1name[40], s_p2name[40];   /* (1.9.9) a line with a hero's name: its template and the name, for the translation */   /* the two status lines: player 1's, player 2's under it */
 int tt_coop_p2_turn(void) { return s_p2t == 2; }
-static uint32_t sel_obj(void) { uint32_t o = tt_select_obj; return o >= 0x10000u && GetTickCount() - tt_select_obj_t < 300 ? o : 0; }
+/* (2.0.4) heroes.c stamps it by its clock (tt_sim_tick, odd since REV2: up to 1 ms ahead of GetTickCount here) -- the plain
+ * difference went round to 4294967295 ms, the select taken as left the moment player 1 had picked (a playtest: co-op's hero
+ * select needed three clicks, players 2-4 never chose). Signed: a stamp just ahead is now */
+static int sel_fresh(void) { return (int32_t)((uint32_t)GetTickCount() - (uint32_t)tt_select_obj_t) < 300; }
+static uint32_t sel_obj(void) { uint32_t o = tt_select_obj; return o >= 0x10000u && sel_fresh() ? o : 0; }
 static int sel_place(uint32_t o) { int p = tt_select_place(); return tt_select_places() > 0 && p >= 0 ? p : (int)G32(o + 0x18); }
 extern int tt_heroes_q14_level(void);
 static int tt_coop_select_level(void) { int l = tt_heroes_q14_level(); return l >= 0 && l < 15 ? l : (int)G32(0x1BB2A4u); }   /* (the level the select is for: the last the game asked "may this hero play" about) */
 static void p2_turn_tick(void)
 {
     uint32_t o = sel_obj(); int mode, p;
-    if (!tt_coop_menu_on || !o || !charsel_here() || getenv("TT_NOP2SELECT")) { if (s_p2t && s_p2t != 6) tt_dbg("[P2SELECT] left the select (step %d)\n", s_p2t); s_p2t = 0; s_p2msg[0] = 0; s_p1msg[0] = 0; tt_select_unavail = -1; return; }
+    if (!tt_coop_menu_on || !o || !charsel_here() || getenv("TT_NOP2SELECT")) { if (s_p2t && s_p2t != 6) tt_dbg("[P2SELECT] left the select (step %d: co-op %d, select object %08X %d ms ago, screen %u, name shown %d)\n", s_p2t, tt_coop_menu_on, tt_select_obj, (int)(int32_t)((uint32_t)GetTickCount() - (uint32_t)tt_select_obj_t), G32(FE_SCREEN), charsel_here()); s_p2t = 0; s_p2msg[0] = 0; s_p1msg[0] = 0; tt_select_unavail = -1; return; }
     tt_select_unavail = s_p2t >= 1 && s_p2t <= 3 && getenv("TT_COOP_UNIQUEHEROES") ? s_p1place : -1;   /* player 1's hero: "Unavailable" while player 2 chooses */
     if (s_phase) return;   /* a press of ours still going */
     mode = (int)G32(o + 0x20); p = sel_place(o);
@@ -1642,7 +1694,8 @@ static void imp_screen(XState *st)
     int l, r, imp;
     {   /* (General Options' Difficulty row: Right past Expert, Left back) */
         static int gl, gr, ghold;
-        if (go_here() && s_go_seen && s_go_row) {
+        if (go_here() && s_go_seen && s_go_row && (getenv("TT_OLDIMPKEYS") || (GetTickCount() - s_go_t < 100u && !s_phase))) {   /* (2.0.4: the row seen this moment, and
+            * not a press of ours -- the pointer's Right for another row's value, the row's cursor not yet moved, turned Impossible on: a playtest) */
             int L = (st->Gamepad.wButtons & PAD_LEFT) || st->Gamepad.sThumbLX < -16000, R = (st->Gamepad.wButtons & PAD_RIGHT) || st->Gamepad.sThumbLX > 16000, im = tt_coop_setting(6) == 1;
             if (R && !gr && !im && s_go_expert) { tt_coop_setting_set(6, 1); tt_opt_move_sound(); tt_dbg("[MENU] General Options: Impossible\n"); }
             else if (L && !gl && im) { tt_coop_setting_set(6, 0); ghold = 1; tt_opt_move_sound(); tt_dbg("[MENU] General Options: Expert (Impossible off)\n"); }
@@ -1839,6 +1892,35 @@ static void online_pad(unsigned long port, XState *st)
     else if (edge & 4) { s_on_sel = 0; tt_net_screen_req = 1; G32(MM_OBJ + 0x14) = 2; s_on_pass = 8; tt_dbg("[MENU] Online: its menu\n"); return; }
     memset(&st->Gamepad, 0, sizeof st->Gamepad);   /* (the game's list keeps still meanwhile) */
 }
+/* (2.0.4) the main menu's right-hand column (Survival, Conquest), on the pad and keys before the game sees them: right from any
+ * item of the list into it, up / down within it, left or B back to the list's item it came from; A / Start opens it (tt_mm_input) */
+static void side_pad(unsigned long port, XState *st)
+{
+    static int prevs[4]; int *prev = &prevs[port & 3], now = 0, edge, cur, to;
+    if (!mm_sv_on() || online_on() || G32(FE_SCREEN) != 4 || G32(MM_OBJ + 0x10) != 0 || s_coop_opening || !s_sv_el) { *prev = 0; return; }
+    if ((st->Gamepad.wButtons & PAD_RIGHT) || st->Gamepad.sThumbLX > 16000) now |= 1;
+    if ((st->Gamepad.wButtons & PAD_LEFT) || st->Gamepad.sThumbLX < -16000) now |= 2;
+    if ((st->Gamepad.wButtons & PAD_UP) || st->Gamepad.sThumbLY > 16000) now |= 4;
+    if ((st->Gamepad.wButtons & PAD_DOWN) || st->Gamepad.sThumbLY < -16000) now |= 8;
+    if (st->Gamepad.bAnalogButtons[1] > 30) now |= 16;
+    edge = now & ~*prev; *prev = now;
+    cur = (int)G32(MM_OBJ + 0x14); to = cur;
+    if (cur < ITEM_SV) {
+        if (edge & 1) { s_side_from = cur; to = ITEM_SV; }
+        else return;
+        st->Gamepad.wButtons &= (uint16_t)~PAD_RIGHT; if (st->Gamepad.sThumbLX > 0) st->Gamepad.sThumbLX = 0;
+    } else {
+        if (edge & (2 | 16)) to = s_side_from >= 0 && s_side_from <= (exit_on() ? ITEM_EXIT : ITEM_VS) ? s_side_from : ITEM_VS;
+        else if ((edge & 8) && cur == ITEM_SV && mm_cq_on()) to = ITEM_CQ;
+        else if ((edge & 4) && cur == ITEM_CQ) to = ITEM_SV;
+        st->Gamepad.wButtons &= (uint16_t)~(PAD_UP | PAD_DOWN | PAD_LEFT | PAD_RIGHT);   /* (the game's list keeps still meanwhile) */
+        st->Gamepad.sThumbLX = st->Gamepad.sThumbLY = 0; st->Gamepad.bAnalogButtons[1] = 0;
+    }
+    if (to != cur) {
+        G32(MM_OBJ + 0x14) = (uint32_t)to; swoosh_to(to); play_sound(0xA9D, -1.0f); play_sound(0xA9E, 1.0f);
+        if (getenv("TT_MMLOG")) tt_dbg("[MENU] item %d -> %d (the right-hand column)\n", cur, to);
+    }
+}
 static void pad_filter(unsigned long port, XState *st)
 {
     if (s_pad_merging) return;
@@ -2031,6 +2113,7 @@ static void pad_filter(unsigned long port, XState *st)
         G32(0x1CB8B4u) = (uint32_t)port; tt_dbg("[MENU] title: player 1's controller is port %lu\n", port);
     }
     online_pad(port, st);
+    side_pad(port, st);   /* (2.0.4) */
     if (tt_mm_input(port, st->Gamepad.bAnalogButtons[0] > 30, (st->Gamepad.wButtons & PAD_START) != 0)) {
         st->Gamepad.bAnalogButtons[0] = 0;
         st->Gamepad.wButtons &= (uint16_t)~PAD_START;
@@ -2149,7 +2232,8 @@ static int target_at(float x, float y, int *row)
         if (s_g[k].sel < 0) continue;
         for (j = 0; j < s_g[k].n; j++) {
             Item *t = &s_it[s_g[k].m[j]];
-            if (hit(t, x, y) && (was_sel(t->a) || group_flat(&s_g[k]) || t->x == s_it[s_g[k].sel].x)) return s_g[k].m[j];
+            int side = G32(FE_SCREEN) == 4 && G32(MM_OBJ + 0x10) == 0 && ((s_sv_el && t->a == s_sv_el && mm_sv_on()) || (s_cq_el && t->a == s_cq_el && mm_cq_on()));   /* (2.0.4) the right-hand column: always the pointer's, not only once the pad has chosen it (a playtest) */
+            if (hit(t, x, y) && (side || was_sel(t->a) || group_flat(&s_g[k]) || t->x == s_it[s_g[k].sel].x)) return s_g[k].m[j];
         }
     }
     /* a row: the item that has been chosen, level with the pointer, left of it */
@@ -2674,6 +2758,9 @@ static void pointer_frame(void)
         int i, gal = 0;
         for (i = 0; i < s_nit; i++)
             if (s_it[i].ret == 0x0007F3D7u && !s_it[i].text && s_it[i].on && s_it[i].w >= 600 && s_it[i].h >= 400) gal = 1;
+        { extern int tt_opt_ours(void); if (gal && tt_opt_ours() && !getenv("TT_OLDVSGAL")) gal = 0; }   /* (2.0.4) our pages (the Versus menu: its
+            * picture behind, as big as a gallery's) take the pointer themselves -- every click there went as Left or Right (a playtest:
+            * "the modes can't be clicked ... it jumps to something else") */
         if (gal) {
             if (clk && s_shown && inside && !(s_gy >= 425 && s_gx >= 300 && s_gx < 450)) {
                 go_clear();
@@ -2687,12 +2774,19 @@ static void pointer_frame(void)
         go_clear(); if (s_vs_bots_shown && s_gy >= 79.0f) tt_vs_bots_cycle("click"); else vs_restart_ask(s_gy >= 58.0f, "click"); return; }
     if (clk && s_shown && inside && coop_paused_now() && s_gy >= 16.0f && s_gy < 100.0f && s_gx >= 120.0f && s_gx < 520.0f) {   /* (1.9.9) co-op's P2 Teleport note */
         go_clear(); coop_tele_toggle("click"); return; }
+    if (s_imp_hover && !getenv("TT_OLDIMPHOVER")) {   /* (2.0.4) Impossible only shown under the pointer: off again once it goes (a click keeps it) --
+        * set by passing over and kept, a game was started on Impossible by the keys or pad after (a playtest: "it selects itself") */
+        extern void tt_coop_setting_set(int i, int v);
+        int still = diff_here() && s_shown && inside && s_gy >= 396.0f && s_gy < 440.0f && s_gx >= 460.0f;
+        if (!diff_here()) s_imp_hover = 0;
+        else if (!still) { tt_coop_setting_set(6, 0); s_imp_hover = 0; s_diff_swoosh = 2; tt_dbg("[MENU] difficulty: Impossible off (the pointer left it)\n"); }
+    }
     if (diff_here() && s_shown && inside && s_gy >= 396.0f && s_gy < 440.0f) {   /* (1.9.7) the difficulty row: Impossible ours */
         extern int tt_coop_setting(int i); extern void tt_coop_setting_set(int i, int v); extern void tt_opt_move_sound(void);
         int imp = tt_coop_setting(6) == 1, over = s_gx >= 460.0f && s_gx < 640.0f;
         if (over) {
-            if (!imp || G32(MM_OBJ + 0x18) != 2) { G32(MM_OBJ + 0x18) = 2; tt_coop_setting_set(6, 1); s_diff_swoosh = 3; tt_opt_move_sound(); tt_dbg("[MENU] difficulty: Impossible (pointer)\n"); }
-            if (clk) { go_clear(); press(INJ_A); tt_dbg("[MENU] difficulty: Impossible clicked\n"); }
+            if ((moved || clk) && (!imp || G32(MM_OBJ + 0x18) != 2)) { G32(MM_OBJ + 0x18) = 2; tt_coop_setting_set(6, 1); s_imp_hover = !clk; s_diff_swoosh = 3; tt_opt_move_sound(); tt_dbg("[MENU] difficulty: Impossible (pointer)\n"); }
+            if (clk) { s_imp_hover = 0; go_clear(); press(INJ_A); tt_dbg("[MENU] difficulty: Impossible clicked\n"); }
             return;
         }
         if (s_gx >= 0.0f && s_gx < 460.0f) {   /* (1.9.9) Easy, Normal, Expert by the pointer too (words centred at 85, 228, 375 -- diff_layout moved them,
@@ -2702,6 +2796,14 @@ static void pointer_frame(void)
             if (clk) { if (imp) tt_coop_setting_set(6, 0); G32(MM_OBJ + 0x18) = k; go_clear(); press(INJ_A); tt_dbg("[MENU] difficulty %u clicked\n", k); }
             return;
         }
+    }
+    if (go_here() && s_go_seen && clk && s_shown && inside && s_gy >= 314.0f && s_gy < 366.0f && !getenv("TT_OLDGOCLICK")) {   /* (2.0.4) General Options' Difficulty:
+        * Impossible (ours, right of Expert) by a click too; a click on another difficulty turns it off (a playtest: only the keys reached it) */
+        extern int tt_coop_setting(int i); extern void tt_coop_setting_set(int i, int v); extern void tt_opt_move_sound(void);
+        if (s_gx >= 545.0f) {
+            if (s_go_expert) { if (tt_coop_setting(6) != 1) { tt_coop_setting_set(6, 1); tt_opt_move_sound(); tt_dbg("[MENU] General Options: Impossible (click)\n"); } go_clear(); return; }
+            s_go_imp_pending = 1; s_gx = 499.0f;   /* (to Expert first, as a click there; then Impossible: go_layout) */
+        } else if ((s_go_imp_pending = 0), tt_coop_setting(6) == 1) { tt_coop_setting_set(6, 0); tt_dbg("[MENU] General Options: Impossible off (click)\n"); if (s_gx >= 427.0f) { tt_opt_move_sound(); go_clear(); return; } }
     }
     {   /* our options pages: their own pointer handling (options.c) */
         extern int tt_opt_mouse(float x, float y, int moved, int clk, int down);
@@ -3095,6 +3197,10 @@ void tt_menus_tick(void)
     }
     el_log();
     el_flip();
+    {   /* (2.0.5) the heroes' light sheets: each his own on the select wheel, and a guest's (hero 4) in a level (sheet_fix) */
+        extern void xbox_SheetSetMode(int m); extern int tt_guest_in_level(void);
+        xbox_SheetSetMode(charsel_here() ? 1 : G32(FE_SCREEN) == 6 && tt_guest_in_level() ? 2 : 0);
+    }
     pointer_frame();
     {
         extern void tt_opt_tick(void);
@@ -3160,7 +3266,7 @@ void tt_menus_tick(void)
     if (getenv("TT_SELDIFF")) {   /* (research) the character select's object: its words that change */
         extern uint32_t tt_select_obj; extern unsigned long tt_select_obj_t;
         static uint32_t snap[0x120], obj; uint32_t o = tt_select_obj, k;
-        if (o >= 0x10000u && GetTickCount() - tt_select_obj_t < 300) {
+        if (o >= 0x10000u && (int32_t)((uint32_t)GetTickCount() - (uint32_t)tt_select_obj_t) < 300) {
             if (o != obj) { obj = o; for (k = 0; k < 0x120; k++) snap[k] = G32(o + 4 * k); tt_dbg("[SELDIFF] object %08X\n", o); }
             else for (k = 0; k < 0x120; k++) { uint32_t v = G32(o + 4 * k); if (v != snap[k]) { if (k != 0x8A && k != 0x8B) tt_dbg("[SELDIFF] t %lu +%03X %08X -> %08X\n", GetTickCount(), 4 * k, snap[k], v); snap[k] = v; } }
         }

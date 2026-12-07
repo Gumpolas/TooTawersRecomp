@@ -1,29 +1,17 @@
 # Couch co-op/Versus modes for The Two Towers Recompiled
 
-** 4 player co-op requires the Extra Heroes mod to be enabled. 
-
-To play 4 player co-op, the Extra Heroes mod has to be turned on. In co-op, each player needs their own hero, and two players can’t use the same character.
-
-The base game only has three heroes from the start: Aragorn, Legolas and Gimli. The fourth, Isildur, has to be unlocked first, so the base game doesn’t reliably have enough heroes for four players. The Extra Heroes mod adds more playable heroes, so every player has someone to pick.
+** Co-op is not fully playable with the extra heroes mod. It is recommended to play co op with only the four main heroes. The extra characters are playable, but they do not show up in cut scenes properly yet. Even with player 1 as a main hero and player 2 as an extra hero, the in game cut scenes don't show the proper animations for both hero's. Some HUD elements might not show correctly with the extra heros as well (Sauron as player 2 shows his ammo hud for both players)
 
 ** Cave troll battles and Versus only/exclusive modes and hero's require the extra hero's mod to be enabled. Some crashes may occur during a versus match after playing multiple versus matches in a row. 
 
 ** Versus/co op black screen: If you ever experience a black screen when clicking on co op from the main menu or starting a game in versus mode, wait a few seconds and then press select on keyboard/A on controller, then wait another second and press select or A again, and it will load you into the co op save screen or the correct versus map. Press it too fast/soon and it will load the first level and its cutscene and you won't be able to skip it, so be careful. Once loaded into a versus game, backing out to the versus menu will not cause this problem to happen again when pressing "start". **
 
-** Versus spawns: The original levels weren’t designed for Versus, so random spawns can overlap walls and other scenery or land outside the playable area (Most apparent in Gates of Moria and Fangorn Forest). Restarting the round, sometimes a few times, gives new start points. 
-
 ** It is recommended to set the aspect ratio setting to 4:3 for co-op, so that the hud doesn't move around. This only affects the HUD(regardless of the hud in widescreen option).
 
-** Set up controls before starting a co-op game: 
 
-It’s recommended to set each player’s controls in the Co-op settings before starting a 2-4 player game. Give every player their own input device (keyboard and mouse, or a controller), and make sure player 1 always has one.
-
-If you only have one input device connected and assign it to a player other than player 1, the input in menus can stop working, and clicking Load Game from the co op menu can lead to a black screen. If this happens, plug in another device and go back to the Co-op settings and give the device back to player 1, or restart the game.
-
-Up to four players on one PC play the story levels together. They share one camera, and each player has their own
-hero, controller, weapons, health, ammo, experience and upgrades. 
-
-Pressing/holding F7 during a Versus match brings up the leader board/scoreboard. 
+Two players on one PC play the story levels together. They share one camera, and each player has their own
+hero, controller, weapons, health, ammo, experience and upgrades. There is no networking: one game runs, with a
+second hero in it.
 
 Co-op is part of The Two Towers Recompiled from **1.9.6**. It was in development for the main port when
 [Volverine-Dude](https://github.com/Volverine-Dude) published his own implementation in the

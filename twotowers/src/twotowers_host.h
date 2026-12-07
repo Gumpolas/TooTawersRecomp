@@ -59,10 +59,14 @@ static void twotowers_write_default_ini(void)
           "fs_resolution=\n"
           "; window size in windowed mode, e.g. 1920x1080; empty = automatic\n"
           "window_size=\n"
-          "; 1 = Ultra textures: sharper menus, level select and HUD, and with the GameCube high-resolution\n"
-          ";   texture pack (its GLOS69 folder, downloaded separately, put beside the game) every texture.\n"
-          ";   The launcher makes the pack ready once. Needs a graphics card with BC7 textures\n"
+          "; 1 = high resolution menu text: sharper menu text and fonts only\n"
+          "hires_menu_text=1\n"
+          "; 1 = Ultra textures (GLOS69 pack): sharper HUD, upgrade and level select pictures (textures_ultra), and the GameCube\n"
+          ";   high-resolution texture pack (its GLOS69 folder, downloaded separately, put beside the game) for every texture. The launcher makes the pack\n"
+          ";   ready once. Needs a graphics card with BC7 textures\n"
           "ultra_textures=0\n"
+          "; 1 = Ultra textures (textures_custom): your own pictures in the textures_custom folder\n"
+          "ultra_custom=0\n"
           "; 1 = the in-engine cutscenes widescreen too (0 = 4:3 with side bars: their skies were made for 4:3)\n"
           "wide_scenes=0\n"
           "; shape of the picture: 4:3 (original), 16:9, 16:10, 21:9, 32:9 or a number such as 2.37.\n"
@@ -319,11 +323,17 @@ static void twotowers_setup_paths_and_log(void)
                 { "Input", "menu_mouse", "TT_MENU_MOUSE" }, { "Input", "mouse_sensitivity", "TT_MOUSE_SENS" },
                 { "Input", "cursor_size", "TT_CURSOR_SIZE" }, { "Input", "mouse_aim", "TT_MOUSE_AIM" },
                 { "Input", "mouse_invert", "TT_MOUSE_INVERT" }, { "Input", "sprint", "TT_SPRINT" }, { "Input", "mouse_steer", "TT_MOUSE_STEER" },
-                { "Display", "ultra_textures", "TT_ULTRA_TEX" }, { "Display", "wide_scenes", "RECOMP_WIDE_SCENES" } };
+                { "Display", "ultra_textures", "TT_ULTRA_TEX" }, { "Display", "wide_scenes", "RECOMP_WIDE_SCENES" },
+                { "Display", "hires_menu_text", "TT_HIRES_TEXT" }, { "Display", "ultra_custom", "TT_ULTRA_CUSTOM" } };
             int k;
             for (k = 0; k < (int)(sizeof map / sizeof map[0]); k++)
                 if (!getenv(map[k][2]) && GetPrivateProfileStringA(map[k][0], map[k][1], "", v, sizeof v, g_ini_path) && v[0])
                     _putenv_s(map[k][2], v);
+            {   /* (2.0.4) an ini from before the three texture settings: textures_custom as Ultra textures was (it turned them on) */
+                const char *ut = getenv("TT_ULTRA_TEX");
+                if (!getenv("TT_ULTRA_CUSTOM") && ut && ut[0] == '1' && !(GetPrivateProfileStringA("Display", "ultra_custom", "", v, sizeof v, g_ini_path) && v[0]))
+                    _putenv_s("TT_ULTRA_CUSTOM", "1");
+            }
             for (k = 0; k < (int)(sizeof tt_more_keys / sizeof tt_more_keys[0]); k++) {   /* (1.9.7) the More page's */
                 char en[64]; int j;
                 snprintf(en, sizeof en, "RECOMP_OPT_%s", tt_more_keys[k]);
@@ -481,6 +491,19 @@ static void twotowers_setup_paths_and_log(void)
     }
     if (GetPrivateProfileIntA("Developer", "profile", 0, g_ini_path) && !getenv("RECOMP_PROFILE"))
         _putenv_s("RECOMP_PROFILE", "all");
+    {   /* (2.0.4) a file "testlog.flag" beside the exe: the test logs on (Survival, Conquest and the drawing), with no bat file */
+        char fl[MAX_PATH]; FILE *ff;
+        snprintf(fl, sizeof(fl), "%s" TT_SEP "testlog.flag", g_exe_dir);
+        if ((ff = fopen(fl, "r")) != NULL) {
+            char ln[256];   /* (its lines NAME=VALUE set as well: a test switch, with no bat file) */
+            while (fgets(ln, sizeof ln, ff)) { char *eq = strchr(ln, '='), *e; if (!eq || ln[0] == '#' || eq == ln) continue;
+                *eq = 0; for (e = eq + 1 + strlen(eq + 1); e > eq + 1 && (e[-1] == '\n' || e[-1] == '\r' || e[-1] == ' '); ) *--e = 0;
+                if (strspn(ln, "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_") == strlen(ln)) { _putenv_s(ln, eq + 1); fprintf(stderr, "[TESTFLAG] %s=%s\n", ln, eq + 1); } }
+            fclose(ff);
+            if (!getenv("TT_VS_SVLOG")) _putenv_s("TT_VS_SVLOG", "1");
+            if (!getenv("TT_VS_CQLOG")) _putenv_s("TT_VS_CQLOG", "1");
+            if (!getenv("TT_VS_DRAWLOG")) _putenv_s("TT_VS_DRAWLOG", "1"); }
+    }
     if (GetPrivateProfileIntA("Developer", "logging", 1, g_ini_path)) {
         char log_path[MAX_PATH];
         FILE *sink;

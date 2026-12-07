@@ -19,9 +19,27 @@
  * The pack's DDS files (BC7, full mip chains) are read on a thread of their
  * own when first matched, and made into GPU textures by the backend
  * (ultra_gpu_*), within a memory budget (RECOMP_ULTRA_MB, default 1536).
- * The option is GFX_ULTRA ([Display] ultra_textures); RECOMP_ULTRA_ROOT is
+ * The options (2.0.4): GFX_ULTRA_TEXT ([Display] hires_menu_text, the menus' own pictures), GFX_ULTRA
+ * ([Display] ultra_textures, the GLOS69 pack), GFX_ULTRA_CUSTOM ([Display] ultra_custom); RECOMP_ULTRA_ROOT is
  * the game's folder; RECOMP_ULTRA_LOG logs each pairing.
+ *
+ * (2.0.5) textures_custom: a player's own pictures, each named by the game
+ * texture it replaces -- the ID RECOMP_TEX_DUMP (or a textures_dump folder)
+ * gives it: "24F5177B.png", "24F5177B_boromir.dds", in textures_custom or any
+ * folder inside it. PNG, BMP or DDS, any size; drawn as they are (no
+ * matching by look, no transparency fix, no softened edges) and before
+ * anything else (pairs.txt, the ui folder, the pack). The folder is looked
+ * at again every 2 s while the game runs: a picture saved shows in the game
+ * a moment later. A PNG, a BMP or a DDS that is not BC7 is made into a BC7
+ * DDS once (textures_ultra/custom_cache), by the title's converter
+ * (xbox_UltraSetConverter). RECOMP_ULTRA_CUSTOM_OFF: not looked at;
+ * RECOMP_ULTRA_CUSTOM_NOWATCH: looked at once, at the start.
  */
+
+#include <ctype.h>
+#ifndef _WIN32
+#include <dirent.h>
+#endif
 
 typedef struct {
     char path[120];
@@ -45,8 +63,108 @@ static int g_uin, g_ui_tried, g_uicap;
 #define UMAP_N 16384
 static struct { uint32_t hash; int idx; uint8_t used; } g_umap[UMAP_N];   /* (by the texture's content hash, so each is paired once) */
 static int g_ultra_on = -1;
+/* (2.0.4) which pictures are used, each its own setting: 1 the menus' and HUD's own (textures_ultra/, lang_cache/: "High resolution
+ * menu text", GFX_ULTRA_TEXT, on unless turned off), 2 the GLOS69 pack's (GFX_ULTRA, "Ultra textures (GLOS69 pack)"), 4 textures_custom
+ * (GFX_ULTRA_CUSTOM). g_ultra_on: any of them */
+static int g_ultra_mask = 0;
+/* (2.0.4) the port's own pictures that are words: the fonts and the words drawn as pictures (Level N, Upgrade points, the
+ * ratings, Loading) -- "High resolution menu text" is these and the languages' fonts (lang_cache) only. The rest of
+ * textures_ultra/ui (the HUD's icons, the upgrade screens, the level select's pictures, effects) goes with the Ultra
+ * textures setting, as before the split (a playtest: the menu text setting turned the boss icons and upgrade screens on).
+ * textures_ultra/ui_text.txt, if there, lists them instead (one ID a line) */
+static const char *const ultra_text_ids[] = { "26629FC5", "29629FC5", "B0BF9CC5", "C8629FC5", "00E6ADA3", "4F653D1E", "6209C05A",
+    "6FB14AD0", "713A99B7", "B8B78944", "BBBE1C9E", "DC117741", "EDEE04A1", "F04B9BDD", "0E3A4967", "3F0B24E8", "4B9129A4",
+    "C84BD26B", "CC691DB3", "FC97D863" };
+static const char *ultra_root(void);
+static int ultra_id8eq(const char *a, const char *b) { int i; for (i = 0; i < 8; i++) if (toupper((unsigned char)a[i]) != toupper((unsigned char)b[i]) || !a[i]) return 0; return 1; }
+static int ultra_text_pic(const char *p)
+{
+    static char ids[256][9]; static int n = -1; const char *b = strrchr(p, '/'); int i;
+    if (n < 0) {
+        char fp[600], ln[64]; FILE *f; n = 0;
+        snprintf(fp, sizeof fp, "%s/textures_ultra/ui_text.txt", ultra_root());
+        if ((f = fopen(fp, "r"))) { while (n < 256 && fgets(ln, sizeof ln, f)) if (isxdigit((unsigned char)ln[0])) { memcpy(ids[n], ln, 8); ids[n][8] = 0; n++; } fclose(f); }
+        if (!n) for (i = 0; i < (int)(sizeof ultra_text_ids / sizeof ultra_text_ids[0]); i++) { snprintf(ids[n], 9, "%s", ultra_text_ids[i]); n++; }
+    }
+    b = b ? b + 1 : p;
+    for (i = 0; i < n; i++) if (ultra_id8eq(b, ids[i])) return 1;
+    return 0;
+}
+static int ultra_cat(int idx)
+{
+    const char *p = g_ui[idx].path;
+    if (!strncmp(p, "textures_custom/", 16)) return 4;
+    if (!strncmp(p, "lang_cache/", 11)) return 1;
+    if (!strncmp(p, "textures_ultra/ui/", 18) && (ultra_text_pic(p) || getenv("RECOMP_ULTRA_UIALLTEXT"))) return 1;
+    return 2;
+}
+static int ultra_cat_ok(int idx) { return idx >= 0 && idx < g_uin && (g_ultra_mask & ultra_cat(idx)) != 0; }
 static long g_ultra_gfx_rev = -1;
 static int g_ultra_log = -1;
+
+/* (2.0.5) textures_custom: the pictures found, by the ID they replace */
+#define UCUST_N 4096
+typedef struct { uint32_t hash; int idx; long long mtime, size; int dolphin; } UltraCust;   /* (dolphin: named as the pack's) */
+static UltraCust g_ucust[UCUST_N];
+static int g_ucustn;
+static int (*g_uconv)(const char *src, const char *dds);
+void xbox_UltraSetConverter(int (*fn)(const char *src, const char *dds)) { g_uconv = fn; }
+/* (2.0.5) a picture's transparency made the game texture's (ultra_alpha_*): 0 as it is, (1 opaque: not used), 2 the game texture's transparency (the pack picture's did not match it), 3 a textures_custom picture with no
+ * transparency of its own given the game texture's. Made once by the title (xbox_UltraSetAlphaFixer) into
+ * textures_ultra/alpha_cache. RECOMP_ULTRA_ALPHA_OLD: as before (pictures whose transparency does not match kept out) */
+static uint8_t *g_uamode;                 /* per picture, decided at its first pairing */
+static uint8_t **g_uaalpha;               /* the game texture's alpha (modes 2, 3) */
+static uint16_t *g_uaw, *g_uah;
+static uint32_t *g_uahash;
+static int (*g_ualphafix)(const char *src, const char *dds, int mode, const uint8_t *alpha, int aw, int ah);
+void xbox_UltraSetAlphaFixer(int (*fn)(const char *, const char *, int, const uint8_t *, int, int)) { g_ualphafix = fn; }
+static int ultra_is_custom(int idx) { return idx >= 0 && !strncmp(g_ui[idx].path, "textures_custom/", 16); }
+/* (2.0.5) a textures_custom picture whose name ends "_solid" ("24F5177B_solid.png"): drawn exactly as it is, never given
+ * the game texture's transparency (a picture meant to be solid where the game's texture is see-through) */
+static int ultra_custom_solid(int idx)
+{
+    const char *b = strrchr(g_ui[idx].path, '/'), *e;
+    size_t l;
+    b = b ? b + 1 : g_ui[idx].path;
+    e = strrchr(b, '.');
+    l = e ? (size_t)(e - b) : strlen(b);
+    return l >= 6 && (b[l - 6] == '_' || b[l - 6] == '-' || b[l - 6] == ' ')
+        && tolower((unsigned char)b[l - 5]) == 's' && tolower((unsigned char)b[l - 4]) == 'o' && tolower((unsigned char)b[l - 3]) == 'l'
+        && tolower((unsigned char)b[l - 2]) == 'i' && tolower((unsigned char)b[l - 1]) == 'd';
+}
+static int ultra_custom_is_dolphin(int idx) { int k; for (k = 0; k < g_ucustn; k++) if (g_ucust[k].idx == idx) return g_ucust[k].dolphin; return 0; }
+static int ultra_custom_find(uint32_t hash)
+{
+    int k;
+    for (k = 0; k < g_ucustn; k++) if (!g_ucust[k].dolphin && g_ucust[k].hash == hash) return g_ucust[k].idx;
+    return -2;
+}
+/* (2.0.5) a textures_custom picture named as a pack picture ("tex1_256x256_..._14.png"): drawn wherever that pack
+ * picture would be (paired by the pack picture's look, or by pairs.txt), by the index's place -> the picture's place */
+static int *g_uredir;
+static int ultra_redir(int r) { return (r >= 0 && (g_ultra_mask & 4) && g_uredir && r < g_uicap && g_uredir[r] >= 0) ? g_uredir[r] : r; }
+static void ultra_alpha_set(int idx, int mode, uint32_t hash, const uint32_t *argb, int w, int h)
+{
+    if (!g_ualphafix || getenv("RECOMP_ULTRA_ALPHA_OLD")) return;
+    if (!g_uamode) {
+        g_uamode = (uint8_t *)calloc((size_t)g_uicap, 1);
+        g_uaalpha = (uint8_t **)calloc((size_t)g_uicap, sizeof *g_uaalpha);
+        g_uaw = (uint16_t *)calloc((size_t)g_uicap, 2); g_uah = (uint16_t *)calloc((size_t)g_uicap, 2);
+        g_uahash = (uint32_t *)calloc((size_t)g_uicap, 4);
+        if (!g_uamode || !g_uaalpha || !g_uaw || !g_uah || !g_uahash) { g_uamode = NULL; return; }
+    }
+    if (idx < 0 || idx >= g_uicap || g_uamode[idx] || g_uf[idx].state != 0) return;   /* (decided once, before it is read) */
+    if (mode >= 2) {
+        uint8_t *a = (uint8_t *)malloc((size_t)w * h);
+        int k;
+        if (!a) return;
+        for (k = 0; k < w * h; k++) a[k] = (uint8_t)(argb[k] >> 24);
+        g_uaalpha[idx] = a; g_uaw[idx] = (uint16_t)w; g_uah[idx] = (uint16_t)h;
+    }
+    g_uahash[idx] = hash;
+    g_uamode[idx] = (uint8_t)mode;
+    if (g_ultra_log) { fprintf(stderr, "  [ULTRA] %08X: %s %s\n", hash, g_ui[idx].path, mode == 4 ? "drawn white (the game's light sheet is)" : mode == 2 ? "given the game texture's transparency" : "given the game texture's transparency if it has none of its own"); fflush(stderr); }
+}
 
 /* (1.9.2) pictures the title makes while it runs (the game's fonts with a
  * language's letters added, upscaled: twotowers lang.c), paired with a
@@ -293,20 +411,242 @@ static void ultra_adds(int all)
     xbox_tex_rev++;
 }
 
+/* ---- (2.0.5) textures_custom ---- */
+typedef struct { uint32_t hash; char path[120]; long long mtime, size; int dolphin; } UltraCustScan;
+/* a picture's name as the pack's: its file name without the folder or the ending, in small letters */
+static void ultra_pack_key(const char *path, char *key, size_t n)
+{
+    const char *b = strrchr(path, '/'), *e;
+    size_t i, l;
+    b = b ? b + 1 : path;
+    e = strrchr(b, '.');
+    l = e ? (size_t)(e - b) : strlen(b);
+    if (l >= n) l = n - 1;
+    for (i = 0; i < l; i++) key[i] = (char)tolower((unsigned char)b[i]);
+    key[l] = 0;
+    if (l > 6 && !strcmp(key + l - 6, "_solid")) key[l - 6] = 0;   /* (a custom picture's "_solid": not part of the pack's name) */
+}
+static int ultra_ext_is(const char *ext, const char *want)   /* (letters' case aside) */
+{
+    while (*ext && *want && tolower((unsigned char)*ext) == *want) { ext++; want++; }
+    return !*ext && !*want;
+}
+static int ultra_custom_name(const char *name, uint32_t *hash)
+{   /* "24F5177B.png", "24F5177B_x.dds", "24F5177B - x.bmp": the ID first (1); "tex1_256x256_<hash>_14.png": a pack
+     * picture's name (2) */
+    const char *ext;
+    char hx[9];
+    int i;
+    ext = strrchr(name, '.');
+    if ((name[0] == 't' || name[0] == 'T') && (name[1] == 'e' || name[1] == 'E') && (name[2] == 'x' || name[2] == 'X') && name[3] == '1' && name[4] == '_') {
+        if (!ext || (!ultra_ext_is(ext, ".png") && !ultra_ext_is(ext, ".dds") && !ultra_ext_is(ext, ".bmp"))) return 0;
+        *hash = 0;
+        return 2;
+    }
+    for (i = 0; i < 8; i++) if (!isxdigit((unsigned char)name[i])) return 0;
+    if (name[8] != '.' && name[8] != '_' && name[8] != '-' && name[8] != ' ') return 0;
+    ext = strrchr(name, '.');
+    if (!ext || (!ultra_ext_is(ext, ".png") && !ultra_ext_is(ext, ".dds") && !ultra_ext_is(ext, ".bmp"))) return 0;
+    memcpy(hx, name, 8); hx[8] = 0;
+    *hash = (uint32_t)strtoul(hx, NULL, 16);
+    return 1;
+}
+static void ultra_custom_add(UltraCustScan *v, int *n, const char *rel, const char *name, long long mtime, long long size)
+{
+    uint32_t h;
+    int k, kind;
+    char path[300];
+    if (!(kind = ultra_custom_name(name, &h))) return;
+    snprintf(path, sizeof path, "%s/%s", rel, name);
+    if (strlen(path) >= 120) {
+        static int told; if (!told++) { fprintf(stderr, "  [ULTRA] textures_custom: %s: the path is too long (keep it under 120 letters)\n", path); fflush(stderr); }
+        return;
+    }
+    for (k = 0; k < *n; k++) {   /* (two pictures for one ID, or one pack name: the first by name wins) */
+        int same;
+        if (v[k].dolphin != (kind == 2)) continue;
+        if (kind == 2) { char a[128], b[128]; ultra_pack_key(path, a, sizeof a); ultra_pack_key(v[k].path, b, sizeof b); same = !strcmp(a, b); }
+        else same = v[k].hash == h;
+        if (same) {
+            if (strcmp(path, v[k].path) < 0) { snprintf(v[k].path, sizeof v[k].path, "%s", path); v[k].mtime = mtime; v[k].size = size; }
+            return;
+        }
+    }
+    if (*n >= UCUST_N) return;
+    v[*n].hash = h; snprintf(v[*n].path, sizeof v[*n].path, "%s", path); v[*n].mtime = mtime; v[*n].size = size; v[*n].dolphin = kind == 2;
+    (*n)++;
+}
+static int ultra_is_originals(const char *n) { const char *o = "originals"; while (*n && *o && tolower((unsigned char)*n) == *o) { n++; o++; } return !*n && !*o; }
+static void ultra_custom_walk(UltraCustScan *v, int *n, const char *rel, int depth)
+{
+    char dir[700];
+    snprintf(dir, sizeof dir, "%s/%s", ultra_root(), rel);
+#ifdef _WIN32
+    {
+        WIN32_FIND_DATAA fd;
+        HANDLE hf;
+        char pat[720];
+        snprintf(pat, sizeof pat, "%s/*", dir);
+        hf = FindFirstFileA(pat, &fd);
+        if (hf == INVALID_HANDLE_VALUE) return;
+        do {
+            if (fd.cFileName[0] == '.') continue;
+            if (ultra_is_originals(fd.cFileName)) continue;   /* (2.0.4: a character folder's copies of the game's own pictures, to start from: not used) */
+            if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
+                char sub[300];
+                if (depth < 4 && snprintf(sub, sizeof sub, "%s/%s", rel, fd.cFileName) < (int)sizeof sub) ultra_custom_walk(v, n, sub, depth + 1);
+            } else
+                ultra_custom_add(v, n, rel, fd.cFileName,
+                                 (long long)(((unsigned long long)fd.ftLastWriteTime.dwHighDateTime << 32) | fd.ftLastWriteTime.dwLowDateTime),
+                                 (long long)(((unsigned long long)fd.nFileSizeHigh << 32) | fd.nFileSizeLow));
+        } while (FindNextFileA(hf, &fd));
+        FindClose(hf);
+    }
+#else
+    {
+        DIR *d = opendir(dir);
+        struct dirent *de;
+        if (!d) return;
+        while ((de = readdir(d))) {
+            char full[1000];
+            struct stat st;
+            if (de->d_name[0] == '.') continue;
+            if (ultra_is_originals(de->d_name)) continue;   /* (2.0.4: a character folder's copies of the game's own pictures, to start from: not used) */
+            snprintf(full, sizeof full, "%s/%s", dir, de->d_name);
+            if (stat(full, &st)) continue;
+            if (S_ISDIR(st.st_mode)) {
+                char sub[300];
+                if (depth < 4 && snprintf(sub, sizeof sub, "%s/%s", rel, de->d_name) < (int)sizeof sub) ultra_custom_walk(v, n, sub, depth + 1);
+            } else
+                ultra_custom_add(v, n, rel, de->d_name, (long long)st.st_mtime, (long long)st.st_size);
+        }
+        closedir(d);
+    }
+#endif
+}
+/* the folder looked at (at the start, then every 2 s): new and changed
+ * pictures get a place of their own in the index (one already read keeps
+ * its old place, unused), and every texture is paired again */
+static void ultra_custom_scan(void)
+{
+    static UltraCustScan v[UCUST_N];
+    static UltraCust nu[UCUST_N];
+    int n = 0, i, k, changed = 0, added = 0;
+    ultra_custom_walk(v, &n, "textures_custom", 0);
+    for (i = 0; i < n; i++) {
+        int idx = -1;
+        for (k = 0; k < g_ucustn; k++)
+            if (!strcmp(g_ui[g_ucust[k].idx].path, v[i].path) && g_ucust[k].mtime == v[i].mtime && g_ucust[k].size == v[i].size) { idx = g_ucust[k].idx; break; }
+        if (idx < 0) {
+            if (g_uin >= g_uicap) {
+                static int told; if (!told++) { fprintf(stderr, "  [ULTRA] textures_custom: no more room for pictures; start the game again\n"); fflush(stderr); }
+                continue;
+            }
+            idx = g_uin;
+            memset(&g_ui[idx], 0, sizeof g_ui[idx]);
+            snprintf(g_ui[idx].path, sizeof g_ui[idx].path, "%s", v[i].path);
+            g_ui[idx].gw = 1; g_ui[idx].gh = 0;   /* (by its ID only, never by look) */
+            memset(&g_uf[idx], 0, sizeof g_uf[idx]);
+            g_uin++;
+            added++;
+            if (g_ultra_log) fprintf(stderr, "  [ULTRA] %08X -> %s (textures_custom)\n", v[i].hash, v[i].path);
+        }
+        nu[i].hash = v[i].hash; nu[i].idx = idx; nu[i].mtime = v[i].mtime; nu[i].size = v[i].size; nu[i].dolphin = v[i].dolphin;
+        if (i >= g_ucustn || g_ucust[i].hash != nu[i].hash || g_ucust[i].idx != idx) changed = 1;
+    }
+    if (n != g_ucustn) changed = 1;
+    if (!changed) return;
+    memcpy(g_ucust, nu, sizeof nu[0] * (size_t)n);
+    g_ucustn = n;
+    {   /* pictures named as the pack's: every index place with that name drawn as the picture */
+        int nd = 0, nr = 0, j;
+        for (k = 0; k < n; k++) nd += g_ucust[k].dolphin;
+        if (nd && !g_uredir) g_uredir = (int *)malloc(sizeof(int) * (size_t)g_uicap);
+        if (g_uredir) {
+            for (j = 0; j < g_uicap; j++) g_uredir[j] = -1;
+            for (k = 0; k < n; k++) {
+                char ck[128];
+                if (!g_ucust[k].dolphin) continue;
+                ultra_pack_key(g_ui[g_ucust[k].idx].path, ck, sizeof ck);
+                for (j = 0; j < g_uin; j++) {
+                    char ik[128];
+                    if (ultra_is_custom(j)) continue;
+                    ultra_pack_key(g_ui[j].path, ik, sizeof ik);
+                    if (!strcmp(ik, ck)) { g_uredir[j] = g_ucust[k].idx; nr++; }
+                }
+            }
+            if (nd) { fprintf(stderr, "  [ULTRA] textures_custom: %d picture%s named as the pack's (%d place%s in the index)\n", nd, nd == 1 ? "" : "s", nr, nr == 1 ? "" : "s"); fflush(stderr); }
+        }
+    }
+    memset(g_umap, 0, sizeof g_umap);   /* (every texture paired again) */
+    xbox_tex_rev++;
+    fprintf(stderr, "  [ULTRA] textures_custom: %d picture%s (%d new or changed)\n", n, n == 1 ? "" : "s", added);
+    fflush(stderr);
+}
+static void ultra_custom_poll(void)
+{
+    static int state = -1;   /* -1 not looked yet, 0 off, 1 watching, 2 looked once */
+    static DWORD last;
+    DWORD now = GetTickCount();
+    if (state == 0 || state == 2) return;
+    if (state < 0) {
+        if (getenv("RECOMP_ULTRA_CUSTOM_OFF")) { state = 0; return; }
+        state = getenv("RECOMP_ULTRA_CUSTOM_NOWATCH") ? 2 : 1;
+        last = now;
+        ultra_custom_scan();
+        return;
+    }
+    if (now - last < 2000) return;
+    last = now;
+    ultra_custom_scan();
+}
+/* the file to read for a picture of textures_custom: a BC7 DDS as it is,
+ * anything else its BC7 copy in textures_ultra/custom_cache (made once,
+ * named by the picture's path, time and size) */
+static int ultra_custom_file(int idx, char *out, size_t outn)
+{
+    char src[700], cache[700], flat[200];
+    const char *ext = strrchr(g_ui[idx].path, '.');
+    struct stat st;
+    int k;
+    long long mt = 0, sz = 0;
+    snprintf(src, sizeof src, "%s/%s", ultra_root(), g_ui[idx].path);
+    if (ext && ultra_ext_is(ext, ".dds")) {   /* a BC7 DDS (DX10 header, format 98): as it is */
+        FILE *f = fopen(src, "rb");
+        uint8_t hd[148];
+        uint32_t fmt = 0;
+        int ok = f && fread(hd, 1, 148, f) == 148 && !memcmp(hd, "DDS ", 4) && !memcmp(hd + 84, "DX10", 4);
+        if (ok) memcpy(&fmt, hd + 128, 4);
+        if (f) fclose(f);
+        if (ok && fmt == 98) { snprintf(out, outn, "%s", src); return 1; }
+    }
+    for (k = 0; k < g_ucustn; k++) if (g_ucust[k].idx == idx) { mt = g_ucust[k].mtime; sz = g_ucust[k].size; break; }
+    snprintf(flat, sizeof flat, "%s", g_ui[idx].path + 16);
+    for (k = 0; flat[k]; k++) if (flat[k] == '/' || flat[k] == '\\' || flat[k] == '.') flat[k] = '_';
+    snprintf(cache, sizeof cache, "%s/textures_ultra/custom_cache/%s_%llx_%llx.dds", ultra_root(), flat, (unsigned long long)mt, (unsigned long long)sz);
+    if (stat(cache, &st) == 0 && st.st_size > 148) { snprintf(out, outn, "%s", cache); return 1; }
+    if (!g_uconv) { fprintf(stderr, "  [ULTRA] textures_custom: %s: save it as a BC7 DDS (this build cannot convert it)\n", g_ui[idx].path); fflush(stderr); return 0; }
+    if (!g_uconv(src, cache)) { fprintf(stderr, "  [ULTRA] textures_custom: %s: could not be read (a PNG, a BMP or a BC7 DDS)\n", g_ui[idx].path); fflush(stderr); return 0; }
+    if (g_ultra_log) { fprintf(stderr, "  [ULTRA] textures_custom: %s made ready\n", g_ui[idx].path); fflush(stderr); }
+    snprintf(out, outn, "%s", cache);
+    return 1;
+}
+
 /* the option, looked at again when the settings change (on: every texture
  * decoded again, to be paired) */
 static int ultra_on(void)
 {
     if (g_ultra_gfx_rev != xbox_gfx_rev) {
-        int on;
+        int on, mask;
         g_ultra_gfx_rev = xbox_gfx_rev;
-        on = xbox_GfxGet(GFX_ULTRA) == 1;
-        if (g_ultra_on >= 0 && on != g_ultra_on) xbox_tex_rev++;
-        if (on != g_ultra_on) { fprintf(stderr, "  [ULTRA] Ultra textures %s\n", on ? "on" : "off"); fflush(stderr); }
-        g_ultra_on = on;
+        mask = (xbox_GfxGet(GFX_ULTRA_TEXT) == 1 ? 1 : 0) | (xbox_GfxGet(GFX_ULTRA) == 1 ? 2 : 0) | (xbox_GfxGet(GFX_ULTRA_CUSTOM) == 1 ? 4 : 0);
+        on = mask != 0;
+        if (g_ultra_on >= 0 && mask != g_ultra_mask) { xbox_tex_rev++; memset(g_umap, 0, sizeof g_umap); }   /* (every texture paired again, by what is on now) */
+        if (g_ultra_on < 0 || mask != g_ultra_mask) { fprintf(stderr, "  [ULTRA] high resolution menu text %s, GLOS69 pack %s, textures_custom %s\n", mask & 1 ? "on" : "off", mask & 2 ? "on" : "off", mask & 4 ? "on" : "off"); fflush(stderr); }
+        g_ultra_on = on; g_ultra_mask = mask;
         if (g_ultra_log < 0) g_ultra_log = getenv("RECOMP_ULTRA_LOG") != NULL;
     }
-    if (g_ultra_on == 1 && ultra_index()) { ultra_adds(0); ultra_build_poll(); return 1; }
+    if (g_ultra_on == 1 && ultra_index()) { ultra_adds(0); if (g_ultra_mask & 2) ultra_build_poll(); if (g_ultra_mask & 4) ultra_custom_poll(); return 1; }
     return 0;
 }
 
@@ -370,6 +710,7 @@ static int ultra_pick(const uint32_t *argb, int w, int h)
     for (i = 0; i < g_uin; i++) {
         const UltraIdx *u = &g_ui[i];
         if ((uint32_t)u->gw * (uint32_t)h != (uint32_t)u->gh * (uint32_t)w) continue;   /* (the same shape) */
+        if (!(g_ultra_mask & ultra_cat(i))) continue;   /* (2.0.4: only the pictures turned on) */
         e = ultra_err_f(s, u->sig, nt < 8 ? 1e9f : top_e[7]);
         if (e >= 1e9f) continue;
         for (k = nt < 8 ? nt : 7; k > 0 && top_e[k - 1] > e; k--) { top_e[k] = top_e[k - 1]; top_i[k] = top_i[k - 1]; }
@@ -392,11 +733,12 @@ static int ultra_pick(const uint32_t *argb, int w, int h)
 static int ultra_lookup_known(uint32_t hash)
 {
     uint32_t i = (hash * 2654435761u) & (UMAP_N - 1), n; int k;
+    if ((g_ultra_mask & 4) && (k = ultra_custom_find(hash)) >= 0) return k;   /* (2.0.5: textures_custom first) */
     for (n = 0; n < UMAP_N; n++, i = (i + 1) & (UMAP_N - 1)) {
         if (!g_umap[i].used) break;
         if (g_umap[i].hash == hash) return g_umap[i].idx;
     }
-    for (k = 0; k < g_upn; k++) if (g_up[k].hash == hash) return g_up[k].idx;
+    for (k = 0; k < g_upn; k++) if (g_up[k].hash == hash) { int r = ultra_redir(g_up[k].idx); return ultra_cat_ok(r) ? r : -1; }
     return -2;
 }
 /* by the texture's content hash, so each is paired once */
@@ -423,18 +765,43 @@ static int ultra_lookup(uint32_t hash, const uint32_t *argb, int w, int h)
                 e = end;
             }
         }
+        if ((g_ultra_mask & 4) && (r = ultra_custom_find(hash)) >= 0) goto store;   /* (2.0.5) textures_custom: before anything else */
         for (k = 0; k < nskip; k++) if (skip[k] == hash) { r = -1; goto store; }
-        for (k = 0; k < g_upn; k++) if (g_up[k].hash == hash) { r = g_up[k].idx; goto store; }
+        for (k = 0; k < g_upn; k++) if (g_up[k].hash == hash && ultra_cat_ok(ultra_redir(g_up[k].idx))) { r = g_up[k].idx; goto store; }
     }
     r = ultra_pick(argb, w, h);
 store:
+    r = ultra_redir(r);   /* (2.0.5: a pack picture replaced in textures_custom) */
+    if (r >= 0 && !ultra_cat_ok(r)) r = -1;   /* (2.0.4: a picture whose setting is off) */
     /* (1.9.2) the title's own pictures (lang_cache: the language's fonts) are
      * paired by hash and carry no signature: not checked */
-    if (r >= 0 && strncmp(g_ui[r].path, "textures_ultra/", 15) && strncmp(g_ui[r].path, "lang_cache/", 11)) {
+    if (r >= 0 && strncmp(g_ui[r].path, "lang_cache/", 11)) {
+        /* (2.0.5) a textures_custom picture with no transparency of its own, for a game texture that has some: the
+         * game texture's (a picture painted over and saved without its alpha still cuts out as the game's) */
+        int k, opaque = 1;
+        for (k = 0; k < w * h; k++) if ((argb[k] >> 24) != 0xFF) { opaque = 0; break; }
+        int white = !opaque;
+        for (k = 0; white && k < w * h; k++) if ((argb[k] & 0xFFFFFF) != 0xFFFFFF) white = 0;
+        /* (2.0.4) a game texture that is solid (the characters' skins: their alpha all 255, which their lighting and shine take as
+         * full) gets a picture drawn solid too: a pack picture's own alpha (the GameCube's, meant for something else) made them
+         * see-through in places and flat, with no shine (a playtest: "too transparent ... the orcs don't have a shine"). A
+         * textures_custom picture named by its ID keeps its own transparency only where the game's texture has some.
+         * RECOMP_ULTRA_OLDALPHA2: as before (the picture's alpha on a solid texture) */
+        static int oldsolid = -1; if (oldsolid < 0) oldsolid = getenv("RECOMP_ULTRA_OLDALPHA2") != NULL;
+        if (ultra_is_custom(r) && !ultra_custom_is_dolphin(r)) {
+            if (opaque && !oldsolid) ultra_alpha_set(r, 1, hash, argb, w, h);
+            else if (!opaque && !ultra_custom_solid(r)) ultra_alpha_set(r, 3, hash, argb, w, h); }
+        else if (opaque && !oldsolid && strncmp(g_ui[r].path, "textures_ultra/", 15)) ultra_alpha_set(r, 1, hash, argb, w, h);
+        else if (!opaque && !white && !oldsolid && ultra_is_custom(r)) ultra_alpha_set(r, 2, hash, argb, w, h);   /* (a pack picture of yours: the game's transparency, its lighting with it) */
+        /* (2.0.5) a light sheet (white, its alpha the light: the character wheel's shine over each hero) drawn white:
+         * an upscale with other colours under its alpha darkened or tinted the hero instead */
+        else if (white) ultra_alpha_set(r, 4, hash, argb, w, h);
+        else if (!opaque && strncmp(g_ui[r].path, "textures_ultra/", 15)) {
         /* (1.8.2) a pack picture opaque where the game's texture is see-through
          * (GameCube pictures kept their transparency apart): a black box round
          * the picture -- the game's own texture is kept instead (alphafix.py
-         * makes such pictures with the game's transparency) */
+         * makes such pictures with the game's transparency). (2.0.5) Given
+         * the game texture's transparency instead, when the title can */
         float gs[1024];
         int c, n = 0;
         ultra_sig(argb, w, h, gs);
@@ -444,9 +811,18 @@ store:
             if (ga > 200.0f && pa < ga - 80.0f) n++;   /* (see-through where it is solid: panes of glass in the sky) */
         }
         if (n) {
-            if (g_ultra_log) fprintf(stderr, "  [ULTRA] %08X: %s kept out (its transparency is not the texture's)\n", hash, g_ui[r].path);
-            r = -1;
+            ultra_alpha_set(r, 2, hash, argb, w, h);
+            if (!g_uamode || g_uamode[r] != 2) {
+                if (g_ultra_log) fprintf(stderr, "  [ULTRA] %08X: %s kept out (its transparency is not the texture's)\n", hash, g_ui[r].path);
+                r = -1;
+            }
         }
+        }
+    }
+    if (s_texdump_dir) {   /* (2.0.5) dumping: which picture each texture gets, in textures_dump/_pictures.txt */
+        char fn[700]; FILE *o;
+        snprintf(fn, sizeof fn, "%s/_pictures.txt", s_texdump_dir);
+        if ((o = fopen(fn, "a"))) { fprintf(o, "%08X %dx%d %s\n", hash, w, h, r >= 0 ? g_ui[r].path : "(the game's own)"); fclose(o); }
     }
     if (n < UMAP_N) { g_umap[i].used = 1; g_umap[i].hash = hash; g_umap[i].idx = r; }
     if (g_ultra_log) {
@@ -472,14 +848,43 @@ static int ultra_read(int idx)
     uint32_t w, h, mc, fmt, i, W, H, total = 0;
     long sz;
     UltraFile *u = &g_uf[idx];
-    {   /* (1.8.2) a cut-out picture remade with its colour under the
+    if (ultra_is_custom(idx)) {   /* (2.0.5) textures_custom: the file, or its BC7 copy */
+        if (!ultra_custom_file(idx, p, sizeof p)) return 0;
+        f = fopen(p, "rb");
+    } else {   /* (1.8.2) a cut-out picture remade with its colour under the
          * transparent texels (textures_ultra/bleed, bleed.py): no dark rims */
         const char *bn = strrchr(g_ui[idx].path, '/');
         snprintf(p, sizeof p, "%s/textures_ultra/bleed/%s", ultra_root(), bn ? bn + 1 : g_ui[idx].path);
         f = fopen(p, "rb");
+        if (!f) { snprintf(p, sizeof p, "%s/%s", ultra_root(), g_ui[idx].path); f = fopen(p, "rb"); }
     }
-    if (!f) { snprintf(p, sizeof p, "%s/%s", ultra_root(), g_ui[idx].path); f = fopen(p, "rb"); }
     if (!f) { fprintf(stderr, "  [ULTRA] cannot open %s\n", p); return 0; }
+    if (g_uamode && g_uamode[idx] && g_ualphafix) {   /* (2.0.5) its transparency made the game texture's: a copy, made once */
+        char c[700], flat[200];
+        struct stat st;
+        int k;
+        fclose(f); f = NULL;
+        snprintf(flat, sizeof flat, "%s", g_ui[idx].path);
+        for (k = 0; flat[k]; k++) if (flat[k] == '/' || flat[k] == '\\' || flat[k] == '.' || flat[k] == ' ') flat[k] = '_';
+        {   /* (named by the picture read too -- its time and size: a picture replaced is made again) */
+            struct stat ss;
+            unsigned long long mt = 0, sz = 0;
+            if (stat(p, &ss) == 0) { mt = (unsigned long long)ss.st_mtime; sz = (unsigned long long)ss.st_size; }
+            snprintf(c, sizeof c, "%s/textures_ultra/alpha_cache/%s_%d_%08X_%llx_%llx.dds", ultra_root(), flat, g_uamode[idx], g_uahash[idx], mt, sz);
+        }
+        if (stat(c, &st) == 0 && st.st_size > 148) { snprintf(p, sizeof p, "%s", c); f = fopen(p, "rb"); }
+        else {
+            char ok[720];
+            snprintf(ok, sizeof ok, "%s.same", c);   /* (the picture had it already: read as it is) */
+            if (stat(ok, &st) != 0) {
+                int r = g_ualphafix(p, c, g_uamode[idx], g_uaalpha[idx], g_uaw[idx], g_uah[idx]);
+                if (r == 1) { snprintf(p, sizeof p, "%s", c); if (g_ultra_log) { fprintf(stderr, "  [ULTRA] %s: its transparency made the game's\n", g_ui[idx].path); fflush(stderr); } }
+                else if (r == 2) { FILE *m = fopen(ok, "wb"); if (m) fclose(m); }
+            }
+            f = fopen(p, "rb");
+        }
+        if (!f) { fprintf(stderr, "  [ULTRA] cannot open %s\n", p); return 0; }
+    }
     if (fread(hd, 1, 148, f) != 148 || memcmp(hd, "DDS ", 4) || memcmp(hd + 84, "DX10", 4)) { fclose(f); return 0; }
     memcpy(&h, hd + 12, 4); memcpy(&w, hd + 16, 4); memcpy(&mc, hd + 28, 4); memcpy(&fmt, hd + 128, 4);
     if (!mc) mc = 1;
@@ -547,9 +952,10 @@ static uint64_t ultra_budget(void)
 static uint8_t *g_uban;
 static int ultra_sky_check(int idx, const Texture *t, int ztest, int zwrite)
 {
-    if (!g_uban) { g_uban = (uint8_t *)calloc((size_t)g_uin, 1); if (!g_uban) return 1; }
+    if (!g_uban) { g_uban = (uint8_t *)calloc((size_t)g_uicap, 1); if (!g_uban) return 1; }   /* (2.0.5: the index's room, not its count: pictures are added while the game runs) */
+    if (idx < 0 || idx >= g_uicap) return 1;
     if (g_uban[idx]) return 0;
-    if (strncmp(g_ui[idx].path, "textures_ultra/", 15) && t->addr_u == 3 && t->addr_v == 3 && ztest && !zwrite && t->width >= 256 && !getenv("RECOMP_ULTRA_SKY")) {
+    if (strncmp(g_ui[idx].path, "textures_ultra/", 15) && !ultra_is_custom(idx) && t->addr_u == 3 && t->addr_v == 3 && ztest && !zwrite && t->width >= 256 && !getenv("RECOMP_ULTRA_SKY")) {
         g_uban[idx] = 1;
         if (g_ultra_log) { fprintf(stderr, "  [ULTRA] %s: drawn as the sky -- kept out\n", g_ui[idx].path); fflush(stderr); }
         return 0;

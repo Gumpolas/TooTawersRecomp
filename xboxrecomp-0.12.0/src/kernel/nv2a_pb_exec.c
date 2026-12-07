@@ -2618,6 +2618,7 @@ void nv2a_pb_exec_method(uint32_t subch, uint32_t method, uint32_t param)
         s_cb_scratch[0] = param;
         break;
     case 0x0100: /* NV097_NO_OPERATION: 6/7 = D3D read/write callback trap */
+        if ((param & 0xFFFF0000u) == 0x7A6C0000u) { s_tc_tag = param & 0xFFFFu; break; }   /* (2.0.4) the title's mark: whose draw this is (textures_custom's folders) */
         if (param == 5) {
             /* D3D's "wait for the GPU" trap (BlockOnTime falls back to it
              * when the pushbuffer is nearly full or a resource is busy):

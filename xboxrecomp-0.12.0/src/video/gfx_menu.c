@@ -66,7 +66,7 @@ static GfxItem s_items[GFX_N] = {
       { "0.85", "1", "1.15", "1.3", "1.45" }, "Lifts the dark areas (gamma)" },
     { "Sharpening", "sharpening", 4, { "Off", "Low", "Medium", "High" }, { "0", "0.4", "0.7", "1" },
       "Crisper textures, best with a higher internal resolution" },
-    { "Colour", "colour", 3, { "Original", "Vivid", "Muted" }, { "1", "1.25", "0.8" }, NULL },
+    { "Colour", "colour", 3, { "Original", "Vivid", "Muted" }, { "1", "1.25", "0.8" }, "Recommended: Vivid colour, with Rich colour grading" },
     { "Button prompts", "prompts", 5, { "Automatic", "Xbox", "Xbox One", "PlayStation", "Keyboard / mouse" },
       { "auto", "xbox", "xboxone", "playstation", "keyboard" },
       "Automatic: follows what you last played with (pad, PlayStation pad, keys)" },
@@ -92,8 +92,12 @@ static GfxItem s_items[GFX_N] = {
       "2560 x 1080", "2560 x 1440", "3440 x 1440", "3840 x 2160", "5120 x 1440" },
       { "", "1280x720", "1280x960", "1600x900", "1920x1080", "1920x1200", "2560x1080", "2560x1440", "3440x1440", "3840x2160", "5120x1440" },
       "Windowed mode" },
-    { "Ultra textures", "ultra_textures", 2, { "Off", "On" }, { "0", "1" },
-      "The high-resolution texture pack (GLOS69 and textures_ultra beside the game)" },
+    { "Ultra textures (GLOS69)", "ultra_textures", 2, { "Off", "On" }, { "0", "1" },
+      "Sharper HUD, upgrade and level select pictures; every texture with the GLOS69 pack" },
+    { "High resolution menu text", "hires_menu_text", 2, { "Off", "On" }, { "0", "1" },
+      "Sharper menu text and fonts only" },   /* (2.0.4) */
+    { "Ultra textures (custom)", "ultra_custom", 2, { "Off", "On" }, { "0", "1" },
+      "Your own pictures in the textures_custom folder" },   /* (2.0.4) */
     { "Widescreen cutscenes", "wide_scenes", 2, { "Off (4:3)", "On" }, { "0", "1" },
       "On: the in-engine scenes widened too (the sky's edges can show)" },
     { "Full-screen resolution", "fs_resolution", 1, { "The desktop's" }, { "" }, "For exclusive full screen" },
@@ -103,8 +107,8 @@ static GfxItem s_items[GFX_N] = {
       "Health pickups are orange, as in pre-release and making-of videos" },
     /* (1.9.7) the More page */
     { "Colour grading", "colour_look", 4, { "None", "Cinema", "Rich", "Shadow" }, { "original", "film", "vivid", "dark" },
-      "Cinema: warm lights, cool shadows. Rich: deeper colour. Shadow: colder and darker" },
-    { "Grading amount", "look_strength", 4, { "25%", "50%", "75%", "Full" }, { "0.25", "0.5", "0.75", "1" }, "How much of the colour grading is used" },
+      "Recommended: Rich, with Vivid colour. Cinema: warm. Shadow: dark" },
+    { "Grading amount", "look_strength", 4, { "25%", "50%", "75%", "Full" }, { "0.25", "0.5", "0.75", "1" }, "How much is used. Recommended: Rich grading, Vivid colour" },
     { "HDR", "hdr", 2, { "Off", "On" }, { "0", "1" }, "For HDR screens with Windows HDR on: fire, sky and lights shine brighter" },
     { "HDR paper white", "hdr_paper", 5, { "160 nits", "200 nits", "250 nits", "300 nits", "400 nits" }, { "160", "200", "250", "300", "400" },
       "How bright normal scenes and the HUD are on an HDR screen" },
@@ -132,7 +136,7 @@ static const int s_more_def[GFX_N - GFX_MORE0] = { 0, 3, 0, 1, 0, 0, 3, 3, 4, 2,
  * damage both ways, the game's own trigger pull), whatever an ini says */
 static int more_forced(int k) { return k == GFX_HDR || k == GFX_HDRPAPER || k == GFX_LOD || k == GFX_DMGTAKEN || k == GFX_DMGENEMY || k == GFX_TRIGGER; }
 /* (also off the page: the stick dead zone -- still read from the ini, [Input] stick_deadzone) */
-static int more_hidden(int k) { return more_forced(k) || k == GFX_DEADZONE; }
+static int more_hidden(int k) { return more_forced(k) || k == GFX_DEADZONE || k == GFX_LOOK || k == GFX_LOOKSTR; }   /* (2.0.4: the grading on the Graphics page, under Colour) */
 static int more_n(void) { int k, n = 0; for (k = GFX_MORE0; k < GFX_N; k++) n += !more_hidden(k); return n; }
 static int more_item(int row) { int k, r = 0; for (k = GFX_MORE0; k < GFX_N; k++) if (!more_hidden(k) && ++r == row) return k; return GFX_MORE0; }
 
@@ -282,11 +286,12 @@ static void gfx_init(void)
             { GFX_E3HUD, "TT_E3HUD" }, { GFX_E3PICKUPS, "TT_E3PICKUPS" }, { GFX_PROMPTS, "TT_PROMPTS" },
             { GFX_HUDPOS, "RECOMP_HUD_ANCHOR" }, { GFX_MENUFILL, "RECOMP_MENU_FILL" }, { GFX_MOVIEFILL, "RECOMP_MOVIE_FILL" },
             { GFX_MOUSE, "TT_MENU_MOUSE" }, { GFX_MOUSE_SENS, "TT_MOUSE_SENS" }, { GFX_CURSOR_SIZE, "TT_CURSOR_SIZE" },
-            { GFX_MOUSE_AIM, "TT_MOUSE_AIM" }, { GFX_MOUSE_INVERT, "TT_MOUSE_INVERT" }, { GFX_SPRINT, "TT_SPRINT" }, { GFX_MOUSE_STEER, "TT_MOUSE_STEER" }, { GFX_ULTRA, "TT_ULTRA_TEX" }, { GFX_WIDE_SCENES, "RECOMP_WIDE_SCENES" } };
+            { GFX_MOUSE_AIM, "TT_MOUSE_AIM" }, { GFX_MOUSE_INVERT, "TT_MOUSE_INVERT" }, { GFX_SPRINT, "TT_SPRINT" }, { GFX_MOUSE_STEER, "TT_MOUSE_STEER" }, { GFX_ULTRA, "TT_ULTRA_TEX" }, { GFX_ULTRA_TEXT, "TT_HIRES_TEXT" }, { GFX_ULTRA_CUSTOM, "TT_ULTRA_CUSTOM" }, { GFX_WIDE_SCENES, "RECOMP_WIDE_SCENES" } };
         int k;
         s_cur[GFX_BRIGHT] = 1;
         s_cur[GFX_MOUSE_SENS] = 2;     /* Normal */
         s_cur[GFX_CURSOR_SIZE] = 1;    /* Normal */
+        s_cur[GFX_ULTRA_TEXT] = 1;     /* (2.0.4) High resolution menu text: on unless turned off */
         for (k = 0; k < (int)(sizeof fl / sizeof fl[0]); k++) {
             e = getenv(fl[k].env);
             if (e && (i = find_val(fl[k].item, e)) >= 0) s_cur[fl[k].item] = i;
@@ -478,8 +483,21 @@ extern int xbox_InputKeyDown(int vk);
 
 /* (1.9.1) Sauron's sprint is gone: its item stays (the numbers after it
  * keep their places) but no row shows it */
-static int row_item(int row) { int i = row - 1; return i >= GFX_SPRINT ? i + 1 : i; }
-static int page_rows(int p) { return p == 0 ? GFX_MENU_N : p == 1 ? BIND_N + 2 : p == 3 ? 1 + more_n() : 1 + (s_ach_n ? s_ach_n() : 0); }
+/* (2.0.4) the Graphics page's settings in their order: the menu's, Sauron's sprint left out, and the colour grading and its
+ * amount (the More page's) under Colour */
+static int s_g0[GFX_N], s_g0n;
+static void g0_build(void)
+{
+    int i;
+    if (s_g0n) return;
+    for (i = 0; i < GFX_MENU_N; i++) {
+        if (i == GFX_SPRINT) continue;
+        s_g0[s_g0n++] = i;
+        if (i == GFX_COLOR) { s_g0[s_g0n++] = GFX_LOOK; s_g0[s_g0n++] = GFX_LOOKSTR; }
+    }
+}
+static int row_item(int row) { g0_build(); return row >= 1 && row <= s_g0n ? s_g0[row - 1] : 0; }
+static int page_rows(int p) { if (p == 0) g0_build(); return p == 0 ? 1 + s_g0n : p == 1 ? BIND_N + 2 : p == 3 ? 1 + more_n() : 1 + (s_ach_n ? s_ach_n() : 0); }
 
 static void gfx_nav(int dy, int dx)
 {
@@ -717,9 +735,9 @@ int xbox_GfxMenuRender(int scw, int sch, const uint32_t **px, int *w, int *h, un
     fp = sch / 34;
     if (fp < 13) fp = 13;
     lh = fp * 16 / 10;
-    pw = fp * 36; ph = lh * (GFX_MENU_N + 8);
-    if (pw > scw - 16) { fp = fp * (scw - 16) / pw; lh = fp * 16 / 10; pw = fp * 36; ph = lh * (GFX_MENU_N + 8); }
-    if (ph > sch - 16) { fp = fp * (sch - 16) / ph; lh = fp * 16 / 10; pw = fp * 36; ph = lh * (GFX_MENU_N + 8); }
+    pw = fp * 36; ph = lh * (GFX_MENU_N + 10);
+    if (pw > scw - 16) { fp = fp * (scw - 16) / pw; lh = fp * 16 / 10; pw = fp * 36; ph = lh * (GFX_MENU_N + 10); }
+    if (ph > sch - 16) { fp = fp * (sch - 16) / ph; lh = fp * 16 / 10; pw = fp * 36; ph = lh * (GFX_MENU_N + 10); }
     if (fp < 6) { LeaveCriticalSection(&s_lock); return 0; }
     if (pw != s_pw || ph != s_ph || !s_dc) {
         BITMAPINFO bi;
@@ -851,9 +869,9 @@ int xbox_GfxMenuRender(int scw, int sch, const uint32_t **px, int *w, int *h, un
     fp = sch / 34;
     if (fp < 13) fp = 13;
     lh = fp * 16 / 10;
-    pw = fp * 36; ph = lh * (GFX_MENU_N + 8);
-    if (pw > scw - 16) { fp = fp * (scw - 16) / pw; lh = fp * 16 / 10; pw = fp * 36; ph = lh * (GFX_MENU_N + 8); }
-    if (ph > sch - 16) { fp = fp * (sch - 16) / ph; lh = fp * 16 / 10; pw = fp * 36; ph = lh * (GFX_MENU_N + 8); }
+    pw = fp * 36; ph = lh * (GFX_MENU_N + 10);
+    if (pw > scw - 16) { fp = fp * (scw - 16) / pw; lh = fp * 16 / 10; pw = fp * 36; ph = lh * (GFX_MENU_N + 10); }
+    if (ph > sch - 16) { fp = fp * (sch - 16) / ph; lh = fp * 16 / 10; pw = fp * 36; ph = lh * (GFX_MENU_N + 10); }
     if (fp < 6) { LeaveCriticalSection(&s_lock); return 0; }
     if (pw != s_pw || ph != s_ph || !s_px) {
         uint32_t *np = (uint32_t *)realloc(s_px, (size_t)pw * ph * 4);
@@ -904,9 +922,11 @@ static void panel_body(int pw, int ph, int fp, int lh)
         y += lh;
         if (s_page == 0) {
             int vis = 0;
-            for (i = 0; i < GFX_MENU_N; i++) {
+            int gi;
+            g0_build();
+            for (gi = 0; gi < s_g0n; gi++) {
                 int sel;
-                if (i == GFX_SPRINT) continue;
+                i = s_g0[gi];
                 sel = ++vis == row;
                 if (sel) box(M, y, pw - 2 * M, lh, RGB(70, 52, 22));
                 txt(s_items[i].label, lx, y, vx - lx, lh, DT_LEFT, sel ? selc : parch, sel ? s_font_b : s_font);

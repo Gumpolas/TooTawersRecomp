@@ -3028,8 +3028,19 @@ static void cq_respawn_log(const char *site)
     tt_dbg("[CQ49] respawn d_near %.2f visible %d site %s t %u\n", nearest, visible, site, coop_now());
 }
 
+/* (2.0.4) the Breached Wall (18HOLE1): P1's spawns in the play between the points, a playtest -- the hidden sites nearest a
+ * side's front were Rohan's stair behind the great door and Isengard's ground behind the catapult, both shut off.
+ * Rohan from y -100 (A at -90), Isengard to y 5 (B at 20 is in the catapult's frame), neither on the stair (x < -15, y < -100). TT_VS_OLDHOLESPAWN */
+static int cq_hole_on(void) { return MEM32(0x1BB2A4u) == 10u && !getenv("TT_VS_OLDHOLESPAWN"); }
+static int cq_hole_band(const float *q, int villain)
+{
+    if (!cq_hole_on()) return 1;
+    if (q[0] < -15.0f && q[1] < -100.0f) return 0;
+    return villain ? q[1] <= 5.0f : q[1] >= -100.0f;   /* (Isengard: B itself, y 20, is in the catapult's frame, a playtest video) */
+}
 static int cq_player_spawn(float *p)
 {
+    int pass, hole = cq_hole_on();
     int i, best = -1, visible, villain = cq_player_villain(), front = cq29_front(villain ? -1 : 1), pk9 = cq9p_get();
     float score = 1e18f;
     const float *from;
@@ -3040,19 +3051,23 @@ static int cq_player_spawn(float *p)
     if (pk9 == -3) from = cq9t_p;   /* (CQ9T) the rally banner */
     if (!cq48_graph && front < 0 && pk9 != -3 && !villain && c33e_start_spot(p)) return 1;   /* (C33E2) */
     if (!cq48_graph) { int r9; c33e_player = 1; cq9p_force = pk9; r9 = cq7h_on() && cq7h_spawn(villain ? -1 : 1, p); cq9p_force = -1; c33e_player = 0; return r9; }   /* (C7H3) */
+    for (pass = 0; pass < 2 && best < 0; ++pass)   /* (2.0.4) the second pass: the Breached Wall's band, seen or not */
     for (i = 0; i < cq48_graph->n; ++i) {
         float q[3], distance, threat;
         if (cq48_graph->nodes[i].component != cq48_component) continue;
         memcpy(q, cq48_graph->nodes[i].p, sizeof q);
+        if (!cq_hole_band(q, villain)) continue;
+        if (pass && !hole) break;
         distance = cq29_d2(q, from);
         if (distance >= score || !sv26_ground26(q, 2.0f, 4.0f) ||
             fabsf(q[2] - cq48_graph->nodes[i].p[2]) > 2.0f) continue;
         threat = cq_respawn_threat(q, &visible);
-        if (visible || (threat >= 0.0f && threat < 24.0f)) continue;
+        if (!pass && (visible || (threat >= 0.0f && threat < 24.0f))) continue;
         best = i;
         score = distance;
         memcpy(p, q, sizeof q);
     }
+    if (hole && best >= 0 && getenv("TT_VS_CQLOG")) tt_dbg("[HOLESPAWN] P1 (%s) at %.1f %.1f %.1f\n", villain ? "Isengard" : "Rohan", p[0], p[1], p[2]);
     return best >= 0;
 }
 

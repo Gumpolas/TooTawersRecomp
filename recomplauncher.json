@@ -350,10 +350,33 @@
       }
     },
     {
-      "id": "ultra_textures",
-      "label": "Ultra textures",
+      "id": "hires_menu_text",
+      "label": "High resolution menu text",
       "group": "Display",
-      "help": "Sharper menus and HUD; every texture with the GameCube GLOS69 pack, downloaded separately and put beside the game.",
+      "help": "Sharper menu text and fonts only.",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "Display/hires_menu_text": "0"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "Display/hires_menu_text": "1"
+          }
+        }
+      ],
+      "defaults": {
+        "Display/hires_menu_text": "1"
+      }
+    },
+    {
+      "id": "ultra_textures",
+      "label": "Ultra textures (GLOS69 pack)",
+      "group": "Display",
+      "help": "Sharper HUD, upgrade and level select pictures; every texture with the GameCube GLOS69 pack, downloaded separately and put beside the game.",
       "choices": [
         {
           "label": "Off",
@@ -370,6 +393,29 @@
       ],
       "defaults": {
         "Display/ultra_textures": "0"
+      }
+    },
+    {
+      "id": "ultra_custom",
+      "label": "Ultra textures (textures_custom)",
+      "group": "Display",
+      "help": "Your own pictures in the textures_custom folder.",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "Display/ultra_custom": "0"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "Display/ultra_custom": "1"
+          }
+        }
+      ],
+      "defaults": {
+        "Display/ultra_custom": "0"
       }
     },
     {
@@ -485,6 +531,77 @@
       ],
       "defaults": {
         "Display/colour": "1"
+      },
+      "help": "Recommended: Vivid, with Rich colour grading."
+    },
+    {
+      "id": "colour_look",
+      "label": "Colour grading",
+      "group": "Picture",
+      "help": "Cinema: warm lights, cool shadows. Rich: deeper colour. Shadow: colder and darker. Recommended: Rich, with Vivid colour.",
+      "choices": [
+        {
+          "label": "None",
+          "set": {
+            "Display/colour_look": "original"
+          }
+        },
+        {
+          "label": "Cinema",
+          "set": {
+            "Display/colour_look": "film"
+          }
+        },
+        {
+          "label": "Rich",
+          "set": {
+            "Display/colour_look": "vivid"
+          }
+        },
+        {
+          "label": "Shadow",
+          "set": {
+            "Display/colour_look": "dark"
+          }
+        }
+      ],
+      "defaults": {
+        "Display/colour_look": "original"
+      }
+    },
+    {
+      "id": "look_strength",
+      "label": "Grading amount",
+      "group": "Picture",
+      "help": "How much of the colour grading is used. Recommended: Rich grading with Vivid colour.",
+      "choices": [
+        {
+          "label": "25%",
+          "set": {
+            "Display/look_strength": "0.25"
+          }
+        },
+        {
+          "label": "50%",
+          "set": {
+            "Display/look_strength": "0.5"
+          }
+        },
+        {
+          "label": "75%",
+          "set": {
+            "Display/look_strength": "0.75"
+          }
+        },
+        {
+          "label": "Full",
+          "set": {
+            "Display/look_strength": "1"
+          }
+        }
+      ],
+      "defaults": {
+        "Display/look_strength": "1"
       }
     },
     {

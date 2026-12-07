@@ -1,24 +1,24 @@
-# The Two Towers Recompiled v2.0.3
+# The Two Towers Recompiled v2.0.4
 
 A native PC port of *The Lord of the Rings: The Two Towers* (Xbox, USA, 2002), made by static recompilation. It needs your own copy of the game, either the disc image (ISO) or an extracted folder. No game data is included.
 
-> ⚠ **Work in progress.** The game is fully playable, but not everything works perfectly yet. It is recommended to play the game at no more than 1000 fps. Co-op and Versus modes are in beta (see [COOP.md](COOP.md) for how these modes work). See known issues at the bottom.
+> ⚠ **Work in progress.** The game is fully playable, but not everything works perfectly yet. It is recommended to play the game at no more than 1000 fps. Co-op and Versus are in beta (see [COOP.md](COOP.md) for how these modes work). See known issues at the bottom.
 
 ## Downloads
 
 | File | For |
 |---|---|
-| `TwoTowers-Recompiled-v2.0.3-win64.zip` | Windows 7 SP1, 8.1, 10, 11 (64-bit) |
-| `TwoTowers-Recompiled-v2.0.3-linux-x86_64.tar.gz` | 64-bit Linux, glibc 2.27 or newer |
-| `TwoTowers-Recompiled-v2.0.3-x86_64.AppImage` | 64-bit Linux, glibc 2.27 or newer, one file |
-| `TwoTowers-Recompiled-v2.0.3-macos-x86_64.tar.gz` | macOS 10.15 or newer, Intel or Apple silicon (Rosetta 2); not yet tested on a Mac |
-| `TwoTowers-Recompiled-v2.0.3-source.zip` | Source code |
+| `TwoTowers-Recompiled-v2.0.4-win64.zip` | Windows 7 SP1, 8.1, 10, 11 (64-bit) |
+| `TwoTowers-Recompiled-v2.0.4-linux-x86_64.tar.gz` | 64-bit Linux, glibc 2.27 or newer |
+| `TwoTowers-Recompiled-v2.0.4-x86_64.AppImage` | 64-bit Linux, glibc 2.27 or newer, one file |
+| `TwoTowers-Recompiled-v2.0.4-macos-x86_64.tar.gz` | macOS 10.15 or newer, Intel or Apple silicon (Rosetta 2); not yet tested on a Mac |
+| `TwoTowers-Recompiled-v2.0.4-source.zip` | Source code |
 
 **Ultra textures, GameCube pack:** download the GameCube high-resolution texture pack (`GLOS69`) separately from its author. It is not part of this release.
 https://www.moddb.com/mods/the-two-towers-textures-4k-ai-remaster/addons/the-two-towers-textures-4k-ai-remaster-575gb-version-native
 
 
-Updating from 2.0.2 or earlier: unpack over your old folder, or into a new one and copy your `game_files` and `saves` folders. Your saves, settings and achievements carry over.
+Updating from 2.0.3 or earlier: unpack over your old folder, or into a new one and copy your `game_files` and `saves` folders. Your saves, settings and achievements carry over.
 
 
 ## What the port adds
@@ -38,23 +38,66 @@ Updating from 2.0.2 or earlier: unpack over your old folder, or into a new one a
 - **Mods**: the ECTS 2002 demo's HUD, orange health pickups, and seven new playable heroes (more in Versus).
 - **Difficulties**: New difficulty (impossible difficulty) added to the game.
 
-## What's new in 2.0.3
+## What's new in 2.0.4
+
+**Versus** (with thanks to [The128ReBits](https://github.com/The128ReBits), PR #25)
+- New Versus menu, fully clickable with the mouse
+- Adds damage counters in Versus mode
+- Camera improvements
+- Spawn improvements
+- Amon Hen, Fangorn, Plains of Rohan and Gates of Moria can be explored again
+- New end of match screen: Rematch, Swap sides or Change heroes
+- Smarter CPU players: they move around and use their blades instead of only shooting arrows
+- Players are no longer pulled back toward each other
+- The stab only works on players who are on the ground; players 3 and 4 can stab and be stabbed
+- Versus text in German, Italian and French
+
+**Co-op**
+- Sharku now goes after every player, not only player 1
+- Hero select fixes: picks are no longer undone and every player can choose a hero
+- Fixed player 1 looking broken in cutscenes when player 2 plays an extra hero
+- Players 3 and 4's Perfect meter is centred
+
+**Textures** (idea by [markaddo-stack](https://github.com/markaddo-stack))
+- New `textures_custom` folder: replace any texture in the game
+- A folder for every character, listing its texture IDs
+- Texture dumping to find any texture's ID
+- Custom textures keep the game's lighting and shine
+- The texture setting is now three: High resolution menu text, Ultra textures (GLOS69) and Ultra textures (custom)
+- No more white shine blobs on the character select wheel
+
+**Menus**
+- Frame rate choices in Display options match the F10 menu
+- Smoother mouse sensitivity slider
+- Impossible difficulty no longer turns itself on when hovering over it
+- Faster Versus menu
+
+**Other fixes**
+- Fixed black screens when starting a new Versus match or opening Options
+- Impossible: enemies now go down on the third hit
+- Windows: fixed a silent crash at startup on some systems
+
+## Known issues (2.0.4)
+- Versus: the maps were not made for these modes, so a player's start can sometimes land inside a wall or other scenery. Restart the round if it happens.
+
+## What 2.0.3 added
 
 **Co-op fixes:**
-- Memory improvements: increased the game’s memory to make room for all the 3-4 player co-op systems.
-- Fixes a bug in Fangorn Forest where the cutscene after breaking the first log could play twice if you died before reaching the the next checkpoint and then restarted the level.
-- Fixes a bug in 3-4 player co-op where a cutscene could end with the letterbox bars still up and nobody able to move (seen at the start of Fangorn Forest).
+- Memory improvements: increased the game's memory to make room for all the 3-4 player co-op systems.
+- Fixes an issue in Fangorn Forest where the cutscene after breaking the first log could play twice if you died before the next checkpoint.
+- Fixes an issue in 3-4 player co-op where a cutscene could end with the black bars still up and nobody able to move (seen at the start of Fangorn Forest).
 - Cheats now work in co-op.
 
 **Versus fixes:**
-- Interactable objects around the maps now have sounds (like breaking the water barrels).
-- Music is applied to the Deepening Wall level.
-- Fixes a bug where in a 2 player game, a player can no longer stay unspawned a second time right as the next round starts.
+- Interactable objects around the maps have sounds (like breaking the water barrels).
+- Music is applied to the Deeping Wall level.
+- A player no longer dies a second time right as the next round starts.
+- Players 3 and 4 now go through the gates with everyone else instead of being left behind.
 
-**Menus and control improvements:**
+**Menus and controls:**
 - Cheats can be entered with keyboard and mouse.
-- Hovering with the mouse over menus and and the save list is now more responsive. 
-- The Secret Codes on the mission select is now easier to hover over with the mouse, and is less likely to jump back to and start the Orthanc mission.
+- Hovering with the mouse on the main menu and the save list is instant.
+- The Secret Codes ring on the mission select is easier to hover over with the mouse and less likely to jump back to the Orthanc mission.
 
 Includes every 2.0.2 hotfix.
 
@@ -325,22 +368,22 @@ https://github.com/user-attachments/assets/5fd31b9a-4d86-4f92-b8f9-b0e9238b8d4b
 If clicking the AppImage does nothing, start it from a terminal in the folder it is located in:
 
 ```
-chmod +x TwoTowers-Recompiled-v2.0.3-x86_64.AppImage
-./TwoTowers-Recompiled-v2.0.3-x86_64.AppImage
+chmod +x TwoTowers-Recompiled-v2.0.4-x86_64.AppImage
+./TwoTowers-Recompiled-v2.0.4-x86_64.AppImage
 ```
 
 If that fails with an error about FUSE or libfuse.so.2, either install libfuse2 or skip FUSE entirely:
 ```
-sh ./TwoTowers-Recompiled-v2.0.3-x86_64.AppImage --appimage-extract-and-run
+sh ./TwoTowers-Recompiled-v2.0.4-x86_64.AppImage --appimage-extract-and-run
 ```
 The libfuse2 package is called libfuse2 (or libfuse2t64) on Ubuntu/Mint, fuse-libs on Fedora and fuse2 on Arch. The AppImage keeps the game files, saves and settings in a TwoTowers-Recompiled folder next to it.
 
 To launch the regular Linux version (tar.gz)
 ```
-sh tar xzf TwoTowers-Recompiled-v2.0.3-linux-x86_64.tar.gz 
+sh tar xzf TwoTowers-Recompiled-v2.0.4-linux-x86_64.tar.gz 
 ```
 ```
-cd TwoTowers-Recompiled-v2.0.3-linux-x86_64 
+cd TwoTowers-Recompiled-v2.0.4-linux-x86_64 
 ```
 ```
 chmod +x TwoTowers.sh twotowers_recomp twotowers-setup 
@@ -391,4 +434,3 @@ The game's code is not included. You translate it from **your own copy** of the 
   It builds into `build-macos/TwoTowers-Recompiled`, with SDL2 copied into `lib`. Double-click `TwoTowers.command` there.
 
 **3. Play:** on first start the game asks for your disc image, or copy your extracted game into `game_files` beside the program.
-

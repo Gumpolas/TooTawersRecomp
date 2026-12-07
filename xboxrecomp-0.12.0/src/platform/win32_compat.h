@@ -601,6 +601,7 @@ BOOL  DeleteFileA(LPCSTR path);
 DWORD GetModuleFileNameA(HMODULE m, LPSTR out, DWORD size);
 DWORD GetCurrentDirectoryA(DWORD size, LPSTR out);
 int   _putenv_s(const char *name, const char *value);
+int   _putenv(const char *name_eq_value);
 
 /* ---- Odds and ends the runtime uses ----------------------------------- */
 #define MemoryBarrier()   __sync_synchronize()

@@ -244,7 +244,7 @@ static const int s_retail_hero[4] = { 1, 2, 3, 4 };   /* aragorn, legolas, gimli
 /* the keys the player's guest model, texture and moves go in under in a
  * level (not the guest's own: the level's own copy of him keeps those) */
 #define PLAYER_KEY(k) (getenv("TT_SAMEKEYS") ? (uint32_t)(k) : ((uint32_t)(k) ^ 0x3C5A0000u) + 0x00007E57u)
-#define HEROES_BUILD 155u /* (FIN11T) 154 -> 155: the soldiers' attacks were 0 ms */     /* bump when the level rebuild changes (1.9.9: Saruman, the troll's throw; the roster without the archer and the Rohan captain) */
+#define HEROES_BUILD 156u /* (2.0.4) 155 -> 156: co-op levels with player 2's hero kept player 1's cutscene clips as they are */ /* (FIN11T) 154 -> 155: the soldiers' attacks were 0 ms */     /* bump when the level rebuild changes (1.9.9: Saruman, the troll's throw; the roster without the archer and the Rohan captain) */
 
 /* skin sk's own weapon for script weapon slot (0 bow's hand, 1 sword's), or 0 */
 static int skin_weapon(int sk, int slot, const char **src, uint32_t *mesh, uint32_t *tex)
@@ -270,6 +270,20 @@ static int arrow_is_his(int sk) { return sk >= 0 && s_skins[sk].nobow && !getenv
  * glow, as Frodo carries it in Balin's Tomb), or 0 */
 static uint32_t weapon_tex2(uint32_t mesh) { return mesh == 0x69DAC4B8u ? 0xDB3B3452u : 0; }
 static char s_ini[600], s_dir[600], s_level_xp[300];
+/* (2.0.5) the level loaded last, as its file is named ("16ROHAN3"): the texture dumps' folder for it (menus.c) */
+const char *tt_level_code(void)
+{
+    static char c[64];
+    const char *b = strrchr(s_level_xp, '\\'), *e;
+    size_t l;
+    b = b ? b + 1 : s_level_xp;
+    if (!*b) return NULL;
+    e = strrchr(b, '.');
+    l = e ? (size_t)(e - b) : strlen(b);
+    if (l >= sizeof c) l = sizeof c - 1;
+    memcpy(c, b, l); c[l] = 0;
+    return c;
+}
 static int s_on = -1;
 static int s_test_unlock;   /* [Mods] extra_heroes=2 */
 static int s_heroes_mode;
@@ -280,6 +294,7 @@ static int s_vsp1 = -1;
 extern int tt_vs_on(void);
 static int lvg(void) { return s_guest >= 0 ? s_guest : (s_vsp1 >= 0 && tt_vs_on()) ? s_vsp1 : -1; }
 #define LVG lvg()
+int tt_guest_in_level(void) { return LVG >= 0; }   /* (2.0.5) hero 4 is a guest's (or player 1's retail hero in Versus) */
 static int s_at_watcher;       /* the level is the Gates of Moria's (02GATE*) */
 static uint32_t s_frodo_pid;   /* Frodo's shot as it was, at the Watcher (0: none) */
 static int s_playas = -2;      /* testing: TT_PLAYAS skins hero 1 */
@@ -2601,6 +2616,10 @@ static unsigned char *res_override(const unsigned char *S, size_t sl, uint32_t k
 }
 /* the skin a level file is being built for (-1 none) */
 static int s_build_skin = -1;
+/* (2.0.4) the cutscenes' clips of the hero are player 1's: retargeted only to his own skin. A co-op level built with player 2's
+ * (player 1 a hero of the game's own) had them retargeted to player 2's -- Aragorn in Fangorn's cutscene mangled to Boromir's
+ * bones (a playtest). -1: left as they are */
+static int s_build_cine = -1;
 /* a guest's own toughness: the character database (type 910) of a level
  * built for him -- its first record, the player's -- with his health and
  * his resistance to flinching and knockdowns (Sauron: a dark lord, not a
@@ -2984,7 +3003,7 @@ static int build_file(const char *target, const Add *adds, int nadds, const char
         cap += e2 - a + 0x2000 + (ov[k] ? ovl[k] : 0);
         if (adds[k].compose) cap += 0x400000;   /* (B15) 2 MB was short: the Uruk archer's are 2.4 MB */
     }
-    cap += cine_clips_build(t, tl, rd32(t, 4), s_build_skin);
+    cap += cine_clips_build(t, tl, rd32(t, 4), getenv("TT_OLDCOOPCINE") ? s_build_skin : s_build_cine);
     o = (unsigned char *)calloc(1, cap);
     if (!o) goto done;
     n = rd32(t, 4); cnt = rd32(t, n);
@@ -5357,9 +5376,9 @@ static const char *redirect(const char *xp)
         vsx_sub(sub, sizeof sub);   /* (v2: players 3 and 4's own heroes in it) */
         {
             const char *r2;
-            s_build_skin = sk;
+            s_build_skin = sk; s_build_cine = p2only ? -1 : sk;
             r2 = cached(sub, x, base, a, na);
-            s_build_skin = -1;
+            s_build_skin = -1; s_build_cine = -1;
             if (!s_shv_n && ((sk >= 0 && !strcmp(s_skins[sk].name, "orc")) || (p2too && s_playas >= 0 && !strcmp(s_skins[s_playas].name, "orc")) || (s_px_skin[0] >= 0 && !strcmp(s_skins[s_px_skin[0]].name, "orc")) || (s_px_skin[1] >= 0 && !strcmp(s_skins[s_px_skin[1]].name, "orc")))) shield_sig_fill();   /* (2.1: player 3 or 4 the shield orc too) */   /* (a level built before: the shield's vertices made again, to find them) */
             hero_size_prepare(r2,sk);
             return r2;

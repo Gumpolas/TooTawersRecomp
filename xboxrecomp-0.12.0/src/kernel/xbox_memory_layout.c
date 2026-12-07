@@ -1918,6 +1918,51 @@ BOOL xbox_MemoryLayoutInit(const void *xbe_data, size_t xbe_size)
         }
     }
 
+#if defined(_WIN32)
+    /* (2.0.3) The guest's fixed views -- RAM mirrors, the contiguous window and the memory above it, the device
+     * apertures -- sit at the base + their Xbox address. Where the base landed (0x10000000 on Windows 10 and 11),
+     * Windows 7 has its own system DLLs and other mappings in that span (0x74000000.. 0x9xxxxxxx): the window at
+     * 0x80000000 failed with error 487 and the game crashed at once, reading it (a player's log, Windows 7 SP1).
+     * If any of those spans is in use there, the base moves to a free 4 GB of address space (where the Linux
+     * build puts its arena). RECOMP_FIXEDBASE: as before. */
+    if (g_memory_base && !g_span_base && !getenv("RECOMP_FIXEDBASE")) {
+        static const struct { uint32_t lo, hi; } need[] = {
+            { 0x00000000u, 0x88000000u },   /* RAM, its mirrors, the contiguous window and the memory above it */
+            { 0xFD000000u, 0xFF100000u },   /* the NV2A, MCPX and flash apertures */
+        };
+        uintptr_t b0 = (uintptr_t)g_memory_base - XBOX_MAP_START; int busy = getenv("RECOMP_MOVEBASE") != NULL; size_t k;   /* (RECOMP_MOVEBASE: moved anyway, to test) */
+        for (k = 0; k < sizeof need / sizeof need[0] && !busy; k++) {
+            uintptr_t a = b0 + need[k].lo, end = b0 + need[k].hi;
+            while (a < end) {
+                MEMORY_BASIC_INFORMATION mbi;
+                if (!VirtualQuery((LPCVOID)a, &mbi, sizeof mbi)) break;
+                if (mbi.State != MEM_FREE && !(a >= (uintptr_t)g_memory_base && a < (uintptr_t)g_memory_base + g_memory_size)) {
+                    fprintf(stderr, "  Xbox address 0x%08X in use on this system (state %lX at %p): moving the guest's memory\n",
+                            (unsigned)(a - b0), (unsigned long)mbi.State, (void *)a);
+                    busy = 1; break; }
+                a = (uintptr_t)mbi.BaseAddress + mbi.RegionSize;
+            }
+        }
+        if (busy) {
+            int tries;
+            for (tries = 0; tries < 8; tries++) {
+                /* a free 4 GB (+ 64 KB for alignment), found, let go, and the base view mapped at its start */
+                void *ar = VirtualAlloc(NULL, ((size_t)1 << 32) + 0x10000u, MEM_RESERVE, PAGE_NOACCESS);
+                uintptr_t lo; void *nb;
+                if (!ar) break;
+                lo = ((uintptr_t)ar + 0xFFFFu) & ~(uintptr_t)0xFFFFu;
+                VirtualFree(ar, 0, MEM_RELEASE);
+                nb = MapViewOfFileEx(g_mapping_handle, FILE_MAP_ALL_ACCESS, 0, 0, g_memory_size, (LPVOID)(lo + XBOX_MAP_START));
+                if (nb == (void *)(lo + XBOX_MAP_START)) {
+                    UnmapViewOfFile(g_memory_base); g_memory_base = nb;
+                    fprintf(stderr, "  guest memory moved to %p\n", nb);
+                    break; }
+                if (nb) UnmapViewOfFile(nb);
+            }
+        }
+    }
+#endif
+
     if (!g_memory_base) {
         fprintf(stderr, "xbox_MemoryLayoutInit: failed to map base view (%zu KB)\n",
                 g_memory_size / 1024);

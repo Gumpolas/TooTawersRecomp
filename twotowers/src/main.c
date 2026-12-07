@@ -1346,6 +1346,20 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
 #endif
     { extern void tt_fps_init(void); tt_fps_init(); }
     { extern void tt_lang_init(void); tt_lang_init(); }   /* (1.9.2) the language: before the game opens a file */
+    {   /* (2.0.5) textures_custom's pictures made into BC7, and the texture dumps saved as PNG (lang_ultra.cpp) */
+        extern void xbox_UltraSetConverter(int (*fn)(const char *, const char *));
+        extern void xbox_TexDumpSetPngWriter(int (*fn)(const char *, const uint32_t *, int, int));
+        extern int tt_ul_convert(const char *src, const char *dds);
+        extern int tt_ul_write_png(const char *path, const uint32_t *argb, int w, int h);
+        xbox_UltraSetConverter(tt_ul_convert);
+        xbox_TexDumpSetPngWriter(tt_ul_write_png);
+        { extern void tt_texdump_place_init(void); tt_texdump_place_init(); }   /* (the dumps in a folder per screen: menus.c) */
+        {
+            extern void xbox_UltraSetAlphaFixer(int (*fn)(const char *, const char *, int, const unsigned char *, int, int));
+            extern int tt_ul_alphafix(const char *src, const char *dds, int mode, const unsigned char *alpha, int aw, int ah);
+            xbox_UltraSetAlphaFixer(tt_ul_alphafix);
+        }
+    }
     fflush(stdout);
 
     xbe_entry_point();

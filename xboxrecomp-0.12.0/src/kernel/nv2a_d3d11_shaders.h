@@ -226,21 +226,23 @@ static const char s_hlsl_src[] =
 "  }\n"
 "  return c;\n"
 "}\n"
-/* (1.9.7) the colour looks (as Athelas', MIT): look = contrast, pivot, saturation, vibrance; look2 = gamma, strength;
- * a tint over the shadows and one over the lights. hdr.x on: the picture to linear light for an scRGB swap chain,
+/* (1.9.7) the colour looks: look = contrast, offset, saturation, vibrance; look2 = gamma, strength;
+ * shade / light = a tint added to the shadows / the lights (split toning). Gamma, then contrast round mid grey, a soft
+ * shoulder over 0.9 so the lights don't clip, saturation with extra for the dull colours (vibrance), the two tints,
+ * mixed with the picture by the strength. hdr.x on: the picture to linear light for an scRGB swap chain,
  * normal scenes at paper white (hdr.y) and the brightest tops raised towards the screen's peak (hdr.z times it) */
 "float3 post_look(float3 c) {\n"
 "  if (look2.y <= 0) return c;\n"
-"  float3 in0 = saturate(c);\n"
-"  float3 x = look.y + (pow(in0, look2.x) - look.y) * look.x;\n"
-"  x = max(x, 0);\n"
-"  x = lerp(x, 0.9 + 0.1 * (1 - 2 / (exp(min((x - 0.9) / 0.05, 60)) + 1)), step(0.9, x));\n"
-"  float l = dot(x, float3(0.2126, 0.7152, 0.0722));\n"
-"  float mx = max(x.r, max(x.g, x.b)), mn = min(x.r, min(x.g, x.b));\n"
-"  float sat = look.z * (1 + look.w * (1 - (mx - mn) / (mx + 1e-4)));\n"
-"  float ws = (1 - l) * min(l * 6, 1);\n"
-"  float3 v = l + (x - l) * sat + ws * shade.rgb + l * light.rgb;\n"
-"  return lerp(in0, saturate(v), look2.y);\n"
+"  float3 src = saturate(c);\n"
+"  float3 x = pow(src, look2.x);\n"
+"  x = (x - 0.5) * look.x + 0.5 + look.y;\n"
+"  float3 h = max(x - 0.9, 0) / 0.1;\n"
+"  x = max(min(x, 0.9) + 0.1 * h / (1 + h), 0);\n"
+"  float y = dot(x, float3(0.299, 0.587, 0.114));\n"
+"  float ch = max(x.r, max(x.g, x.b)) - min(x.r, min(x.g, x.b));\n"
+"  x = y + (x - y) * (look.z + look.w * (1 - saturate(ch * 2)));\n"
+"  x += shade.rgb * (1 - smoothstep(0, 0.5, y)) + light.rgb * smoothstep(0.5, 1, y);\n"
+"  return lerp(src, saturate(x), look2.y);\n"
 "}\n"
 "float3 post_hdr(float3 c) {\n"
 "  if (hdr.x <= 0) return c;\n"
