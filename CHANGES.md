@@ -4095,3 +4095,14 @@ twotowers/src/twotowers_manual.c, heroes.c, menus.c, options.c, e3hud.c
     textures_ultra/ui (the HUD's icons, the upgrade screens, the level select's pictures, effects) with "Ultra textures (GLOS69)"
     (a playtest: the menu text setting turned the boss icons and the upgrade screens on). RECOMP_ULTRA_UIALLTEXT: as before.
     The settings' notes, the ini's, the launchers' and textures_ultra's README say so.
+  - 2.0.4, "High resolution menu text" is the text, the HUD and the menus: textures_ultra/ui's pictures with it, but only where
+    the game draws them flat on the screen (the pass-through program: the HUD's swords, ammo, the Perfect ring, the pause
+    menu, every menu), never on a character, a tree or a sprite in the world, and a picture once drawn in the world is the
+    world's from then on (the game draws some particles flat too). The boss and ally portraits, the heroes' pictures of the
+    upgrade and results screens and the weapons' pictures stay with "Ultra textures (GLOS69)" (ultra_glos_ids, or
+    textures_ultra/ui_glos.txt). A playtest: the Nazgul's armour changed with the menu text setting, and the HUD and pause menu
+    needed GLOS69. RECOMP_ULTRA_OLDCATS: the text pictures only; RECOMP_ULTRA_FLATPARTICLES: flat particles as menus.
+  - 2.0.4, Versus: every colour of a player is his head marker's (vs_mark_col): his name over the sword, his damage numbers,
+    the knockout feed, players 3 and 4's gauges, the round's winner. Team Deathmatch by side (players 1 and 3 orange, 2 and 4
+    red), free for all 1 red, 2 orange, 3 deep blue, 4 lime (a playtest: in 2 vs 2 the names were red and blue while the
+    markers were orange and red). TT_VS_OLDCOLS=1: as before.

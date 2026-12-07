@@ -1,10 +1,10 @@
 ULTRA TEXTURES
 ==============
 
-"High resolution menu text" (on by default) sharpens the menu text and
-fonts only. "Ultra textures (GLOS69 pack)" turns on everything else here
-(the HUD, upgrade and level select pictures) and, with the GLOS69 pack,
-every texture. Both are in the launcher, the F10 menu and the game's
+"High resolution menu text" (on by default) sharpens the text, the HUD
+and the menus. "Ultra textures (GLOS69 pack)" turns on everything else here
+(the boss portraits, the upgrade and results pictures, and the game's own
+textures upscaled here) and, with the GLOS69 pack, every texture. Both are in the launcher, the F10 menu and the game's
 Display Options.
 
 What is in this folder (comes with the game):

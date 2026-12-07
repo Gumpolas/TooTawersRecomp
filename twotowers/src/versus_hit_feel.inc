@@ -15,6 +15,7 @@ static uint32_t vs_feel_stop_t0, vs_feel_stop_ms, vs_feel_stop_end, vs_feel_flas
 static unsigned vs_feel_n[4];   /* (the log: hits, hit-stops, numbers, rumbles) */
 static uint32_t vs_feel_col(int s)   /* (a slot's head marker colour, ABGR, as coop_tags) */
 {
+    if (s >= 0 && s < 4 && !vs_oldcols()) return vs_mark_col(s);
     if (s == 0) return 0xFF2828FFu;
     if (s == 1) return vs10_p2col();   /* (B10a: blue in 2 vs 2) */
     return s >= 2 && s < 4 ? vs4_tag_col(s) : 0xFFFAFAFAu;

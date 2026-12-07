@@ -90,13 +90,55 @@ static int ultra_text_pic(const char *p)
     for (i = 0; i < n; i++) if (ultra_id8eq(b, ids[i])) return 1;
     return 0;
 }
-static int ultra_cat(int idx)
+/* (2.0.4) textures_ultra/ui's pictures that stay with the GLOS69 setting even where they are drawn flat on the screen: the
+ * boss and ally portraits (the boss HUD), the heroes' pictures of the upgrade and results screens (in tiles), and the weapons'
+ * pictures. textures_ultra/ui_glos.txt, if there, lists them instead (one ID a line) */
+static const char *const ultra_glos_ids[] = {
+    "0A444729", "2A16053A", "9C980D01", "A7DB28D2", "DD6E2AF6", "F52A1E34", "914D601F",
+    "038EB69F", "14B881F6", "14FAA3A1", "167097B1", "1ACD8336", "211FB59B", "35374E42", "3842A201", "3A9193EB", "4112AD8D",
+    "69F36166", "7FC7627E", "80864497", "8570A416", "8917319D", "8AA8DBC9", "8DF5CEDF", "925EECA4", "9B1896C4", "9F3CE484",
+    "A0537AFB", "A18D74A7", "AF77A077", "B0ED0931", "B3958E77", "CACD918A", "CB81CA16", "CD5F40C9", "CF9521B5", "D4DF1387",
+    "DE4BAE08", "E0F5330B", "E67585F9", "E7835A25", "E9896A12", "ED0706DA", "F84E751C", "FB7A2D49", "FFA8E145",
+    "022CF72F", "0AE4BA26", "0D126D2A", "12F79CDC", "2C1372E6", "324F2737", "44422DC1", "568C0603", "6527EE85", "659E1F91",
+    "65E6E213", "66549F01", "6AA91405", "730F9529", "73434BEF", "75520A96", "7598D042", "7C4EC85C", "82DACE25", "8C0D560C",
+    "A8F12F51", "A98217F3", "C2D652EC", "CC25A108", "CD1545BF", "D098E2DA", "D0DD57F3", "DDE995A9", "E2207F1B", "E35EC3F5",
+    "E3C60347", "E44D2811", "E82D3A35", "EC56F270", "FE17902F", "FF8C1EBA" };
+static int ultra_glos_pic(const char *p)
+{
+    static char ids[512][9]; static int n = -1; const char *b = strrchr(p, '/'); int i;
+    if (n < 0) {
+        char fp[600], ln[64]; FILE *f; n = 0;
+        snprintf(fp, sizeof fp, "%s/textures_ultra/ui_glos.txt", ultra_root());
+        if ((f = fopen(fp, "r"))) { while (n < 512 && fgets(ln, sizeof ln, f)) if (isxdigit((unsigned char)ln[0])) { memcpy(ids[n], ln, 8); ids[n][8] = 0; n++; } fclose(f); }
+        if (!n) for (i = 0; i < (int)(sizeof ultra_glos_ids / sizeof ultra_glos_ids[0]); i++) { snprintf(ids[n], 9, "%s", ultra_glos_ids[i]); n++; }
+    }
+    b = b ? b + 1 : p;
+    for (i = 0; i < n; i++) if (ultra_id8eq(b, ids[i])) return 1;
+    return 0;
+}
+/* 1 "High resolution menu text", 2 "Ultra textures (GLOS69)", 4 textures_custom; 3: textures_ultra/ui's others -- with
+ * either setting, but with the menu text setting alone only where drawn flat on the screen (the HUD, the menus, the pause
+ * menu: ultra_sky_check), never on a character, a tree or a sprite in the world (a playtest: the Nazgul's armour and
+ * Legolas changed with the menu text setting). RECOMP_ULTRA_OLDCATS: 2.0.4's first split (text pictures only) */
+static int8_t *g_ucatc;
+static int ultra_cat_raw(int idx)
 {
     const char *p = g_ui[idx].path;
     if (!strncmp(p, "textures_custom/", 16)) return 4;
     if (!strncmp(p, "lang_cache/", 11)) return 1;
-    if (!strncmp(p, "textures_ultra/ui/", 18) && (ultra_text_pic(p) || getenv("RECOMP_ULTRA_UIALLTEXT"))) return 1;
+    if (!strncmp(p, "textures_ultra/ui/", 18)) {
+        if (ultra_text_pic(p) || getenv("RECOMP_ULTRA_UIALLTEXT")) return 1;
+        if (getenv("RECOMP_ULTRA_OLDCATS") || ultra_glos_pic(p)) return 2;
+        return 3;
+    }
     return 2;
+}
+static int ultra_cat(int idx)
+{
+    if (!g_ucatc) g_ucatc = (int8_t *)calloc((size_t)(g_uicap > 0 ? g_uicap : 1), 1);
+    if (!g_ucatc || idx < 0 || idx >= g_uicap) return ultra_cat_raw(idx);
+    if (!g_ucatc[idx]) g_ucatc[idx] = (int8_t)ultra_cat_raw(idx);
+    return g_ucatc[idx];
 }
 static int ultra_cat_ok(int idx) { return idx >= 0 && idx < g_uin && (g_ultra_mask & ultra_cat(idx)) != 0; }
 static long g_ultra_gfx_rev = -1;
@@ -955,6 +997,20 @@ static int ultra_sky_check(int idx, const Texture *t, int ztest, int zwrite)
     if (!g_uban) { g_uban = (uint8_t *)calloc((size_t)g_uicap, 1); if (!g_uban) return 1; }   /* (2.0.5: the index's room, not its count: pictures are added while the game runs) */
     if (idx < 0 || idx >= g_uicap) return 1;
     if (g_uban[idx]) return 0;
+    /* (2.0.4) with the menu text setting alone, textures_ultra/ui's others only on the screen's flat pieces (the pass-through
+     * program: the HUD, the menus), never in the world */
+    if (!(g_ultra_mask & 2) && ultra_cat(idx) == 3) {
+        static uint8_t *seen; int flat = s_3d.mode == 2 && s_vpd_len <= 3, bit = flat ? 1 : 2;
+        if (g_ultra_log) { if (!seen) seen = (uint8_t *)calloc((size_t)g_uicap, 1);
+            if (seen && !(seen[idx] & bit)) { seen[idx] |= bit; fprintf(stderr, "  [ULTRA] %s: drawn %s\n", g_ui[idx].path, bit == 1 ? "on the screen" : "in the world"); fflush(stderr); } }
+        /* (a picture drawn in the world once -- a leaf, a spark, a glow: the game draws some of its particles flat too -- is
+         * the world's from then on, flat or not) */
+        { static uint8_t *world; static int fp = -1; if (fp < 0) fp = getenv("RECOMP_ULTRA_FLATPARTICLES") != NULL;
+          if (!world) world = (uint8_t *)calloc((size_t)g_uicap, 1);
+          if (world && !flat) world[idx] = 1;
+          if (world && world[idx] && !fp) return 0; }
+        if (!flat) return 0;
+    }
     if (strncmp(g_ui[idx].path, "textures_ultra/", 15) && !ultra_is_custom(idx) && t->addr_u == 3 && t->addr_v == 3 && ztest && !zwrite && t->width >= 256 && !getenv("RECOMP_ULTRA_SKY")) {
         g_uban[idx] = 1;
         if (g_ultra_log) { fprintf(stderr, "  [ULTRA] %s: drawn as the sky -- kept out\n", g_ui[idx].path); fflush(stderr); }

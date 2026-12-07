@@ -8,9 +8,10 @@ static int vs10_off(const char *part) { return getenv("TT_VS_OLD10") != NULL || 
 static uint32_t vs10_p2col(void)
 {
     extern int tt_vs_teams(void);
+    if (!vs_oldcols()) return vs_mark_col(1);
     return tt_vs_teams() && !vs10_off("TT_VS_OLD10COL") ? 0xFFFF9830u : 0xFF1888FFu;
 }
-static uint32_t vs10_col(int w) { return w <= 0 ? 0xFF2828FFu : w == 1 ? vs10_p2col() : vs4_tag_col(w); }
+static uint32_t vs10_col(int w) { if (!vs_oldcols()) return vs_mark_col(w < 0 ? 0 : w); return w <= 0 ? 0xFF2828FFu : w == 1 ? vs10_p2col() : vs4_tag_col(w); }
 /* "P3 LEGOLAS": the player and his hero's title (options.c's list; the key itself if not in it), in capitals as the HUD's text */
 static void vs10_name(int w, char *t, size_t n)
 {

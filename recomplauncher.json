@@ -353,7 +353,7 @@
       "id": "hires_menu_text",
       "label": "High resolution menu text",
       "group": "Display",
-      "help": "Sharper menu text and fonts only.",
+      "help": "Sharper text, HUD and menus (not the boss portraits or the upgrade and results pictures).",
       "choices": [
         {
           "label": "Off",
@@ -376,7 +376,7 @@
       "id": "ultra_textures",
       "label": "Ultra textures (GLOS69 pack)",
       "group": "Display",
-      "help": "Sharper HUD, upgrade and level select pictures; every texture with the GameCube GLOS69 pack, downloaded separately and put beside the game.",
+      "help": "Sharper boss portraits, upgrade and results pictures; every texture with the GameCube GLOS69 pack, downloaded separately and put beside the game.",
       "choices": [
         {
           "label": "Off",

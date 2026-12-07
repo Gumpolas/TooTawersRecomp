@@ -93,9 +93,9 @@ static GfxItem s_items[GFX_N] = {
       { "", "1280x720", "1280x960", "1600x900", "1920x1080", "1920x1200", "2560x1080", "2560x1440", "3440x1440", "3840x2160", "5120x1440" },
       "Windowed mode" },
     { "Ultra textures (GLOS69)", "ultra_textures", 2, { "Off", "On" }, { "0", "1" },
-      "Sharper HUD, upgrade and level select pictures; every texture with the GLOS69 pack" },
+      "Sharper boss portraits, upgrade and results pictures; every texture with the GLOS69 pack" },
     { "High resolution menu text", "hires_menu_text", 2, { "Off", "On" }, { "0", "1" },
-      "Sharper menu text and fonts only" },   /* (2.0.4) */
+      "Sharper text, HUD and menus" },   /* (2.0.4) */
     { "Ultra textures (custom)", "ultra_custom", 2, { "Off", "On" }, { "0", "1" },
       "Your own pictures in the textures_custom folder" },   /* (2.0.4) */
     { "Widescreen cutscenes", "wide_scenes", 2, { "Off (4:3)", "On" }, { "0", "1" },

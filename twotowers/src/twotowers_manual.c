@@ -3078,7 +3078,7 @@ static int sv_variant_ok25(uint32_t e);
 static void sv_variants25(void);
 static void vs_b3_ko_step(int p,uint32_t now);static int vs_b3_ko_frozen(uint32_t actor);static int vs_b3_ko_hidden(int p);static void vs_b3_unko_all(void);
 static uint32_t vs4_other(int me, uint32_t a, uint32_t dflt); static void vs4_cam_mid(float *x, float *y, float *z); static float vs4_cam_sep(void);
-static uint32_t vs4_tag_col(int w); static uint32_t vs_actor(int p);
+static uint32_t vs4_tag_col(int w); static uint32_t vs_mark_col(int w); static int vs_oldcols(void); static uint32_t vs_actor(int p);
 static void vs4_tag_text(int w, uint32_t a, char *t, size_t sz); static float vs4_cam_pull(void); static int vs4_big_extra(void); static void vs4_results(int *n, uint32_t tmpl);
 static int vs_pick_foe(int me, uint32_t prev, uint32_t *foe);
 uint32_t tt_vs_take_port(void);
@@ -12721,7 +12721,8 @@ static void coop_tags(uint32_t tmpl)
         MEM32(e + 0x20) = w == 3 ? 0xFFF070C0u : w == 2 ? 0xFF60D040u : w ? 0xFF30C0FFu : 0xFFFFA040u;   /* (ABGR) player 1 blue, player 2 amber, (2.1) player 3 green, player 4 violet */
         if (tt_vs_on()) {   /* (1.9.7, Versus: player 1 red, player 2 orange -- not co-op's) */
             extern int tt_vs_ffa(void); int tdm = tt_vs_tdm() && !tt_vs_ffa();
-            if (tdm) MEM32(e + 0x20) = (w & 1) ? 0xFF2828FFu : 0xFF1888FFu;   /* (2.1) Team Deathmatch: team 1 (players 1 and 3) orange, team 2 (2 and 4) red */
+            if (!vs_oldcols()) MEM32(e + 0x20) = vs_mark_col(w);   /* (2.0.4: one place for a player's colour) */
+            else if (tdm) MEM32(e + 0x20) = (w & 1) ? 0xFF2828FFu : 0xFF1888FFu;   /* (2.1) Team Deathmatch: team 1 (players 1 and 3) orange, team 2 (2 and 4) red */
             else MEM32(e + 0x20) = w == 3 ? 0xFF00FF80u : w == 2 ? 0xFFFF4020u : w ? 0xFF1888FFu : 0xFF2828FFu; }   /* (Deathmatch: 1 red, 2 orange, (2.1) 3 deep blue, 4 lime -- not co-op's blue and green) */
         if (w < 2 ? coop_hero_down(w) : coop_hero_down_n(w)) MEM32(e + 0x20) = 0xFF8A8C8Au;   /* (grey, not the greyed art's 909090: the renderer tells the markers by their colour) */
         if (tt_vs_on()) MEM32(e + 0x20) = vs_feel_tagcol(w, MEM32(e + 0x20));   /* (hits block 2: white a moment when hit) */
@@ -20231,9 +20232,22 @@ static float vs4_cam_sep(void)
 }
 /* the head markers' colours (ABGR) for players 3 and 4: 2 vs 2, a lighter shade of their side's (P1 red, P2 orange);
  * free for all, green and blue */
+/* (2.0.4) every Versus colour of a player -- his head marker, his name over the sword, his damage numbers, the knockout feed,
+ * players 3 and 4's gauges, the round's winner -- is his head marker's: Team Deathmatch by side (players 1 and 3 orange,
+ * 2 and 4 red), free for all 1 red, 2 orange, 3 deep blue, 4 lime (a playtest: in 2 vs 2 the names were red and blue
+ * while the markers were orange and red). Players 5-8 as 1-4. TT_VS_OLDCOLS=1: as before */
+static uint32_t vs_mark_col(int w)
+{
+    extern int tt_vs_ffa(void); extern int tt_vs_tdm(void);
+    w &= 3;
+    if (tt_vs_tdm() && !tt_vs_ffa()) return (w & 1) ? 0xFF2828FFu : 0xFF1888FFu;
+    return w == 3 ? 0xFF00FF80u : w == 2 ? 0xFFFF4020u : w ? 0xFF1888FFu : 0xFF2828FFu;
+}
+static int vs_oldcols(void) { static int e = -1; if (e < 0) e = getenv("TT_VS_OLDCOLS") != NULL; return e; }
 static uint32_t vs4_tag_col(int w)
 {
     extern int tt_vs_teams(void);
+    if (!vs_oldcols()) return vs_mark_col(w);
     if (w >= 4) return w == 4 ? 0xFF2828FFu : w == 5 ? vs10_p2col() : vs4_tag_col(w - 4);   /* (B13: players 5-8 in 1-4's colours) */
     if (tt_vs_teams()) return w == 2 ? 0xFF8C78FFu : !getenv("TT_VS_OLD10") && !getenv("TT_VS_OLD10COL") ? 0xFFFFD878u : 0xFF40D8FFu;   /* (B10a: P4 light blue, P2's side) */
     return w == 2 ? 0xFF40E040u : 0xFFFF9030u;
@@ -20284,7 +20298,7 @@ static void vs4_results(int *n, uint32_t tmpl)
     vs_res_line(n, tmpl, 120, 104, 400, "MATCH RESULTS", 0xFF60D8FFu);
     vs_res_line(n, tmpl, 100, 128, 440, t, 0xFFFFFFFFu);
     for (k = 0; k < np; k++) { snprintf(t, sizeof t, "P%d", k + 1);
-        vs_res_line(n, tmpl, c0 + cs * k, 160, cs - 2, t, k == 0 ? 0xFF2828FFu : k == 1 ? vs10_p2col() : vs4_tag_col(k)); }
+        vs_res_line(n, tmpl, c0 + cs * k, 160, cs - 2, t, vs10_col(k)); }
     for (i = 0; i < 7; i++) {
         int y = 186 + i * 22; vs_res_line(n, tmpl, lx, y, 196, lab[i], 0xFFC8E0E8u);
         for (k = 0; k < np; k++) {

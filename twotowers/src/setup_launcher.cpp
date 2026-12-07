@@ -496,9 +496,9 @@ static void gfxBuildOptions()
     g_gfx.push_back({L"Widescreen cutscenes", L"wide_scenes", L"0",
         {{L"Off (4:3, side bars)", L"0"}, {L"On (the sky's edges can show)", L"1"}}});
     g_gfx.push_back({L"High resolution menu text", L"hires_menu_text", L"1",
-        {{L"On (sharper menu text and fonts)", L"1"}, {L"Off", L"0"}}});   /* (2.0.4) */
+        {{L"On (sharper text, HUD and menus)", L"1"}, {L"Off", L"0"}}});   /* (2.0.4) */
     g_gfx.push_back({L"Ultra textures (GLOS69 pack)", L"ultra_textures", L"0",
-        {{L"Off", L"0"}, {L"On (sharper HUD, upgrade and level select pictures; every texture with the GLOS69 pack)", L"1"}}});
+        {{L"Off", L"0"}, {L"On (sharper boss portraits, upgrade and results pictures; every texture with the GLOS69 pack)", L"1"}}});
     g_gfx.push_back({L"Ultra textures (textures_custom)", L"ultra_custom", L"0",
         {{L"Off", L"0"}, {L"On (your own pictures in the textures_custom folder)", L"1"}}});
     g_gfx.push_back({L"Internal resolution", L"render_scale", L"1",
