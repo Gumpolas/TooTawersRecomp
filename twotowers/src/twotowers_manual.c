@@ -20289,7 +20289,8 @@ static uint32_t vs_mark_col(int w)
     extern int tt_vs_ffa(void); extern int tt_vs_tdm(void);
     w &= 3;
     if (tt_vs_tdm() && !tt_vs_ffa()) return (w & 1) ? 0xFF2828FFu : 0xFF1888FFu;
-    return w == 3 ? 0xFF00FF80u : w == 2 ? 0xFFFF4020u : w ? 0xFF1888FFu : 0xFF2828FFu;
+    if (getenv("TT_VS_OLDFFACOL")) return w == 3 ? 0xFF00FF80u : w == 2 ? 0xFFFF4020u : w ? 0xFF1888FFu : 0xFF2828FFu;
+    return w == 3 ? 0xFF3CC8F0u : w == 2 ? 0xFF58C858u : w ? 0xFFF08C4Au : 0xFF3C50E8u;   /* (2.0.4) the Versus menu's own (options.c s_vg_col0), to the shade: 1 red, 2 blue, 3 green, 4 orange */
 }
 static int vs_oldcols(void) { static int e = -1; if (e < 0) e = getenv("TT_VS_OLDCOLS") != NULL; return e; }
 static uint32_t vs4_tag_col(int w)

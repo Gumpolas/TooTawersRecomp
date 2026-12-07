@@ -1095,6 +1095,10 @@ void xbox_TexCatSetFolder(int tag, const char *name)   /* (its folder made, with
                    "It replaces that texture wherever the game uses it: in play, on the character select's wheel, in the\n"
                    "upgrade and results screens. Saved while the game runs, it shows a moment later.\n"
                    "The pictures in originals are never used: they are there to start from.\n", bn, bn, bn);
+        if (strncmp(name, "Versus menu", 11))   /* (2.0.4) a skin's own light sheet (nv2a_ultra.inc ultra_custom_sheet) */
+            fprintf(f, "\nA shine of his own: a picture named after a skin's ID with \"_sheet\" on the end (\"24F5177B_sheet.png\")\n"
+                       "is that skin's light sheet: black no shine, white full shine. Paint it over a copy of the skin so the shine lands\n"
+                       "in the right places. It shows on him alone, in play and on the character select's wheel.\n");
         fclose(f);
     }
 }

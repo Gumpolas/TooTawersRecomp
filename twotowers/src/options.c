@@ -1317,7 +1317,11 @@ static void mm_text(int y, uint32_t col, const char *t)
  * player's versus\portraits\<name>.bmp; a hero with neither shows his name ---- */
 static int s_vg = -1, s_vg_turn, s_vg_ready[4], s_vg_cur, s_vg_focus, s_vg_row;
 static int s_vg_help, s_vg_lock, s_vg_lock_d;   /* (B10b) the rules shown; a choice not open shown (1 Heroes vs Villains, 2 2 vs 2 in Troll Battle, 3 Troll Battle) */
-static const uint32_t s_vg_col[4] = { 0xFF3C50E8u, 0xFFF08C4Au, 0xFF58C858u, 0xFF3CC8F0u };   /* the players' colours (A B G R, as the game's) */
+static const uint32_t s_vg_col0[4] = { 0xFF3C50E8u, 0xFFF08C4Au, 0xFF58C858u, 0xFF3CC8F0u };   /* the players' colours (A B G R, as the game's) */
+/* (2.0.4) in a team mode (2 vs 2, Heroes vs Villains, 4 vs 4) each player in his side's colour, as in the match: team 1
+ * (players 1 and 3) orange, team 2 (players 2 and 4) red. TT_VS_OLDCOLS / TT_VS_OLDMENUCOL: the four colours always */
+int tt_vs_team_mode(void);
+static uint32_t vg_pcol(int k) { k &= 3; if (tt_vs_team_mode() && !getenv("TT_VS_OLDCOLS") && !getenv("TT_VS_OLDMENUCOL")) return (k & 1) ? 0xFF2828FFu : 0xFF1888FFu; return s_vg_col0[k]; }   /* (the match's own red and orange, to the shade) */
 #define VG_X0 14                /* the grid: 5 across, 64-unit pictures 68 apart */
 #define VG_Y0 64
 static int vg_compact(void);   /* (U203) 24 heroes and Random: 6 across at 56 (the 5th row ran under the players' cards) */
@@ -1712,17 +1716,17 @@ static void vg_draw(void)
     for (k = 0; k < np; k++) if (n > 0 && s_vg_ready[k] && k != s_vg_turn) {   /* the chosen: each player's corner of his hero's picture */
         int p = vg_pos(s_vs_hero[k]), x = VG_X0 + (p % VG_COLS) * VG_PITCH + ((k & 1) ? VG_CELL - 16 : 0), y = VG_Y0 + (p / VG_COLS) * VG_PITCH + ((k & 2) ? VG_CELL - 16 : 0);
         vg_quad(white, x - 1, y - 1, 18, 18, 0xFF000000u);
-        vg_quad(white, x, y, 16, 16, s_vg_col[k]);
+        vg_quad(white, x, y, 16, 16, vg_pcol(k));
     }
     if (s_vg_turn < np && n > 0) {   /* the cursor of the one choosing */
         int x = VG_X0 + (s_vg_cur % VG_COLS) * VG_PITCH, y = VG_Y0 + (s_vg_cur / VG_COLS) * VG_PITCH;
-        vg_frame(x - 5, y - 5, VG_CELL + 10, VG_CELL + 10, 4, s_vg_focus == 0 ? s_vg_col[s_vg_turn] : (s_vg_col[s_vg_turn] & 0x00FFFFFFu) | 0x70000000u);
+        vg_frame(x - 5, y - 5, VG_CELL + 10, VG_CELL + 10, 4, s_vg_focus == 0 ? vg_pcol(s_vg_turn) : (vg_pcol(s_vg_turn) & 0x00FFFFFFu) | 0x70000000u);
     }
     if (s_vg_lock && !(s_vg_focus == 1 && s_vg_row == (s_vg_lock == 3 ? 4 : 1))) s_vg_lock = 0;   /* (B10b) */
     for (i = 0; i < VG_NROW; i++) {   /* the settings */
         int y = vg_vy(i), sel = s_vg_focus == 1 && s_vg_row == i, off = i >= 6 && i - 6 >= np;
         if (vg_hide(i)) continue;
-        uint32_t c = sel ? COL_ON : off ? 0xFF5C5850u : i >= 6 ? s_vg_col[i - 6] : COL_OFF;
+        uint32_t c = sel ? COL_ON : off ? 0xFF5C5850u : i >= 6 ? vg_pcol(i - 6) : COL_OFF;
         if (i == 0) { text_el(T_LABEL, VG_PX, y, 0, sel ? COL_ON : (s_vg_turn >= np ? 0xFFFFFFFFu : COL_OFF), "Start Match"); continue; }
         const char *label = s_vg_rowname[i];
         if (i == 1 && vs_cqxm_on()) label = tt_mode_text("Army:", "Ejercito:");   /* (CQXM) Label the Army row. */
@@ -1736,13 +1740,13 @@ static void vg_draw(void)
         int x = 20 + k * (VG_CW + 4), y = VG_CY, act = k == s_vg_turn;
         int h = act && s_vg_focus == 0 && n > 0 && s_vg_cur < n ? lst[s_vg_cur] : s_vs_hero[k], rnd = act && s_vg_focus == 0 && vb_random(n);
         vg_quad(white, x, y, VG_CW, VG_CH, 0xC0000000u);
-        vg_quad(white, x, y, VG_CW, 4, s_vg_col[k]);
-        if (act) vg_frame(x, y, VG_CW, VG_CH, 2, s_vg_col[k]);
+        vg_quad(white, x, y, VG_CW, 4, vg_pcol(k));
+        if (act) vg_frame(x, y, VG_CW, VG_CH, 2, vg_pcol(k));
         vs_ctrl_load();
         if (s_vs_mode == 0 && vg_n() == 4 && s_vs_format == VS_HVV) snprintf(t, sizeof t, "P%d - %s", k + 1, vs_villain_name(s_vs_heroes[s_vs_hero[k & 1]][0]) ? "Villains" : "Heroes");   /* (block 8) */
         else if (s_vs_mode == 0 && vg_n() == 4 && (s_vs_format == 1 || s_vs_format == VS_4V4)) snprintf(t, sizeof t, s_vs_format == VS_4V4 ? "P%d+%d - Team %d" : "P%d - Team %d", k + 1, s_vs_format == VS_4V4 ? k + 5 : (k & 1) + 1, (k & 1) + 1);   /* (B13: with his bot, "P1+5 - Team 1") */
         else snprintf(t, sizeof t, "P%d", k + 1);
-        text_el(T_VALUE, x, y + 3, VG_CW, s_vg_col[k], t);
+        text_el(T_VALUE, x, y + 3, VG_CW, vg_pcol(k), t);
         text_el(T_VALUE, x, y + 20, VG_CW, COL_OFF, s_vs_ctrls[vs_ctrl_now(k)]);
         if (fin9_on()) {   /* (FIN9) the side, and the soldier who ascends to its hero */
             text_el(T_VALUE, x, y + 20, VG_CW, 0xFFFFFFFFu, c6s_menu_faction(fin9_side()));

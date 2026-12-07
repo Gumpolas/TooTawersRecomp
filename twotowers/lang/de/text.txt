@@ -2150,3 +2150,4 @@ L:The Orange Banner	Das orange Banner
 L:Win a Team Deathmatch match as the orange team.	Gewinne ein Team-Deathmatch als orangefarbenes Team.
 L:The Red Banner	Das rote Banner
 L:Win a Team Deathmatch match as the red team.	Gewinne ein Team-Deathmatch als rotes Team.
+L:Press F10 in game for more settings.	Im Spiel F10 drücken für weitere Einstellungen.

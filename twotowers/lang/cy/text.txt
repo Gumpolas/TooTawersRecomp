@@ -2150,3 +2150,4 @@ L:The Orange Banner	Y faner oren
 L:Win a Team Deathmatch match as the orange team.	Enillwch ornest angau timau fel y tîm oren.
 L:The Red Banner	Y faner goch
 L:Win a Team Deathmatch match as the red team.	Enillwch ornest angau timau fel y tîm coch.
+L:Press F10 in game for more settings.	Pwyswch F10 yn y gêm am ragor o osodiadau.

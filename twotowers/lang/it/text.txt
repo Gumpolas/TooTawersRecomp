@@ -2150,3 +2150,4 @@ L:The Orange Banner	Lo stendardo arancione
 L:Win a Team Deathmatch match as the orange team.	Vinci un deathmatch a squadre con la squadra arancione.
 L:The Red Banner	Lo stendardo rosso
 L:Win a Team Deathmatch match as the red team.	Vinci un deathmatch a squadre con la squadra rossa.
+L:Press F10 in game for more settings.	Premi F10 durante il gioco per altre impostazioni.

@@ -69,6 +69,17 @@ paint his sheet to match (keep it white, paint the shine into its
 transparency); a sheet with no solid parts takes his shine away.
 Changing one changes everyone drawn with it.
 
+A SHINE OF HIS OWN: the extra heroes (Boromir, Gandalf, Lurtz...) have no
+light sheet in the game. To give one his own, save a picture named after
+his skin's ID with "_sheet" on the end in his folder, for example
+Boromir\24F5177B_sheet.png (his skin's ID is the name of the big picture in
+his originals folder). It is drawn on him wherever he appears, on the
+character select wheel and in the levels, and nobody else changes. Paint
+it over a copy of his skin so the shine lands in the right places: black
+is no shine, white is full shine (or a white picture with the shine in its
+transparency, as the game's own sheets are). It works for the four heroes'
+skins too, to give one skin a shine without changing the shared sheet.
+
 Pictures in originals are never used. They are there to start from.
 Folders for characters you haven't met yet stay empty until you do. A
 character the game hasn't got a name for gets a folder of his own,

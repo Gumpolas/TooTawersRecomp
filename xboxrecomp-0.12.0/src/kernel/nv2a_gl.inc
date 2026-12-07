@@ -2026,6 +2026,15 @@ static void gpu_bind_stages(void)
     for (k = 1; k < 4; k++) {   /* (2.0.5) each his own light sheet (sheet_fix) */
         int r;
         sheet_note(hk, k);
+        if (sheet_partner(hk[k])) {   /* (2.0.5) a sheet of its own for this skin in textures_custom ("<skin ID>_sheet.png") */
+            int ci = ultra_custom_sheet(hk[0]);
+            if (ci >= 0) { GLuint us;
+                ultra_alpha_set(ci, 5, hk[0], NULL, 0, 0);
+                if ((us = ultra_gpu_get(ci))) { tex[k] = us; smp[k] = gpu_sampler_ex(s_stage[k].t.addr_u, s_stage[k].t.addr_v, 1, s_stage[k].normalized);
+                    if (getenv("RECOMP_SHEETLOG")) { static uint32_t seen[64]; static int ns; int q; for (q = 0; q < ns && seen[q] != hk[0]; q++) {}
+                        if (q == ns && ns < 64) { seen[ns++] = hk[0]; fprintf(stderr, "  [SHEET] skin %08X: its own sheet, %s (in place of %08X)\n", hk[0], g_ui[ci].path, hk[k]); fflush(stderr); } }
+                    continue; } }
+        }
         if ((r = sheet_fix(hk, k)) < 0) continue;
         if (r < 4) { GLuint st = gtex_get(&s_sheet_t[r]); if (st && s_gtex_hash == k_sheet[r][0]) { tex[k] = st; continue; } }
         {   /* none: a sheet with no shine */

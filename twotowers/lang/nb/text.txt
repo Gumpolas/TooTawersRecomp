@@ -2150,3 +2150,4 @@ L:The Orange Banner	Det oransje banneret
 L:Win a Team Deathmatch match as the orange team.	Vinn en lag-deathmatch som det oransje laget.
 L:The Red Banner	Det røde banneret
 L:Win a Team Deathmatch match as the red team.	Vinn en lag-deathmatch som det røde laget.
+L:Press F10 in game for more settings.	Trykk F10 i spillet for flere innstillinger.

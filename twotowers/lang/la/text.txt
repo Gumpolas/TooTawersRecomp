@@ -2150,3 +2150,4 @@ L:The Orange Banner	Vexillum aurantium
 L:Win a Team Deathmatch match as the orange team.	Pugnam ad mortem turmarum cum turma aurantia vince.
 L:The Red Banner	Vexillum rubrum
 L:Win a Team Deathmatch match as the red team.	Pugnam ad mortem turmarum cum turma rubra vince.
+L:Press F10 in game for more settings.	Preme F10 in ludo ad plures optiones.

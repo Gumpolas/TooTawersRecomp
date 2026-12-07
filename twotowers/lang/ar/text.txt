@@ -2150,3 +2150,4 @@ L:The Orange Banner	الراية البرتقالية
 L:Win a Team Deathmatch match as the orange team.	فز بقتال الفرق حتى الموت مع الفريق البرتقالي.
 L:The Red Banner	الراية الحمراء
 L:Win a Team Deathmatch match as the red team.	فز بقتال الفرق حتى الموت مع الفريق الأحمر.
+L:Press F10 in game for more settings.	اضغط F10 أثناء اللعب لمزيد من الإعدادات.

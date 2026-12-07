@@ -2150,3 +2150,4 @@ L:The Orange Banner	ธง​สี​ส้ม
 L:Win a Team Deathmatch match as the orange team.	ชนะ​เดธ​แมตช์​แบบ​ทีม​ใน​ฐานะ​ทีม​สี​ส้ม
 L:The Red Banner	ธง​สี​แดง
 L:Win a Team Deathmatch match as the red team.	ชนะ​เดธ​แมตช์​แบบ​ทีม​ใน​ฐานะ​ทีม​สี​แดง
+L:Press F10 in game for more settings.	กด F10 ระหว่าง​เล่น​เพื่อ​ดู​การ​ตั้ง​ค่า​เพิ่ม​เติม

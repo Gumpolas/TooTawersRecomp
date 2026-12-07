@@ -2150,3 +2150,4 @@ L:The Orange Banner	Помаранчевий стяг
 L:Win a Team Deathmatch match as the orange team.	Виграйте командний бій на смерть за помаранчеву команду.
 L:The Red Banner	Червоний стяг
 L:Win a Team Deathmatch match as the red team.	Виграйте командний бій на смерть за червону команду.
+L:Press F10 in game for more settings.	Натисніть F10 у грі, щоб відкрити інші налаштування.

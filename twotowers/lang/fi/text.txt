@@ -2150,3 +2150,4 @@ L:The Orange Banner	Oranssi viiri
 L:Win a Team Deathmatch match as the orange team.	Voita joukkueiden kuolonottelu oranssina joukkueena.
 L:The Red Banner	Punainen viiri
 L:Win a Team Deathmatch match as the red team.	Voita joukkueiden kuolonottelu punaisena joukkueena.
+L:Press F10 in game for more settings.	Paina pelissä F10 saadaksesi lisää asetuksia.

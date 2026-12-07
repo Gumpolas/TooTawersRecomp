@@ -127,6 +127,16 @@ extern "C" int tt_ul_alphafix(const char *src, const char *dds, int mode, const 
         for (i = 0; i < n && white; i++) if (im.px[i * 4] < 250 || im.px[i * 4 + 1] < 250 || im.px[i * 4 + 2] < 250) white = false;
         if (white) return 2;
         for (i = 0; i < n; i++) im.px[i * 4] = im.px[i * 4 + 1] = im.px[i * 4 + 2] = 255;
+    } else if (mode == 5) {   // (2.0.5) a light sheet of one's own (<skin ID>_sheet.png): white, the shine in its transparency;
+                              // a picture with no transparency: its brightness is the shine (black none, white full)
+        bool white = true;
+        for (i = 0; i < n && white; i++) if (im.px[i * 4] < 250 || im.px[i * 4 + 1] < 250 || im.px[i * 4 + 2] < 250) white = false;
+        if (own && white) return 2;
+        for (i = 0; i < n; i++) {
+            uint8_t *q = &im.px[i * 4];
+            if (!own) q[3] = (uint8_t)((q[0] * 54u + q[1] * 183u + q[2] * 19u) >> 8);
+            q[0] = q[1] = q[2] = 255;
+        }
     } else return 0;
     return tt_ul_write_dds(dds, im.px.data(), (int)im.w, (int)im.h) ? 1 : 0;
 }

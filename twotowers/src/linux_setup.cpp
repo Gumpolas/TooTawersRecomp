@@ -423,7 +423,8 @@ static int menu()
                      "  l) Language: " << iniGet("Language", "language", "en") << "  (en, or a folder in lang/)\n"
                      "  8) Add to the applications menu\n"
                      "  9) Play\n"
-                     "  q) Quit\n";
+                     "  q) Quit\n"
+                     "Press F10 in game for more settings.\n";
         std::string c = ask("> ");
         if (c == "1") { std::string p = ask("Path to the .iso: "); if (!p.empty()) cmdInstall(p); }
         else if (c == "2") { std::string p = ask("Folder with default.xbe: "); if (!p.empty()) cmdFolder(p); }

@@ -50,6 +50,8 @@ Updating from 2.0.3 or earlier: unpack over your old folder, or into a new one a
 - Smarter CPU players: they move around and use their blades instead of only shooting arrows
 - Players are no longer pulled back toward each other
 - The stab only works on players who are on the ground; players 3 and 4 can stab and be stabbed
+- Player colours in matches now match the Versus menu, and the menu shows team colours in 2 vs 2
+- Players 3 and 4 can deal and take arrow damage, with damage counters
 - Versus text in German, Italian and French
 
 **Co-op**
@@ -65,6 +67,7 @@ Updating from 2.0.3 or earlier: unpack over your old folder, or into a new one a
 - Custom textures keep the game's lighting and shine
 - The texture setting is now three: High resolution menu text, Ultra textures (GLOS69) and Ultra textures (custom)
 - No more white shine blobs on the character select wheel
+- Extra heroes can have their own shine texture
 
 **Menus**
 - Frame rate choices in Display options match the F10 menu

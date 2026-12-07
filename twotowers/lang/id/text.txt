@@ -2150,3 +2150,4 @@ L:The Orange Banner	Panji jingga
 L:Win a Team Deathmatch match as the orange team.	Menangkan Deathmatch Tim sebagai tim jingga.
 L:The Red Banner	Panji merah
 L:Win a Team Deathmatch match as the red team.	Menangkan Deathmatch Tim sebagai tim merah.
+L:Press F10 in game for more settings.	Tekan F10 di dalam game untuk pengaturan lainnya.

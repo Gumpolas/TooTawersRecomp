@@ -91,7 +91,7 @@ and run:  ./twotowers-setup"
         case "$fps" in 30) fpsn=$(L "30 fps (as on the Xbox)");; 60) fpsn=$(L "60 fps (experimental)");; unlocked) fpsn=$(L "Unlocked (experimental)");; *) fpsn="$fps fps";; esac
         case "$pr" in xbox) prn=Xbox;; xboxone) prn="Xbox One";; playstation) prn=PlayStation;; keyboard) prn=$(L "Keyboard / mouse (your bound keys)");;
                       *) prn=$(L "Automatic (follows the pad or keys you use)");; esac
-        c=$(pick "$(L "Choose a setting to change it, then Play.")" \
+        c=$(pick "$(L "Choose a setting to change it, then Play.") $(L "Press F10 in game for more settings.")" \
             play "▶  $(L Play)" \
             eh "$(L "Mod: 13 extra heroes"):  $ehn" \
             hud "$(L "Mod: ECTS 2002 HUD (experimental)"):  $hudn" \

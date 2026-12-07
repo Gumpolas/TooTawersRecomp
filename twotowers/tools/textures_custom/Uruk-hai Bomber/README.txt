@@ -9,3 +9,7 @@ To change one: copy its picture from originals into this folder, keep its ID at 
 It replaces that texture wherever the game uses it: in play, on the character select's wheel, in the
 upgrade and results screens. Saved while the game runs, it shows a moment later.
 The pictures in originals are never used: they are there to start from.
+
+A shine of his own: a picture named after a skin's ID with "_sheet" on the end ("24F5177B_sheet.png")
+is that skin's light sheet: black no shine, white full shine. Paint it over a copy of the skin so the shine lands
+in the right places. It shows on him alone, in play and on the character select's wheel.

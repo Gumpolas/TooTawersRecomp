@@ -1796,6 +1796,15 @@ static void gpu_bind_stages(void)
     for (k = 1; k < 4; k++) {   /* (2.0.5) each his own light sheet (sheet_fix) */
         int r;
         sheet_note(hk, k);
+        if (sheet_partner(hk[k])) {   /* (2.0.5) a sheet of its own for this skin in textures_custom ("<skin ID>_sheet.png") */
+            int ci = ultra_custom_sheet(hk[0]);
+            if (ci >= 0) { ID3D11ShaderResourceView *us;
+                ultra_alpha_set(ci, 5, hk[0], NULL, 0, 0);
+                if ((us = ultra_gpu_get(ci))) { srv[k] = us; smp[k] = gpu_sampler_ex(s_stage[k].t.addr_u, s_stage[k].t.addr_v, 1, s_stage[k].normalized);
+                    if (getenv("RECOMP_SHEETLOG")) { static uint32_t seen[64]; static int ns; int q; for (q = 0; q < ns && seen[q] != hk[0]; q++) {}
+                        if (q == ns && ns < 64) { seen[ns++] = hk[0]; fprintf(stderr, "  [SHEET] skin %08X: its own sheet, %s (in place of %08X)\n", hk[0], g_ui[ci].path, hk[k]); fflush(stderr); } }
+                    continue; } }
+        }
         if ((r = sheet_fix(hk, k)) < 0) continue;
         if (r < 4) { ID3D11ShaderResourceView *sv = gtex_get(&s_sheet_t[r]); if (sv && s_gtex_hash == k_sheet[r][0]) { srv[k] = sv; continue; } }
         {   /* none: a sheet with no shine */
@@ -3429,6 +3438,58 @@ static void gpu_zprobe(GSurf *c)
     gpu_sh_reset();
 }
 
+/* (2.0.4) [VRAM] in the log every 30 s in a game (RECOMP_VRAM_LOG=0: never; =<s>: that often): what the renderer holds by
+ * kind -- the drawing surfaces (at the Resolution scale, with their MSAA copies), the game's textures, the Ultra pictures,
+ * the rest it knows of -- and the process's own use as Windows counts it (Windows 10 and later). A playtest: 4 GB on a
+ * 16 GB card with no texture pack, the same with the texture settings and the full screen resolution changed */
+static uint64_t vram_tex_bytes(ID3D11Texture2D *t)
+{
+    D3D11_TEXTURE2D_DESC d; uint64_t b = 0, w, h; UINT l, bpp;
+    if (!t) return 0;
+    ID3D11Texture2D_GetDesc(t, &d); w = d.Width; h = d.Height;
+    bpp = d.Format == DXGI_FORMAT_R16G16B16A16_FLOAT ? 8 : d.Format == (DXGI_FORMAT)98 || d.Format == DXGI_FORMAT_BC3_UNORM ? 1 : d.Format == DXGI_FORMAT_BC1_UNORM ? 0 : 4;
+    for (l = 0; l < (d.MipLevels ? d.MipLevels : 1); l++) {
+        b += bpp ? w * h * bpp : ((w + 3) / 4) * ((h + 3) / 4) * 8;
+        w = w > 1 ? w / 2 : 1; h = h > 1 ? h / 2 : 1; }
+    return b * (d.SampleDesc.Count ? d.SampleDesc.Count : 1) * (d.ArraySize ? d.ArraySize : 1);
+}
+static void vram_report(void)
+{
+    static int every = -2; static DWORD t0; DWORD now = GetTickCount();
+    uint64_t sf = 0, ms = 0, tx = 0, ot = 0; int i, nsf = 0, ntx = 0, big = 0; uint32_t bw = 0, bh = 0;
+    if (every == -2) { const char *e = getenv("RECOMP_VRAM_LOG"); every = e ? atoi(e) : 30; }
+    if (every <= 0 || !g_dev) return;
+    if (!t0) { t0 = now; return; }
+    if (now - t0 < (DWORD)every * 1000u) return;
+    t0 = now;
+    for (i = 0; i < GSURF_MAX; i++) if (g_surf[i].tex) { nsf++; sf += vram_tex_bytes(g_surf[i].tex); ms += vram_tex_bytes(g_surf[i].mtex);
+        if (g_surf[i].pw * g_surf[i].ph > bw * bh) { bw = g_surf[i].pw; bh = g_surf[i].ph; } }
+    for (i = 0; i < GTEX_MAX; i++) if (g_tex[i].tex) { uint64_t b = vram_tex_bytes(g_tex[i].tex); ntx++; tx += b; if (b > (4u << 20)) big++; }
+    ot += vram_tex_bytes(g_one_tex) + vram_tex_bytes(g_shm_mtex) + vram_tex_bytes(g_zp_rt);
+    for (i = 0; i < 3; i++) ot += vram_tex_bytes(g_shm_tex[i]) + vram_tex_bytes(g_zp_st[i]);
+    for (i = 0; i < 5; i++) ot += vram_tex_bytes(g_menu_tex_a[i]);
+    ot += (uint64_t)g_vix_cap;
+    fprintf(stderr, "  [VRAM] the renderer's: surfaces %u = %llu MB (largest %ux%u, scale %d) + MSAA copies %llu MB; game textures %d = %llu MB (%d over 4 MB); "
+                    "Ultra pictures %llu MB (budget %llu); other %llu MB; in all %llu MB\n",
+            (unsigned)nsf, (unsigned long long)(sf >> 20), bw, bh, g_rs, (unsigned long long)(ms >> 20), ntx, (unsigned long long)(tx >> 20), big,
+            (unsigned long long)(g_ultra_bytes >> 20), (unsigned long long)(ultra_budget() >> 20), (unsigned long long)(ot >> 20),
+            (unsigned long long)((sf + ms + tx + g_ultra_bytes + ot) >> 20));
+    {   /* Windows' count for this process (IDXGIAdapter3, Windows 10 and later) */
+        static const GUID iid_a3 = { 0x645967a4, 0x1392, 0x4310, { 0xa7, 0x98, 0x80, 0x53, 0xce, 0x3e, 0x93, 0xfd } };
+        IDXGIDevice *dd = NULL; IDXGIAdapter *ad = NULL; IDXGIAdapter3 *a3 = NULL; DXGI_QUERY_VIDEO_MEMORY_INFO vi;
+        if (SUCCEEDED(ID3D11Device_QueryInterface(g_dev, &IID_IDXGIDevice, (void **)&dd)) && dd) {
+            if (SUCCEEDED(IDXGIDevice_GetAdapter(dd, &ad)) && ad) {
+                if (SUCCEEDED(IDXGIAdapter_QueryInterface(ad, &iid_a3, (void **)&a3)) && a3) {
+                    if (SUCCEEDED(IDXGIAdapter3_QueryVideoMemoryInfo(a3, 0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &vi)))
+                        fprintf(stderr, "  [VRAM] Windows: this game uses %llu MB of the card's memory (its budget %llu MB)\n",
+                                (unsigned long long)(vi.CurrentUsage >> 20), (unsigned long long)(vi.Budget >> 20));
+                    IDXGIAdapter3_Release(a3); }
+                IDXGIAdapter_Release(ad); }
+            IDXGIDevice_Release(dd); }
+    }
+    fflush(stderr);
+}
+
 /* The flip: put the finished surface on the window. */
 static void gpu_present(uint32_t base, uint32_t pitch)
 {
@@ -3586,7 +3647,7 @@ static void gpu_present(uint32_t base, uint32_t pitch)
         float a = wide ? g_aspect : 4.0f / 3.0f, ww = (float)g_sc_w, wh = (float)g_sc_h, pw, ph;
         extern volatile int xbox_frontend_hint;
         float mz = menu_fill_zoom((!g_frame_3d || xbox_frontend_hint == 1) && !xbox_MoviePlaying());
-        g_wide_prev = wide; g_frame_3d = 0; g_present_n++;
+        g_wide_prev = wide; g_frame_3d = 0; g_present_n++; vram_report();
         {   /* (1.9.3) [SLOWFRAME]: a frame the render thread took over 25 ms
              * over, with where that time went (at most one line a second) */
             static LARGE_INTEGER sq, sf; static DWORD said; LARGE_INTEGER sn;

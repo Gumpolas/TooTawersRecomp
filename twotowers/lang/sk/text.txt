@@ -2150,3 +2150,4 @@ L:The Orange Banner	Oranžová zástava
 L:Win a Team Deathmatch match as the orange team.	Vyhraj tímový deathmatch ako oranžový tím.
 L:The Red Banner	Červená zástava
 L:Win a Team Deathmatch match as the red team.	Vyhraj tímový deathmatch ako červený tím.
+L:Press F10 in game for more settings.	Ďalšie nastavenia nájdete v hre pod klávesom F10.

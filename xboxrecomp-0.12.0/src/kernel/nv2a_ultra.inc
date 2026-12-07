@@ -146,7 +146,7 @@ static int g_ultra_log = -1;
 
 /* (2.0.5) textures_custom: the pictures found, by the ID they replace */
 #define UCUST_N 4096
-typedef struct { uint32_t hash; int idx; long long mtime, size; int dolphin; } UltraCust;   /* (dolphin: named as the pack's) */
+typedef struct { uint32_t hash; int idx; long long mtime, size; int dolphin, sheet; } UltraCust;   /* (dolphin: named as the pack's; (2.0.5) sheet: "<skin ID>_sheet", a light sheet for that skin) */
 static UltraCust g_ucust[UCUST_N];
 static int g_ucustn;
 static int (*g_uconv)(const char *src, const char *dds);
@@ -178,8 +178,18 @@ static int ultra_custom_is_dolphin(int idx) { int k; for (k = 0; k < g_ucustn; k
 static int ultra_custom_find(uint32_t hash)
 {
     int k;
-    for (k = 0; k < g_ucustn; k++) if (!g_ucust[k].dolphin && g_ucust[k].hash == hash) return g_ucust[k].idx;
+    for (k = 0; k < g_ucustn; k++) if (!g_ucust[k].dolphin && !g_ucust[k].sheet && g_ucust[k].hash == hash) return g_ucust[k].idx;
     return -2;
+}
+/* (2.0.5) a light sheet of one's own for a skin ("<skin ID>_sheet.png" in textures_custom): the extra heroes have none in the
+ * game (they are drawn with one of the four heroes', or none). Drawn in place of whatever sheet that skin is drawn with,
+ * on the select wheel and in the levels. Its index place, or -1 */
+static int ultra_custom_sheet(uint32_t skin)
+{
+    int k;
+    if (!(g_ultra_mask & 4) || !skin) return -1;
+    for (k = 0; k < g_ucustn; k++) if (g_ucust[k].sheet && g_ucust[k].hash == skin) return g_ucust[k].idx;
+    return -1;
 }
 /* (2.0.5) a textures_custom picture named as a pack picture ("tex1_256x256_..._14.png"): drawn wherever that pack
  * picture would be (paired by the pack picture's look, or by pairs.txt), by the index's place -> the picture's place */
@@ -196,7 +206,7 @@ static void ultra_alpha_set(int idx, int mode, uint32_t hash, const uint32_t *ar
         if (!g_uamode || !g_uaalpha || !g_uaw || !g_uah || !g_uahash) { g_uamode = NULL; return; }
     }
     if (idx < 0 || idx >= g_uicap || g_uamode[idx] || g_uf[idx].state != 0) return;   /* (decided once, before it is read) */
-    if (mode >= 2) {
+    if (mode >= 2 && argb && w > 0 && h > 0) {
         uint8_t *a = (uint8_t *)malloc((size_t)w * h);
         int k;
         if (!a) return;
@@ -205,7 +215,7 @@ static void ultra_alpha_set(int idx, int mode, uint32_t hash, const uint32_t *ar
     }
     g_uahash[idx] = hash;
     g_uamode[idx] = (uint8_t)mode;
-    if (g_ultra_log) { fprintf(stderr, "  [ULTRA] %08X: %s %s\n", hash, g_ui[idx].path, mode == 4 ? "drawn white (the game's light sheet is)" : mode == 2 ? "given the game texture's transparency" : "given the game texture's transparency if it has none of its own"); fflush(stderr); }
+    if (g_ultra_log) { fprintf(stderr, "  [ULTRA] %08X: %s %s\n", hash, g_ui[idx].path, mode == 5 ? "a light sheet of its own (white, the shine in its transparency, or its brightness if it has none)" : mode == 4 ? "drawn white (the game's light sheet is)" : mode == 2 ? "given the game texture's transparency" : "given the game texture's transparency if it has none of its own"); fflush(stderr); }
 }
 
 /* (1.9.2) pictures the title makes while it runs (the game's fonts with a
@@ -454,7 +464,7 @@ static void ultra_adds(int all)
 }
 
 /* ---- (2.0.5) textures_custom ---- */
-typedef struct { uint32_t hash; char path[120]; long long mtime, size; int dolphin; } UltraCustScan;
+typedef struct { uint32_t hash; char path[120]; long long mtime, size; int dolphin, sheet; } UltraCustScan;
 /* a picture's name as the pack's: its file name without the folder or the ending, in small letters */
 static void ultra_pack_key(const char *path, char *key, size_t n)
 {
@@ -491,6 +501,12 @@ static int ultra_custom_name(const char *name, uint32_t *hash)
     if (!ext || (!ultra_ext_is(ext, ".png") && !ultra_ext_is(ext, ".dds") && !ultra_ext_is(ext, ".bmp"))) return 0;
     memcpy(hx, name, 8); hx[8] = 0;
     *hash = (uint32_t)strtoul(hx, NULL, 16);
+    {   /* (2.0.5) "24F5177B_sheet.png" (or " sheet", "-sheet"): that skin's light sheet, not a picture for the ID */
+        size_t l = (size_t)(ext - name);
+        if (l >= 6 && (name[l - 6] == '_' || name[l - 6] == '-' || name[l - 6] == ' ') && tolower((unsigned char)name[l - 5]) == 's'
+            && tolower((unsigned char)name[l - 4]) == 'h' && tolower((unsigned char)name[l - 3]) == 'e' && tolower((unsigned char)name[l - 2]) == 'e'
+            && tolower((unsigned char)name[l - 1]) == 't') return 3;
+    }
     return 1;
 }
 static void ultra_custom_add(UltraCustScan *v, int *n, const char *rel, const char *name, long long mtime, long long size)
@@ -506,7 +522,7 @@ static void ultra_custom_add(UltraCustScan *v, int *n, const char *rel, const ch
     }
     for (k = 0; k < *n; k++) {   /* (two pictures for one ID, or one pack name: the first by name wins) */
         int same;
-        if (v[k].dolphin != (kind == 2)) continue;
+        if (v[k].dolphin != (kind == 2) || v[k].sheet != (kind == 3)) continue;
         if (kind == 2) { char a[128], b[128]; ultra_pack_key(path, a, sizeof a); ultra_pack_key(v[k].path, b, sizeof b); same = !strcmp(a, b); }
         else same = v[k].hash == h;
         if (same) {
@@ -515,7 +531,7 @@ static void ultra_custom_add(UltraCustScan *v, int *n, const char *rel, const ch
         }
     }
     if (*n >= UCUST_N) return;
-    v[*n].hash = h; snprintf(v[*n].path, sizeof v[*n].path, "%s", path); v[*n].mtime = mtime; v[*n].size = size; v[*n].dolphin = kind == 2;
+    v[*n].hash = h; snprintf(v[*n].path, sizeof v[*n].path, "%s", path); v[*n].mtime = mtime; v[*n].size = size; v[*n].dolphin = kind == 2; v[*n].sheet = kind == 3;
     (*n)++;
 }
 static int ultra_is_originals(const char *n) { const char *o = "originals"; while (*n && *o && tolower((unsigned char)*n) == *o) { n++; o++; } return !*n && !*o; }
@@ -593,8 +609,10 @@ static void ultra_custom_scan(void)
             added++;
             if (g_ultra_log) fprintf(stderr, "  [ULTRA] %08X -> %s (textures_custom)\n", v[i].hash, v[i].path);
         }
-        nu[i].hash = v[i].hash; nu[i].idx = idx; nu[i].mtime = v[i].mtime; nu[i].size = v[i].size; nu[i].dolphin = v[i].dolphin;
-        if (i >= g_ucustn || g_ucust[i].hash != nu[i].hash || g_ucust[i].idx != idx) changed = 1;
+        nu[i].hash = v[i].hash; nu[i].idx = idx; nu[i].mtime = v[i].mtime; nu[i].size = v[i].size; nu[i].dolphin = v[i].dolphin; nu[i].sheet = v[i].sheet;
+        if (i >= g_ucustn || g_ucust[i].hash != nu[i].hash || g_ucust[i].idx != idx || g_ucust[i].sheet != nu[i].sheet) changed = 1;
+        if (v[i].sheet && idx >= 0) { static int told[64]; static int nt; int q; for (q = 0; q < nt && told[q] != idx; q++) {}
+            if (q == nt && nt < 64) { told[nt++] = idx; fprintf(stderr, "  [ULTRA] textures_custom: %s: a light sheet (the shine) for skin %08X\n", v[i].path, v[i].hash); } }
     }
     if (n != g_ucustn) changed = 1;
     if (!changed) return;

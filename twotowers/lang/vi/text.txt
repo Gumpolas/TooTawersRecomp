@@ -2150,3 +2150,4 @@ L:The Orange Banner	Cờ cam
 L:Win a Team Deathmatch match as the orange team.	Thắng một trận Tử chiến đồng đội trong đội cam.
 L:The Red Banner	Cờ đỏ
 L:Win a Team Deathmatch match as the red team.	Thắng một trận Tử chiến đồng đội trong đội đỏ.
+L:Press F10 in game for more settings.	Nhấn F10 trong game để có thêm cài đặt.

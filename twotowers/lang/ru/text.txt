@@ -2150,3 +2150,4 @@ L:The Orange Banner	Оранжевое знамя
 L:Win a Team Deathmatch match as the orange team.	Выиграйте командный бой насмерть за оранжевую команду.
 L:The Red Banner	Красное знамя
 L:Win a Team Deathmatch match as the red team.	Выиграйте командный бой насмерть за красную команду.
+L:Press F10 in game for more settings.	Нажмите F10 в игре, чтобы открыть другие настройки.

@@ -2150,3 +2150,4 @@ L:The Orange Banner	Το πορτοκαλί λάβαρο
 L:Win a Team Deathmatch match as the orange team.	Κέρδισε ένα ομαδικό deathmatch με την πορτοκαλί ομάδα.
 L:The Red Banner	Το κόκκινο λάβαρο
 L:Win a Team Deathmatch match as the red team.	Κέρδισε ένα ομαδικό deathmatch με την κόκκινη ομάδα.
+L:Press F10 in game for more settings.	Πατήστε F10 μέσα στο παιχνίδι για περισσότερες ρυθμίσεις.

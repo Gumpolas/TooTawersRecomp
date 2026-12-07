@@ -2150,3 +2150,4 @@ L:The Orange Banner	O estandarte laranja
 L:Win a Team Deathmatch match as the orange team.	Vença uma partida de mata-mata em equipe com a equipe laranja.
 L:The Red Banner	O estandarte vermelho
 L:Win a Team Deathmatch match as the red team.	Vença uma partida de mata-mata em equipe com a equipe vermelha.
+L:Press F10 in game for more settings.	Pressione F10 durante o jogo para mais configurações.

@@ -2150,3 +2150,4 @@ L:The Orange Banner	A narancs zászló
 L:Win a Team Deathmatch match as the orange team.	Nyerj meg egy csapatos deathmatch-et a narancs csapattal.
 L:The Red Banner	A vörös zászló
 L:Win a Team Deathmatch match as the red team.	Nyerj meg egy csapatos deathmatch-et a vörös csapattal.
+L:Press F10 in game for more settings.	További beállításokért nyomd meg játék közben az F10-et.

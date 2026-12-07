@@ -2150,3 +2150,4 @@ L:The Orange Banner	Turuncu sancak
 L:Win a Team Deathmatch match as the orange team.	Turuncu takımla bir Takım Ölüm Maçı kazanın.
 L:The Red Banner	Kızıl sancak
 L:Win a Team Deathmatch match as the red team.	Kırmızı takımla bir Takım Ölüm Maçı kazanın.
+L:Press F10 in game for more settings.	Daha fazla ayar için oyunda F10'a basın.

@@ -2150,3 +2150,4 @@ L:The Orange Banner	주황 깃발
 L:Win a Team Deathmatch match as the orange team.	주황 팀으로 팀 데스매치 경기에서 승리하세요.
 L:The Red Banner	붉은 깃발
 L:Win a Team Deathmatch match as the red team.	빨강 팀으로 팀 데스매치 경기에서 승리하세요.
+L:Press F10 in game for more settings.	게임 중 F10을 누르면 더 많은 설정을 볼 수 있습니다.

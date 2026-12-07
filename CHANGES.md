@@ -4146,3 +4146,18 @@ twotowers/src/twotowers_manual.c, heroes.c, menus.c, options.c, e3hud.c
     aimed at, locked on and hit by arrows (vs4_hurt, as a blow), their own arrows lock on and hit anyone, and their damage
     numbers show, in the attacker's colour (vs4_hurt notes who). A playtest: player 3 the Uruk Archer, player 4 Aragorn, in
     free for all and Team Deathmatch -- no arrow damage to or from them, no numbers over them. TT_VS_OLDP34: as before.
+  - 2.0.4, the players' colours of the Versus menu and of the match agree. Free for all's in the match are the menu's:
+    1 red, 2 blue, 3 green, 4 orange (were red, orange, deep blue, lime; TT_VS_OLDFFACOL). The menu in a team mode (2 vs 2,
+    Heroes vs Villains, 4 vs 4) shows each player in his side's colour, as the match does: team 1 (players 1 and 3) orange,
+    team 2 (players 2 and 4) red (TT_VS_OLDMENUCOL: the four colours). A playtest: the menu red, blue, green, orange, the
+    match red, orange, blue, green. The same shades both ways: the match's free for all takes the menu's four, the menu's
+    team mode the match's red and orange.
+  - 2.0.4, the Linux launcher (the window at the first start and F5's, TwoTowers.sh; and twotowers-setup's terminal menu)
+    says "Press F10 in game for more settings.", in every language of lang/ (L: lines).
+  - 2.0.4, a light sheet of one's own (the shine) for any skin, from textures_custom: "<skin ID>_sheet.png" (nv2a_ultra.inc
+    ultra_custom_sheet; kind 3 in ultra_custom_name, never a picture for the ID itself). Drawn in place of whatever sheet that
+    skin is drawn with (the extra heroes have none of their own: one of the four heroes' or none), on the select wheel and in
+    the levels, by both renderers. A picture with no transparency: its brightness is the shine, made white (lang_ultra.cpp
+    tt_ul_alphafix mode 5, in textures_ultra/alpha_cache); one with its own: white, its transparency kept. The character
+    folders' README.txt say how. RECOMP_SHEETLOG logs each skin given its own. A bot test: Boromir (24F5177B) in Versus,
+    drawn with Aragorn's sheet (93BF9CC5) before, his own picture after.

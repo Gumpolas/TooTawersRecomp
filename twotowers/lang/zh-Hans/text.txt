@@ -2150,3 +2150,4 @@ L:The Orange Banner	橙色战旗
 L:Win a Team Deathmatch match as the orange team.	以橙队身份赢得一场团队死亡竞赛。
 L:The Red Banner	红色战旗
 L:Win a Team Deathmatch match as the red team.	以红队身份赢得一场团队死亡竞赛。
+L:Press F10 in game for more settings.	在游戏中按 F10 可打开更多设置。
