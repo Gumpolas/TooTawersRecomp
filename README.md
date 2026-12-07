@@ -60,7 +60,7 @@ Updating from 2.0.3 or earlier: unpack over your old folder, or into a new one a
 
 **Textures** (idea by [markaddo-stack](https://github.com/markaddo-stack))
 - New `textures_custom` folder: replace any texture in the game
-- A folder for every character, listing its texture IDs
+- A folder for every character and menu screen, listing its texture IDs
 - Texture dumping to find any texture's ID
 - Custom textures keep the game's lighting and shine
 - The texture setting is now three: High resolution menu text, Ultra textures (GLOS69) and Ultra textures (custom)
