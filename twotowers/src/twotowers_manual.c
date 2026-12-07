@@ -2446,9 +2446,30 @@ void sub_0007E500(void)
     tt_menu_box((int)MEM32(esp + 4), (int)MEM32(esp + 8), (int)MEM32(esp + 12), (int)MEM32(esp + 16));
     sub_0007E500_gen();
 }
+static int coop_va_ok(uint32_t a, uint32_t n);
+/* (2.0.4) a font's glyph for a character it has none of: the game's lookup gives back the table less (first - character) x 20,
+ * a place outside the Xbox's memory, read for its width (a Linux playtest's 4-player Versus crashed twice drawing a special
+ * move's name, at 0xFFFF4A36). No glyph instead: the text drawn without that character. TT_OLDTEXTGUARD: as before */
+extern void sub_0003F550_gen(void);
+void sub_0003F550(void)
+{
+    uint32_t ch = MEM32(esp + 4);
+    sub_0003F550_gen();
+    if (eax && !coop_va_ok(eax, 0x14) && !getenv("TT_OLDTEXTGUARD")) {
+        static int n; if (n++ < 10) tt_dbg("[TEXTGUARD] character %04X: no glyph in this font (%08X), left out\n", ch & 0xFFFFu, eax);
+        eax = 0;
+    }
+}
 void sub_0003F1C0(void)
 {
-    tt_menu_text(MEM32(esp + 4), MEM32(esp));
+    uint32_t txt = MEM32(esp + 4);
+    /* (2.0.4) a text that is no text (a pointer outside the Xbox's memory: a 4-player Versus' special move name read from
+     * past the game's table, 0xFFFF4A36, a Linux playtest's crash) left undrawn. TT_OLDTEXTGUARD: as before */
+    if (txt && !coop_va_ok(txt, 2) && !getenv("TT_OLDTEXTGUARD")) {
+        static int n; if (n++ < 10) tt_dbg("[TEXTGUARD] a text at %08X (from %06X): not drawn\n", txt, MEM32(esp));
+        eax = 0; esp += 4; return;
+    }
+    tt_menu_text(txt, MEM32(esp));
     sub_0003F1C0_gen();
 }
 /* the Options page's drawing: our own pages in its place (options.c) */
@@ -3078,6 +3099,7 @@ static int sv_variant_ok25(uint32_t e);
 static void sv_variants25(void);
 static void vs_b3_ko_step(int p,uint32_t now);static int vs_b3_ko_frozen(uint32_t actor);static int vs_b3_ko_hidden(int p);static void vs_b3_unko_all(void);
 static uint32_t vs4_other(int me, uint32_t a, uint32_t dflt); static void vs4_cam_mid(float *x, float *y, float *z); static float vs4_cam_sep(void);
+static int vs_nall(void); static void vs_note_hurt_by(int v, int by); static int vs_b4_slot_of(uint32_t o);
 static uint32_t vs4_tag_col(int w); static uint32_t vs_mark_col(int w); static int vs_oldcols(void); static uint32_t vs_actor(int p);
 static void vs4_tag_text(int w, uint32_t a, char *t, size_t sz); static float vs4_cam_pull(void); static int vs4_big_extra(void); static void vs4_results(int *n, uint32_t tmpl);
 static int vs_pick_foe(int me, uint32_t prev, uint32_t *foe);
@@ -8387,6 +8409,7 @@ static void vs4_hurt(int v, int dmg, uint32_t now, int pa, const char *how)   /*
 {
     uint32_t f = coop_hero_n(v); int32_t h;
     if (f < 0x10000u || vs_state != 0 || coop_hero_down_n(v) || dmg <= 0) return;
+    vs_note_hurt_by(v, pa);   /* (2.0.4: whose number colour, vs_feel_hit) */
     vs4_note_attacker(v + 1, pa + 1);   /* (2.0.1: pa is 0-3 here -- passed as is, player 1's blows were never noted and the others' named the wrong player) */
     if (v < 2) { dmg = tt_vs_shield_take(v, dmg * tt_vs_dmg_scale_pct(v) / 100); tt_vs_note_hit(v, dmg, 0); }
     else dmg = tt_vs_shield_take(v, dmg);   /* (2.1) player 3 or 4 the shield orc: his shield takes it too */
@@ -14270,6 +14293,12 @@ void sub_000CCB30(void)
 {
     uint32_t id = MEM32(esp + 4), t0 = MEM32(0x4A4A98u), f0 = MEM32(0x4A55B8u); int his = coop_depth && coop_p2 >= 0x10000u && !getenv("TT_COOP_NOP2POPMOVE");
     sub_000CCB30_gen();
+    if (MEM32(0x4A4A98u) != t0 && MEM32(0x4A4A98u) && !coop_va_ok(MEM32(0x4A4A98u), 2) && !getenv("TT_OLDTEXTGUARD")) {
+        /* (2.0.4) a hero the game's table has no name for (a 4-player Versus' guest: the raw id taken as the string's key) --
+         * no name rather than a pointer to nowhere drawn by the HUD (a Linux playtest's crash) */
+        static int n; if (n++ < 10) tt_dbg("[COOPHUD] special move %u: no name for this hero (%08X), none shown\n", id, MEM32(0x4A4A98u));
+        MEM32(0x4A4A98u) = t0; MEM32(0x4A55B8u) = f0;
+    }
     { extern uint32_t vs_award_n[VS_MAXP], vs_award_id[VS_MAXP]; int sl = coop_depth ? vs_cur_slot : 0;   /* (v2) a string paid, whose: the CPU's verdict, vs_cpu_judge */
         if (sl >= 0 && sl < VS_MAXP) { vs_award_n[sl]++; vs_award_id[sl] = id; }
         if (getenv("TT_VS_COMBOLOG")) { static int n; if (n++ < 40) tt_dbg("[VSAWARD] t %u slot %d award %u (depth %d)\n", coop_now(), sl, id, coop_depth); } }
@@ -19634,6 +19663,25 @@ int vs_slot_swap(int k)
     vs_swap_prev = coop_slot_cur; coop_slot_set(k - 1); return 1;
 }   /* (players 2-4: ports 2-4 -- 2.0.1's) */
 static int vs_hurt_by[VS_MAXP] = { -1, -1, -1, -1, -1, -1, -1, -1 }; static uint32_t vs_hurt_t[VS_MAXP];   /* (v2, AI: who last hurt each, and when -- vs4_hurt) */
+/* (2.0.4) every player in the match: 2.0.1's Versus of three or four runs players 3 and 4 by the co-op's machinery (vs_nslots 2),
+ * and the arrows' judge and the damage numbers walked players 1 and 2 only -- players 3 and 4 neither hit by arrows nor
+ * aimed at, and no numbers over them (a playtest: player 3 the Uruk Archer, player 4 Aragorn). TT_VS_OLDP34: as before */
+static int vs_nall(void)
+{
+    int n = vs_nslots(), m; static int old = -1;
+    if (old < 0) old = getenv("TT_VS_OLDP34") != NULL;
+    if (old || n > 2 || !tt_vs_on() || coop_mode() != 3) return n;
+    m = tt_coop_nplayers(); if (m > 4) m = 4;
+    return m > n ? m : n;
+}
+static void vs_note_hurt_by(int v, int by) { if (v >= 0 && v < VS_MAXP && by >= 0 && by < VS_MAXP && by != v) { vs_hurt_by[v] = by; vs_hurt_t[v] = coop_now(); } }
+static int vs_b4_slot_of(uint32_t o)   /* (vs4_slot_of over every player of vs_nall) */
+{
+    int p, n = vs_nall(), r = vs4_slot_of(o);
+    if (r >= 0 || o < 0x10000u) return r;
+    for (p = 1; p < n; p++) if (o == vs_actor(p) || o == vs_twin_of(p)) return p;
+    return -1;
+}
 /* (C2h) the CPU's count: every player in the match -- vs_nslots() is 2 up to four (2.0.1's Versus runs 3-4) */
 static int vs_ai_n(void) { int n = vs_nslots();
     if (n <= 2 && tt_vs_on() && coop_mode() == 3 && tt_vs_tdm() && !getenv("TT_VS_OLDC2H")) { n = tt_coop_nplayers(); if (n < 2) n = 2; if (n > 4) n = 4; }
@@ -20438,6 +20486,7 @@ static int tt_texcat_on(void)
         on = id >= 0 && xbox_GfxGet(id) == 1 && xbox_TexCatRootOk(); }
     return on;
 }
+int tt_texcat_on_pub(void) { return tt_texcat_on(); }   /* (2.0.4: menus.c's menu folders) */
 void tt_texcat_note_char(uint32_t a)   /* (a character's own method ran: which drawn object is his model) */
 {
     uint32_t l, o, k;

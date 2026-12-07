@@ -1065,7 +1065,17 @@ void xbox_TexCatSetFolder(int tag, const char *name)   /* (its folder made, with
     texdump_mkdirs(p);
     s_tc_folder[tag] = strdup(p);
     snprintf(rd, sizeof rd, "%s/README.txt", p);
-    if (stat(rd, &st) != 0 && !strcmp(name, "Menus") && (f = fopen(rd, "w"))) {
+    if (stat(rd, &st) != 0 && !strncmp(name, "Menus/", 6) && (f = fopen(rd, "w"))) {   /* (2.0.4) a menu's folder */
+        fprintf(f, "Textures of the %s screen\n\n"
+                   "_texture_IDs.txt lists the textures the game draws on this screen, by their IDs and sizes, and the originals\n"
+                   "folder has the game's own picture of each. Both fill in as the screen shows them, with the setting\n"
+                   "\"Ultra textures (custom)\" on.\n\n"
+                   "To change one: copy its picture from originals into this folder, keep its ID at the start of the name\n"
+                   "(\"24F5177B.png\" or \"24F5177B_my_version.png\"), and paint it. Any size; PNG, BMP or DDS.\n"
+                   "It replaces that texture wherever the game uses it. Saved while the game runs, it shows a moment later.\n"
+                   "The pictures in originals are never used: they are there to start from.\n", name + 6);
+        fclose(f);
+    } else if (stat(rd, &st) != 0 && !strcmp(name, "Menus") && (f = fopen(rd, "w"))) {
         fprintf(f, "Menus: the characters drawn in the menus\n\n"
                    "_texture_IDs.txt lists the textures of the models the menus draw that belong to no one in a level (the\n"
                    "character select's heroes, the upgrade and results screens), and originals has the game's own picture of each.\n"
@@ -1097,11 +1107,52 @@ void xbox_TexCatWatch(uint32_t data_off, int tag)
     for (i = 0; i < n; i++) if (!((s_tc_watch[i].off ^ data_off) & 0x03FFFFFFu)) { s_tc_watch[i].tag = tag; return; }
     if (n < 160) { s_tc_watch[n].off = data_off; s_tc_watch[n].tag = tag; s_tc_nwatch = n + 1; }
 }
+/* (2.0.4) the menus' textures: the title names the menu up ("Menus/Main menu", "Menus/Map select"...; NULL in a level or with
+ * textures_custom off) and every texture drawn there, not a character's or a watched one, goes into that folder. No mark in
+ * the pushbuffer: the name is asked at the draw (a playtest: textures_custom's folders had no menu textures) */
+static const char *(*s_tc_menufn)(void);
+void xbox_TexCatSetMenuFn(const char *(*fn)(void)) { s_tc_menufn = fn; }
 static void texcat_note_t(uint32_t h, uint32_t w, uint32_t hh, const uint32_t *argb, uint32_t tag);
+/* (the folder for a name, made once: tags 3000-3127) */
+static int s_tc_mnames_n; static char *s_tc_mnames[128];
+static uint32_t texcat_name_tag(const char *nm, size_t len)
+{
+    int i;
+    for (i = 0; i < s_tc_mnames_n; i++) if (strlen(s_tc_mnames[i]) == len && !strncmp(s_tc_mnames[i], nm, len)) return 3000u + (uint32_t)i;
+    if (s_tc_mnames_n >= 128 || !(s_tc_mnames[s_tc_mnames_n] = (char *)malloc(len + 1))) return 0;
+    memcpy(s_tc_mnames[s_tc_mnames_n], nm, len); s_tc_mnames[s_tc_mnames_n][len] = 0;
+    xbox_TexCatSetFolder(3000 + s_tc_mnames_n, s_tc_mnames[s_tc_mnames_n]);
+    return 3000u + (uint32_t)s_tc_mnames_n++;
+}
+/* the title's name for what is up: "Menus/Main menu"; "!Menus/Pause menu" only what is drawn flat on the screen; and
+ * "flat|world" two folders, by how the texture is drawn (a level: the HUD flat, its world -- ground, walls, sky, effects --
+ * in the level's folder) */
+static uint32_t texcat_menu_tag(void)
+{
+    const char *nm, *bar; int flat;
+    if (!s_tc_menufn || !(nm = s_tc_menufn()) || !nm[0]) return 0;
+    flat = s_3d.mode == 2 && s_vpd_len <= 3;
+    if (nm[0] == '!') { if (!flat) return 0; nm++; }
+    if ((bar = strchr(nm, '|'))) {
+        if (flat) return bar > nm ? texcat_name_tag(nm, (size_t)(bar - nm)) : 0;
+        nm = bar + 1;
+    }
+    return *nm ? texcat_name_tag(nm, strlen(nm)) : 0;
+}
 static void texcat_note_at(uint32_t off, uint32_t h, uint32_t w, uint32_t hh, const uint32_t *argb)
 {
     uint32_t tag = s_tc_tag; int i;
     if (!tag) for (i = 0; i < s_tc_nwatch; i++) if (!((s_tc_watch[i].off ^ off) & 0x03FFFFFFu)) { tag = (uint32_t)s_tc_watch[i].tag; break; }
+    if (!tag && s_tc_menufn && (tag = texcat_menu_tag())) {
+        /* (a texture the game keeps rewriting -- a movie, a moving background, a reflection or shadow it draws each frame --
+         * is a new ID each time: a place holding a fifth new one is left out from then on) */
+        static struct { uint32_t off, last, tag; uint16_t n; } dyn[4096]; static int keep = -1;
+        uint32_t k = ((off >> 6) * 2654435761u) >> 20;
+        if (keep < 0) keep = getenv("RECOMP_TEXCAT_DYN") != NULL;
+        if (dyn[k].off != off || dyn[k].tag != tag) { dyn[k].off = off; dyn[k].tag = tag; dyn[k].last = h; dyn[k].n = 1; }   /* (another screen or level: memory reused, counted afresh) */
+        else if (dyn[k].last != h) { dyn[k].last = h; if (dyn[k].n < 0xFFFF) dyn[k].n++; }
+        if (dyn[k].n > 4 && !keep) return;
+    }
     if (tag) texcat_note_t(h, w, hh, argb, tag);
 }
 static void texcat_note(uint32_t h, uint32_t w, uint32_t hh, const uint32_t *argb) { texcat_note_t(h, w, hh, argb, s_tc_tag); }
@@ -1123,7 +1174,15 @@ static void texcat_note_t(uint32_t h, uint32_t w, uint32_t hh, const uint32_t *a
         int there = 0; char ln[64], id[16];
         snprintf(id, sizeof id, "%08X", h);
         if ((f = fopen(p, "r"))) { while (fgets(ln, sizeof ln, f)) if (!strncmp(ln, id, 8)) { there = 1; break; } fclose(f); }
-        if (!there && (f = fopen(p, "a"))) { fprintf(f, "%08X   %ux%u   originals/%08X_%ux%u.png\n", h, w, hh, h, w, hh); fclose(f); }
+        if (!there && (f = fopen(p, "a"))) {
+            /* (2.0.4) a light sheet (the grey picture: white, its alpha where the shine goes) said so: the heroes' own,
+             * shared by everyone the game draws with it */
+            static const char *const who[4] = { "Aragorn's", "Legolas's", "Gimli's", "Isildur's" }; int si;
+            for (si = 0; si < 4 && k_sheet[si][0] != h; si++) {}
+            if (si < 4) fprintf(f, "%08X   %ux%u   originals/%08X_%ux%u.png   light sheet (the shine): %s, shared by everyone drawn with it\n", h, w, hh, h, w, hh, who[si]);
+            else fprintf(f, "%08X   %ux%u   originals/%08X_%ux%u.png\n", h, w, hh, h, w, hh);
+            fclose(f);
+        }
     }
     snprintf(p, sizeof p, "%s/originals", fo); texdump_mkdirs(p);
     snprintf(p, sizeof p, "%s/originals/%08X_%ux%u.png", fo, h, w, hh);

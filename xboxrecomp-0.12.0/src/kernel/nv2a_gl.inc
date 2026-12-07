@@ -1018,7 +1018,7 @@ static GLuint gtex_get(const Texture *t)
     if (!argb) return 0;
     s_gtex_hash = s_texc_last_hash;
     fhash_note(s_texc_last_hash);
-    if (s_tc_tag || s_tc_nwatch) texcat_note_at(t->offset, s_texc_last_hash, t->width, t->height, argb);
+    if (s_tc_tag || s_tc_nwatch || s_tc_menufn) texcat_note_at(t->offset, s_texc_last_hash, t->width, t->height, argb);
     if (s_texc_last_uidx >= 0 && g_ultra_on == 1 && ultra_sky_check(s_texc_last_uidx, t, s_3d.depth_test, s_3d.depth_mask)) {   /* Ultra textures: the pack's picture, once it is read */
         GLuint hd = ultra_gpu_get(s_texc_last_uidx);
         if (hd) { s_ultra_used = 1; return hd; }

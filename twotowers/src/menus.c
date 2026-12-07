@@ -18,6 +18,7 @@
  * moving down from Credits (0x00079180) and the colours (0x00079870) need
  * help, and pressing A or Start on it ends the game.
  */
+#include <ctype.h>
 #include <windows.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -703,7 +704,7 @@ static int tt_mm_input(unsigned long port, int a_down, int start_down)
         return getenv("TT_TEST_EATNET") != NULL;   /* (testing: the press lost) */
     }
     if (cur == ITEM_VS) {   /* (1.9.7) Versus: co-op's two heroes against each other; as Co-op, the Versus menu (options.c) */
-        if (now) { tt_coop_menu_on = 1; tt_vs_menu_on = 1; tt_sv_menu_on = 0; tt_cq_menu_on = 0; tt_vs_screen_req = 1; s_coop_opening = 1; s_open_t = GetTickCount(); s_open_item = ITEM_VS; s_open_tries = 0; G32(MM_OBJ + 0x14) = 2; tt_dbg("[MENU] Versus chosen: into the Versus menu\n"); }
+        if (now) { tt_coop_menu_on = 1; tt_vs_menu_on = 1; tt_sv_menu_on = 0; tt_cq_menu_on = 0; tt_vs_screen_req = 1; s_coop_opening = 1; s_open_t = GetTickCount(); s_open_item = ITEM_VS; s_open_tries = 0; G32(MM_OBJ + 0x14) = 2; if (edge) tt_dbg("[MENU] Versus chosen: into the Versus menu\n"); }
         return 0;
     }
     if (cur == ITEM_SV && mm_sv_on()) {   /* (B22) Survival: the same menu screen, as its own mode */
@@ -1260,7 +1261,48 @@ static const char *tt_texdump_place(void)
     default: snprintf(b, sizeof b, "Other screens/screen %u", fe); return b;
     }
 }
-void tt_texdump_place_init(void) { extern void xbox_TexDumpSetPlace(const char *(*fn)(void)); xbox_TexDumpSetPlace(tt_texdump_place); }
+/* (2.0.4) textures_custom's menu folders ("Menus/Main menu", "Menus/Map select"...): the screen up, when it is a menu and
+ * "Ultra textures (custom)" is on (nv2a_sw3d.inc xbox_TexCatSetMenuFn); NULL in a level, a movie, the start-up and saving */
+static const char *tt_texcat_menu_place(void)
+{
+    static char b[300]; extern int tt_texcat_on_pub(void);
+    uint32_t fe = G32(FE_SCREEN); extern int tt_game_paused_now(void); static int off = -1;
+    if (off < 0) off = getenv("TT_TEXCAT_NOMENUS") != NULL;
+    if (off) return NULL;
+    if (fe == 6) {
+        /* (2.0.4) a level: what is drawn flat goes to the HUD's folder (the pause menu's while paused), the rest -- the ground,
+         * walls, trees, sky, water, effects: everything not a character's -- to the level's own (nv2a_sw3d.inc "flat|world") */
+        static char lv[200], code[64]; extern const char *tt_level_code(void); const char *c, *nm = NULL; int i;
+        static const struct { const char *code, *name; } k_lv[] = {
+            { "00isul1", "Mount Doom" }, { "01weat1", "Weathertop" }, { "02gate2", "The Gates of Moria" }, { "04balin1", "Balin's Tomb" },
+            { "13amon1", "Amon Hen" }, { "14fang2", "Fangorn Forest" }, { "16rohan2", "The Plains of Rohan" }, { "16rohan1", "The Westfold" },
+            { "16rohan3", "The Road to Helm's Deep" }, { "17top1", "The Deeping Wall" }, { "18hole1", "The Breached Wall" },
+            { "20yard1", "The Hornburg Courtyard" }, { "21orth1", "Orthanc" }, { "21orth2", "Orthanc Summit" } };
+        if (!tt_texcat_on_pub()) return NULL;
+        c = tt_level_code();
+        if (!c || !*c) return tt_game_paused_now() ? "!Menus/Pause menu" : "!Menus/HUD";
+        if (strcmp(code, c)) {
+            snprintf(code, sizeof code, "%s", c);
+            for (i = 0; i < (int)(sizeof k_lv / sizeof k_lv[0]); i++) {
+                const char *x = k_lv[i].code, *y = c;
+                while (*x && *y && tolower((unsigned char)*x) == tolower((unsigned char)*y)) { x++; y++; }
+                if (!*x && !*y) { nm = k_lv[i].name; break; }
+            }
+            if (nm) snprintf(lv, sizeof lv, "|Levels/%s (%s)", nm, c); else snprintf(lv, sizeof lv, "|Levels/%s", c);
+        }
+        snprintf(b, sizeof b, "%s%s", tt_game_paused_now() ? "Menus/Pause menu" : "Menus/HUD", lv);
+        return b;
+    }
+    if (fe == 0 || fe == 7 || fe == 8 || fe > 10) return NULL;
+    if (!tt_texcat_on_pub()) return NULL;
+    snprintf(b, sizeof b, "Menus/%s", tt_texdump_place());
+    return b;
+}
+void tt_texdump_place_init(void)
+{
+    extern void xbox_TexDumpSetPlace(const char *(*fn)(void)); extern void xbox_TexCatSetMenuFn(const char *(*fn)(void));
+    xbox_TexDumpSetPlace(tt_texdump_place); xbox_TexCatSetMenuFn(tt_texcat_menu_place);
+}
 
 /* ---- co-op: player 2's turn of the character select ----
  * The select's object (heroes.c, [0x4AD058] here): +0x18 the game's cursor (min(place, 3) with the extra heroes'
@@ -1677,8 +1719,22 @@ static void vs_return_nav(XState *st)
     { static uint32_t lf; if (fe != lf) { lf = fe; tt_dbg("[VSMENU] the way back: screen %u (main menu state %u)\n", fe, G32(MM_OBJ + 0x10)); } }
     if (fe == 5) { if (++ph > 30) { tt_vs_return = 0; tt_vs_played = 0; s_vs_cover = 0; tt_dbg("[VSMENU] back in the Versus menu\n"); } return; }
     if (fe == 4 && G32(MM_OBJ + 0x10) == 0) {
-        G32(MM_OBJ + 0x14) = (uint32_t)return_item;
-        if ((e % 1200u) < 300u) { st->Gamepad.bAnalogButtons[0] = 255; st->dwPacketNumber += (e / 1200u + 1) << 24; }
+        /* (2.0.4) the mode chosen here, as tt_mm_input does for a press on it (the game left as for Options, item 2), and the
+         * press given on item 2 itself: the menu's item was set to Versus' (5) each poll, and a press the game read before
+         * tt_mm_input turned it into 2 had the game act on item 5, which it has no screen for -- the way back stuck at the
+         * main menu for a minute, then a crash drawing a screen that isn't (0x000D1907 -> 0x00117AD0, a Linux playtest).
+         * TT_VS_OLDRETURN: as before */
+        if (getenv("TT_VS_OLDRETURN")) {
+            G32(MM_OBJ + 0x14) = (uint32_t)return_item;
+            if ((e % 1200u) < 300u) { st->Gamepad.bAnalogButtons[0] = 255; st->dwPacketNumber += (e / 1200u + 1) << 24; }
+        } else if ((e % 1200u) < 300u) {
+            static uint32_t said;
+            tt_coop_menu_on = 1; tt_vs_menu_on = 1; tt_sv_menu_on = return_item == ITEM_SV; tt_cq_menu_on = return_item == ITEM_CQ;
+            tt_vs_screen_req = 1; s_coop_opening = 1; s_open_t = now; s_open_item = return_item; s_open_tries = 0;
+            G32(MM_OBJ + 0x14) = 2;
+            st->Gamepad.bAnalogButtons[0] = 255; st->dwPacketNumber += (e / 1200u + 1) << 24;
+            if (now - said > 1000u) { said = now; tt_dbg("[VSMENU] the way back: the main menu's Options pressed, for the %s menu\n", return_item == ITEM_VS ? "Versus" : "mode's"); }
+        }
     }
 }
 /* (1.9.7) Impossible, on the New Game's difficulty screen (the main menu's state 3: +0x18 the cursor, 0 Easy, 1 Normal,

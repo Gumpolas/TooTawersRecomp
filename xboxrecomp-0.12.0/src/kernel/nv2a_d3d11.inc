@@ -704,7 +704,7 @@ static ID3D11ShaderResourceView *gtex_get(const Texture *t)
                 && m->e->srv == m->srv && m->e->off == t->offset && m->e->color == t->color) {
             fhash_note(m->hash);
             s_gtex_hash = m->hash;
-            if (s_tc_tag || s_tc_nwatch) texcat_note_at(t->offset, m->hash, t->width, t->height, NULL);
+            if (s_tc_tag || s_tc_nwatch || s_tc_menufn) texcat_note_at(t->offset, m->hash, t->width, t->height, NULL);
             m->e->used = ++g_clock;
             return m->srv;
         }
@@ -714,7 +714,7 @@ static ID3D11ShaderResourceView *gtex_get(const Texture *t)
     if (!argb) return NULL;
     fhash_note(s_texc_last_hash);
     s_gtex_hash = s_texc_last_hash;
-    if (s_tc_tag || s_tc_nwatch) texcat_note_at(t->offset, s_texc_last_hash, t->width, t->height, argb);
+    if (s_tc_tag || s_tc_nwatch || s_tc_menufn) texcat_note_at(t->offset, s_texc_last_hash, t->width, t->height, argb);
     if (s_texc_last_uidx >= 0 && g_ultra_on == 1 && ultra_sky_check(s_texc_last_uidx, t, s_3d.depth_test, s_3d.depth_mask)) {   /* Ultra textures: the pack's picture, once it is read */
         ID3D11ShaderResourceView *hd = ultra_gpu_get(s_texc_last_uidx);
         if (getenv("RECOMP_ULTRA_STATELOG")) {   /* testing: the draw state of each pack picture's first uses */

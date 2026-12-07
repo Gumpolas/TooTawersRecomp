@@ -44,6 +44,31 @@ screens. (The folders fill in during play; the menus show the same
 characters with the same textures.) The Versus menu's hero and arena
 pictures have their own folders in "Versus menu".
 
+The menus fill in folders too, in "Menus": one per screen (Main menu,
+Title screen, Options, Map select, Character select, Co-op and Versus
+menus, Load and save, Results, Upgrades, Pause menu), each with its
+_texture_IDs.txt and originals, the same way: every picture on the
+screen, the see-through ones too (frames, outlines, leaves, the map's
+icons). A background that moves (a movie) isn't saved.
+
+Each level gets a folder too, in "Levels" (Levels\Amon Hen (13AMON1),
+Levels\Fangorn Forest (14FANG2) ...): everything in it that isn't a
+character -- the ground, walls, rocks, trees, grass, water, the sky,
+fire and other effects -- filled in as you play it. The HUD (health,
+ammo, the Perfect meter) goes in Menus\HUD. Something the game redraws
+every frame (a reflection, a shadow) isn't saved.
+
+THE GREY PICTURES (LIGHT SHEETS): a grey copy of a hero's skin, mostly
+see-through, is his light sheet: the shine. Where it's white and solid
+he shines (metal, hair), where it's see-through he doesn't. Only the
+game's own heroes have one (Aragorn, Legolas, Gimli, Isildur); everyone
+else is drawn with one of theirs, or none, so a sheet can show up in
+several folders. _texture_IDs.txt marks them ("light sheet (the
+shine): Aragorn's ..."). If you move things around on a hero's skin,
+paint his sheet to match (keep it white, paint the shine into its
+transparency); a sheet with no solid parts takes his shine away.
+Changing one changes everyone drawn with it.
+
 Pictures in originals are never used. They are there to start from.
 Folders for characters you haven't met yet stay empty until you do. A
 character the game hasn't got a name for gets a folder of his own,

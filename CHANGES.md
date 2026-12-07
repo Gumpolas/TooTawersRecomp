@@ -4106,3 +4106,43 @@ twotowers/src/twotowers_manual.c, heroes.c, menus.c, options.c, e3hud.c
     the knockout feed, players 3 and 4's gauges, the round's winner. Team Deathmatch by side (players 1 and 3 orange, 2 and 4
     red), free for all 1 red, 2 orange, 3 deep blue, 4 lime (a playtest: in 2 vs 2 the names were red and blue while the
     markers were orange and red). TT_VS_OLDCOLS=1: as before.
+  - 2.0.4, textures_custom's menu folders: with "Ultra textures (custom)" on, every texture drawn on a menu screen goes into
+    textures_custom/Menus/<screen> (Main menu, Title screen, Options and other menus, Map select, Character select, Co-op
+    and Versus menus, Load and save, Results, Upgrades), with _texture_IDs.txt, originals and a README, as the characters'
+    folders. No mark in the pushbuffer (the title names the screen at the draw: menus.c tt_texcat_menu_place,
+    nv2a_sw3d.inc xbox_TexCatSetMenuFn); a character's or a watched picture keeps its own folder; a screen's big pictures
+    (backgrounds) six at most, a movie's frames not at all; not in a level, a movie, the start-up or saving.
+    The pause menu too (Menus/Pause menu: only what is drawn flat, the level behind it is the characters').
+    TT_TEXCAT_NOMENUS=1: none. textures_custom/README.txt says so.
+  - 2.0.4, textures_custom: the heroes' light sheets (the grey pictures: white, the shine in their alpha; Aragorn's, Legolas's,
+    Gimli's, Isildur's) are marked in each folder's _texture_IDs.txt ("light sheet (the shine): Aragorn's, shared by everyone
+    drawn with it"), and textures_custom/README.txt says what they are and how to paint one. They were saved already (every
+    texture of a character's draw, its sheet too); the game has none for anyone else.
+  - 2.0.4, textures_custom: a folder per level (Levels/Amon Hen (13AMON1) ...): with "Ultra textures (custom)" on, every
+    texture of a level that is not a character's (the ground, walls, trees, water, sky, effects) goes in its level's folder,
+    and what is drawn flat (the HUD) in Menus/HUD (the pause menu's while paused). The title names both ("flat|world":
+    nv2a_sw3d.inc texcat_menu_tag); a texture the game rewrites (a fifth new ID at one place on one screen or level: a
+    movie, a reflection, a shadow) is left out (RECOMP_TEXCAT_DYN=1: kept). Tested at Amon Hen: 149 of the level's, 26 of
+    the HUD's.
+  - 2.0.4, Linux AppImage: the game's program was packed without its permission to run ("permission denied", no game); it
+    has it again, and AppRun makes the copied programs runnable on each start (an earlier copy kept its old mode).
+  - 2.0.4, Versus: the way back to the Versus menu after a match (Change heroes, Swap sides, Exit to Menu) chooses the
+    mode itself and presses the main menu's Options (item 2), as a press on Versus does; it no longer sets the menu's item
+    to Versus' (5) each poll, which had the game act on item 5 when it read the press first: the way back stuck at the main
+    menu for a minute, then a crash drawing a screen that isn't (a Linux playtest: 0x000D1907 -> 0x00117AD0). Tested: the
+    Versus menu back after one press. TT_VS_OLDRETURN: as before. "Versus chosen" logged once a press.
+  - 2.0.4, a text that points outside the Xbox's memory is left undrawn (0x0003F1C0), and a special move's name the game's
+    table has none for (a hero past its four: the raw id taken as the string's key) is no name rather than a pointer to
+    nowhere (0x000CCB30). A Linux playtest's 4-player Versus crashed drawing the HUD's special move name at 0xFFFF4A36.
+    TT_OLDTEXTGUARD: as before.
+  - 2.0.4, Versus: the character select's Start Match gives players 3 and 4 the heroes chosen there (vs_px_picks, as the
+    other two ways to start do): they came in as the co-op's stand-ins, Legolas and Gimli (a playtest: the Rohan Warrior and
+    the Uruk Archer, players 3 and 4 in a free for all).
+  - 2.0.4, a font's glyph for a character it has none of (0x0003F550: the table less (first - character) x 20, outside the
+    Xbox's memory) is no glyph: the character left out. A Linux playtest's 4-player Versus crashed twice drawing a special
+    move's name (0xFFFF4A36, in 0x0003EF10). TT_OLDTEXTGUARD: as before.
+  - 2.0.4, Versus of three or four (2.0.1's, players 3 and 4 by the co-op's machinery): the arrows' judge (versus_arrow.inc)
+    and the damage numbers (versus_hit_feel.inc) walk every player (vs_nall), not players 1 and 2 only. Players 3 and 4 are
+    aimed at, locked on and hit by arrows (vs4_hurt, as a blow), their own arrows lock on and hit anyone, and their damage
+    numbers show, in the attacker's colour (vs4_hurt notes who). A playtest: player 3 the Uruk Archer, player 4 Aragorn, in
+    free for all and Team Deathmatch -- no arrow damage to or from them, no numbers over them. TT_VS_OLDP34: as before.

@@ -34,6 +34,9 @@ if ! cp -Ru "$PAYLOAD/." "$DATA/"; then
     [ -x "$DATA/TwoTowers.sh" ] && [ -x "$DATA/twotowers_recomp" ] || { echo "Cannot write to $DATA" >&2; exit 1; }
 fi
 chmod u+w -R "$DATA" 2>/dev/null
+# (2.0.4) the programs runnable, whatever an earlier copy or another system left them as (a copy over a file keeps the old
+# file's mode: "permission denied" and no game)
+chmod 755 "$DATA/twotowers_recomp" "$DATA/TwoTowers.sh" "$DATA/twotowers-setup" 2>/dev/null
 
 # SDL2: the system's when it has one (it knows the desktop best: Wayland,
 # PipeWire), else the copy in the AppImage (X11 / XWayland, PulseAudio, ALSA)

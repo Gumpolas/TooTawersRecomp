@@ -2171,6 +2171,8 @@ static void vg_start(void)
     tt_dbg("[VSMENU] match: %s, player 1 %s (%s), player 2 %s (%s), arena %s\n", s_vs_modes[s_vs_mode], tt_vs_hero_name(0), tt_vs_ctrl_name(0), tt_vs_hero_name(1), tt_vs_ctrl_name(1), s_vs_arenas[s_vs_arena].name);
     if (tt_vs_n() > 2) tt_dbg("[VSMENU] %d players: player 3 %s (%s), player 4 %s (%s)\n", tt_vs_n(), tt_vs_hero_name(2), tt_vs_ctrl_name(2), tt_vs_n() > 3 ? tt_vs_hero_name(3) : "-", tt_vs_ctrl_name(3));
     if (tt_vs_hvv()) tt_dbg("[B8] heroes vs villains: P1+P3 %s, P2+P4 %s\n", tt_vs_side_name(0) ? tt_vs_side_name(0) : "?", tt_vs_side_name(1) ? tt_vs_side_name(1) : "?");
+    vs_px_picks();   /* (2.0.4) players 3 and 4 as chosen here too: the character select's Start Match left them the co-op's
+                      * stand-ins, Legolas and Gimli (a playtest: the Rohan Warrior and the Uruk Archer came in as them) */
 }
 /* (block 8) a chosen hero changed by vs_fix (player 1 to the other side in Heroes vs Villains): that player chooses again */
 static void vg_unready(const int *was, int skip)

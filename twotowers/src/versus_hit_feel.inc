@@ -38,7 +38,7 @@ static void vs_feel_rumble(int s, unsigned l, unsigned r, uint32_t ms, uint32_t 
 }
 static void vs_feel_hit(int v, int d, uint32_t now)
 {
-    int n = vs_nslots(), by, big, i, old, hum; uint32_t f = vs_actor(v), mx = f >= 0x10000u ? MEM32(f + 0x300) : 0;
+    int n = vs_nall(), by, big, i, old, hum; uint32_t f = vs_actor(v), mx = f >= 0x10000u ? MEM32(f + 0x300) : 0;
     by = vs_hurt_t[v] && now - vs_hurt_t[v] < 250u ? vs_hurt_by[v] : n == 2 ? 1 - v : -1;
     if (by == v || by >= n) by = -1;
     big = mx > 0 && mx < 100000u && (unsigned)d * 100u >= mx * 12u;
@@ -62,7 +62,7 @@ static void vs_feel_hit(int v, int d, uint32_t now)
 /* each frame, after the blows (vs4_frame): the health each fighter lost */
 static void vs_feel_frame(uint32_t now)
 {
-    static int lround = -1; static uint32_t tl; int n = vs_nslots(), v;
+    static int lround = -1; static uint32_t tl; int n = vs_nall(), v;   /* (2.0.4: players 3 and 4 too) */
     extern void xbox_InputSetVibrationDeferred(tt_dword port, unsigned short l, unsigned short r);
     if (!tt_vs_on()) return;
     for (v = 0; v < VS_MAXP; v++) {
