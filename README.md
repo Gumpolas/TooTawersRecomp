@@ -43,7 +43,7 @@ Updating from 2.0.3 or earlier: unpack over your old folder, or into a new one a
 **Versus improvements** (with thanks to [The128ReBits](https://github.com/The128ReBits), PR #25)
 - New Versus menu with improved character and map selection. Includes four new Versus characters such as the Uruk and Rohan Archer's, and also the Rohan Warrior and the Uruk-Hai.
 - Hero's Vs. Villain's mode. 
-- Damage counters is Versus mode
+- Damage counters in Versus mode
 - Camera improvements
 - Spawn improvements
 - New end of match screen: Rematch, Swap sides or Change heroes
