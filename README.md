@@ -56,7 +56,7 @@ Updating from 2.0.3 or earlier: unpack over your old folder, or into a new one a
 - Cut scene improvements for extra hero's 
 - Players 3 and 4's Perfect meter texture improvements
 
-**Textures** (idea and credit to [markaddo-stack](https://github.com/markaddo-stack))
+**Texture Improvements** (idea and credit to [markaddo-stack](https://github.com/markaddo-stack))
 - New `textures_custom` folder: replace any texture in the game
 - A folder for every character, level and menu screen, listing its texture IDs
 - Texture dumping to find any texture's ID
@@ -72,7 +72,7 @@ Updating from 2.0.3 or earlier: unpack over your old folder, or into a new one a
 - Faster Versus menu
 
 **Other fixes**
-- Impossible: Players now go down with three hits instead of 2. 
+- Impossible Difficulty: Players now go down with three hits instead of 2. 
 
 ## Known issues (2.0.4)
 - Versus: the maps were not made for these modes, so a player's start can sometimes land inside a wall or other scenery. Restart the round if it happens.
