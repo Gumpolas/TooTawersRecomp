@@ -605,7 +605,14 @@ int   _putenv(const char *name_eq_value);
 
 /* ---- Odds and ends the runtime uses ----------------------------------- */
 #define MemoryBarrier()   __sync_synchronize()
+void xbox_HostFastThread(void);   /* (Android) this thread on the fast cores */
+#if defined(__x86_64__) || defined(__i386__)
 #define YieldProcessor()  __builtin_ia32_pause()
+#elif defined(__aarch64__)
+#define YieldProcessor()  __asm__ __volatile__("yield" ::: "memory")   /* (Android, arm64) */
+#else
+#define YieldProcessor()  ((void)0)
+#endif
 #define _ReadWriteBarrier() __asm__ __volatile__("" ::: "memory")
 BOOL GetProcessAffinityMask(HANDLE process, DWORD_PTR *procMask, DWORD_PTR *sysMask);
 DWORD_PTR SetThreadAffinityMask(HANDLE thread, DWORD_PTR mask);

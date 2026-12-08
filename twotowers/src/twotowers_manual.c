@@ -20,6 +20,14 @@ static int tt_gfx_wide_id(void) { static int id = -2; if (id == -2) id = xbox_Gf
 static int tt_gfx_e3_id(void) { static int id = -2; if (id == -2) id = xbox_GfxFind("e3_hud"); return id; }
 extern int sscanf(const char *s, const char *fmt, ...);   /* (the test hooks; stdio.h clashes with this file's own fopen) */
 #include "tt_env.h"   /* (1.9.3) getenv looked up once per name */
+/* (Android) local declarations of the C library's stdio calls, as void * (no stdio.h here on the PC): on Android a
+ * header brings stdio.h in, whose FILE * ones they would conflict with -- there the header's are used */
+#if defined(__ANDROID__)
+#include <stdio.h>
+#define TT_LIBC(...)
+#else
+#define TT_LIBC(...) extern __VA_ARGS__;
+#endif
 #include "coopslot.h"   /* (2.1) co-op players 3 and 4 */
 static int vs_explore_map(void); static int coop_nx(void); void coop_slot_peek(int k, const void *p, void *out, uint32_t n); static uint32_t coop_view_p1cam; int tt_coop_percam(void);
 #if !defined(_WIN32)
@@ -346,7 +354,7 @@ static void tt_main_tick(void)
         extern __declspec(dllimport) tt_dword __stdcall GetTickCount(void); extern uint32_t coop_rec_addr;
         const char *dir = getenv("TT_COOP_SHOPDUMP"); static uint32_t last; static int n;
         if (dir && MEM32(0x4AD050u) == 10 && n < 400 && GetTickCount() - last >= 1000u) {
-            extern void *fopen(const char *, const char *); extern size_t fwrite(const void *, size_t, size_t, void *); extern int fclose(void *); extern int sprintf(char *, const char *, ...);
+            TT_LIBC(void *fopen(const char *, const char *)) TT_LIBC(size_t fwrite(const void *, size_t, size_t, void *)) TT_LIBC(int fclose(void *)) extern int sprintf(char *, const char *, ...);
             char pth[300]; void *fp; last = GetTickCount();
             if (strlen(dir) < 280) { sprintf(pth, "%s\\s%03d.bin", dir, n);
                 if ((fp = fopen(pth, "wb"))) { fwrite((void *)XBOX_PTR(0x4AB000u), 1, 0x2000, fp); fwrite((void *)XBOX_PTR(0x4AD050u), 1, 0xC000, fp); fclose(fp); }
@@ -417,9 +425,9 @@ static void tt_main_tick(void)
         }
         if (md && n < 400 && GetTickCount64() >= next) {
             /* stdio clashes with the generated names: declared by hand */
-            extern void *fopen(const char *, const char *);
-            extern size_t fwrite(const void *, size_t, size_t, void *);
-            extern int fclose(void *);
+            TT_LIBC(void *fopen(const char *, const char *))
+            TT_LIBC(size_t fwrite(const void *, size_t, size_t, void *))
+            TT_LIBC(int fclose(void *))
             char nm[300];
             void *f;
             size_t pl = strlen(md) < 280 ? strlen(md) : 280;
@@ -743,9 +751,9 @@ static void tt_memdump_game(uint32_t before, uint32_t now)
     }
     if (!pre) return;
     for (i = 0; i < nat; i++) if (before < at[i] && now >= at[i]) {
-        extern void *fopen(const char *, const char *);
-        extern size_t fwrite(const void *, size_t, size_t, void *);
-        extern int fclose(void *);
+        TT_LIBC(void *fopen(const char *, const char *))
+        TT_LIBC(size_t fwrite(const void *, size_t, size_t, void *))
+        TT_LIBC(int fclose(void *))
         char nm[300]; void *f;
         size_t pl = strlen(pre) < 280 ? strlen(pre) : 280;
         memcpy(nm, pre, pl); nm[pl] = (char)('0' + i / 10); nm[pl + 1] = (char)('0' + i % 10); memcpy(nm + pl + 2, ".bin", 5);
@@ -3381,7 +3389,7 @@ static void coop_pad2(CoopPad *o)
 {
     memset(o, 0, sizeof *o);
     if (coop_psn < 0) {
-        extern void *fopen(const char *, const char *); extern int fclose(void *); extern size_t fread(void *, size_t, size_t, void *);
+        TT_LIBC(void *fopen(const char *, const char *)) TT_LIBC(int fclose(void *)) TT_LIBC(size_t fread(void *, size_t, size_t, void *))
         const char *fn = getenv("TT_COOP_PAD2SCRIPT"); void *fp = fn ? fopen(fn, "rb") : NULL;
         static char txt[16384]; size_t n = 0; char *s, *e;
         coop_psn = 0;
@@ -9941,7 +9949,7 @@ static void vs_open_seams(void)
     static unsigned lv = ~0u; uint32_t i, j, lst[256]; int n = 0, opened = 0;
     if (lv == coop_level_n || getenv("TT_VS_KEEPSEAMS")) return;
     lv = coop_level_n;
-    if (getenv("TT_VS_PMDUMP")) for (i = 0; i < 256; i++) { uint32_t q = MEM32(0x41F428u + 0x1088u + 4u * i); int W, H, r, c; char fn[300]; void *f; extern void *fopen(const char *, const char *); extern size_t fwrite(const void *, size_t, size_t, void *); extern int fclose(void *);   /* (test) each pathmap's cells, a PGM */
+    if (getenv("TT_VS_PMDUMP")) for (i = 0; i < 256; i++) { uint32_t q = MEM32(0x41F428u + 0x1088u + 4u * i); int W, H, r, c; char fn[300]; void *f; TT_LIBC(void *fopen(const char *, const char *)) TT_LIBC(size_t fwrite(const void *, size_t, size_t, void *)) TT_LIBC(int fclose(void *))   /* (test) each pathmap's cells, a PGM */
         if (!vs_pm_ok(q)) continue; W = (int)MEM32(q + 0x70); H = (int)MEM32(q + 0x74);
         snprintf(fn, sizeof fn, "%s/pm%03u_%d_%d_%d.pgm", getenv("TT_VS_PMDUMP"), i, (int)MEMF(q + 0x48), (int)MEMF(q + 0x4C), (int32_t)MEM32(q + 0x68));
         if (!(f = fopen(fn, "wb"))) continue; { char hd[40]; int hn = snprintf(hd, sizeof hd, "P5 %d %d 255\n", W, H); fwrite(hd, 1, (size_t)hn, f); }
@@ -10006,7 +10014,7 @@ static void vs_open_seams(void)
                 for (k = r + 1; k < H && !dw; k++) dw = ((MEM8(base + (uint32_t)(W * k + c)) >> 2) & 3) != 3;
                 if ((lf && rt) || (up && dw)) { MEM8(base + (uint32_t)(W * r + c)) &= (uint8_t)~0x0Cu; dn++; } } }
         tt_dbg("[VS] Mount Doom: %d walled cells opened, the lava's far side in reach\n", dn);
-        if (getenv("TT_VS_PMDUMP") && n) { uint32_t q = lst[0]; int W = (int)MEM32(q + 0x70), H = (int)MEM32(q + 0x74), r, c; char fn[300]; void *f; extern void *fopen(const char *, const char *); extern size_t fwrite(const void *, size_t, size_t, void *); extern int fclose(void *);
+        if (getenv("TT_VS_PMDUMP") && n) { uint32_t q = lst[0]; int W = (int)MEM32(q + 0x70), H = (int)MEM32(q + 0x74), r, c; char fn[300]; void *f; TT_LIBC(void *fopen(const char *, const char *)) TT_LIBC(size_t fwrite(const void *, size_t, size_t, void *)) TT_LIBC(int fclose(void *))
             snprintf(fn, sizeof fn, "%s/doom_after.txt", getenv("TT_VS_PMDUMP"));
             if ((f = fopen(fn, "wb"))) { for (r = 0; r < H; r++) { char ln[600]; int L = 0; for (c = 0; c < W && L < 590; c++) { int v = (MEM8(MEM32(q + 0x6Cu) + (uint32_t)(W * r + c)) >> 2) & 3, o = (MEM8(0x418C00u + (uint32_t)(uint16_t)(W * r + c)) >> 2) & 3;
                     ln[L++] = o ? (char)('A' + o) : (char)('0' + v); } ln[L++] = '\n'; fwrite(ln, 1, (size_t)L, f); } fclose(f); } }
@@ -11784,8 +11792,8 @@ static void vs_frame(void)
             nt = now + iv; } }
     if (getenv("TT_ACH_TEST") && vs_state == 0 && now - vs_round_t0 > 2000u) { COOP_PS int d; extern void tt_ach_unlock(const char *id); if (!d++) tt_ach_unlock(getenv("TT_ACH_TEST")); }   /* (test) */
     if (getenv("TT_TOASTDUMP") && vs_state == 0 && now - vs_round_t0 > 3000u) { COOP_PS int d; extern int xbox_ToastRender(int scw, int sch, const uint32_t **px, int *w, int *h, unsigned *ver, int *x, int *y);
-        const uint32_t *px; int w2, h2, x2, y2; unsigned v2; extern void *fopen(const char *, const char *); extern int fclose(void *); if (!d && xbox_ToastRender(1280, 720, &px, &w2, &h2, &v2, &x2, &y2)) { void *f = fopen(getenv("TT_TOASTDUMP"), "wb"); d = 1;
-            if (f) { extern size_t fwrite(const void *, size_t, size_t, void *); fwrite(&w2, 4, 1, f); fwrite(&h2, 4, 1, f); fwrite(px, 4, (size_t)w2 * h2, f); fclose(f); } } }
+        const uint32_t *px; int w2, h2, x2, y2; unsigned v2; TT_LIBC(void *fopen(const char *, const char *)) TT_LIBC(int fclose(void *)) if (!d && xbox_ToastRender(1280, 720, &px, &w2, &h2, &v2, &x2, &y2)) { void *f = fopen(getenv("TT_TOASTDUMP"), "wb"); d = 1;
+            if (f) { TT_LIBC(size_t fwrite(const void *, size_t, size_t, void *)) fwrite(&w2, 4, 1, f); fwrite(&h2, 4, 1, f); fwrite(px, 4, (size_t)w2 * h2, f); fclose(f); } } }
     if (getenv("TT_VS_SHOTS") && vs_state == 0) { COOP_PS uint32_t nx; COOP_PS int k; extern void xbox_PresentDumpRequest(const char *path); char pth[300]; uint32_t el = now - vs_round_t0;   /* (test) a frame each second of play */
         uint32_t iv = getenv("TT_VS_SHOTSMS") ? (uint32_t)atoi(getenv("TT_VS_SHOTSMS")) : 1000u; if (el < 50u) nx = iv; if (el >= nx && k < (getenv("TT_VS_SHOTSN") ? atoi(getenv("TT_VS_SHOTSN")) : 40)) { snprintf(pth, sizeof pth, "%s/play_%02d_%05u.bmp", getenv("TT_VS_SHOTS"), k++, el); xbox_PresentDumpRequest(pth); nx += iv; } }
     if (getenv("TT_VS_TPTO") && vs_state == 0 && now - vs_round_t0 > 2000u && now - vs_round_t0 < 2600u) {   /* (testing) both heroes to x,y,z */
@@ -13659,7 +13667,7 @@ void coop_9c380_after(void)
          * (TT_COOP_P2AIMTEST): Legolas' left weapon turning while Gimli aims */
         const char *dir = getenv("TT_COOP_P1WDUMP"); COOP_PS uint32_t last; COOP_PS int n; extern uint32_t coop_wobjs[]; extern int coop_nwobjs;
         if (dir && coop_p2_t0 && coop_first_char >= 0x10000u && n < 300 && coop_now() - last >= 250u) {
-            extern void *fopen(const char *, const char *); extern size_t fwrite(const void *, size_t, size_t, void *); extern int fclose(void *); extern int sprintf(char *, const char *, ...);
+            TT_LIBC(void *fopen(const char *, const char *)) TT_LIBC(size_t fwrite(const void *, size_t, size_t, void *)) TT_LIBC(int fclose(void *)) extern int sprintf(char *, const char *, ...);
             char pth[300]; void *fp; uint32_t ws[6], am = MEM32(coop_first_char + 0x3F8); int i, k = 0; static uint8_t zero[0x400];
             last = coop_now();
             for (i = 0; i < coop_nwobjs && k < 6; i++) if (MEM32(coop_wobjs[i] + 0x11C) == coop_first_char) ws[k++] = coop_wobjs[i];
@@ -13708,7 +13716,7 @@ void coop_9c380_after(void)
          * globals 0x43B000-0x43B400 and 0x1B0B00-0x1B0E00 to <dir>/d<n>.bin, with player 1's pad (RY, LT) in the log: what aims */
         const char *dir = getenv("TT_COOP_P1DUMP"); COOP_PS uint32_t last; COOP_PS int n;
         if (dir && coop_p2_t0 && coop_first_char >= 0x10000u && coop_twin >= 0x10000u && n < 200 && coop_now() - last >= 250u) {
-            extern void *fopen(const char *, const char *); extern size_t fwrite(const void *, size_t, size_t, void *); extern int fclose(void *); extern int sprintf(char *, const char *, ...);
+            TT_LIBC(void *fopen(const char *, const char *)) TT_LIBC(size_t fwrite(const void *, size_t, size_t, void *)) TT_LIBC(int fclose(void *)) extern int sprintf(char *, const char *, ...);
             char pth[300]; void *fp; last = coop_now(); if (strlen(dir) > 280) dir = "."; sprintf(pth, "%s\\d%03d.bin", dir, n);
             if ((fp = fopen(pth, "wb"))) { fwrite((void *)XBOX_PTR(coop_first_char), 1, 0x800, fp); fwrite((void *)XBOX_PTR(coop_twin), 1, 0x800, fp);
                 fwrite((void *)XBOX_PTR(0x43B000u), 1, 0x400, fp); fwrite((void *)XBOX_PTR(0x1B0B00u), 1, 0x300, fp);
@@ -18202,7 +18210,7 @@ void tt_hero_hp_tick(void)
     if (getenv("TT_MEMSNAPMS")) {   /* (research) TT_MEMSNAPMS=ms,ms,...: the game's data area (0x400000-0x4D0000) at those game times, to diff */
         COOP_PS int done[16]; const char *q = getenv("TT_MEMSNAPMS"); int i = 0;
         while (*q && i < 16) { uint32_t at = (uint32_t)atoi(q);
-            if (!done[i] && tt_game_ms >= at) { char pth[300]; void *mf; uint32_t a; extern void *fopen(const char *, const char *); extern size_t fwrite(const void *, size_t, size_t, void *); extern int fclose(void *); done[i] = 1; snprintf(pth, sizeof pth, "%s/snap_%u.mem", getenv("TT_DUMP_DIR") ? getenv("TT_DUMP_DIR") : ".", at);
+            if (!done[i] && tt_game_ms >= at) { char pth[300]; void *mf; uint32_t a; TT_LIBC(void *fopen(const char *, const char *)) TT_LIBC(size_t fwrite(const void *, size_t, size_t, void *)) TT_LIBC(int fclose(void *)) done[i] = 1; snprintf(pth, sizeof pth, "%s/snap_%u.mem", getenv("TT_DUMP_DIR") ? getenv("TT_DUMP_DIR") : ".", at);
                 if ((mf = fopen(pth, "wb"))) { for (a = 0x400000u; a < 0x4D0000u; a += 4) { uint32_t v = MEM32(a); fwrite(&v, 4, 1, mf); } fclose(mf); } { extern void xbox_PresentDumpRequest(const char *path); static char fp[16][300]; snprintf(fp[i], 300, "%s/snap_%u.bmp", getenv("TT_DUMP_DIR") ? getenv("TT_DUMP_DIR") : ".", at); xbox_PresentDumpRequest(fp[i]); } }
             q = strchr(q, ','); if (!q) break; q++; i++; }
     }

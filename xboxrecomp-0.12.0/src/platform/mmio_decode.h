@@ -82,6 +82,68 @@ static inline void mmio_set_flags(PCONTEXT ctx, uint64_t result, int size,
         ctx->EFlags |= 0x0001u;                                   /* CF */
 }
 
+#if defined(__aarch64__)
+/* (Android, arm64) the same for arm64 code: the compiler's loads and stores (LDR / STR in all their forms
+ * -- unsigned offset, unscaled, pre / post index, register offset -- byte, halfword, word, doubleword, sign
+ * extending; LDP / STP pairs), the register file in ctx->X[], the pc in ctx->Rip. 0 for anything else. */
+static inline uint64_t mmio_a64_x(PCONTEXT c, int r) { return r == 31 ? 0 : c->X[r]; }
+static inline void mmio_a64_set(PCONTEXT c, int r, uint64_t v) { if (r != 31) c->X[r] = v; }
+static inline void mmio_a64_base_add(PCONTEXT c, int rn, int64_t d) { if (rn == 31) c->Sp += (uint64_t)d; else c->X[rn] += (uint64_t)d; }
+static inline uint64_t mmio_a64_load_value(uint64_t v, int size, int opc)
+{
+    /* opc 01: zero-extended; 10: sign-extended to 64 bits; 11: sign-extended to 32 bits */
+    int bits = size * 8;
+    if (bits < 64) v &= (1ULL << bits) - 1;
+    if (opc >= 2 && bits < 64 && (v >> (bits - 1)) & 1) v |= ~((1ULL << bits) - 1);
+    if (opc == 3 || (opc == 1 && size <= 4)) v &= 0xFFFFFFFFULL;
+    return v;
+}
+static inline int mmio_emulate(PCONTEXT ctx, uint32_t off, void *dev, mmio_read_fn rd, mmio_write_fn wr)
+{
+    uint32_t ins = *(const uint32_t *)(uintptr_t)ctx->Rip;
+    int rt = (int)(ins & 31), rn = (int)((ins >> 5) & 31);
+    if (!rd || !wr) return 0;
+    if ((ins & 0x3B000000u) == 0x39000000u || (ins & 0x3B200000u) == 0x38000000u || (ins & 0x3B200C00u) == 0x38200800u) {
+        int size = 1 << (ins >> 30), opc = (int)((ins >> 22) & 3);
+        int64_t wb = 0;
+        int dowb = 0;
+        if (ins & (1u << 26)) return 0;                       /* (SIMD registers: not here) */
+        if (size == 8 && opc >= 2) return 0;                  /* (PRFM) */
+        if (size == 4 && opc == 3) return 0;
+        if ((ins & 0x3B200000u) == 0x38000000u) {             /* imm9 forms */
+            int mode = (int)((ins >> 10) & 3);
+            int64_t imm9 = (int64_t)((int32_t)(ins << 11) >> 23);
+            if (mode == 1 || mode == 3) { dowb = 1; wb = imm9; }   /* post / pre index */
+        }
+        if (opc == 0) wr(dev, off, mmio_a64_x(ctx, rt) & (size == 8 ? ~0ULL : ((1ULL << (size * 8)) - 1)), size);
+        else mmio_a64_set(ctx, rt, mmio_a64_load_value(rd(dev, off, size), size, opc));
+        if (dowb) mmio_a64_base_add(ctx, rn, wb);
+        ctx->Rip += 4;
+        return 1;
+    }
+    if ((ins & 0x3A000000u) == 0x28000000u) {                  /* LDP / STP (and LDPSW) */
+        int opc = (int)(ins >> 30), load = (int)((ins >> 22) & 1), mode = (int)((ins >> 23) & 3), rt2 = (int)((ins >> 10) & 31);
+        int size = opc == 2 ? 8 : 4;
+        int64_t imm7 = (int64_t)((int32_t)(ins << 10) >> 25) * size;
+        if (ins & (1u << 26)) return 0;
+        if (opc == 3 || (opc == 1 && !load)) return 0;
+        if (load) {
+            uint64_t a = rd(dev, off, size), b = rd(dev, off + (uint32_t)size, size);
+            int o = opc == 1 ? 2 : 1;   /* LDPSW: sign-extended words */
+            mmio_a64_set(ctx, rt, mmio_a64_load_value(a, size, size == 8 ? 1 : o));
+            mmio_a64_set(ctx, rt2, mmio_a64_load_value(b, size, size == 8 ? 1 : o));
+        } else {
+            uint64_t m = size == 8 ? ~0ULL : 0xFFFFFFFFULL;
+            wr(dev, off, mmio_a64_x(ctx, rt) & m, size);
+            wr(dev, off + (uint32_t)size, mmio_a64_x(ctx, rt2) & m, size);
+        }
+        if (mode == 1 || mode == 3) mmio_a64_base_add(ctx, rn, imm7);
+        ctx->Rip += 4;
+        return 1;
+    }
+    return 0;
+}
+#else
 /* 1 if the instruction at ctx->Rip was serviced and Rip advanced past it. */
 static inline int mmio_emulate(PCONTEXT ctx, uint32_t off, void *dev,
                                mmio_read_fn rd, mmio_write_fn wr)
@@ -232,6 +294,7 @@ static inline int mmio_emulate(PCONTEXT ctx, uint32_t off, void *dev,
         return 0;
     }
 }
+#endif /* __aarch64__ */
 
 #endif /* _WIN32 */
 #endif /* MMIO_DECODE_H */

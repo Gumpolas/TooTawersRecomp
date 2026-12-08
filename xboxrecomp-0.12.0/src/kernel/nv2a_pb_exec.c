@@ -2739,6 +2739,18 @@ void nv2a_pb_exec_method(uint32_t subch, uint32_t method, uint32_t param)
                         g_cnt_vpc = g_cnt_cbps = g_cnt_srv = g_cnt_ps = g_cnt_vs = g_cnt_il = g_cnt_om = g_cnt_rt = 0;
                     }
 #endif
+#if defined(__ANDROID__)
+                    if (g_pt_on > 0 && nf) {   /* (Android) the drawing thread's time by phase: the timer's count (cntvct) */
+                        uint64_t fq; double k; int q;
+                        static const char *nm[PT_N] = { "setup", "walk", "fetch", "stages", "textures", "submit", "batch", "raw", "vp consts", "targets", "flush", "consts", "inline", "indices" };
+                        __asm__ __volatile__("mrs %0, cntfrq_el0" : "=r"(fq));
+                        k = fq ? 1000.0 / (double)fq / nf : 0;
+                        fprintf(stderr, "  [PERFRT] per frame (ms):");
+                        for (q = 0; q < PT_N; q++) fprintf(stderr, " %s %.2f", nm[q], g_pt[q] * k);
+                        fprintf(stderr, "\n");
+                        memset((void *)g_pt, 0, sizeof g_pt);
+                    }
+#endif
 #if defined(_WIN32)
                     {   /* (1.9.5) the render thread's draws by phase (rdtsc, calibrated
                          * against the performance counter over the same second) */

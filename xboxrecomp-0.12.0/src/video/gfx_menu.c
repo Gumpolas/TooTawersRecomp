@@ -129,14 +129,28 @@ static GfxItem s_items[GFX_N] = {
     { "Mute when unfocused", "mute_unfocused", 2, { "Off", "On" }, { "0", "1" }, "No sound while another window is in front" },
     { "Achievements", "achievements", 2, { "Off", "On" }, { "0", "1" }, "Off: none are earned and no notes appear (the list is kept)" },
     { "FPS counter", "fps_counter", 2, { "Off", "On" }, { "0", "1" }, "Frames a second, in the top-left corner" },   /* (2.1) */
+    /* (Android) */
+    { "Quality preset", "graphics_preset", 4, { "Performance", "Balanced", "Quality", "Custom" }, { "performance", "balanced", "quality", "custom" },
+      "Sets resolution, anti-aliasing and texture filtering together" },
+    { "Touch controls", "touch_controls", 3, { "Automatic (hidden with a game pad)", "Always shown", "Off" }, { "auto", "always", "off" }, NULL },
+    { "Touch control size", "touch_size", 4, { "Small", "Normal", "Large", "Extra large" }, { "0.8", "1", "1.2", "1.4" }, NULL },
+    { "Touch control opacity", "touch_opacity", 4, { "Faint", "Normal", "Strong", "Solid" }, { "0.5", "1", "1.5", "2.2" }, NULL },
+    { "Fast cores only", "fast_cores", 2, { "Off", "On" }, { "0", "1" }, "Keeps the game on the phone's fast cores (from the next start)" },
 };
 /* the More page's defaults (index into each item's values) */
-static const int s_more_def[GFX_N - GFX_MORE0] = { 0, 3, 0, 1, 0, 0, 3, 3, 4, 2, 0, 0, 0, 1, 0 };
+static const int s_more_def[GFX_N - GFX_MORE0] = { 0, 3, 0, 1, 0, 0, 3, 3, 4, 2, 0, 0, 0, 1, 0,  3, 0, 1, 1, 1 };
 /* (1.9.7 release) settings taken off the More page: kept at their defaults (HDR off, original texture distance, original
  * damage both ways, the game's own trigger pull), whatever an ini says */
 static int more_forced(int k) { return k == GFX_HDR || k == GFX_HDRPAPER || k == GFX_LOD || k == GFX_DMGTAKEN || k == GFX_DMGENEMY || k == GFX_TRIGGER; }
 /* (also off the page: the stick dead zone -- still read from the ini, [Input] stick_deadzone) */
-static int more_hidden(int k) { return more_forced(k) || k == GFX_DEADZONE || k == GFX_LOOK || k == GFX_LOOKSTR; }   /* (2.0.4: the grading on the Graphics page, under Colour) */
+#if defined(__ANDROID__)
+/* (Android) the Phone page: the touch controls, the fast cores, achievements; the FPS counter and the preset on the
+ * Graphics page; nothing about windows or rumble */
+static int more_hidden(int k) { return more_forced(k) || k == GFX_DEADZONE || k == GFX_LOOK || k == GFX_LOOKSTR || k == GFX_VIB || k == GFX_BGPAUSE
+                                       || k == GFX_BGMUTE || k == GFX_FPSSHOW || k == GFX_PRESET; }
+#else
+static int more_hidden(int k) { return more_forced(k) || k == GFX_DEADZONE || k == GFX_LOOK || k == GFX_LOOKSTR || k >= GFX_PRESET; }
+#endif   /* (2.0.4: the grading on the Graphics page, under Colour) */
 static int more_n(void) { int k, n = 0; for (k = GFX_MORE0; k < GFX_N; k++) n += !more_hidden(k); return n; }
 static int more_item(int row) { int k, r = 0; for (k = GFX_MORE0; k < GFX_N; k++) if (!more_hidden(k) && ++r == row) return k; return GFX_MORE0; }
 
@@ -254,9 +268,40 @@ static void gfx_init(void)
             s_cur[GFX_ASPECT] = 5;
         }
     }
+#if defined(__ANDROID__)
+    {   /* (Android) 30 or 60 fps; up to 3x the resolution; FXAA or 2x / 4x MSAA; and the phone's own screen shape */
+        extern float tt_android_screen_aspect(void);
+        static char nm[48], val[16];
+        float sa = tt_android_screen_aspect();
+        s_items[GFX_SCALE].n = 4;   /* (1x, 1.5x -- a 720p screen's own --, 2x, 3x; never drawn above the screen's resolution) */
+        s_items[GFX_SCALE].names[0] = "1x  (640 x 480)"; s_items[GFX_SCALE].vals[0] = "1";
+        s_items[GFX_SCALE].names[1] = "1.5x (960 x 720)"; s_items[GFX_SCALE].vals[1] = "1.5";
+        s_items[GFX_SCALE].names[2] = "2x  (1280 x 960)"; s_items[GFX_SCALE].vals[2] = "2";
+        s_items[GFX_SCALE].names[3] = "3x  (1920 x 1440)"; s_items[GFX_SCALE].vals[3] = "3";
+        s_items[GFX_SCALE].note = "Held to the screen's own resolution: higher only costs speed";
+        s_items[GFX_AA].n = 4;
+        if (s_cur[GFX_AA] >= 4) s_cur[GFX_AA] = 3;
+        if (sa < 1.4f || sa > 3.5f) sa = 20.0f / 9.0f;
+        if (s_items[GFX_ASPECT].n == 6 && s_aspect_custom_v > sa - 0.02f && s_aspect_custom_v < sa + 0.02f) {
+            snprintf(s_aspect_name, sizeof s_aspect_name, "Phone screen (%.2f:1)", s_aspect_custom_v);
+        } else if (s_items[GFX_ASPECT].n == 5) {
+            snprintf(nm, sizeof nm, "Phone screen (%.2f:1)", sa);
+            snprintf(val, sizeof val, "%.4f", sa);
+            s_items[GFX_ASPECT].names[5] = nm;
+            s_items[GFX_ASPECT].vals[5] = val;
+            s_items[GFX_ASPECT].n = 6;
+            s_aspect_custom_v = sa;
+            snprintf(s_aspect_name, sizeof s_aspect_name, "%s", nm);
+        }
+    }
+#endif
     e = getenv("RECOMP_RENDER_SCALE");
     {   /* (4.5: 2160 lines, 3840 x 2160 at 16:9) */
         float f = e ? (float)atof(e) : 1.0f;
+#if defined(__ANDROID__)
+        s_cur[GFX_SCALE] = f >= 2.5f ? 3 : f >= 1.75f ? 2 : f >= 1.25f ? 1 : 0;
+        if (0)
+#endif
         s_cur[GFX_SCALE] = f >= 11.5f ? 12 : f >= 10.5f ? 11 : f >= 9.5f ? 10 : f >= 8.5f ? 9 : f >= 7.5f ? 8 : f >= 6.5f ? 7 : f >= 5.5f ? 6
                          : f >= 4.75f ? 5 : f >= 4.25f ? 4 : f >= 3.5f ? 3 : f >= 2.5f ? 2 : f >= 1.5f ? 1 : 0;
     }
@@ -308,6 +353,9 @@ static void gfx_init(void)
         }
         if (!getenv("RECOMP_OPT_STICK_DEADZONE") && (e = getenv("RECOMP_STICK_DEADZONE")) && (i = find_val(GFX_DEADZONE, e)) >= 0) s_cur[GFX_DEADZONE] = i;
     }
+#if defined(__ANDROID__)
+    for (i = 0; i < GFX_N; i++) if (s_cur[i] >= s_items[i].n) s_cur[i] = s_items[i].n - 1;   /* (the phone's shorter lists) */
+#endif
     InterlockedExchange(&s_inited, 1);
 }
 
@@ -315,7 +363,11 @@ static void gfx_init(void)
 float xbox_GfxScaleF(void)
 {
     gfx_init();
+#if defined(__ANDROID__)
+    static const float v[13] = { 1, 1.5f, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 };
+#else
     static const float v[13] = { 1, 2, 3, 4, 4.5f, 5, 6, 7, 8, 9, 10, 11, 12 };
+#endif
     return s_cur[GFX_SCALE] >= 0 && s_cur[GFX_SCALE] < 13 ? v[s_cur[GFX_SCALE]] : 1.0f;
 }
 /* (1.9) anti-aliasing: MSAA's samples (1: none) and FXAA on the finished picture */
@@ -391,6 +443,19 @@ static void gfx_set(int item, int v)
         }
     }
     if (item == GFX_FULLSCREEN) s_cur[item] = v;
+    {   /* (Android) the quality preset: its settings set together; one of them changed by hand: Custom */
+        static int applying;
+        if (item == GFX_PRESET && v < 3 && !applying) {
+            static const int pv[3][4] = { /* scale, AA, aniso, mipmaps */ { 0, 0, 0, 1 }, { 0, 1, 2, 1 }, { 1, 1, 3, 1 } };
+            applying = 1;
+            gfx_set(GFX_SCALE, pv[v][0]); gfx_set(GFX_AA, pv[v][1]); gfx_set(GFX_ANISO, pv[v][2]); gfx_set(GFX_MIPS, pv[v][3]);
+            applying = 0;
+        } else if (!applying && (item == GFX_SCALE || item == GFX_AA || item == GFX_ANISO || item == GFX_MIPS) && s_cur[GFX_PRESET] != 3) {
+            s_cur[GFX_PRESET] = 3;
+            if (s_save_fn) s_save_fn(s_items[GFX_PRESET].key, s_items[GFX_PRESET].vals[3]);
+        }
+        if (item == GFX_FASTCORES) _putenv_s("TT_FASTCORES", v ? "1" : "0");
+    }
     s_ver++;
     InterlockedIncrement((volatile LONG *)&xbox_gfx_rev);
     if (s_save_fn) s_save_fn(it->key, it->vals[v]);
@@ -464,12 +529,21 @@ static int s_atop;
 #define ACH_ROWS 11
 void xbox_GfxSetAchievements(int (*count)(void), const char *(*name)(int), const char *(*desc)(int), int (*earned)(int))
 { s_ach_n = count; s_ach_name = name; s_ach_desc = desc; s_ach_got = earned; }
+#if defined(__ANDROID__)
+/* (Android) Graphics, Phone, Achievements: no key bindings */
+static int n_pages(void) { return s_ach_n && s_ach_n() > 0 ? 3 : 2; }
+static const char *page_name(int p) { return p == 0 ? "Graphics" : p == 1 ? "Controls" : p == 2 ? "Achievements" : "Phone"; }
+static int page_next(int p, int d)
+{
+    static const int ord[4] = { 0, 3, 2, 1 };
+#else
 static int n_pages(void) { return s_ach_n && s_ach_n() > 0 ? 4 : 3; }
 static const char *page_name(int p) { return p == 0 ? "Graphics" : p == 1 ? "Controls" : p == 2 ? "Achievements" : "More"; }
 /* (1.9.7) the pages in order: Graphics, More, Controls, Achievements (ids 0, 3, 1, 2) */
 static int page_next(int p, int d)
 {
     static const int ord[4] = { 0, 3, 1, 2 };
+#endif
     int n = n_pages(), i, k = 0;
     for (i = 0; i < 4; i++) if (ord[i] == p) k = i;
     if (k >= n) k = 0;
@@ -490,6 +564,15 @@ static void g0_build(void)
 {
     int i;
     if (s_g0n) return;
+#if defined(__ANDROID__)
+    {   /* (Android) the settings a phone has, the ones that weigh on the speed first */
+        static const int a[] = { GFX_PRESET, GFX_FPS, GFX_ASPECT, GFX_STRETCH, GFX_SCALE, GFX_AA, GFX_ANISO, GFX_MIPS, GFX_VSYNC, GFX_FPSSHOW,
+                                 GFX_BRIGHT, GFX_SHARP, GFX_COLOR, GFX_LOOK, GFX_LOOKSTR, GFX_HUDPOS, GFX_MENUFILL, GFX_MOVIEFILL, GFX_WIDE_SCENES, GFX_PROMPTS,
+                                 GFX_ULTRA_TEXT, GFX_ULTRA, GFX_ULTRA_CUSTOM };
+        for (i = 0; i < (int)(sizeof a / sizeof a[0]); i++) s_g0[s_g0n++] = a[i];
+        return;
+    }
+#endif
     for (i = 0; i < GFX_MENU_N; i++) {
         if (i == GFX_SPRINT) continue;
         s_g0[s_g0n++] = i;
@@ -654,6 +737,22 @@ void xbox_GfxMenuPad(XBOX_INPUT_STATE *st)
 }
 
 static void panel_body(int pw, int ph, int fp, int lh);
+/* (Android) a phone's screen: fewer rows at once, big enough to tap, the list scrolled (s_vtop: the first shown) */
+#if defined(__ANDROID__)
+#define VIS_ROWS 11
+#else
+#define VIS_ROWS 1000
+#endif
+static int s_vtop[4];
+static int s_geo_l, s_geo_t, s_geo_w, s_geo_h, s_geo_lh, s_geo_y0, s_geo_vx;   /* where the panel was last drawn (for taps) */
+static void vtop_fit(int page, int nrows)   /* the selected row (1..nrows) in view */
+{
+    int r = s_row[page];
+    if (s_vtop[page] > nrows - VIS_ROWS) s_vtop[page] = nrows - VIS_ROWS;
+    if (s_vtop[page] < 0) s_vtop[page] = 0;
+    if (r >= 1 && r - 1 < s_vtop[page]) s_vtop[page] = r - 1;
+    if (r >= 1 && r - 1 >= s_vtop[page] + VIS_ROWS) s_vtop[page] = r - VIS_ROWS;
+}
 /* ---------------- drawing (GDI into a DIB, shown by the renderer) -------- */
 #if defined(_WIN32)
 
@@ -866,12 +965,21 @@ int xbox_GfxMenuRender(int scw, int sch, const uint32_t **px, int *w, int *h, un
     int fp, lh, pw, ph;
     if (!s_open) return 0;
     EnterCriticalSection(&s_lock);
+#if defined(__ANDROID__)
+    {   /* (a phone or a tablet: as tall as the screen allows, VIS_ROWS rows and the heading and notes) */
+        int lines = VIS_ROWS + 8;
+        lh = (sch - 16) / lines; fp = lh * 10 / 16;
+        pw = fp * 40; ph = lh * lines;
+        if (pw > scw - 16) { fp = fp * (scw - 16) / pw; lh = fp * 16 / 10; pw = fp * 40; ph = lh * lines; }
+    }
+#else
     fp = sch / 34;
     if (fp < 13) fp = 13;
     lh = fp * 16 / 10;
     pw = fp * 36; ph = lh * (GFX_MENU_N + 10);
     if (pw > scw - 16) { fp = fp * (scw - 16) / pw; lh = fp * 16 / 10; pw = fp * 36; ph = lh * (GFX_MENU_N + 10); }
     if (ph > sch - 16) { fp = fp * (sch - 16) / ph; lh = fp * 16 / 10; pw = fp * 36; ph = lh * (GFX_MENU_N + 10); }
+#endif
     if (fp < 6) { LeaveCriticalSection(&s_lock); return 0; }
     if (pw != s_pw || ph != s_ph || !s_px) {
         uint32_t *np = (uint32_t *)realloc(s_px, (size_t)pw * ph * 4);
@@ -889,6 +997,8 @@ int xbox_GfxMenuRender(int scw, int sch, const uint32_t **px, int *w, int *h, un
         panel_body(pw, ph, fp, lh);
         s_drawn_ver = s_ver;
     }
+    s_geo_l = (scw - pw) / 2; s_geo_t = (sch - ph) / 2; s_geo_w = pw; s_geo_h = ph; s_geo_lh = lh;
+    s_geo_y0 = lh / 2 + lh * 3 / 2 + lh / 2; s_geo_vx = pw / 2 + fp;
     *px = s_px; *w = pw; *h = ph; *ver = s_drawn_ver;
     LeaveCriticalSection(&s_lock);
     return 1;
@@ -924,10 +1034,12 @@ static void panel_body(int pw, int ph, int fp, int lh)
             int vis = 0;
             int gi;
             g0_build();
+            vtop_fit(0, s_g0n);
             for (gi = 0; gi < s_g0n; gi++) {
                 int sel;
                 i = s_g0[gi];
                 sel = ++vis == row;
+                if (vis - 1 < s_vtop[0] || vis - 1 >= s_vtop[0] + VIS_ROWS) continue;
                 if (sel) box(M, y, pw - 2 * M, lh, RGB(70, 52, 22));
                 txt(s_items[i].label, lx, y, vx - lx, lh, DT_LEFT, sel ? selc : parch, sel ? s_font_b : s_font);
                 snprintf(v, sizeof v, sel ? "<   %s   >" : "%s", TR(s_items[i].names[s_cur[i]]));
@@ -937,10 +1049,12 @@ static void panel_body(int pw, int ph, int fp, int lh)
             note = row > 0 ? s_items[row_item(row)].note : "Left/Right: another page";
         } else if (s_page == 3) {
             int vr = 0;
+            vtop_fit(3, more_n());
             for (i = GFX_MORE0; i < GFX_N; i++) {
                 int sel;
                 if (more_hidden(i)) continue;
                 sel = ++vr == row;
+                if (vr - 1 < s_vtop[3] || vr - 1 >= s_vtop[3] + VIS_ROWS) continue;
                 if (sel) box(M, y, pw - 2 * M, lh, RGB(70, 52, 22));
                 txt(s_items[i].label, lx, y, vx - lx, lh, DT_LEFT, sel ? selc : parch, sel ? s_font_b : s_font);
                 snprintf(v, sizeof v, sel ? "<   %s   >" : "%s", TR(s_items[i].names[s_cur[i]]));
@@ -1014,7 +1128,18 @@ static void panel_body(int pw, int ph, int fp, int lh)
         y = ph - lh * 3;
         txt(note ? note : "", 0, y, pw, lh, DT_CENTER, dim, s_font);
         y += lh;
+#if defined(__ANDROID__)
+        {   /* (a phone: the rows tapped -- the value's left part back, its right part on -- the list dragged; a Close button) */
+            int bw = fp * 8;
+            if ((s_page == 0 && s_g0n > VIS_ROWS) || (s_page == 3 && more_n() > VIS_ROWS))
+                txt("Drag the list for more", M, y, pw / 2 - M, lh, DT_LEFT, dim, s_font);
+            box(pw - M - bw, y - lh / 8, bw, lh + lh / 4, RGB(110, 92, 50));
+            box(pw - M - bw + border, y - lh / 8 + border, bw - 2 * border, lh + lh / 4 - 2 * border, RGB(40, 32, 18));
+            txt("Close", pw - M - bw, y, bw, lh, DT_CENTER, white, s_font_b);
+        }
+#else
         txt("Up/Down: choose     Left/Right or A: change     B / Esc / F10: close", 0, y, pw, lh, DT_CENTER, parch, s_font);
+#endif
         y += lh * 3 / 4;
         txt("Changes are saved automatically", 0, y, pw, lh, DT_CENTER, dim, s_font);
         GdiFlush();
@@ -1194,3 +1319,66 @@ int xbox_BannerRender(int scw, int sch, const uint32_t **px, int *w, int *h, uns
     LeaveCriticalSection(&s_lock);
     return s_tpxa[1] != NULL;
 }
+
+/* (Android) the panel by touch: a tap at (x, y) in the window's pixels, or the list dragged by dy pixels */
+int xbox_GfxMenuTap(int x, int y)
+{
+    int lx, ly, r, page, nrows, item = -1;
+    if (!s_open || s_geo_lh <= 0) return 0;
+    EnterCriticalSection(&s_lock);
+    lx = x - s_geo_l; ly = y - s_geo_t; page = s_page;
+    if (lx < 0 || ly < 0 || lx >= s_geo_w || ly >= s_geo_h) { LeaveCriticalSection(&s_lock); return 1; }   /* (outside: nothing) */
+    if (ly >= s_geo_h - s_geo_lh * 2 - s_geo_lh / 4 && ly < s_geo_h - s_geo_lh && lx > s_geo_w * 3 / 4) {   /* Close */
+        LeaveCriticalSection(&s_lock);
+        xbox_GfxMenuToggle();
+        return 1;
+    }
+    r = (ly - s_geo_y0) / s_geo_lh;
+    if (ly < s_geo_y0) { LeaveCriticalSection(&s_lock); return 1; }
+    if (r == 0) {   /* the page: its value's left part back, the rest on */
+        s_page = page_next(s_page, lx < s_geo_vx + (s_geo_w - s_geo_vx) / 3 && lx >= s_geo_vx ? -1 : 1);
+        s_row[s_page] = 0; s_ver++;
+        LeaveCriticalSection(&s_lock);
+        return 1;
+    }
+    if (page == 0 || page == 3) {
+        nrows = page == 0 ? (g0_build(), s_g0n) : more_n();
+        if (r > (nrows < VIS_ROWS ? nrows : VIS_ROWS)) { LeaveCriticalSection(&s_lock); return 1; }
+        r = s_vtop[page] + r;
+        if (r < 1 || r > nrows) { LeaveCriticalSection(&s_lock); return 1; }
+        item = page == 0 ? row_item(r) : more_item(r);
+        if (lx >= s_geo_vx) gfx_set(item, s_cur[item] + (lx < s_geo_vx + (s_geo_w - s_geo_vx) / 3 ? -1 : 1));
+        else if (s_row[page] == r) gfx_set(item, s_cur[item] + 1);
+        s_row[page] = r;
+    } else if (page == 2) {
+        int n = s_ach_n ? s_ach_n() : 0;
+        r = s_atop + r - 1;   /* (a line of counts above the list) */
+        if (r >= 1 && r <= n) s_row[page] = r;
+    }
+    s_ver++;
+    LeaveCriticalSection(&s_lock);
+    return 1;
+}
+void xbox_GfxMenuScroll(int rows)
+{
+    int page = s_page, nrows;
+    if (!s_open || !rows) return;
+    EnterCriticalSection(&s_lock);
+    if (page == 0 || page == 3) {
+        nrows = page == 0 ? (g0_build(), s_g0n) : more_n();
+        s_vtop[page] += rows;
+        if (s_vtop[page] > nrows - VIS_ROWS) s_vtop[page] = nrows - VIS_ROWS;
+        if (s_vtop[page] < 0) s_vtop[page] = 0;
+        /* (the selection moved along, so the list stays where it was dragged) */
+        if (s_row[page] >= 1 && s_row[page] - 1 < s_vtop[page]) s_row[page] = s_vtop[page] + 1;
+        if (s_row[page] - 1 >= s_vtop[page] + VIS_ROWS) s_row[page] = s_vtop[page] + VIS_ROWS;
+    } else if (page == 2) {
+        int n = s_ach_n ? s_ach_n() : 0;
+        s_atop += rows; if (s_atop > n - ACH_ROWS) s_atop = n - ACH_ROWS; if (s_atop < 0) s_atop = 0;
+        if (s_row[2] >= 1 && s_row[2] - 1 < s_atop) s_row[2] = s_atop + 1;
+        if (s_row[2] - 1 >= s_atop + ACH_ROWS) s_row[2] = s_atop + ACH_ROWS;
+    }
+    s_ver++;
+    LeaveCriticalSection(&s_lock);
+}
+int xbox_GfxMenuRowHeight(void) { return s_geo_lh; }

@@ -150,7 +150,7 @@ static void d3dn_check(const char *name, void (*nat)(void), void (*gen)(void), i
                        put1, put2, r1.esp, r2.esp, r1.eax, r2.eax);
 #if !defined(_WIN32)
             if (d3dn_bad == 1 && getenv("TT_D3D_DUMP")) {
-                extern void *fopen(const char *, const char *); extern unsigned long fwrite(const void *, unsigned long, unsigned long, void *); extern int fclose(void *);
+                TT_LIBC(void *fopen(const char *, const char *)) TT_LIBC(unsigned long fwrite(const void *, unsigned long, unsigned long, void *)) TT_LIBC(int fclose(void *))
                 void *f = fopen("/tmp/claude-0/d3dn_dump.bin", "wb");
                 uint32_t hdr[4] = { put0, put1, put2, 0 };
                 fwrite(hdr, 4, 4, f); fwrite(d3dn_p1, 1, put1 - put0, f); fwrite(XBOX_PTR(put0), 1, put2 > put0 ? put2 - put0 : 0, f);

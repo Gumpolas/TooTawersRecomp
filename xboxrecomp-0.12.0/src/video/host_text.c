@@ -23,6 +23,14 @@ typedef struct {
 static HFont s_fonts[XFONT_N];
 static pthread_mutex_t s_lock = PTHREAD_MUTEX_INITIALIZER;
 
+#if defined(__ANDROID__)
+/* (Android) the bundled files, then the system's own */
+static const char *const s_files[XFONT_N][6] = {
+    { "Carlito-Bold.ttf", "/system/fonts/Roboto-Bold.ttf", "/system/fonts/Roboto-Regular.ttf", "/system/fonts/DroidSans-Bold.ttf", NULL, NULL },
+    { "texgyrepagella-regular.otf", "/system/fonts/NotoSerif-Regular.ttf", "/system/fonts/DroidSerif-Regular.ttf", "/system/fonts/Roboto-Regular.ttf", NULL, NULL },
+    { "texgyrepagella-bold.otf", "/system/fonts/NotoSerif-Bold.ttf", "/system/fonts/DroidSerif-Bold.ttf", "/system/fonts/Roboto-Bold.ttf", NULL, NULL },
+};
+#else
 static const char *const s_files[XFONT_N][6] = {
     /* the bundled file first, then look-alikes a Linux system often has */
     { "Carlito-Bold.ttf", "/usr/share/fonts/truetype/crosextra/Carlito-Bold.ttf",
@@ -35,10 +43,20 @@ static const char *const s_files[XFONT_N][6] = {
       "/usr/share/fonts/opentype/urw-base35/P052-Bold.otf", "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf",
       "/usr/share/fonts/TTF/DejaVuSerif-Bold.ttf", "/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf" },
 };
+#endif
 
 /* (other scripts: a glyph the style's font lacks comes from the first of
  * these that has it -- fonts/fallback*.ttf beside the program first) */
 #define FB_N 16
+#if defined(__ANDROID__)
+static const char *const s_fb_files[FB_N] = {   /* (Android: the system's fonts for the other scripts) */
+    "fallback.ttf", "fallback.otf", "fallback.ttc",
+    "/system/fonts/NotoSansCJK-Regular.ttc", "/system/fonts/NotoSerifCJK-Regular.ttc", "/system/fonts/NotoSansArabic-Regular.ttf",
+    "/system/fonts/NotoNaskhArabic-Regular.ttf", "/system/fonts/NotoSansHebrew-Regular.ttf", "/system/fonts/NotoSansThai-Regular.ttf",
+    "/system/fonts/NotoSansDevanagari-Regular.otf", "/system/fonts/NotoSansDevanagari-Regular.ttf", "/system/fonts/NotoSansRunic-Regular.ttf",
+    "/system/fonts/NotoSerif-Regular.ttf", "/system/fonts/Roboto-Regular.ttf", "/system/fonts/DroidSansFallback.ttf", "/system/fonts/NotoSansSymbols-Regular-Subsetted.ttf",
+};
+#else
 static const char *const s_fb_files[FB_N] = {
     "fallback.ttf", "fallback.otf", "fallback.ttc",
     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/TTF/DejaVuSans.ttf",
@@ -48,6 +66,7 @@ static const char *const s_fb_files[FB_N] = {
     "/usr/share/fonts/gnu-free/FreeSerif.otf", "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
     "/Library/Fonts/Arial Unicode.ttf", "/System/Library/Fonts/Hiragino Sans GB.ttc", "/System/Library/Fonts/AppleSDGothicNeo.ttc",
 };
+#endif
 static HFont s_fb[FB_N];
 
 static unsigned char *read_file(const char *path)

@@ -4178,3 +4178,16 @@ twotowers/src/twotowers_manual.c, heroes.c, menus.c, options.c, e3hud.c
     round after it the German was cut off), the score by the sides' names (HEROES x - y VILLAINS, tt_vs_side_name), and
     each player's side named in the TEAM column, in every language of lang/ (4 new L: lines). A bot test: the board held
     in a Heroes vs Villains match, English and German.
+  - 2.0.4, the character select: Legolas stood still once his first motion had run (a playtest, his place hovered) --
+    the select keeps Aragorn's, Gimli's and Isildur's idles going but not his. His idle (as the game first plays it, else
+    0x22) started again looping when nothing plays, when the chosen pose (0x25) or the confirm (0x28) is done, or once
+    when his idle itself runs out (heroes.c, by the wheel's frame). TT_FE_OLDLEGOLAS: as before; TT_FELOG logs it.
+  - 2.0.4 (hotfix), Versus: everyone the same hero if they choose so. A free-for-all of four with Aragorn chosen for all
+    came in as Aragorn, Legolas, Gimli and Isildur (a playtest): co-op's rule for three or four players (player 2 a copy
+    of player 1 would leave the level unrebuilt, so a hero of his own for him, and for players 3 and 4) ran in Versus too.
+    Not in Versus: player 2 and players 3 and 4 copies of player 1 when that is their pick, players 3 and 4 of their own
+    by vsx_decide's rebuild of player 1's variant (heroes.c). TT_VS_OLDSAMEHERO: as before.
+  - 2.0.4 (hotfix), Versus: players 3 and 4 their own heroes while player 2 is player 1's copy (players 1 and 2 the shield
+    orc, 3 and 4 Eomer: 3 and 4 came in as the shield orc, a playtest). The co-op's machinery that builds their twins wore
+    s_slot_pairs, filled only when player 2 had a skin of his own; vsx_apply now fills them from its own pairs (the
+    rebuild's Eomer), player 4 sharing player 3's when he chose the same. TT_VS_OLDPXPAIRS: as before.

@@ -498,10 +498,10 @@ static void sv44_records_impl(int save)
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wbuiltin-requires-header"
 #endif
-    extern void *fopen(const char *, const char *);
-    extern int fclose(void *);
-    extern size_t fread(void *, size_t, size_t, void *);
-    extern size_t fwrite(const void *, size_t, size_t, void *);
+    TT_LIBC(void *fopen(const char *, const char *))
+    TT_LIBC(int fclose(void *))
+    TT_LIBC(size_t fread(void *, size_t, size_t, void *))
+    TT_LIBC(size_t fwrite(const void *, size_t, size_t, void *))
 #if defined(__clang__)
 #pragma clang diagnostic pop
 #endif
@@ -2085,8 +2085,8 @@ static uint32_t sv_snd_rd25(const unsigned char *p)
 { return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24; }
 static unsigned char *sv_snd_file25(const char *bank, int tbl, uint32_t *size)
 {
-    extern void *fopen(const char *, const char *); extern int fclose(void *); extern int fseek(void *, long, int);
-    extern long ftell(void *); extern size_t fread(void *, size_t, size_t, void *);
+    TT_LIBC(void *fopen(const char *, const char *)) TT_LIBC(int fclose(void *)) TT_LIBC(int fseek(void *, long, int))
+    TT_LIBC(long ftell(void *)) TT_LIBC(size_t fread(void *, size_t, size_t, void *))
     char xp[128], p[900]; void *f; long n; unsigned char *b;
     snprintf(xp, sizeof xp, "\\Device\\CdRom0\\sound\\%s%s.%s", tbl ? "" : "WB_", bank, tbl ? "tbl" : "xwb");
     if (!tt_host_path(xp, p, sizeof p) || !(f = fopen(p, "rb"))) return NULL;

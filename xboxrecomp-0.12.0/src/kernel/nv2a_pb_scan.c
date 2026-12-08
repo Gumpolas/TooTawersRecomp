@@ -389,6 +389,7 @@ static DWORD WINAPI pb_render_thread(LPVOID p)
     (void)p;
     xbox_UnpinServiceThread();
     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+    xbox_HostFastThread();
     for (;;) {
         LONG h = s_ring_head, t = s_ring_tail, done = 0;
         LARGE_INTEGER a, b;

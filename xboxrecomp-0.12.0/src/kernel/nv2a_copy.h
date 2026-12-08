@@ -3,7 +3,16 @@
 #define NV2A_COPY_H
 #include <stdint.h>
 #include <string.h>
+#if defined(__x86_64__) || defined(__i386__)
 #include <emmintrin.h>
+#else
+/* (Android, arm64) the same copies with the compiler's 16-byte vectors (NEON) */
+typedef struct { uint64_t a, b; } __attribute__((aligned(1))) rt_v16;
+#define __m128i rt_v16
+static inline rt_v16 _mm_loadu_si128(const rt_v16 *p) { rt_v16 v; memcpy(&v, p, 16); return v; }
+static inline void _mm_storeu_si128(rt_v16 *p, rt_v16 v) { memcpy(p, &v, 16); }
+#define _mm_stream_si128 _mm_storeu_si128
+#endif
 /* Copies on the pushbuffer path (the game thread recording, the render
  * thread drawing). Into the graphics card's mapped
  * buffers (write-combined memory: written, never read) with streaming

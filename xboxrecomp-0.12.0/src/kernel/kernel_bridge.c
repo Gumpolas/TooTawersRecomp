@@ -481,6 +481,7 @@ static void bridge_run_thread_inline(recomp_func_t fn, uint32_t ctx1,
 
 static DWORD WINAPI bridge_thread_main(LPVOID param)
 {
+    xbox_HostFastThread();
     struct bridge_thread_start *s = (struct bridge_thread_start *)param;
     recomp_func_t fn = s->fn;
     uint32_t ctx1 = s->ctx1, ctx2 = s->ctx2;

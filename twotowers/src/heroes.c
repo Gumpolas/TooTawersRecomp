@@ -5222,19 +5222,23 @@ static const char *redirect(const char *xp)
             static const char *const four[4] = { "legolas", "gimli", "aragorn", "isildur" }; int q;
             extern int tt_coop_active(void);   /* (2.0.1: only in co-op -- the single-player game's Players setting of 3 or 4 rebuilt its levels with a
                 * player 2: the prologue's ending showed Legolas for Isildur, a playtest) */
-            if (k < 0 && tt_coop_active() && tt_coop_nplayers() > 2 && !getenv("TT_COOP_P2COPY") && !(G8(HERO_BYTE) == 4 && LVG >= 0))
+            extern int tt_vs_on(void);   /* (2.0.4) not in Versus: there the same hero for everyone is a choice (a playtest: Aragorn chosen for all four
+                * in a free-for-all, the others came in as Legolas, Gimli and Isildur) -- players 3 and 4 of their own come by vsx_decide's
+                * rebuild of player 1's variant. TT_VS_OLDSAMEHERO: as before */
+            const int vs_same = tt_vs_on() && !getenv("TT_VS_OLDSAMEHERO");
+            if (k < 0 && !vs_same && tt_coop_active() && tt_coop_nplayers() > 2 && !getenv("TT_COOP_P2COPY") && !(G8(HERO_BYTE) == 4 && LVG >= 0))
                 for (q = 0; q < 4 && k < 0; q++) { int kk = skin_by_name(four[q]); if (kk < 0 || (skin_retail(kk) && s_retail_hero[kk - N_EXTRA] == (int)G8(HERO_BYTE))) continue;
                     k = kk; c = tt_coop_p2_char_set(four[q]); tt_dbg("[HEROES] co-op: player 2 would be player 1's copy: %s of his own\n", four[q]); }
         }
         s_coop_skin = k >= 0; s_playas = k; tt_coop_skin_n = 0;
         if (c) tt_dbg("[HEROES] co-op: player 2 in %s is %s%s\n", base, c, k >= 0 ? "" : " (no such skin: a copy of player 1's hero)");
         {   /* (2.1) players 3 and 4: the same rules; their models, textures, moves and weapons go into the level beside player 2's */
-            extern const char *tt_coop_px_char(int k, const char *level); int j;
+            extern const char *tt_coop_px_char(int k, const char *level); extern int tt_vs_on(void); int j;
             memset(s_slot_pairs, 0, sizeof s_slot_pairs); memset(s_slot_npairs, 0, sizeof s_slot_npairs); s_slot_at = 0;
             for (j = 0; j < 2; j++) { const char *cx = tt_coop_px_char(j + 1, base); int kx = cx ? skin_by_name(cx) : -1;
                 if (kx >= 0 && skin_retail(kx) && s_retail_hero[kx - N_EXTRA] == (int)G8(HERO_BYTE) && !(G8(HERO_BYTE) == 4 && LVG >= 0)) kx = -1;
                 if (kx >= 0 && G8(HERO_BYTE) == 4 && LVG >= 0 && kx == LVG) kx = -1;
-                if (kx < 0 && cx && !getenv("TT_COOP_PXCOPY") && !(G8(HERO_BYTE) == 4 && LVG >= 0)) {   /* (2.1) his pick player 1's own hero: one of his own instead, as player 2's */
+                if (kx < 0 && cx && !(tt_vs_on() && !getenv("TT_VS_OLDSAMEHERO")) && !getenv("TT_COOP_PXCOPY") && !(G8(HERO_BYTE) == 4 && LVG >= 0)) {   /* (2.1) his pick player 1's own hero: one of his own instead, as player 2's */
                     static const char *const four[4] = { "legolas", "gimli", "aragorn", "isildur" }; int q;
                     for (q = 0; q < 4 && kx < 0; q++) { int kk = skin_by_name(four[q]); if (kk < 0 || kk == k || (j == 1 && kk == s_px_skin[0]) || (skin_retail(kk) && s_retail_hero[kk - N_EXTRA] == (int)G8(HERO_BYTE))) continue; kx = kk; }
                     if (kx >= 0) { extern void tt_coop_px_char_set(int k, const char *who); tt_coop_px_char_set(j + 1, s_skins[kx].name); tt_dbg("[HEROES] co-op: player %d would be player 1's copy: %s of his own\n", j + 3, s_skins[kx].name); }
@@ -6171,6 +6175,7 @@ static void skin_apply(void)
  * level, but holds the level's characters' sets ({.., tex, n, anim, n, mesh}): with three or four in Versus the level's
  * cast is not made (no enemies, companions or cut-scenes, twotowers_manual.c), so one of theirs carries the player's --
  * a repeated one first (its character listed still), on the player's pack (0E01E39C) first, then any. None: player 1's copy */
+static int tt_vs_on_h(void) { extern int tt_vs_on(void); return tt_vs_on(); }
 static void vsx_apply(void)
 {
     static uint32_t keyt[4096][2];
@@ -6244,6 +6249,20 @@ static void vsx_apply(void)
             s_vsx_pairs[j][s_vsx_n[j]][0] = 0xFFFFFFFFu; s_vsx_pairs[j][s_vsx_n[j]][1] = wt; s_vsx_n[j]++; }
         for (k = 0; k < s_vsx_n[j]; k++) tt_dbg("[HEROES] Versus: player %d pair %d: %08X -> %08X\n", j + 3, k, s_vsx_pairs[j][k][0], s_vsx_pairs[j][k][1]);
     }
+    /* (2.0.4 hotfix) players 3 and 4 of their own while player 2 is player 1's copy (players 1 and 2 the shield orc, 3 and 4
+     * Eomer: 3 and 4 came in as the shield orc, a playtest). The co-op's machinery that builds their twins wears s_slot_pairs,
+     * filled only when player 2 had a skin of his own; here theirs come from these pairs. TT_VS_OLDPXPAIRS: as before */
+    if (tt_vs_on_h() && !getenv("TT_VS_OLDPXPAIRS"))
+        for (j = 0; j < 2; j++) {
+            if (s_px_skin[j] >= 0) continue;
+            if (s_vsx_how[j] == 1 && s_vsx[j] >= 0 && s_vsx_n[j] > 0) {
+                memcpy(s_slot_pairs[j + 1], s_vsx_pairs[j], sizeof s_slot_pairs[j + 1]); s_slot_npairs[j + 1] = s_vsx_n[j]; s_px_skin[j] = s_vsx[j];
+                tt_dbg("[HEROES] Versus: player %d wears %s (player 2 a copy: his pairs from the rebuild's)\n", j + 3, s_skins[s_vsx[j]].name);
+            } else if (j == 1 && s_vsx_how[1] == 3 && s_px_skin[0] >= 0) {
+                memcpy(s_slot_pairs[2], s_slot_pairs[1], sizeof s_slot_pairs[1]); s_slot_npairs[2] = s_slot_npairs[1]; s_px_skin[1] = s_px_skin[0];
+                tt_dbg("[HEROES] Versus: player 4 wears player 3's %s\n", s_skins[s_px_skin[1]].name);
+            }
+        }
 }
 /* players 3 and 4 (j 0, 1): how they look this level (s_vsx_how); their own: his name and pairs */
 int tt_heroes_vsx(int j, const char **name, uint32_t (*pairs)[2], int *np)
@@ -6779,6 +6798,23 @@ static void layout(uint32_t menu)
                     uint32_t aa[4] = { idle[k][0], idle[k][1], 1, 0 };
                     tt_gcall(0x000CA960u, FE_MGR, 4, aa);
                 }
+            }
+        }
+        /* Legolas (2.0.4): his idle stopped after its first run and he stood still once he had been shown (a playtest, his
+         * place hovered). His idle as the game first plays it (0x22 until it is known), started again looping when nothing
+         * plays, when a move of the select's (the chosen pose 0x25, the confirm 0x28) is done, or once when his idle itself
+         * has run out -- ours loops, and is not started again (a looping one may say done). TT_FE_OLDLEGOLAS: as before */
+        if (n > 1 && !place_locked(1) && !getenv("TT_FE_OLDLEGOLAS")) {
+            static uint32_t leg_idle, leg_last; static int leg_ours;
+            uint32_t a1[1] = { aid(1) }, cur = tt_gcall(0x000CA9E0u, FE_MGR, 1, a1);
+            int done = (int)(tt_gcall(0x000CA9A0u, FE_MGR, 1, a1) & 0xFF);
+            if (cur != leg_last) { leg_last = cur; leg_ours = 0; }
+            if (aid(1) == 1 && cur != 0xFFFFFFFFu && cur != 0x25u && cur != 0x28u && !leg_idle) leg_idle = cur;
+            if (cur == 0xFFFFFFFFu || (done && !leg_ours)) {
+                uint32_t aa[4] = { aid(1), leg_idle ? leg_idle : 0x22u, 1, 0 };
+                tt_gcall(0x000CA960u, FE_MGR, 4, aa);
+                leg_last = tt_gcall(0x000CA9E0u, FE_MGR, 1, a1); leg_ours = 1;
+                if (getenv("TT_FELOG")) tt_dbg("[FE] Legolas (id %u) restarted: was %08X done %d, idle %08X\n", aid(1), cur, done, leg_idle);
             }
         }
         /* Isildur (1.7): while a guest held his number (the select opened on

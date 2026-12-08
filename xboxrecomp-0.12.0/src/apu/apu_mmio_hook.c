@@ -110,10 +110,22 @@ static void apu_str_store(uintptr_t host, uint64_t v, int size)
     }
 }
 
+#if defined(__aarch64__)
+#include "../platform/mmio_decode.h"
+static uint64_t apu_a64_rd(void *dev, uint32_t off, int size) { (void)dev; g_apu_mmio_read_count++; return mcpx_apu_mmio_read(g_apu_state, off, size); }
+static void apu_a64_wr(void *dev, uint32_t off, uint64_t v, int size) { (void)dev; g_apu_mmio_write_count++; mcpx_apu_mmio_write(g_apu_state, off, v, size); }
+#endif
 static bool apu_decode_and_handle(PCONTEXT ctx, uint32_t mmio_offset, int is_write)
 {
     const uint8_t *ip = (const uint8_t *)ctx->Rip;
     if (!g_apu_state) return false;
+#if defined(__aarch64__)
+    (void)is_write;
+    if (mmio_emulate(ctx, mmio_offset, NULL, apu_a64_rd, apu_a64_wr)) return true;
+    g_apu_mmio_decode_fail++;
+    if (g_apu_mmio_decode_fail <= 20) { fprintf(stderr, "[APU] MMIO decode fail at pc=%p offset=0x%X: %08X\n", (void *)ctx->Rip, mmio_offset, *(const uint32_t *)ip); fflush(stderr); }
+    return false;
+#endif
 
     int prefix_len = 0;
     int has_66 = 0;

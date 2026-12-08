@@ -189,8 +189,8 @@ static void env0_restore(void)
 #endif
 static int launcher_cmd(char *out, size_t n)
 {
-#if defined(_WIN32)
-    /* (2.0.0) not on Windows: its launcher is the program players start the game with; F5 and its prompt are for Linux
+#if defined(_WIN32) || defined(__ANDROID__)
+    /* (2.0.0) not on Windows (nor Android): its launcher is the program players start the game with; F5 and its prompt are for Linux
      * and macOS, where the AppImage and TwoTowers.sh go straight to the game */
     (void)out; (void)n;
     return 0;
@@ -935,7 +935,13 @@ static void lxp_handler(int sig, siginfo_t *si, void *uc)
 {
     (void)sig; (void)si;
     uint32_t i = __sync_fetch_and_add(&lxp_n, 2);
-    if (i + 1 < LXP_N) { lxp_buf[i] = (uint64_t)syscall(SYS_gettid); lxp_buf[i + 1] = (uint64_t)((ucontext_t *)uc)->uc_mcontext.gregs[REG_RIP]; }
+    if (i + 1 < LXP_N) { lxp_buf[i] = (uint64_t)syscall(SYS_gettid); lxp_buf[i + 1] = (uint64_t)
+#if defined(__aarch64__)
+            ((ucontext_t *)uc)->uc_mcontext.pc;
+#else
+            ((ucontext_t *)uc)->uc_mcontext.gregs[REG_RIP];
+#endif
+    }
 }
 static void *lxp_dump(void *a)
 {
@@ -1157,6 +1163,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
     (void)nCmdShow;
 
     twotowers_setup_paths_and_log();
+    xbox_HostFastThread();   /* (Android: the game's main thread on the fast cores) */
 
     /* Unbuffered output for immediate visibility during debugging */
     setvbuf(stdout, NULL, _IONBF, 0);

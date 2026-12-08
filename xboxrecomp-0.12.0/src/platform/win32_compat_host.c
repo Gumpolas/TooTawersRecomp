@@ -295,6 +295,12 @@ DWORD GetModuleFileNameA(HMODULE m, LPSTR out, DWORD size)
         return (DWORD)strlen(out);
     }
 #endif
+#if defined(__ANDROID__)
+    {   /* (Android) the process is the system's app_process: the game's folder (the app's files folder), set by android_main.c */
+        const char *d = getenv("TT_ANDROID_DIR");
+        if (d) { n = snprintf(out, size, "%s/twotowers_recomp", d); return n > 0 && (DWORD)n < size ? (DWORD)n : 0; }
+    }
+#endif
     n = readlink("/proc/self/exe", out, size - 1);
     if (n < 0) { out[0] = 0; return 0; }
     out[n] = 0;

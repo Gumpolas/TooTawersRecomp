@@ -498,6 +498,14 @@ static inline RecompXmm XMM_MEM(uint32_t addr) {
 static inline void XMM_STORE(uint32_t addr, RecompXmm v) {
     _mm_storeu_ps((float *)XBOX_PTR(addr), xmm_v(v));
 }
+#elif defined(__aarch64__) && !defined(RECOMP_XMM_PORTABLE)
+/* (Android, arm64) the same with NEON: one 16-byte access, the math in vector registers */
+#define RECOMP_XMM_NEON 1
+#include <arm_neon.h>
+static inline float32x4_t xmm_v(RecompXmm a) { float32x4_t v; memcpy(&v, &a, 16); return v; }
+static inline RecompXmm xmm_r(float32x4_t v) { RecompXmm r; memcpy(&r, &v, 16); return r; }
+static inline RecompXmm XMM_MEM(uint32_t addr) { return xmm_r(vld1q_f32((const float *)XBOX_PTR(addr))); }
+static inline void XMM_STORE(uint32_t addr, RecompXmm v) { vst1q_f32((float *)XBOX_PTR(addr), xmm_v(v)); }
 #else
 static inline RecompXmm XMM_MEM(uint32_t addr) {
     RecompXmm r;
@@ -558,6 +566,15 @@ static inline RecompXmm XMM_DIV(RecompXmm a, RecompXmm b) { return xmm_r(_mm_div
 static inline RecompXmm XMM_MIN(RecompXmm a, RecompXmm b) { return xmm_r(_mm_min_ps(xmm_v(a), xmm_v(b))); }
 static inline RecompXmm XMM_MAX(RecompXmm a, RecompXmm b) { return xmm_r(_mm_max_ps(xmm_v(a), xmm_v(b))); }
 static inline RecompXmm XMM_SQRT(RecompXmm a, RecompXmm b) { (void)a; return xmm_r(_mm_sqrt_ps(xmm_v(b))); }
+#elif defined(RECOMP_XMM_NEON)
+static inline RecompXmm XMM_ADD(RecompXmm a, RecompXmm b) { return xmm_r(vaddq_f32(xmm_v(a), xmm_v(b))); }
+static inline RecompXmm XMM_SUB(RecompXmm a, RecompXmm b) { return xmm_r(vsubq_f32(xmm_v(a), xmm_v(b))); }
+static inline RecompXmm XMM_MUL(RecompXmm a, RecompXmm b) { return xmm_r(vmulq_f32(xmm_v(a), xmm_v(b))); }
+static inline RecompXmm XMM_DIV(RecompXmm a, RecompXmm b) { return xmm_r(vdivq_f32(xmm_v(a), xmm_v(b))); }
+/* (MINPS / MAXPS: the second operand when unordered or equal, as the x86 instructions) */
+static inline RecompXmm XMM_MIN(RecompXmm a, RecompXmm b) { float32x4_t x = xmm_v(a), y = xmm_v(b); return xmm_r(vbslq_f32(vcltq_f32(x, y), x, y)); }
+static inline RecompXmm XMM_MAX(RecompXmm a, RecompXmm b) { float32x4_t x = xmm_v(a), y = xmm_v(b); return xmm_r(vbslq_f32(vcgtq_f32(x, y), x, y)); }
+static inline RecompXmm XMM_SQRT(RecompXmm a, RecompXmm b) { (void)a; return xmm_r(vsqrtq_f32(xmm_v(b))); }
 #else
 RECOMP_XMM_LANEWISE(XMM_ADD, a.f[i] + b.f[i])
 RECOMP_XMM_LANEWISE(XMM_SUB, a.f[i] - b.f[i])

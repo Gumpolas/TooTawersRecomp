@@ -39,7 +39,7 @@ static int c6v_novr = -1;
 static void c6v_load(void)
 {
     extern int tt_c6v_file(const char *rel, char *out, size_t n);
-    extern void *fopen(const char *, const char *); extern char *fgets(char *, int, void *); extern int fclose(void *);   /* (C6Vc: this file's own declarations, not stdio.h's) */
+    TT_LIBC(void *fopen(const char *, const char *)) TT_LIBC(char *fgets(char *, int, void *)) TT_LIBC(int fclose(void *))   /* (C6Vc: this file's own declarations, not stdio.h's) */
     char path[700], ln[160]; void *f;
     c6v_novr = 0;
     if (!tt_c6v_file("versus/voces.txt", path, sizeof path) || !(f = fopen(path, "r"))) return;

@@ -1062,6 +1062,8 @@ static void film_skip(void)
 
 /* ---- the pointer ---- */
 static int s_active;            /* the pointer is the mouse's (a menu is up) */
+/* (Android) a menu is up and the pointer works it: the touch screen's taps are its clicks then */
+int tt_menu_pointer_active(void) { return s_active; }
 static int s_shown = 1;         /* drawn (not put away by the pad or keys since the mouse last moved) */
 static float s_gx = 320, s_gy = 240, s_k = 1;   /* where, in the game's 640x480 (and the wide frame's narrowing) */
 static float s_fx = 320, s_fy = 240;            /* where on the picture */

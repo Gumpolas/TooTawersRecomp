@@ -419,7 +419,7 @@ static void sp_scan(void)
     }
 }
 
-#if defined(__linux__)
+#if defined(__linux__) && !defined(__ANDROID__)   /* (Android: no /dev/input for an app; its pads come through the activity) */
 static void js_merge(int k, HostPad *p);
 #endif
 static void sp_read(int k)
@@ -456,7 +456,7 @@ static void sp_read(int k)
     p.ly = (SHORT)(-1 - p_SDL_GameControllerGetAxis(c, SDL_CONTROLLER_AXIS_LEFTY));
     p.rx = p_SDL_GameControllerGetAxis(c, SDL_CONTROLLER_AXIS_RIGHTX);
     p.ry = (SHORT)(-1 - p_SDL_GameControllerGetAxis(c, SDL_CONTROLLER_AXIS_RIGHTY));
-#if defined(__linux__)
+#if defined(__linux__) && !defined(__ANDROID__)   /* (Android: no /dev/input for an app; its pads come through the activity) */
     if (s_sp[k].is_ps == 3) js_merge(k, &p);
 #endif
     if (getenv("RECOMP_PADLOG")) {   /* testing: what each pad gives, as it changes */
@@ -481,7 +481,7 @@ static void sp_rumble(int k)
     s_sp[k].sent_l = l; s_sp[k].sent_r = r; s_sp[k].sent_at = now;
 }
 
-#if defined(__linux__)
+#if defined(__linux__) && !defined(__ANDROID__)   /* (Android: no /dev/input for an app; its pads come through the activity) */
 /* (1.9.9) Linux: a DualShock 3 read from the kernel's joystick device (/dev/input/jsN, hid-sony) as well as through SDL.
  * A playtest's pad (Linux Mint 22.1, kernel 6.8, USB and Bluetooth) was found and opened by SDL, yet no button or stick
  * ever reached the game, while jstest on /dev/input/js1 showed all 17 buttons and 6 axes (GitHub issue 14). Both are
@@ -736,14 +736,14 @@ static DWORD WINAPI sp_thread(LPVOID arg)
         p_SDL_GameControllerUpdate();
         if (!last_scan || now - last_scan > 500) {
             sp_scan();
-#if defined(__linux__)
+#if defined(__linux__) && !defined(__ANDROID__)   /* (Android: no /dev/input for an app; its pads come through the activity) */
             { static DWORD jt; if (!jt || now - jt > 2000) { js_scan(); jt = now | 1; } }
             js_pair();
 #endif
             last_scan = now; }
         for (k = 0; k < SP_MAX; k++)
             if (s_sp[k].gc) { sp_read(k); sp_rumble(k); }
-#if defined(__linux__)
+#if defined(__linux__) && !defined(__ANDROID__)   /* (Android: no /dev/input for an app; its pads come through the activity) */
             else if (s_sp[k].js_only) js_only_read(k);
         js_unused_pump();
 #endif

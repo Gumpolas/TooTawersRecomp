@@ -169,6 +169,11 @@ typedef struct _CONTEXT {
     uint64_t Rip;
     uint32_t EFlags;
     uint16_t SegCs, SegDs, SegEs, SegFs, SegGs, SegSs;
+#if defined(__aarch64__)
+    /* (Android, arm64) the host's own registers: x0-x30, sp and the flags (Rip above is the pc) */
+    uint64_t X[31], Sp, Pstate;
+    int MmioIsWrite;   /* the fault was a write (from the exception syndrome) */
+#endif
 } CONTEXT, *PCONTEXT;
 
 /* Xbox/UTF-16 wide char is 16-bit, unlike the 32-bit Linux wchar_t. */

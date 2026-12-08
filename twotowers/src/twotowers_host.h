@@ -172,10 +172,12 @@ static const char *tt_more_section(const char *key)
     if (!strcmp(key, "damage_taken") || !strcmp(key, "enemy_damage") || !strcmp(key, "achievements")) return "Gameplay";
     if (!strcmp(key, "vibration") || !strcmp(key, "stick_deadzone") || !strcmp(key, "trigger_threshold")) return "Input";
     if (!strcmp(key, "pause_unfocused") || !strcmp(key, "mute_unfocused")) return "Window";
+    if (!strcmp(key, "graphics_preset") || !strncmp(key, "touch_", 6) || !strcmp(key, "fast_cores")) return "Android";
     return "Display";
 }
 static const char *const tt_more_keys[] = { "colour_look", "look_strength", "movie_sharpening",
-    "vibration", "stick_deadzone", "pause_unfocused", "mute_unfocused", "achievements", "fps_counter" };   /* (2.1: the FPS counter, [Display]) (1.9.7 release: HDR, texture distance, damage and trigger pull taken off) */
+    "vibration", "stick_deadzone", "pause_unfocused", "mute_unfocused", "achievements", "fps_counter",
+    "graphics_preset", "touch_controls", "touch_size", "touch_opacity", "fast_cores" };   /* (Android: [Android]) */   /* (2.1: the FPS counter, [Display]) (1.9.7 release: HDR, texture distance, damage and trigger pull taken off) */
 static void tt_gfx_save(const char *key, const char *value)
 {
     {   int k; for (k = 0; k < (int)(sizeof tt_more_keys / sizeof tt_more_keys[0]); k++) if (!strcmp(key, tt_more_keys[k])) {
@@ -341,6 +343,8 @@ static void twotowers_setup_paths_and_log(void)
                 if (!getenv(en) && GetPrivateProfileStringA(tt_more_section(tt_more_keys[k]), tt_more_keys[k], "", v, sizeof v, g_ini_path) && v[0])
                     _putenv_s(en, v);
             }
+            /* (Android) fast cores only: on unless turned off */
+            if (!getenv("TT_FASTCORES") && getenv("RECOMP_OPT_FAST_CORES")) _putenv_s("TT_FASTCORES", getenv("RECOMP_OPT_FAST_CORES"));
         }
     }
     {

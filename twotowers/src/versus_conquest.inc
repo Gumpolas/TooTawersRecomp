@@ -8504,10 +8504,10 @@ static int cq11d_io(int save)   /* 0: read the file (none: an empty table); 1: w
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wbuiltin-requires-header"
 #endif
-    extern void *fopen(const char *, const char *);
-    extern int fclose(void *);
-    extern size_t fread(void *, size_t, size_t, void *);
-    extern size_t fwrite(const void *, size_t, size_t, void *);
+    TT_LIBC(void *fopen(const char *, const char *))
+    TT_LIBC(int fclose(void *))
+    TT_LIBC(size_t fread(void *, size_t, size_t, void *))
+    TT_LIBC(size_t fwrite(const void *, size_t, size_t, void *))
 #if defined(__clang__)
 #pragma clang diagnostic pop
 #endif

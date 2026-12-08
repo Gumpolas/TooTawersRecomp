@@ -39,6 +39,7 @@ typedef struct _XBOX_THREAD_START_INFO {
 
 static DWORD WINAPI xbox_thread_wrapper(LPVOID lpParameter)
 {
+    xbox_HostFastThread();
     XBOX_THREAD_START_INFO info = *(XBOX_THREAD_START_INFO*)lpParameter;
 
     /* Free the start info before calling the routine - the routine may

@@ -29,7 +29,11 @@
  */
 
 #include <math.h>
+#if defined(__x86_64__) || defined(__i386__)
 #include <x86intrin.h>
+#else
+static inline unsigned long long __rdtsc(void) { unsigned long long v; __asm__ __volatile__("mrs %0, cntvct_el0" : "=r"(v)); return v; }   /* (arm64: the timer's count) */
+#endif
 
 /* (1.9.5) Where the render thread's time goes, for the log's [PERFRT] line:
  * processor cycles (rdtsc, a few ns a reading) per phase of a draw. */
@@ -261,6 +265,7 @@ static int sw3d_method(uint32_t method, uint32_t param)
     if (method >= NV097_SET_TRANSFORM_CONSTANT && method < NV097_SET_TRANSFORM_CONSTANT + 0x80) {
         if (s_3d.c_load < VP_CONSTS) {
             s_3d.c[s_3d.c_load][s_3d.c_comp] = f;
+            s_vpc_dirty = 1;
             if (++s_3d.c_comp == 4) { s_3d.c_comp = 0; s_3d.c_load++; }
         }
         return 1;
@@ -453,7 +458,7 @@ static int vp_run(float (*in)[4], float (*out)[4])
             if (orb) {
                 if (oaddr < VP_OUTS) vp_mask_write(out[oaddr], v, o_mask);
             } else if (oaddr < VP_CONSTS) {
-                vp_mask_write(s_3d.c[oaddr], v, o_mask);
+                vp_mask_write(s_3d.c[oaddr], v, o_mask); s_vpc_dirty = 1;
             }
         }
         if (VF(t, 3, 0, 1))
@@ -625,7 +630,7 @@ static int vp_run_fast(float (*in)[4], float (*out)[4])
             if (I->orb) {
                 if (I->oaddr < VP_OUTS) vp_mask_write(out[I->oaddr], v, I->o_mask);
             } else if (I->oaddr < VP_CONSTS) {
-                vp_mask_write(s_3d.c[I->oaddr], v, I->o_mask);
+                vp_mask_write(s_3d.c[I->oaddr], v, I->o_mask); s_vpc_dirty = 1;
             }
         }
         if (I->final)
@@ -801,7 +806,12 @@ static uint32_t texc_epoch(const Texture *t)
      * and checking all of them in the same frame made that frame slow */
     if (!(tex_size_from_format(t->color) && s_texc_frame && !per_kick)) return g_pb_runs;
     if (s_tex_dyn[(t->offset >> 12) & 16383u]) return s_texc_frame | 0x80000000u;   /* (one the CPU has rewritten: every tick) */
+#if defined(__ANDROID__)
+    /* (Android: every eighth tick -- a phone's memory is slow to read, and the art a level loaded stays as it is) */
+    return ((s_texc_frame + ((t->offset >> 12) & 7u)) >> 3) | 0x40000000u;
+#else
     return ((s_texc_frame + ((t->offset >> 12) & 3u)) >> 2) | 0x40000000u;
+#endif
 }
 
 static uint32_t texc_sum(const Texture *t)

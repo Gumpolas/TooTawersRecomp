@@ -360,8 +360,40 @@ static void ac97_clear_reset_bits(void)
     }
 }
 
+#if defined(__aarch64__)
+/* (Android, arm64) no single step here: the write is done by the decoder (into the page, opened for it), then
+ * what the controller does, then the page closed again -- all in the one fault */
+#include "../platform/mmio_decode.h"
+static uint64_t ac97_a64_rd(void *dev, uint32_t off, int size)
+{
+    uint64_t v = 0; (void)dev;
+    memcpy(&v, (char *)g_ac97_page + off, (size_t)size);
+    return v;
+}
+static void ac97_a64_wr(void *dev, uint32_t off, uint64_t v, int size) { (void)dev; memcpy((char *)g_ac97_page + off, &v, (size_t)size); }
+#endif
 static LONG CALLBACK ac97_write_veh(PEXCEPTION_POINTERS ep)
 {
+#if defined(__aarch64__)
+    if (g_ac97_page && ep->ExceptionRecord->ExceptionCode == EXCEPTION_ACCESS_VIOLATION) {
+        uintptr_t fault = ep->ExceptionRecord->ExceptionInformation[1];
+        if (fault >= (uintptr_t)g_ac97_page && fault + 8 <= (uintptr_t)g_ac97_page + AC97_TRAP_BYTES) {
+            DWORD o2;
+            int ok;
+            if (!VirtualProtect(g_ac97_page, AC97_TRAP_BYTES, PAGE_READWRITE, &o2)) return EXCEPTION_CONTINUE_SEARCH;
+            ok = mmio_emulate(ep->ContextRecord, (uint32_t)(fault - (uintptr_t)g_ac97_page), NULL, ac97_a64_rd, ac97_a64_wr);
+            ac97_clear_reset_bits();
+            VirtualProtect(g_ac97_page, AC97_TRAP_BYTES, PAGE_READONLY, &o2);
+            if (!ok) {
+                static int said;
+                if (said++ < 10) fprintf(stderr, "  AC97: undecoded write at pc %p: %08X\n", (void *)(uintptr_t)ep->ContextRecord->Rip, *(const uint32_t *)(uintptr_t)ep->ContextRecord->Rip);
+                return EXCEPTION_CONTINUE_SEARCH;
+            }
+            return EXCEPTION_CONTINUE_EXECUTION;
+        }
+    }
+    return EXCEPTION_CONTINUE_SEARCH;
+#endif
     DWORD code = ep->ExceptionRecord->ExceptionCode;
     DWORD old;
 

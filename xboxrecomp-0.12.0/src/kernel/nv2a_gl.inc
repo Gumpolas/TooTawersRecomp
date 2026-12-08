@@ -233,16 +233,6 @@ static int g_persist;
 #define glRenderbufferStorageMultisample p_glRenderbufferStorageMultisample
 #define glFramebufferRenderbuffer p_glFramebufferRenderbuffer
 
-static int gl_load(void)
-{
-#define GLX_LOAD(ret, name, args) \
-    if (!(*(void **)&p_gl##name = SDL_GL_GetProcAddress("gl" #name))) { \
-        fprintf(stderr, "  [GL] the driver lacks gl" #name "\n"); return 0; }
-    GLFUNCS(GLX_LOAD)
-#undef GLX_LOAD
-    return 1;
-}
-
 static int gl_has_ext(const char *name)
 {
     GLint n = 0, i;
@@ -252,6 +242,66 @@ static int gl_has_ext(const char *name)
         if (e && !strcmp(e, name)) return 1;
     }
     return 0;
+}
+
+#include "nv2a_gles.inc"   /* (Android) OpenGL ES */
+static int g_walk_fast;
+static int g_gl_check;        /* RECOMP_GL_CHECK=1: the quick paths checked against the old ones (testing) */
+
+/* RECOMP_GL_FBOSTAT=1 (testing): the drawing's passes a frame -- how often the target changes, and how many passes start
+ * without a clear (on a phone's tiled GPU: the target read back in from memory) */
+static void (APIENTRY *fs_real_Bind)(GLenum, GLuint);
+static void (APIENTRY *fs_real_Clear)(GLbitfield);
+static void (APIENTRY *fs_real_DrawEBV)(GLenum, GLsizei, GLenum, const void *, GLint);
+static void (APIENTRY *fs_real_DrawArrays)(GLenum, GLint, GLsizei);
+static void (APIENTRY *fs_real_Blit)(GLint, GLint, GLint, GLint, GLint, GLint, GLint, GLint, GLbitfield, GLenum);
+static GLuint fs_cur; static int fs_fresh, fs_drawn;
+static long fs_frames, fs_pass, fs_load, fs_draw, fs_blit, fs_fsq, fs_clr;
+static void fs_note(void) { if (fs_fresh) { fs_fresh = 0; fs_pass++; if (fs_drawn) fs_load++; } }
+static int fs_detail = -1; static long fs_pdraw;
+static void APIENTRY fs_Bind(GLenum t, GLuint f)
+{
+    if (fs_detail < 0) fs_detail = atoi(getenv("RECOMP_GL_FBOSTAT")) >= 2;
+    if (t != GL_READ_FRAMEBUFFER && f != fs_cur) {
+        if (fs_detail && fs_frames == 110) {
+            GLint vp[4]; glGetIntegerv(GL_VIEWPORT, vp);
+            fprintf(stderr, "  [FBOSTAT] fbo %u: %ld draws, then -> %u (viewport %dx%d)\n", fs_cur, fs_pdraw, f, vp[2], vp[3]);
+        }
+        fs_pdraw = 0;
+        fs_cur = f; fs_fresh = 1; fs_drawn = 1;
+        if (f == 0) {
+            if (++fs_frames % 20 == 0) {
+                fprintf(stderr, "  [FBOSTAT] a frame: %.1f passes, %.1f started without a clear, %.0f draws, %.1f full-screen passes, %.1f blits, %.1f clears\n",
+                        fs_pass / 20.0, fs_load / 20.0, fs_draw / 20.0, fs_fsq / 20.0, fs_blit / 20.0, fs_clr / 20.0);
+                fs_pass = fs_load = fs_draw = fs_blit = fs_fsq = fs_clr = 0;
+            }
+        }
+    }
+    fs_real_Bind(t, f);
+}
+static void APIENTRY fs_Clear(GLbitfield b) { if (fs_detail && fs_frames == 110) fprintf(stderr, "  [FBOSTAT]   clear %x on %u after %ld draws\n", b, fs_cur, fs_pdraw); if (fs_fresh && (b & GL_COLOR_BUFFER_BIT)) fs_drawn = 0; fs_note(); fs_clr++; fs_real_Clear(b); }
+static void APIENTRY fs_DrawEBV(GLenum m, GLsizei n, GLenum t, const void *i, GLint b) { fs_note(); fs_draw++; fs_pdraw++; fs_real_DrawEBV(m, n, t, i, b); }
+static void APIENTRY fs_DrawArrays(GLenum m, GLint f, GLsizei n) { fs_note(); if (n == 3) { fs_fsq++; if (fs_detail && fs_frames == 110) fprintf(stderr, "  [FBOSTAT]   full-screen pass on %u\n", fs_cur); } else fs_draw++; fs_pdraw++; fs_real_DrawArrays(m, f, n); }
+static void APIENTRY fs_Blit(GLint a, GLint b, GLint c, GLint d, GLint e, GLint f, GLint g, GLint h, GLbitfield m, GLenum fl) { fs_blit++; fs_real_Blit(a, b, c, d, e, f, g, h, m, fl); }
+static void fbostat_patch(void)
+{
+    *(void **)&fs_real_Bind = *(void **)&p_glBindFramebuffer; *(void **)&p_glBindFramebuffer = (void *)fs_Bind;
+    *(void **)&fs_real_Clear = *(void **)&p_glClear; *(void **)&p_glClear = (void *)fs_Clear;
+    *(void **)&fs_real_DrawEBV = *(void **)&p_glDrawElementsBaseVertex; *(void **)&p_glDrawElementsBaseVertex = (void *)fs_DrawEBV;
+    *(void **)&fs_real_DrawArrays = *(void **)&p_glDrawArrays; *(void **)&p_glDrawArrays = (void *)fs_DrawArrays;
+    *(void **)&fs_real_Blit = *(void **)&p_glBlitFramebuffer; *(void **)&p_glBlitFramebuffer = (void *)fs_Blit;
+}
+static int gl_load(void)
+{
+    gles_detect();
+#define GLX_LOAD(ret, name, args) \
+    if (!(*(void **)&p_gl##name = SDL_GL_GetProcAddress("gl" #name)) && !(g_gles && gles_optional(#name))) { \
+        fprintf(stderr, "  [GL] the driver lacks gl" #name "\n"); return 0; }
+    GLFUNCS(GLX_LOAD)
+#undef GLX_LOAD
+    if (g_gles && !gles_patch()) return 0;
+    if (getenv("RECOMP_GL_FBOSTAT")) fbostat_patch();
+    return 1;
 }
 
 /* ---------------- shared state ---------------- */
@@ -281,6 +331,22 @@ static void rs_fit(void)
     float mx = (float)gl_max_tex(), k = 1.0f;
     if (640.0f * g_rsx > mx) k = mx / (640.0f * g_rsx);
     if (480.0f * g_rsy * k > mx) k = mx / (480.0f * g_rsy);
+#if defined(__ANDROID__)
+    {   /* (Android) never drawn at more lines (or columns) than the screen has: on a 720-line phone 2x drew 1707 x 960 to
+         * show it at 1600 x 720 -- four times the pixels of 1x, for a picture no sharper than 1.5x */
+        int sw = 0, sh = 0;
+        if (g_win) SDL_GL_GetDrawableSize(g_win, &sw, &sh);
+        if (sh > sw) { int t = sw; sw = sh; sh = t; }
+        if (sh >= 240 && !getenv("RECOMP_RS_NOSCREENCAP")) {
+            float kh = (float)(sh > 480 ? sh : 480) / (480.0f * g_rsy * k), kw = (float)(sw > 640 ? sw : 640) / (640.0f * g_rsx * k);
+            float kk = kh < kw ? kh : kw;
+            if (kk < 1.0f) {
+                k *= kk;
+                fprintf(stderr, "  [GL] internal resolution held to the screen's: %.0f x %.0f (the screen %d x %d)\n", 640.0f * g_rsx * k, 480.0f * g_rsy * k, sw, sh);
+            }
+        }
+    }
+#endif
     if (k < 1.0f) {
         g_rsx *= k; g_rsy *= k;
         fprintf(stderr, "  [GPU] internal resolution held to %.0f x %.0f (the largest texture: %.0f)\n", 640.0f * g_rsx, 480.0f * g_rsy, mx);
@@ -934,11 +1000,20 @@ typedef struct {
 #define FHASH_MAX 512
 static uint32_t g_fhash[2][FHASH_MAX];
 static int g_fhash_n[2], g_fhash_cur;
+/* (performance) the frame's list kept with a small table beside it: a texture's hash found at once, not looked for
+ * through the list on every bind (hundreds of entries, a thousand and more binds a frame) */
+static uint32_t g_fhash_tab[2][2048], g_fhash_stamp[2][2048], g_fhash_gen[2] = { 1, 1 };
 static void fhash_note(uint32_t h)
 {
-    int c = g_fhash_cur, i, n = g_fhash_n[c];
-    for (i = 0; i < n; i++) if (g_fhash[c][i] == h) return;
-    if (n < FHASH_MAX) { g_fhash[c][n] = h; g_fhash_n[c] = n + 1; }
+    int c = g_fhash_cur, n = g_fhash_n[c];
+    uint32_t k = (h * 2654435761u) >> 21, q;
+    for (q = 0; q < 2048; q++, k = (k + 1) & 2047) {
+        if (g_fhash_stamp[c][k] != g_fhash_gen[c]) break;   /* (empty this frame) */
+        if (g_fhash_tab[c][k] == h) return;
+    }
+    if (q == 2048 || n >= FHASH_MAX) return;
+    g_fhash_stamp[c][k] = g_fhash_gen[c]; g_fhash_tab[c][k] = h;
+    g_fhash[c][n] = h; g_fhash_n[c] = n + 1;
 }
 int xbox_FrameTextureList(uint32_t *out, int max)
 {
@@ -979,8 +1054,12 @@ static GLuint ultra_gpu_get(int idx)
         glBindTexture(GL_TEXTURE_2D, g_utex[idx]);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, 0);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, (GLint)lv - 1);
+        if (u->fmt == ULTRA_FMT_RGBA) glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
         for (l = 0; l < lv; l++) {
-            uint32_t sz = ((W + 3) / 4) * ((H + 3) / 4) * 16;
+            uint32_t sz = u->fmt == ULTRA_FMT_RGBA ? W * H * 4 : ((W + 3) / 4) * ((H + 3) / 4) * 16;
+            if (u->fmt == ULTRA_FMT_RGBA)   /* (Android: decoded to RGBA on the loading thread) */
+                glTexImage2D(GL_TEXTURE_2D, (GLint)l, GL_RGBA8, (GLsizei)W, (GLsizei)H, 0, GL_RGBA, GL_UNSIGNED_BYTE, u->data + off);
+            else
             glCompressedTexImage2D(GL_TEXTURE_2D, (GLint)l, 0x8E8C /* COMPRESSED_RGBA_BPTC_UNORM */, (GLsizei)W, (GLsizei)H, 0, (GLsizei)sz, u->data + off);
             off += sz;
             W = W > 1 ? W / 2 : 1; H = H > 1 ? H / 2 : 1;
@@ -1006,7 +1085,46 @@ static GLuint ultra_gpu_get(int idx)
 }
 
 static GLuint gtex_get(const Texture *t);
+/* (performance) a texture asked for again in the same tick (most are, many times a frame): the answer kept, with what
+ * decides it -- where it is and its shape, its check tick, what the GPU wrote there, the settings. RECOMP_GL_NOTEXMEMO: off */
+static GLuint gtex_get_full(const Texture *t);
+typedef struct { uint32_t off, color, w, h, pitch, ep, gen, frame; long trev, grev; GLuint tex; uint32_t hash, last_hash, ver; int uidx, uu, ok; GTex *e; } GTexMemo;
+static GTex *g_gtex_last_e;   /* (the entry gtex_get_full answered with, NULL for a pack picture or none) */
+static GTexMemo g_tmemo[1024];
+static int g_tmemo_on = -1;
 static GLuint gtex_get(const Texture *t)
+{
+    GTexMemo *m;
+    uint32_t ep, gen, bytes, k;
+    if (g_tmemo_on < 0) g_tmemo_on = !getenv("RECOMP_GL_NOTEXMEMO");
+    if (!g_tmemo_on || s_tc_tag || s_tc_nwatch || s_tc_menufn || !t->valid) return gtex_get_full(t);
+    ep = texc_epoch(t);
+    bytes = t->pitch ? t->pitch * t->height : t->width * t->height * 4;
+    gen = gpu_written_gen(t->offset, bytes);
+    k = ((t->offset >> 6) ^ (t->offset >> 17) ^ (t->color * 0x9E37u) ^ (t->width << 3) ^ (t->height << 7)) & 1023u;
+    m = &g_tmemo[k];
+    if (m->ok && m->off == t->offset && m->color == t->color && m->w == t->width && m->h == t->height && m->pitch == t->pitch
+        && m->ep == ep && m->gen == gen && m->frame == s_texc_frame && m->trev == xbox_tex_rev && m->grev == xbox_gfx_rev
+        && m->e && m->e->tex == m->tex && m->e->off == t->offset && m->e->w == t->width) {
+        if (g_gl_check > 0) {   /* testing: the kept answer against a full look */
+            static unsigned nb; GLuint f = gtex_get_full(t);
+            if (f != m->tex || s_gtex_hash != m->hash) { if (nb++ < 20) fprintf(stderr, "  [GLCHECK] texture %08X kept %u/%08X, now %u/%08X\n", t->offset, m->tex, m->hash, f, s_gtex_hash); }
+        }
+        if (m->hash) fhash_note(m->hash);
+        s_gtex_hash = m->hash; s_texc_last_hash = m->last_hash; s_texc_last_ver = m->ver; s_texc_last_uidx = m->uidx; s_ultra_used = m->uu;
+        return m->tex;
+    }
+    g_gtex_last_e = NULL;
+    m->tex = gtex_get_full(t);
+    m->e = g_gtex_last_e;
+    m->ok = m->e != NULL && m->tex != 0; m->off = t->offset; m->color = t->color; m->w = t->width; m->h = t->height; m->pitch = t->pitch;
+    m->ep = ep; m->gen = gen; m->frame = s_texc_frame; m->trev = xbox_tex_rev; m->grev = xbox_gfx_rev;
+    m->hash = s_gtex_hash; m->last_hash = s_texc_last_hash; m->ver = s_texc_last_ver; m->uidx = s_texc_last_uidx; m->uu = s_ultra_used;
+    /* (a picture of the pack still loading: asked again next time, so it is taken once it is there) */
+    if ((m->uidx >= 0 && !m->uu) || m->uu) m->ok = 0;
+    return m->tex;
+}
+static GLuint gtex_get_full(const Texture *t)
 {
     uint32_t ver = 0;
     const uint32_t *argb;
@@ -1023,11 +1141,24 @@ static GLuint gtex_get(const Texture *t)
         GLuint hd = ultra_gpu_get(s_texc_last_uidx);
         if (hd) { s_ultra_used = 1; return hd; }
     }
-    for (i = 0; i < GTEX_MAX; i++) {
-        GTex *c = &g_tex[i];
-        if (c->tex && c->off == t->offset && c->color == t->color && c->w == t->width && c->h == t->height
-            && c->pitch == t->pitch) { e = c; break; }
-        if (!victim || (!c->tex && victim->tex) || (c->tex && victim->tex && c->used < victim->used)) victim = c;
+    {   /* (performance) the entry this texture had last time, from a small index (as texc_get's): the 512 entries
+         * looked through only when it is not there */
+        static uint16_t gidx[8192];
+        uint32_t gk = ((t->offset >> 6) ^ (t->offset >> 17) ^ (t->color * 0x9E37u) ^ (t->width << 3) ^ (t->height << 7)) & 8191u;
+        int q = (int)gidx[gk] - 1;
+        if (q >= 0) {
+            GTex *c = &g_tex[q];
+            if (c->tex && c->off == t->offset && c->color == t->color && c->w == t->width && c->h == t->height && c->pitch == t->pitch) e = c;
+        }
+        if (!e) {
+            for (i = 0; i < GTEX_MAX; i++) {
+                GTex *c = &g_tex[i];
+                if (c->tex && c->off == t->offset && c->color == t->color && c->w == t->width && c->h == t->height
+                    && c->pitch == t->pitch) { e = c; break; }
+                if (!victim || (!c->tex && victim->tex) || (c->tex && victim->tex && c->used < victim->used)) victim = c;
+            }
+            gidx[gk] = (uint16_t)((e ? e : victim) - g_tex + 1);
+        }
     }
     if (!e) {
         int lv = 1;
@@ -1067,6 +1198,7 @@ static GLuint gtex_get(const Texture *t)
         g_sh.tex_ok = 0;
     }
     e->used = ++g_clock;
+    g_gtex_last_e = e;
     return e->tex;
 }
 
@@ -1076,16 +1208,19 @@ typedef struct { uint64_t key; GLuint obj; } GSmp;
 #define GSMP_MAX 128
 static GSmp g_smp_c[GSMP_MAX];
 static float g_lod_bias = -99.0f;   /* (2.0.0) the More page's "Distant texture detail" (negative: sharper), as the D3D11 renderer's */
+static uint64_t g_smp_last_k[4]; static GLuint g_smp_last_o[4]; static int g_smp_last_n;
 static GLuint gpu_sampler_ex(uint32_t au, uint32_t av, int linear, int mip)
 {
     uint64_t k;
     int i;
     GLuint s = 0;
+    uint64_t *last_k = g_smp_last_k; GLuint *last_o = g_smp_last_o;
     gpu_filter_opts();
     if (!g_mips) mip = 0;
     k = ((uint64_t)au << 16) | ((uint64_t)av << 8) | (uint64_t)linear | ((uint64_t)mip << 32) | (1ull << 40);
+    for (i = 0; i < 4; i++) if (last_o[i] && last_k[i] == k) return last_o[i];   /* (the last few asked for) */
     for (i = 0; i < GSMP_MAX && g_smp_c[i].obj; i++)
-        if (g_smp_c[i].key == k) return g_smp_c[i].obj;
+        if (g_smp_c[i].key == k) { last_k[g_smp_last_n & 3] = k; last_o[g_smp_last_n & 3] = g_smp_c[i].obj; g_smp_last_n++; return g_smp_c[i].obj; }
     glGenSamplers(1, &s);
     {
         uint32_t a[2] = { au, av };
@@ -1114,6 +1249,7 @@ static void gpu_samplers_drop(void)
     int i;
     for (i = 0; i < GSMP_MAX; i++) if (g_smp_c[i].obj) glDeleteSamplers(1, &g_smp_c[i].obj);
     memset(g_smp_c, 0, sizeof g_smp_c);
+    memset(g_smp_last_o, 0, sizeof g_smp_last_o);
     g_sh.tex_ok = 0;
 }
 
@@ -1625,7 +1761,7 @@ static int gpu_init(void)
         typedef void (APIENTRY *dbgset_t)(dbgcb_t, const void *);
         /* on by default (the driver's errors cost nothing when there are none); TT_GLDEBUG=0: off, =2: synchronous */
         const char *dv = getenv("TT_GLDEBUG");
-        int dm = dv ? atoi(dv) : !(getenv("__GL_THREADED_OPTIMIZATIONS") && getenv("__GL_THREADED_OPTIMIZATIONS")[0] == '1');   /* (2.0.1: off by default with NVIDIA's threaded driver -- debug output turns it off) */
+        int dm = dv ? atoi(dv) : !g_gles && !(getenv("__GL_THREADED_OPTIMIZATIONS") && getenv("__GL_THREADED_OPTIMIZATIONS")[0] == '1');   /* (Android / ES: off -- a phone driver's debug output slows every call) */   /* (2.0.1: off by default with NVIDIA's threaded driver -- debug output turns it off) */
         dbgset_t set = dm ? (dbgset_t)SDL_GL_GetProcAddress("glDebugMessageCallback") : NULL;
         if (!set && dm) set = (dbgset_t)SDL_GL_GetProcAddress("glDebugMessageCallbackARB");
         if (set) {
@@ -1635,21 +1771,23 @@ static int gpu_init(void)
             fprintf(stderr, "  [GLDEBUG] on\n");
         }
     }
-    if (maj < 3 || (maj == 3 && mnr < 3)) {
+    if (!g_gles && (maj < 3 || (maj == 3 && mnr < 3))) {
         fprintf(stderr, "  [GL] OpenGL 3.3 is needed; using the software renderer\n");
         SDL_GL_MakeCurrent(g_win, NULL);
         return 0;
     }
     glGetIntegerv(GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT, &g_ubo_align);
     if (g_ubo_align < 16) g_ubo_align = 16;
-    if ((maj > 4 || (maj == 4 && mnr >= 4) || gl_has_ext("GL_ARB_buffer_storage")) && !(getenv("RECOMP_GL_PERSIST") && getenv("RECOMP_GL_PERSIST")[0] == '0')) {
-        *(void **)&p_glBufferStorage = SDL_GL_GetProcAddress("glBufferStorage");
+    if ((g_gles ? gl_has_ext("GL_EXT_buffer_storage") : (maj > 4 || (maj == 4 && mnr >= 4) || gl_has_ext("GL_ARB_buffer_storage"))) && !(getenv("RECOMP_GL_PERSIST") && getenv("RECOMP_GL_PERSIST")[0] == '0')) {
+        *(void **)&p_glBufferStorage = SDL_GL_GetProcAddress(g_gles ? "glBufferStorageEXT" : "glBufferStorage");
         *(void **)&p_glFenceSync = SDL_GL_GetProcAddress("glFenceSync");
         *(void **)&p_glClientWaitSync = SDL_GL_GetProcAddress("glClientWaitSync");
         *(void **)&p_glDeleteSync = SDL_GL_GetProcAddress("glDeleteSync");
         g_persist = p_glBufferStorage && p_glFenceSync && p_glClientWaitSync && p_glDeleteSync;
         fprintf(stderr, "  [GL] streaming buffers: %s\n", g_persist ? "persistent mapped (no map / unmap per draw)" : "mapped per draw");
     }
+    g_ultra_rgba = g_gles && !gl_has_ext("GL_EXT_texture_compression_bptc");
+    if (g_ultra_rgba) fprintf(stderr, "  [GL] no BC7 on this chip: Ultra textures decoded to RGBA as they load\n");
     if (gl_has_ext("GL_EXT_texture_filter_anisotropic") || gl_has_ext("GL_ARB_texture_filter_anisotropic"))
         glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, &g_max_aniso);
     if (!getenv("RECOMP_GL_SYNC_COMPILE")
@@ -1992,6 +2130,7 @@ static void gpu_bind_stages(void)
     tail.atest[3] = s_stage[0].enabled;
 
     uint32_t hk[4] = { 0, 0, 0, 0 };   /* (2.0.5: the stages' textures, for the wheel's light sheets) */
+    PT_T0(pt_x0);
     for (k = 0; k < 4; k++) {
         const SwStage *S = &s_stage[k];
         int fl = 0, isd = 0;
@@ -2073,6 +2212,8 @@ static void gpu_bind_stages(void)
             if (none) tex[k] = none;
         }
     }
+    PT_ADD(PT_TEX, pt_x0);
+    PT_T0(pt_k0);
     {
         PsKey *K = &g_pskey;
         memset(K, 0, sizeof *K);
@@ -2102,13 +2243,23 @@ static void gpu_bind_stages(void)
         memcpy(g_sh.cbps, cb, sizeof cb); g_sh.cbps_ok = 1;
     }
     if (!g_sh.tex_ok || memcmp(g_sh.tex, tex, sizeof tex) || memcmp(g_sh.smp, smp, sizeof smp)) {
+        /* (performance) only the stages that changed bound again */
         for (k = 0; k < 4; k++) {
+            if (g_sh.tex_ok && g_sh.tex[k] == tex[k] && g_sh.smp[k] == smp[k]) continue;
             glActiveTexture(GL_TEXTURE0 + k);
             glBindTexture(GL_TEXTURE_2D, tex[k]);
             glBindSampler((GLuint)k, smp[k]);
         }
         memcpy(g_sh.tex, tex, sizeof tex); memcpy(g_sh.smp, smp, sizeof smp); g_sh.tex_ok = 1;
     }
+    if (g_gl_check > 0) {   /* testing: what is bound is what this draw wants */
+        static unsigned nb; GLint a = 0, b2 = 0, act = 0;
+        glGetIntegerv(GL_ACTIVE_TEXTURE, &act);
+        for (k = 0; k < 4; k++) { glActiveTexture(GL_TEXTURE0 + k); glGetIntegerv(GL_TEXTURE_BINDING_2D, &a); glGetIntegerv(GL_SAMPLER_BINDING, &b2);
+            if ((GLuint)a != tex[k] || (GLuint)b2 != smp[k]) { if (nb++ < 20) fprintf(stderr, "  [GLCHECK] stage %d bound %d/%d, wanted %u/%u\n", k, a, b2, tex[k], smp[k]); } }
+        glActiveTexture((GLenum)act);
+    }
+    PT_ADD(PT_FLUSH, pt_k0);
 }
 
 /* ---------------- vertices on the CPU ---------------- */
@@ -2249,6 +2400,27 @@ static void gpu_transform_all(uint32_t nverts)
 }
 
 static uint32_t g_nidx;
+static int g_walk_old = -1;   /* RECOMP_GL_OLDWALK=1: every index looked up (as before) */
+
+/* room for nv vertices and ni indices */
+static int gpu_walk_room(uint32_t nv, uint32_t ni)
+{
+    if (nv > g_vidx_cap) {
+        uint32_t nc = g_vidx_cap ? g_vidx_cap : 4096;
+        uint32_t *a; uint8_t *b;
+        while (nc < nv) nc *= 2;
+        a = (uint32_t *)realloc(g_vidx, nc * 4); if (!a) return 0; g_vidx = a;
+        b = (uint8_t *)realloc(g_vok, nc); if (!b) return 0; g_vok = b;
+        g_vidx_cap = nc;
+    }
+    if (ni > g_idx_cap) {
+        uint32_t nc = g_idx_cap ? g_idx_cap : 16384, *a;
+        while (nc < ni) nc *= 2;
+        a = (uint32_t *)realloc(g_idx, nc * 4); if (!a) return 0;
+        g_idx = a; g_idx_cap = nc;
+    }
+    return 1;
+}
 static void gpu_tri(uint32_t a, uint32_t b, uint32_t c, uint32_t *nverts)
 {
     uint32_t sa = gpu_vertex_slot(a, nverts), sb, sc;
@@ -2474,11 +2646,18 @@ static HwVp *hwvp_lookup(void)
 {
     uint32_t h, i;
     HwVp *e;
+    static HwVp *last;
     if (!g_hwvp_user || !hwvp_enabled() || s_3d.mode != 2 || s_vp_slow || !s_vpd_len) return NULL;
+    /* (performance) the program of the draw before, most often: compared, not hashed and looked for */
+    if (last && last->len == s_vpd_len && !memcmp(last->words, s_vpd_src, s_vpd_len * 16)) {
+        hwvp_poll(last);
+        return last->state == 1 ? last : NULL;
+    }
     h = hwvp_hash((const uint32_t (*)[4])s_vpd_src, s_vpd_len);
     for (i = 0; i < (uint32_t)g_hwvp_n; i++) {
         e = g_hwvp[i];
         if (e->hash == h && e->len == s_vpd_len && !memcmp(e->words, s_vpd_src, s_vpd_len * 16)) {
+            last = e;
             hwvp_poll(e);
             return e->state == 1 ? e : NULL;
         }
@@ -2498,12 +2677,53 @@ static HwVp *hwvp_lookup(void)
     return e->state == 1 ? e : NULL;
 }
 
+/* (performance) the inputs a format at a time: one attribute's loop over the vertices, its format decided once (not a
+ * call and a switch for every attribute of every vertex) -- the same values as fetch_attr's */
 static void hwvp_pack_range(const HwVp *e, uint32_t lo, uint32_t hi)
 {
-    uint32_t k, i;
-    for (k = lo; k < hi; k++) {
-        float *d = g_xin + (size_t)k * 4 * e->nin;
-        for (i = 0; i < e->nin; i++) fetch_attr_any(e->inreg[i], g_vidx[k], d + 4 * i);
+    static int old = -1;
+    const uint8_t *mem = (const uint8_t *)xbox_GetMemoryOffset();
+    uint32_t k, i, os = 4 * e->nin;
+    if (old < 0) old = getenv("RECOMP_GL_OLDPACK") != NULL;
+    for (i = 0; i < e->nin; i++) {
+        const VertexAttr *at = &s_gpu.attr[e->inreg[i]];
+        float *d = g_xin + (size_t)lo * os + 4 * i;
+        const uint8_t *base;
+        uint32_t st, sz, c;
+        if (old || !at->size || !at->stride || s_gpu.inline_active || !at->offset || s_vtx_diag > 0 || at->type > 6 || at->type == 3) {
+            for (k = lo; k < hi; k++, d += os) fetch_attr_any(e->inreg[i], g_vidx[k], d);
+            continue;
+        }
+        base = mem + at->offset; st = at->stride; sz = at->size > 4 ? 4 : at->size;
+        switch (at->type) {
+        case 0:   /* D3DCOLOR: B,G,R,A bytes */
+            for (k = lo; k < hi; k++, d += os) { const uint8_t *p = base + (size_t)g_vidx[k] * st;
+                d[0] = (float)p[2] / 255.0f; d[1] = (float)p[1] / 255.0f; d[2] = (float)p[0] / 255.0f; d[3] = (float)p[3] / 255.0f; }
+            break;
+        case 2:   /* float */
+            if (sz == 3) for (k = lo; k < hi; k++, d += os) { const float *p = (const float *)(base + (size_t)g_vidx[k] * st); d[0] = p[0]; d[1] = p[1]; d[2] = p[2]; d[3] = 1.0f; }
+            else if (sz == 4) for (k = lo; k < hi; k++, d += os) memcpy(d, base + (size_t)g_vidx[k] * st, 16);
+            else if (sz == 2) for (k = lo; k < hi; k++, d += os) { const float *p = (const float *)(base + (size_t)g_vidx[k] * st); d[0] = p[0]; d[1] = p[1]; d[2] = 0.0f; d[3] = 1.0f; }
+            else for (k = lo; k < hi; k++, d += os) { const float *p = (const float *)(base + (size_t)g_vidx[k] * st); d[0] = p[0]; d[1] = 0.0f; d[2] = 0.0f; d[3] = 1.0f; }
+            break;
+        case 4:   /* unsigned byte, normalised */
+            for (k = lo; k < hi; k++, d += os) { const uint8_t *p = base + (size_t)g_vidx[k] * st;
+                d[0] = 0.0f; d[1] = 0.0f; d[2] = 0.0f; d[3] = 1.0f; for (c = 0; c < sz; c++) d[c] = (float)p[c] / 255.0f; }
+            break;
+        case 1:   /* signed short, normalised */
+            for (k = lo; k < hi; k++, d += os) { const int16_t *p = (const int16_t *)(base + (size_t)g_vidx[k] * st);
+                d[0] = 0.0f; d[1] = 0.0f; d[2] = 0.0f; d[3] = 1.0f; for (c = 0; c < sz; c++) d[c] = (float)p[c] / 32767.0f; }
+            break;
+        case 5:   /* signed short */
+            for (k = lo; k < hi; k++, d += os) { const int16_t *p = (const int16_t *)(base + (size_t)g_vidx[k] * st);
+                d[0] = 0.0f; d[1] = 0.0f; d[2] = 0.0f; d[3] = 1.0f; for (c = 0; c < sz; c++) d[c] = (float)p[c]; }
+            break;
+        case 6:   /* CMP 11:11:10 */
+            for (k = lo; k < hi; k++, d += os) { uint32_t v; int32_t x, y, z; memcpy(&v, base + (size_t)g_vidx[k] * st, 4);
+                x = (int32_t)(v << 21) >> 21; y = (int32_t)(v << 10) >> 21; z = (int32_t)v >> 22;
+                d[0] = (float)x / 1023.0f; d[1] = (float)y / 1023.0f; d[2] = (float)z / 511.0f; d[3] = 1.0f; }
+            break;
+        }
     }
 }
 
@@ -2525,6 +2745,7 @@ static volatile LONG g_hwps_n;
 static int g_hwps_on = -1;
 static uint32_t g_hwps_stat_hw, g_hwps_stat_sw, g_hwps_compiled, g_hwps_failed;
 
+static int g_ps_fp16;
 static const char *ps_cmap(int m, const char *x, char *b, size_t n)
 {
     switch (m & 7) {
@@ -2572,7 +2793,7 @@ static void ps_gen_stex(char **p, size_t *cap, size_t *len, const PsKey *K, int 
     if (mode == 4) { hwvp_cat(p, cap, len, "  R%d = clamp(v_t%d, 0.0, 1.0);\n", 8 + k, k); return; }
     if (!(fl & 1)) { hwvp_cat(p, cap, len, "  R%d = vec4(0.0, 0.0, 0.0, 1.0);\n", 8 + k); return; }
     {   int tk = (fl & 32) ? 0 : k;   /* (2.0.4: a skin's own light sheet, by the skin's coordinates) */
-    hwvp_cat(p, cap, len, "  { vec2 uv = v_t%d.xy;\n", tk);
+    hwvp_cat(p, cap, len, "  { highp vec2 uv = v_t%d.xy;\n", tk);
     if (mode == 1) hwvp_cat(p, cap, len, "    if (v_t%d.w != 0.0 && v_t%d.w != 1.0) uv /= v_t%d.w;\n", tk, tk, tk); }
     if (!(fl & 4)) hwvp_cat(p, cap, len, "    uv *= sscale[%d].xy;\n", k);
     if (fl & 8) hwvp_cat(p, cap, len, "    R%d = zread(tx%d, uv); }\n", 8 + k, k);
@@ -2594,11 +2815,30 @@ static char *hwps_translate(const PsKey *K)
     int k;
     if (!p) return NULL;
     p[0] = 0;
-    hwvp_cat(&p, &cap, &len, "%s", s_glsl_ps_head);
+    {   /* (2.1, a phone's GPU) half precision for the combiners' colour arithmetic -- twice the rate on Adreno / Mali, fewer
+         * registers -- and full precision kept for the texture coordinates, fog depth and the constants (sscale can be a
+         * texture's size). RECOMP_GL_FP16=0: all full precision; on by default with OpenGL ES */
+        static int fp = -1;
+        if (fp < 0) { const char *v = getenv("RECOMP_GL_FP16"); fp = v ? v[0] == '1' : g_gles; if (fp) fprintf(stderr, "  [GL] combiner shaders in half precision (texture coordinates full)\n"); }
+        if (fp) {
+            static const char vin[] = "in vec4 v_d0; in vec4 v_d1; in vec4 v_fog; in vec4 v_t0; in vec4 v_t1; in vec4 v_t2; in vec4 v_t3;\n";
+            static const char zr[] = "vec4 zread(sampler2D t, vec2 uv) {";
+            const char *h = s_glsl_ps_head, *a = strstr(h, vin), *b = strstr(h, zr);
+            if (a && b && b > a) {
+                hwvp_cat(&p, &cap, &len, "%.*s", (int)(a - h), h);
+                hwvp_cat(&p, &cap, &len, "in mediump vec4 v_d0; in mediump vec4 v_d1; in highp vec4 v_fog; in highp vec4 v_t0; in highp vec4 v_t1; in highp vec4 v_t2; in highp vec4 v_t3;\nprecision mediump float;\n");
+                a += sizeof vin - 1;
+                hwvp_cat(&p, &cap, &len, "%.*s", (int)(b - a), a);
+                hwvp_cat(&p, &cap, &len, "vec4 zread(sampler2D t, highp vec2 uv) {");
+                hwvp_cat(&p, &cap, &len, "%s", b + sizeof zr - 1);
+                g_ps_fp16 = 1;
+            } else hwvp_cat(&p, &cap, &len, "%s", s_glsl_ps_head);
+        } else hwvp_cat(&p, &cap, &len, "%s", s_glsl_ps_head);
+    }
     hwvp_cat(&p, &cap, &len, "void main() {\n"
                              "  vec4 R0 = vec4(0.0), R1 = vec4(0.0), R2 = vec4(0.0), R3 = vec4(0.0), R4 = vec4(0.0), R5 = vec4(0.0), R6 = vec4(0.0), R7 = vec4(0.0);\n"
                              "  vec4 R8 = vec4(0.0), R9 = vec4(0.0), R10 = vec4(0.0), R11 = vec4(0.0), R12 = vec4(0.0), R13 = vec4(0.0), R14 = vec4(0.0), R15 = vec4(0.0);\n"
-                             "  float dp1 = 0.0, dp2 = 0.0;\n");
+                             "  highp float dp1 = 0.0, dp2 = 0.0;\n");
     if (K->sflags[0] & 2) ps_gen_stex(&p, &cap, &len, K, 0);
     if (K->smode[1] == 17) hwvp_cat(&p, &cap, &len, "  dp1 = dot(v_t1.xyz, %s); R9 = vec4(0.0);\n", ps_dnorm(K->sdot[1], "R8", a, sizeof a));
     else if (K->sflags[1] & 2) ps_gen_stex(&p, &cap, &len, K, 1);
@@ -2619,7 +2859,7 @@ static char *hwps_translate(const PsKey *K)
     hwvp_cat(&p, &cap, &len, "  R4 = v_d0; R5 = v_d1;\n  R3 = vec4(fogc.rgb, 1.0);\n");
     if (K->fogen) {
         int fm = K->fogmode;
-        hwvp_cat(&p, &cap, &len, "  { float dd = v_fog.x, f;\n");
+        hwvp_cat(&p, &cap, &len, "  { highp float dd = v_fog.x, f;\n");
         if (fm == 0x800 || fm == 0x802)
             hwvp_cat(&p, &cap, &len, "%s    f = fogp.x + exp2(dd * fogp.y * 16.0) - 1.5;\n", fm == 0x802 ? "    dd = abs(dd);\n" : "");
         else if (fm == 0x801 || fm == 0x803)
@@ -2997,12 +3237,15 @@ static unsigned g_gl_frames;   /* (research) frames presented */
 /* Draw the assembled batch with the program's GPU vertex shader; 0 when its
  * program is not linked yet (the caller draws it on the CPU path). */
 
+static GLuint g_xattr_buf;
+static uint32_t g_xattr_stride;
 static int gpu_batch_hw(HwVp *hv, uint32_t nverts)
 {
     uint32_t stride = 16 * hv->nin, vb_at = 0, ib_at;
     uint32_t k;
+    GLint base = 0;
     GLuint prog;
-    gpu_bind_stages();
+    { PT_T0(pt_s0); gpu_bind_stages(); PT_ADD(PT_STAGES, pt_s0); }
     prog = gpu_program_for(hv->vs);
     if (!prog) return 0;
     if (hv->nin) {
@@ -3012,7 +3255,14 @@ static int gpu_batch_hw(HwVp *hv, uint32_t nverts)
             if (!n) return 1;
             g_xin = n; g_xin_cap = (uint32_t)(need * 2);
         }
-        hwvp_pack_range(hv, 0, nverts);
+        { PT_T0(pt_f0); hwvp_pack_range(hv, 0, nverts); PT_ADD(PT_FETCH, pt_f0); }
+        if (g_gl_check > 0) {   /* testing: the inputs as fetch_attr reads them */
+            static unsigned nbad, nchk; uint32_t q, ii; int bad = 0;
+            for (q = 0; q < nverts && !bad; q++) for (ii = 0; ii < hv->nin; ii++) { float o[4]; fetch_attr_any(hv->inreg[ii], g_vidx[q], o);
+                if (memcmp(o, g_xin + (size_t)q * 4 * hv->nin + 4 * ii, 16)) { bad = 1; if (nbad < 20) fprintf(stderr, "  [GLCHECK] input %u (reg %u type %u size %u) of vertex %u differs: %g %g %g %g vs %g %g %g %g\n", ii, hv->inreg[ii], s_gpu.attr[hv->inreg[ii]].type, s_gpu.attr[hv->inreg[ii]].size, q, o[0], o[1], o[2], o[3], g_xin[(size_t)q * 4 * hv->nin + 4 * ii], g_xin[(size_t)q * 4 * hv->nin + 4 * ii + 1], g_xin[(size_t)q * 4 * hv->nin + 4 * ii + 2], g_xin[(size_t)q * 4 * hv->nin + 4 * ii + 3]); break; } }
+            nchk++; if (bad) nbad++;
+            if ((nchk & 4095) == 0) fprintf(stderr, "  [GLCHECK] %u packs checked, %u differ\n", nchk, nbad);
+        }
         {   /* (research, RECOMP_VPCDUMP=frame) a frame's draws: the first vertex's inputs and constants c[0..15] */
             static int fr = -1, nd;
             if (fr < 0) fr = getenv("RECOMP_VPCDUMP") ? atoi(getenv("RECOMP_VPCDUMP")) : 0;
@@ -3022,34 +3272,52 @@ static int gpu_batch_hw(HwVp *hv, uint32_t nverts)
         }
         glBindVertexArray(g_vao_x);
         g_sh.vao = 2;
+        { PT_T0(pt_r0);
         vb_at = gpu_ring(&g_rvbx, g_xin, (uint32_t)(need * sizeof(float)), stride);
+        PT_ADD(PT_RAW, pt_r0); }
         if (vb_at == 0xFFFFFFFFu) return 1;
-        for (k = 0; k < 16; k++) {
-            if (k < hv->nin) {
-                glEnableVertexAttribArray(k);
-                glVertexAttribPointer(k, 4, GL_FLOAT, GL_FALSE, (GLsizei)stride, (const void *)(uintptr_t)(vb_at + 16 * k));
-            } else glDisableVertexAttribArray(k);
+        /* (the inputs' layout set once for a buffer and a stride: each draw's place in the ring is its base vertex --
+         * the ring's places are multiples of the stride -- not 16 attribute pointers set again for every draw, which
+         * a phone's driver charges dearly for) */
+        if (g_xattr_buf != g_rvbx.buf || g_xattr_stride != stride) {
+            glBindBuffer(GL_ARRAY_BUFFER, g_rvbx.buf);
+            for (k = 0; k < 16; k++) {
+                if (k < hv->nin) {
+                    glEnableVertexAttribArray(k);
+                    glVertexAttribPointer(k, 4, GL_FLOAT, GL_FALSE, (GLsizei)stride, (const void *)(uintptr_t)(16 * k));
+                } else glDisableVertexAttribArray(k);
+            }
+            g_xattr_buf = g_rvbx.buf; g_xattr_stride = stride;
         }
+        base = (GLint)(vb_at / stride);
     } else {
         glBindVertexArray(g_vao_empty);
         g_sh.vao = 3;
     }
     ib_at = gpu_ring(&g_rib, g_idx, g_nidx * 4, 4);
     if (ib_at == 0xFFFFFFFFu) return 1;
-    if (!g_vpc_ok || memcmp(g_vpc_shadow, s_3d.c, sizeof g_vpc_shadow)) {
+    PT_T0(pt_u0);
+    /* (performance) compared only when a constant was written since (s_vpc_dirty, as the D3D11 renderer) */
+    if (g_gl_check > 0 && g_vpc_ok && !s_vpc_dirty && memcmp(g_vpc_shadow, s_3d.c, sizeof g_vpc_shadow)) {
+        static unsigned nb; if (nb++ < 20) fprintf(stderr, "  [GLCHECK] vertex constants changed with no change noted\n");
+    }
+    if (!g_vpc_ok || (s_vpc_dirty && (s_vpc_dirty = 0, memcmp(g_vpc_shadow, s_3d.c, sizeof g_vpc_shadow)))) {
         memcpy(g_vpc_shadow, s_3d.c, sizeof g_vpc_shadow);
         g_vpc_ok = 1;
         gpu_ub(UB_VPC, g_vpc_shadow, sizeof g_vpc_shadow);
     }
+    PT_ADD(PT_VPC, pt_u0);
     if (g_sh.vao != 2 && hv->nin) { glBindVertexArray(g_vao_x); g_sh.vao = 2; }
+    PT_T0(pt_d0);
     gpu_set_blend(0);
     gpu_set_depth(g_cur_ds != NULL);
     gpu_use(prog);
-    glDrawElementsBaseVertex(GL_TRIANGLES, (GLsizei)g_nidx, GL_UNSIGNED_INT, (const void *)(uintptr_t)ib_at, 0);
+    glDrawElementsBaseVertex(GL_TRIANGLES, (GLsizei)g_nidx, GL_UNSIGNED_INT, (const void *)(uintptr_t)ib_at, base);
     s_gpu.tris_drawn += g_nidx / 3;
     s_gpu.drawn_offset = s_gpu.color_offset;
     s_3d.verts += nverts;
     g_hwvp_stat_hw++;
+    PT_ADD(PT_SUBMIT, pt_d0);
     return 1;
 }
 
@@ -3063,6 +3331,7 @@ static void gpu_batch(void)
     uint32_t i, n = s_gpu.idx_count, nverts = 0;
     uint32_t vb_at, ib_at;
     int need_depth = s_3d.depth_test || s_3d.stencil_test;
+    if (g_walk_old < 0) { g_walk_old = getenv("RECOMP_GL_OLDWALK") != NULL; g_gl_check = getenv("RECOMP_GL_CHECK") != NULL; }
 
     {
         static int lo = -2, hi;
@@ -3074,14 +3343,43 @@ static void gpu_batch(void)
         g_slot_gen = (uint32_t *)calloc(SW3D_CACHE, 4);
         if (!g_slot || !g_slot_gen) return;
     }
+    PT_T0(pt_t0);
     if (!gpu_bind_targets(need_depth)) return;
     if (!gpu_set_raster()) return;
+    PT_ADD(PT_TARGETS, pt_t0);
     if (shadow_hook_gl() == 2) {   /* (the shadow repair drew: the draw's targets and states again) */
         if (!gpu_bind_targets(need_depth)) return;
         if (!gpu_set_raster()) return;
     }
     g_gen++; if (!g_gen) g_gen = 1;
     g_nidx = 0;
+    PT_T0(pt_w0);
+    g_walk_fast = 0;
+    if (n >= 3 && (s_gpu.prim == NV_PRIM_TRIANGLES || s_gpu.prim == NV_PRIM_TRIANGLE_STRIP || s_gpu.prim == NV_PRIM_TRIANGLE_FAN)
+        && !g_walk_old) {
+        /* (performance) a mesh's indices within a small range of its vertices (most draws): the vertices taken as they
+         * are, by their offset from the lowest, not each looked up and numbered one by one */
+        uint32_t mn = 0xFFFFFFFFu, mx = 0, nv, need;
+        for (i = 0; i < n; i++) { uint32_t v = s_gpu.idx[i]; if (v < mn) mn = v; if (v > mx) mx = v; }
+        nv = mx - mn + 1;
+        need = s_gpu.prim == NV_PRIM_TRIANGLES ? n : (n - 2) * 3;
+        if (mx - mn < n + 64 && gpu_walk_room(nv, need)) {
+            uint32_t *d = g_idx, k;
+            for (k = 0; k < nv; k++) g_vidx[k] = mn + k;
+            nverts = nv;
+            if (s_gpu.prim == NV_PRIM_TRIANGLES) { for (i = 0; i + 2 < n; i += 3) { d[0] = s_gpu.idx[i] - mn; d[1] = s_gpu.idx[i + 1] - mn; d[2] = s_gpu.idx[i + 2] - mn; d += 3; } }
+            else if (s_gpu.prim == NV_PRIM_TRIANGLE_STRIP) {
+                for (i = 0; i + 2 < n; i++) {
+                    uint32_t a = s_gpu.idx[i] - mn, b = s_gpu.idx[i + 1] - mn, c = s_gpu.idx[i + 2] - mn;
+                    if (i & 1) { d[0] = b; d[1] = a; } else { d[0] = a; d[1] = b; }
+                    d[2] = c; d += 3;
+                }
+            } else { for (i = 1; i + 1 < n; i++) { d[0] = s_gpu.idx[0] - mn; d[1] = s_gpu.idx[i] - mn; d[2] = s_gpu.idx[i + 1] - mn; d += 3; } }
+            g_nidx = (uint32_t)(d - g_idx);
+            g_walk_fast = 1;
+            goto walked;
+        }
+    }
     switch (s_gpu.prim) {
     case NV_PRIM_TRIANGLES:
         for (i = 0; i + 2 < n; i += 3) gpu_tri(s_gpu.idx[i], s_gpu.idx[i+1], s_gpu.idx[i+2], &nverts);
@@ -3111,6 +3409,35 @@ static void gpu_batch(void)
     default:
         return;
     }
+walked:
+    if (g_gl_check > 0 && g_walk_fast && nverts && g_nidx) {   /* testing: RECOMP_GL_CHECK=1 -- the quick index walk against the one by one */
+        static uint32_t *ci; static uint32_t cap; uint32_t q, bad = 0, nn = 0, nv2 = 0, sv_n = g_nidx;
+        static unsigned nbad, nchk;
+        uint32_t *sv = (uint32_t *)malloc((size_t)g_nidx * 4 * 2);
+        if (sv) {
+            for (q = 0; q < g_nidx; q++) { sv[q] = g_vidx[g_idx[q]]; }
+            if (cap < n * 3 + 16) { cap = n * 3 + 16; ci = (uint32_t *)realloc(ci, cap * 4); }
+            g_gen++; if (!g_gen) g_gen = 1;
+            g_nidx = 0;
+            {   uint32_t sn = 0; (void)sn;
+                switch (s_gpu.prim) {
+                case NV_PRIM_TRIANGLES: for (i = 0; i + 2 < n; i += 3) gpu_tri(s_gpu.idx[i], s_gpu.idx[i+1], s_gpu.idx[i+2], &nv2); break;
+                case NV_PRIM_TRIANGLE_STRIP: for (i = 0; i + 2 < n; i++) { if (i & 1) gpu_tri(s_gpu.idx[i+1], s_gpu.idx[i], s_gpu.idx[i+2], &nv2); else gpu_tri(s_gpu.idx[i], s_gpu.idx[i+1], s_gpu.idx[i+2], &nv2); } break;
+                case NV_PRIM_TRIANGLE_FAN: case NV_PRIM_POLYGON: for (i = 1; i + 1 < n; i++) gpu_tri(s_gpu.idx[0], s_gpu.idx[i], s_gpu.idx[i+1], &nv2); break;
+                default: break;
+                }
+            }
+            nn = g_nidx;
+            if (nn != sv_n) bad = 1;
+            else for (q = 0; q < nn; q++) if (g_vidx[g_idx[q]] != sv[q]) { bad = 1; break; }
+            nchk++;
+            if (bad && nbad++ < 20) fprintf(stderr, "  [GLCHECK] index walk differs: prim %u n %u: %u vs %u indices\n", s_gpu.prim, n, sv_n, nn);
+            if ((nchk & 4095) == 0) fprintf(stderr, "  [GLCHECK] %u walks checked, %u differ\n", nchk, nbad);
+            free(sv);
+            nverts = nv2;   /* (the one by one's from here) */
+        }
+    }
+    PT_ADD(PT_WALK, pt_w0);
     if (!g_nidx) return;
     if (s_3d.mode == 2 && s_vpd_len > 3) g_frame_3d = 1;
     if (g_wide_prev && s_3d.mode == 2 && s_vpd_len <= 3 && g_aspect > 1.34f) {
@@ -3537,7 +3864,7 @@ static void gpu_present(uint32_t base, uint32_t pitch)
         wide = g_aspect > 1.34f && g_frame_3d && !xbox_MoviePlaying() && g_ws_cam_tick != 0;
         gpu_draw_overlays(s, wide);
     }
-    g_fhash_cur ^= 1; g_fhash_n[g_fhash_cur] = 0;
+    g_fhash_cur ^= 1; g_fhash_n[g_fhash_cur] = 0; g_fhash_gen[g_fhash_cur]++;
     if (SDL_GetWindowFlags(g_win) & SDL_WINDOW_MINIMIZED) goto settings;
     SDL_GL_GetDrawableSize(g_win, &g_sc_w, &g_sc_h);
     if (g_sc_w < 8 || g_sc_h < 8) goto settings;
@@ -3612,6 +3939,17 @@ static void gpu_present(uint32_t base, uint32_t pitch)
         /* adaptive vsync where the driver has it, else plain */
         if (!g_vsync_on || SDL_GL_SetSwapInterval(-1) != 0) SDL_GL_SetSwapInterval(g_vsync_on ? 1 : 0);
         g_vsync_applied = g_vsync_on;
+    }
+    {   /* the swizzled textures' check tick (nv2a_sw3d.inc texc_epoch), as the Direct3D 11 renderer's: every 16 ms.
+         * (Never advanced here before: every texture was checked again on every run of commands -- several a frame --
+         * the largest part of the drawing thread's time on a phone.) RECOMP_GL_OLDTEXCHECK=1: as before */
+        static int old = -1; static LARGE_INTEGER tq, tf; LARGE_INTEGER tn;
+        if (old < 0) old = getenv("RECOMP_GL_OLDTEXCHECK") != NULL;
+        if (!old) {
+            if (!tf.QuadPart) QueryPerformanceFrequency(&tf);
+            QueryPerformanceCounter(&tn);
+            if (tn.QuadPart - tq.QuadPart >= tf.QuadPart / 60) { s_texc_frame++; tq = tn; }
+        }
     }
     frame_limit();
     SDL_GL_SwapWindow(g_win);

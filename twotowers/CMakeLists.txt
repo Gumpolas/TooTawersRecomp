@@ -116,10 +116,23 @@ set(GAME_SOURCES
 if(WIN32)
     list(APPEND GAME_SOURCES ${CMAKE_CURRENT_BINARY_DIR}/app.rc)
 endif()
+if(TT_ANDROID)
+    # Android (android/android-arm64.toolchain.cmake): the game as the NativeActivity's library, libtwotowers.so, with
+    # our own SDL2 (android/sdl_android.c) under the runtime's SDL calls
+    add_library(tt_sdl_android STATIC android/sdl_android.c android/android_main.c android/android_launcher.c android/android_tools.cpp android/env_cache.c)
+    target_include_directories(tt_sdl_android PUBLIC ${XBOXRECOMP_DIR}/src/third_party/SDL2/include PRIVATE ${XBOXRECOMP_DIR}/src/video/third_party ${XBOXRECOMP_DIR}/src/video)
+    target_link_libraries(tt_sdl_android PUBLIC android EGL GLESv3 log aaudio dl m)
+    set(TT_ANDROID_VERSION "0.5" CACHE STRING "the Android build's version (the launcher shows it)")
+    target_compile_definitions(tt_sdl_android PRIVATE TT_ANDROID_VERSION="${TT_ANDROID_VERSION}")
+    add_library(${PROJECT_NAME} SHARED ${GAME_SOURCES} ${RECOMP_GEN_SOURCES})
+    set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME twotowers)
+    target_link_options(${PROJECT_NAME} PRIVATE -Wl,--export-dynamic-symbol=ANativeActivity_onCreate -Wl,--no-undefined -Wl,--error-limit=0 -static-libstdc++)
+else()
 add_executable(${PROJECT_NAME} WIN32
     ${GAME_SOURCES}
     ${RECOMP_GEN_SOURCES}
 )
+endif()
 # (1.9.5) the game code's sin/cos/tan: our own (src/rc_fastmath.h), four
 # times as fast as the C library's x87 versions and as accurate (2.1: and all
 # of its math -- the same results on every machine, for online play)
@@ -179,7 +192,11 @@ else()
             -Wl,-rpath,/usr/local/lib -Wl,-rpath,/opt/homebrew/lib)
         set_target_properties(${PROJECT_NAME} PROPERTIES SKIP_BUILD_RPATH ON)
     else()
+        if(TT_ANDROID)
+            file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/exe_exports.map" "{ global: ANativeActivity_onCreate; JNI_OnLoad; local: *; };\n")
+        else()
         file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/exe_exports.map" "{ local: *; };\n")
+        endif()
         target_link_options(${PROJECT_NAME} PRIVATE "-Wl,--version-script=${CMAKE_CURRENT_BINARY_DIR}/exe_exports.map")
         # optional bundled libraries live in lib/ beside the executable; only
         # that (not the build tree's library paths) goes into the binary
@@ -241,7 +258,7 @@ target_link_libraries(twotowers_launcher PRIVATE comctl32 comdlg32 shell32 ole32
 if(MINGW)
     target_link_options(twotowers_launcher PRIVATE -static -municode)
 endif()
-else()
+elseif(NOT TT_ANDROID)
 # Linux: twotowers-setup (disc check/extraction, a few ini settings), run by
 # TwoTowers.sh. Statically linked C++ runtime so it runs on older systems.
 add_executable(twotowers-setup src/linux_setup.cpp tools/ultra_textures/bc7enc.cpp tools/ultra_textures/bc7decomp.cpp tools/ultra_textures/lodepng.cpp)

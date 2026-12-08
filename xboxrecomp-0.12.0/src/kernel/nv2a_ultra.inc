@@ -900,6 +900,47 @@ static HANDLE g_uq_ev;
 static CRITICAL_SECTION g_uq_lock;
 static volatile LONG g_uq_started;
 
+/* (Android) a graphics chip with no BC7 (most phones'): each picture decoded here, on the loading thread, to plain
+ * RGBA -- from the mip level no larger than RECOMP_ULTRA_MAXSIZE (1024 on a phone) -- set by the renderer */
+static int g_ultra_rgba;
+#define ULTRA_FMT_RGBA 0x41424752u
+#if defined(__ANDROID__)
+extern int tt_bc7_unpack(const void *block, void *rgba64);
+#else
+static int tt_bc7_unpack(const void *block, void *rgba64) { (void)block; memset(rgba64, 0, 64); return 0; }
+#endif
+static int ultra_to_rgba(UltraFile *u)
+{
+    uint32_t cap = 1024, W = u->w, H = u->h, l, skip = 0, off = 0, total = 0, out = 0, lv;
+    const char *e = getenv("RECOMP_ULTRA_MAXSIZE");
+    uint8_t *rgba;
+    if (e && atoi(e) >= 64) cap = (uint32_t)atoi(e);
+    while ((W > cap || H > cap) && skip + 1 < u->levels && W > 4 && H > 4) {
+        off += ((W + 3) / 4) * ((H + 3) / 4) * 16; W /= 2; H /= 2; skip++;
+    }
+    lv = u->levels - skip;
+    { uint32_t w2 = W, h2 = H; for (l = 0; l < lv; l++) { total += w2 * h2 * 4; w2 = w2 > 1 ? w2 / 2 : 1; h2 = h2 > 1 ? h2 / 2 : 1; } }
+    rgba = (uint8_t *)malloc(total);
+    if (!rgba) return 0;
+    {
+        uint32_t w2 = W, h2 = H;
+        for (l = 0; l < lv; l++) {
+            uint32_t bx, by, bw = (w2 + 3) / 4, bh = (h2 + 3) / 4;
+            uint8_t blk[64];
+            for (by = 0; by < bh; by++) for (bx = 0; bx < bw; bx++) {
+                uint32_t r, c;
+                tt_bc7_unpack(u->data + off + (by * bw + bx) * 16, blk);
+                for (r = 0; r < 4 && by * 4 + r < h2; r++) for (c = 0; c < 4 && bx * 4 + c < w2; c++)
+                    memcpy(rgba + out + (((by * 4 + r) * w2) + bx * 4 + c) * 4, blk + (r * 4 + c) * 4, 4);
+            }
+            off += bw * bh * 16; out += w2 * h2 * 4;
+            w2 = w2 > 1 ? w2 / 2 : 1; h2 = h2 > 1 ? h2 / 2 : 1;
+        }
+    }
+    free(u->data);
+    u->data = rgba; u->size = total; u->w = W; u->h = H; u->levels = lv; u->fmt = ULTRA_FMT_RGBA;
+    return 1;
+}
 static int ultra_read(int idx)
 {
     char p[700];
@@ -961,6 +1002,7 @@ static int ultra_read(int idx)
     if (fread(u->data, 1, total, f) != total) { fclose(f); free(u->data); u->data = NULL; return 0; }
     fclose(f);
     u->size = total; u->w = w; u->h = h; u->levels = mc; u->fmt = fmt;
+    if (g_ultra_rgba && !ultra_to_rgba(u)) { free(u->data); u->data = NULL; return 0; }
     return 1;
 }
 static DWORD WINAPI ultra_thread(LPVOID arg)
@@ -1000,7 +1042,11 @@ static uint64_t g_ultra_bytes, g_ultra_clock;
 static uint64_t ultra_budget(void)
 {
     static uint64_t b;
+#if defined(__ANDROID__)
+    if (!b) { const char *e = getenv("RECOMP_ULTRA_MB"); b = (uint64_t)(e && atoi(e) > 64 ? atoi(e) : 400) << 20; }   /* (a phone's memory) */
+#else
     if (!b) { const char *e = getenv("RECOMP_ULTRA_MB"); b = (uint64_t)(e && atoi(e) > 64 ? atoi(e) : 1536) << 20; }
+#endif
     return b;
 }
 

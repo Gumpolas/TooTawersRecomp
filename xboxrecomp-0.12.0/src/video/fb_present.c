@@ -1210,9 +1210,14 @@ sdl_failed:
         }
     }
     if (want_gl) {
+#if defined(__ANDROID__)
+        int es = 1;
+#else
+        int es = getenv("RECOMP_GLES") && getenv("RECOMP_GLES")[0] == '1';   /* (testing the Android path) */
+#endif
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
-        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
-        SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, es ? 2 : 3);
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, es ? SDL_GL_CONTEXT_PROFILE_ES : SDL_GL_CONTEXT_PROFILE_CORE);
 #if defined(__APPLE__)
         /* macOS gives a core context (OpenGL 4.1) only forward-compatible */
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_FORWARD_COMPATIBLE_FLAG);

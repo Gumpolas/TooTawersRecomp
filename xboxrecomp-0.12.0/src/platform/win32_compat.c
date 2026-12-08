@@ -30,6 +30,11 @@
 #include <sched.h>
 #include <fenv.h>
 #include <sys/mman.h>
+#include <sys/resource.h>
+#if defined(__ANDROID__)
+#include <sys/syscall.h>
+static void tt_android_thread_end(int sig) { (void)sig; pthread_exit(NULL); }
+#endif
 
 /* address -> length registry for mapped views (defined further down) */
 void view_register(void *addr, size_t len);
@@ -900,7 +905,12 @@ BOOL TerminateThread(HANDLE h, DWORD exitCode)
 {
     w32_object *o = obj_get(h);
     if (!o || o->kind != K_THREAD) return FALSE;
+#if defined(__ANDROID__)
+    { static int once; if (!once) { struct sigaction sa; memset(&sa, 0, sizeof sa); sa.sa_handler = tt_android_thread_end; sigaction(SIGUSR2, &sa, NULL); once = 1; } }
+    pthread_kill(o->thread, SIGUSR2);   /* (Android: no pthread_cancel; the handler ends the thread) */
+#else
     pthread_cancel(o->thread);
+#endif
     pthread_mutex_lock(&o->lock);
     o->exit_code = exitCode;
     o->exited    = 1;
@@ -1497,6 +1507,8 @@ VOID SecureZeroMemory(PVOID ptr, SIZE_T cnt)
 {
 #if defined(__APPLE__)
     memset_s(ptr, cnt, 0, cnt);
+#elif defined(__ANDROID__)
+    volatile unsigned char *v = (volatile unsigned char *)ptr; while (cnt--) *v++ = 0;
 #else
     explicit_bzero(ptr, cnt);
 #endif
@@ -1715,8 +1727,13 @@ int MessageBoxA(HWND h, LPCSTR text, LPCSTR caption, UINT type)
      * do nothing at all */
     if ((type & 0xF0u) == 0x10u) {
         typedef int (*smb_fn)(unsigned flags, const char *title, const char *msg, void *win);
+#if defined(__ANDROID__)
+        extern int tt_android_message(unsigned flags, const char *title, const char *msg, void *win);
+        smb_fn f = tt_android_message;   /* (Android: drawn by the app itself, android_main.c) */
+#else
         smb_fn f = (smb_fn)dlsym(RTLD_DEFAULT, "SDL_ShowSimpleMessageBox");
-#if !defined(__APPLE__)
+#endif
+#if !defined(__APPLE__) && !defined(__ANDROID__)
         if (!getenv("DISPLAY") && !getenv("WAYLAND_DISPLAY")) f = NULL;
 #endif
 #if defined(HAVE_X11_BOX)
@@ -1891,6 +1908,9 @@ static int anon_map_fd(const char *name)
     int fd = shm_open(shm_name, O_CREAT | O_RDWR | O_EXCL, 0600);
     if (fd >= 0) shm_unlink(shm_name);
     return fd;
+#elif defined(__ANDROID__)
+    /* (Android, API 26: memfd_create's raw system call; libc's wrapper came at API 30) */
+    return (int)syscall(__NR_memfd_create, name ? name : "xbox_map", 0);
 #else
     return memfd_create(name ? name : "xbox_map", 0);
 #endif
@@ -2266,9 +2286,90 @@ static void veh_to_uc(ucontext_t *uc, const CONTEXT *c)
     g[REG_R14] = (greg_t)c->R14; g[REG_R15] = (greg_t)c->R15;
     g[REG_RIP] = (greg_t)c->Rip; g[REG_EFL] = (greg_t)c->EFlags;
 }
+#elif defined(__aarch64__) && defined(__linux__)
+/* (Android, arm64) the same, from arm64's signal frame; whether the fault was a write from the exception
+ * syndrome register the kernel adds to the frame (ESR_EL1, its WnR bit) */
+#include <ucontext.h>
+static int arm64_fault_is_write(const ucontext_t *uc)
+{
+    const uint8_t *p = (const uint8_t *)uc->uc_mcontext.__reserved, *end = p + sizeof uc->uc_mcontext.__reserved;
+    while (p + 8 <= end) {
+        uint32_t magic = *(const uint32_t *)p, size = *(const uint32_t *)(p + 4);
+        if (!magic || size < 8) break;
+        if (magic == 0x45535201u && size >= 16) {   /* ESR_MAGIC */
+            uint64_t esr = *(const uint64_t *)(p + 8);
+            return (int)((esr >> 6) & 1);
+        }
+        p += size;
+    }
+    return -1;
+}
+#define VEH_ERR(uc) (arm64_fault_is_write(uc) > 0 ? 2 : 0)
+static void veh_from_uc(CONTEXT *c, const ucontext_t *uc)
+{
+    int i;
+    memset(c, 0, sizeof *c);
+    for (i = 0; i < 31; i++) c->X[i] = uc->uc_mcontext.regs[i];
+    c->Sp = uc->uc_mcontext.sp; c->Rip = uc->uc_mcontext.pc; c->Pstate = uc->uc_mcontext.pstate;
+    c->Rsp = c->Sp;
+    c->MmioIsWrite = arm64_fault_is_write(uc);
+}
+static void veh_to_uc(ucontext_t *uc, const CONTEXT *c)
+{
+    int i;
+    for (i = 0; i < 31; i++) uc->uc_mcontext.regs[i] = c->X[i];
+    uc->uc_mcontext.sp = c->Sp; uc->uc_mcontext.pc = c->Rip; uc->uc_mcontext.pstate = c->Pstate;
+}
 #endif
 
-#if defined(__x86_64__) && (defined(__APPLE__) || defined(__linux__))
+#if defined(__aarch64__) && defined(__linux__)
+void xbox_WatchArm(void *host_word) { (void)host_word; }   /* (the PC builds' write watches: x86 only) */
+static void veh_signal(int sig, siginfo_t *si, void *ucv)
+{
+    ucontext_t *uc = (ucontext_t *)ucv;
+    EXCEPTION_RECORD er;
+    CONTEXT ctx;
+    EXCEPTION_POINTERS ep;
+    int i, n, saved_errno = errno;
+    memset(&er, 0, sizeof er);
+    veh_from_uc(&ctx, uc);
+    er.ExceptionAddress = (PVOID)(uintptr_t)ctx.Rip;
+    switch (sig) {
+    case SIGSEGV: case SIGBUS:
+        er.ExceptionCode = EXCEPTION_ACCESS_VIOLATION;
+        er.NumberParameters = 2;
+        er.ExceptionInformation[0] = ctx.MmioIsWrite > 0 ? 1 : 0;
+        er.ExceptionInformation[1] = (ULONG_PTR)si->si_addr;
+        break;
+    case SIGTRAP: er.ExceptionCode = EXCEPTION_BREAKPOINT; break;
+    case SIGFPE: er.ExceptionCode = EXCEPTION_FLT_INVALID_OPERATION; break;
+    default: er.ExceptionCode = EXCEPTION_ILLEGAL_INSTRUCTION; break;
+    }
+    ep.ExceptionRecord = &er;
+    ep.ContextRecord = &ctx;
+    n = s_veh_n;
+    for (i = 0; i < n; i++) {
+        PVECTORED_EXCEPTION_HANDLER h = s_veh[i];
+        if (h && h(&ep) == EXCEPTION_CONTINUE_EXECUTION) { veh_to_uc(uc, &ctx); errno = saved_errno; return; }
+    }
+    if (s_unhandled_filter && s_unhandled_filter(&ep) == EXCEPTION_CONTINUE_EXECUTION) { veh_to_uc(uc, &ctx); errno = saved_errno; return; }
+    signal(sig, SIG_DFL);
+    errno = saved_errno;
+}
+static void veh_install(void)
+{
+    static const int sigs[] = { SIGSEGV, SIGBUS, SIGTRAP, SIGFPE, SIGILL };
+    struct sigaction sa;
+    size_t i;
+    if (s_veh_installed) return;
+    s_veh_installed = 1;
+    memset(&sa, 0, sizeof sa);
+    sa.sa_sigaction = veh_signal;
+    sa.sa_flags = SA_SIGINFO | SA_NODEFER | SA_ONSTACK;
+    sigemptyset(&sa.sa_mask);
+    for (i = 0; i < sizeof sigs / sizeof sigs[0]; i++) sigaction(sigs[i], &sa, NULL);
+}
+#elif defined(__x86_64__) && (defined(__APPLE__) || defined(__linux__))
 /* (1.9.5) testing: write watches on guest words (xbox_WatchArm, re-armed by
  * the caller; up to 8, e.g. one word's aliases): the first write to a
  * watched page each time it is armed is let through; one to the word itself
@@ -2488,6 +2589,35 @@ BOOL GetProcessAffinityMask(HANDLE process, DWORD_PTR *procMask, DWORD_PTR *sysM
     return TRUE;
 }
 #endif
+/* (Android) the threads that carry the game -- its own threads, the GPU commands' -- on the phone's fast cores
+ * (a phone's cores are a fast cluster and a slow one; left to the system, a busy thread can sit on a slow core
+ * for a while) and a little ahead of the rest. TT_FASTCORES=0 (the F10 menu's Phone page): left to the system. */
+void xbox_HostFastThread(void)
+{
+#if defined(__ANDROID__)
+    static cpu_set_t fast;
+    static int nfast = -1;
+    const char *e = getenv("TT_FASTCORES");
+    if (nfast < 0) {
+        long mx[64], top = 0;
+        int n = (int)sysconf(_SC_NPROCESSORS_CONF), a;
+        if (n > 64) n = 64;
+        for (a = 0; a < n; a++) {
+            char pth[96]; FILE *f; long v = 0;
+            snprintf(pth, sizeof pth, "/sys/devices/system/cpu/cpu%d/cpufreq/cpuinfo_max_freq", a);
+            if ((f = fopen(pth, "r"))) { if (fscanf(f, "%ld", &v) != 1) v = 0; fclose(f); }
+            mx[a] = v; if (v > top) top = v;
+        }
+        CPU_ZERO(&fast); nfast = 0;
+        for (a = 0; a < n; a++) if (top > 0 && mx[a] >= top * 85 / 100) { CPU_SET(a, &fast); nfast++; }
+        if (nfast >= n) nfast = 0;   /* (all alike: nothing to choose) */
+        fprintf(stderr, "  [CPU] %d cores, %d fast ones (%ld MHz)%s\n", n, nfast, top / 1000, e && e[0] == '0' ? "; not kept to them (TT_FASTCORES=0)" : "");
+    }
+    if (e && e[0] == '0') return;
+    if (nfast > 0) sched_setaffinity(0, sizeof fast, &fast);
+    setpriority(PRIO_PROCESS, 0, -4);
+#endif
+}
 DWORD_PTR SetThreadAffinityMask(HANDLE thread, DWORD_PTR mask)
 {
 #if defined(__APPLE__)
@@ -2501,14 +2631,49 @@ DWORD_PTR SetThreadAffinityMask(HANDLE thread, DWORD_PTR mask)
     int i;
     DWORD_PTR old = 0;
     (void)thread;
+#if defined(__ANDROID__)
+    {   /* (Android) a phone's cores are not alike (cpu0 is usually one of the small, slow ones): the mask's bits are
+         * taken in the order of the cores' speed -- bit 0, the game's own core, is the fastest one */
+        static int order[64], ncpu = -1;
+        if (ncpu < 0) {
+            long mx[64];
+            int n = (int)sysconf(_SC_NPROCESSORS_CONF), a, b;
+            if (n < 1) n = 1;
+            if (n > 64) n = 64;
+            for (a = 0; a < n; a++) {
+                char pth[96]; FILE *f; long v = 0;
+                snprintf(pth, sizeof pth, "/sys/devices/system/cpu/cpu%d/cpufreq/cpuinfo_max_freq", a);
+                if ((f = fopen(pth, "r"))) { if (fscanf(f, "%ld", &v) != 1) v = 0; fclose(f); }
+                mx[a] = v; order[a] = a;
+            }
+            for (a = 0; a < n; a++) for (b = a + 1; b < n; b++)   /* fastest first; the higher-numbered first among equals */
+                if (mx[order[b]] > mx[order[a]] || (mx[order[b]] == mx[order[a]] && order[b] > order[a])) { int t = order[a]; order[a] = order[b]; order[b] = t; }
+            ncpu = n;
+            fprintf(stderr, "  [CPU] %d cores; the game's own: cpu%d (%ld MHz)\n", n, order[0], mx[order[0]] / 1000);
+        }
+        CPU_ZERO(&cs);
+        for (i = 0; i < ncpu && i < (int)(sizeof(DWORD_PTR) * 8); i++)
+            if (mask & ((DWORD_PTR)1 << i)) CPU_SET(order[i], &cs);
+        if (sched_setaffinity(0, sizeof cs, &cs) != 0) return 0;
+        return 1;
+    }
+#endif
     CPU_ZERO(&cs);
+#if defined(__ANDROID__)
+    if (sched_getaffinity(0, sizeof cs, &cs) == 0)
+#else
     if (pthread_getaffinity_np(pthread_self(), sizeof cs, &cs) == 0)
+#endif
         for (i = 0; i < (int)(sizeof(DWORD_PTR) * 8) && i < CPU_SETSIZE; i++)
             if (CPU_ISSET(i, &cs)) old |= (DWORD_PTR)1 << i;
     CPU_ZERO(&cs);
     for (i = 0; i < (int)(sizeof(DWORD_PTR) * 8) && i < CPU_SETSIZE; i++)
         if (mask & ((DWORD_PTR)1 << i)) CPU_SET(i, &cs);
+#if defined(__ANDROID__)
+    if (sched_setaffinity(0, sizeof cs, &cs) != 0) return 0;
+#else
     if (pthread_setaffinity_np(pthread_self(), sizeof cs, &cs) != 0) return 0;
+#endif
     return old ? old : 1;
 }
 #endif

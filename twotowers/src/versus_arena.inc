@@ -51,7 +51,7 @@ static void vs_arena_load(void)
     /* The generated headers cannot include stdio.h: use the existing opaque CRT ABI. */
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wbuiltin-requires-header"
-    extern void *fopen(const char *, const char *); extern char *fgets(char *, int, void *); extern int fclose(void *);
+    TT_LIBC(void *fopen(const char *, const char *)) TT_LIBC(char *fgets(char *, int, void *)) TT_LIBC(int fclose(void *))
 #pragma clang diagnostic pop
     unsigned lv = MEM32(0x1BB2A4u); char path[512], line[1024], section[40] = ""; void *fp;
     int bad[10] = { 0 }, row = 0, arena_level = -1, camera_keys = 0;
