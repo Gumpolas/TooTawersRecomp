@@ -40,28 +40,23 @@ Updating from 2.0.3 or earlier: unpack over your old folder, or into a new one a
 
 ## What's new in 2.0.4
 
-**Versus** (with thanks to [The128ReBits](https://github.com/The128ReBits), PR #25)
-- New Versus menu, fully clickable with the mouse
-- Adds damage counters in Versus mode
+**Versus improvements** (with thanks to [The128ReBits](https://github.com/The128ReBits), PR #25)
+- New Versus menu with improved character and map selection. Includes four new Versus characters such as the Uruk and Rohan Archer's, and also the Rohan Warrior and the Uruk-Hai.
+- Hero's Vs. Villain's mode. 
+- Damage counters in Versus mode
 - Camera improvements
 - Spawn improvements
-- Amon Hen, Fangorn, Plains of Rohan and Gates of Moria can be explored again
 - New end of match screen: Rematch, Swap sides or Change heroes
-- Smarter CPU players: they move around and use their blades instead of only shooting arrows
-- Players are no longer pulled back toward each other
-- The stab only works on players who are on the ground; players 3 and 4 can stab and be stabbed
-- Player colours in matches now match the Versus menu, and the menu shows team colours in 2 vs 2
-- Players 3 and 4 can deal and take arrow damage, with damage counters
-- F7 scoreboard supports Heroes vs Villains
+- Improved CPU bots: they move around and attack more often
+- The stab/finishing move only works on players who have been downed; player 3 and 4 stab guard improvements
 - Versus text in German, Italian and French
 
 **Co-op**
-- Sharku now goes after every player, not only player 1
-- Hero select fixes: picks are no longer undone and every player can choose a hero
-- Fixed player 1 looking broken in cutscenes when player 2 plays an extra hero
-- Players 3 and 4's Perfect meter is centred
+- Sharku/Warg boss can now attack every player and not just player 1
+- Cut scene improvements for extra hero's 
+- Players 3 and 4's Perfect meter texture improvements
 
-**Textures** (idea by [markaddo-stack](https://github.com/markaddo-stack))
+**Texture Improvements** (idea and credit to [markaddo-stack](https://github.com/markaddo-stack))
 - New `textures_custom` folder: replace any texture in the game
 - A folder for every character, level and menu screen, listing its texture IDs
 - Texture dumping to find any texture's ID
@@ -73,13 +68,11 @@ Updating from 2.0.3 or earlier: unpack over your old folder, or into a new one a
 **Menus**
 - Frame rate choices in Display options match the F10 menu
 - Smoother mouse sensitivity slider
-- Impossible difficulty no longer turns itself on when hovering over it
+- Impossible difficulty can no longer turns itself on when hovering over it
 - Faster Versus menu
 
 **Other fixes**
-- Fixed black screens when starting a new Versus match or opening Options
-- Impossible: enemies now go down on the third hit
-- Windows: fixed a silent crash at startup on some systems
+- Impossible Difficulty: Players now go down with three hits instead of 2. 
 
 ## Known issues (2.0.4)
 - Versus: the maps were not made for these modes, so a player's start can sometimes land inside a wall or other scenery. Restart the round if it happens.
