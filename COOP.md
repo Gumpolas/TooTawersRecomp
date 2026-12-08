@@ -1,13 +1,14 @@
 # Couch co-op/Versus modes for The Two Towers Recompiled
 
-** Co-op is not fully playable with the extra heroes mod. It is recommended to play co op with only the four main heroes. The extra characters are playable, but they do not show up in cut scenes properly yet. Even with player 1 as a main hero and player 2 as an extra hero, the in game cut scenes don't show the proper animations for both hero's. Some HUD elements might not show correctly with the extra heros as well (Sauron as player 2 shows his ammo hud for both players)
+**Co-op is fully playable with the extra hero's mod. Four players requires the extra hero's mod to be enabled. With the way that the fourth unlock able character works (Isildur), it is impossible to play the game with four players without having unlocked the character first by completing the game.
 
-** Cave troll battles and Versus only/exclusive modes and hero's require the extra hero's mod to be enabled. Some crashes may occur during a versus match after playing multiple versus matches in a row. 
+** Cave troll battles and Versus only/exclusive modes and hero's require the extra hero's mod to be enabled.  
 
 ** Versus/co op black screen: If you ever experience a black screen when clicking on co op from the main menu or starting a game in versus mode, wait a few seconds and then press select on keyboard/A on controller, then wait another second and press select or A again, and it will load you into the co op save screen or the correct versus map. Press it too fast/soon and it will load the first level and its cutscene and you won't be able to skip it, so be careful. Once loaded into a versus game, backing out to the versus menu will not cause this problem to happen again when pressing "start". **
 
-** It is recommended to set the aspect ratio setting to 4:3 for co-op, so that the hud doesn't move around. This only affects the HUD(regardless of the hud in widescreen option).
+** It is recommended to set the aspect ratio setting to 4:3 for co-op, so that the hud doesn't move around. This only affects the HUD(regardless of the hud in widescreen option). Co op camera modes can also be adjusted for Versus modes, as well as controller options. 
 
+** Press f7 in versus mode to access the in game leaderboard 
 
 Two players on one PC play the story levels together. They share one camera, and each player has their own
 hero, controller, weapons, health, ammo, experience and upgrades. There is no networking: one game runs, with a
