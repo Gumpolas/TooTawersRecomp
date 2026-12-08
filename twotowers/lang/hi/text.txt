@@ -2151,3 +2151,7 @@ L:Win a Team Deathmatch match as the orange team.	नारंगी टीम �
 L:The Red Banner	लाल ध्वज
 L:Win a Team Deathmatch match as the red team.	लाल टीम के रूप में एक टीम डेथमैच जीतें।
 L:Press F10 in game for more settings.	और सेटिंग्स के लिए गेम में F10 दबाएँ।
+L:HEROES	नायक
+L:VILLAINS	खलनायक
+L:HEROES VS VILLAINS	नायक बनाम खलनायक
+L:{A} {1} - {2} {B}   ({3} / {4} more to win)	{A} {1} - {2} {B}   ({3} / {4} बाकी)

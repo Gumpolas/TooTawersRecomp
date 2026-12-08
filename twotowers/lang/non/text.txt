@@ -2151,3 +2151,7 @@ L:Win a Team Deathmatch match as the orange team.	Vinn sveitarbardaga til bana m
 L:The Red Banner	Rauða merkit
 L:Win a Team Deathmatch match as the red team.	Vinn sveitarbardaga til bana með rauðu sveitinni.
 L:Press F10 in game for more settings.	Ýt á F10 í leiknum fyrir fleiri stillingar.
+L:HEROES	HETJUR
+L:VILLAINS	ILLMENNI
+L:HEROES VS VILLAINS	HETJUR GEGN ILLMENNUM
+L:{A} {1} - {2} {B}   ({3} / {4} more to win)	{A} {1} - {2} {B}   ({3} / {4} eptir)

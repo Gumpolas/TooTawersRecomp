@@ -2151,3 +2151,7 @@ L:Win a Team Deathmatch match as the orange team.	Vinn en lag-deathmatch som det
 L:The Red Banner	Det röda baneret
 L:Win a Team Deathmatch match as the red team.	Vinn en lag-deathmatch som det röda laget.
 L:Press F10 in game for more settings.	Tryck F10 i spelet för fler inställningar.
+L:HEROES	HJÄLTAR
+L:VILLAINS	SKURKAR
+L:HEROES VS VILLAINS	HJÄLTAR MOT SKURKAR
+L:{A} {1} - {2} {B}   ({3} / {4} more to win)	{A} {1} - {2} {B}   ({3} / {4} kvar)

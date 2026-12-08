@@ -854,6 +854,9 @@ static uint32_t sheet_partner(uint32_t h)
     for (i = 0; i < 4; i++) if (k_sheet[i][0] == h) return k_sheet[i][1];
     return 0;
 }
+/* (2.0.4) a light sheet stage: one of the heroes' four, or the shared one most others are drawn with (95BF9CC5) */
+#define SHEET_SHARED 0x95BF9CC5u
+static int sheet_is(uint32_t h) { return h && (sheet_partner(h) || h == SHEET_SHARED); }
 /* set by the game each frame: 0 the game's draws as they are, 1 the select wheel, 2 a level with a guest as hero 4 */
 static volatile int g_sheet_mode;
 void xbox_SheetSetMode(int m) { g_sheet_mode = m; }
@@ -891,7 +894,7 @@ static void sheet_log(const uint32_t *hk, int n)
     static int on = -1;
     if (on < 0) on = getenv("RECOMP_SHEETLOG") != NULL;
     if (!on) return;
-    for (i = 0; i < n; i++) if (sheet_partner(hk[i])) any = 1;
+    for (i = 1; i < n; i++) if (sheet_is(hk[i])) any = 1;
     if (!any) return;
     for (q = 0; q < ns; q++) if (!memcmp(seen[q], hk, 16)) return;
     if (ns < 256) memcpy(seen[ns++], hk, 16);
@@ -1097,8 +1100,9 @@ void xbox_TexCatSetFolder(int tag, const char *name)   /* (its folder made, with
                    "The pictures in originals are never used: they are there to start from.\n", bn, bn, bn);
         if (strncmp(name, "Versus menu", 11))   /* (2.0.4) a skin's own light sheet (nv2a_ultra.inc ultra_custom_sheet) */
             fprintf(f, "\nA shine of his own: a picture named after a skin's ID with \"_sheet\" on the end (\"24F5177B_sheet.png\")\n"
-                       "is that skin's light sheet: black no shine, white full shine. Paint it over a copy of the skin so the shine lands\n"
-                       "in the right places. It shows on him alone, in play and on the character select's wheel.\n");
+                       "is that skin's light sheet: black no shine, white full shine. originals has one to start from for each skin\n"
+                       "(<ID>_sheet.png, made as the game draws him): copy it here, keep the name, and paint it. It shows on everyone\n"
+                       "drawn with that skin, in play and on the character select's wheel, also on those the game gives no shine at all.\n");
         fclose(f);
     }
 }
@@ -1193,6 +1197,56 @@ static void texcat_note_t(uint32_t h, uint32_t w, uint32_t hh, const uint32_t *a
     if (argb && stat(p, &st) != 0 && s_texdump_png) s_texdump_png(p, argb, (int)w, (int)hh);
 }
 
+/* (2.0.4) dumping: each character skin's light sheet, black and white, as originals/<skin ID>_sheet.png -- to copy out and
+ * paint (nv2a_ultra.inc ultra_custom_sheet). A skin drawn with its own hero's sheet: that sheet (its alpha, the shine);
+ * any other (a sheet borrowed from a hero, the shared one, or none: npc = the game gives it no shine) a start made from
+ * the skin: brighter where it is bright and grey (metal), as the heroes' own sheets are (fitted to the three heroes'
+ * sheets: 0.055 + 0.23 L + 0.8 L^2 - 0.04 S, less over L 0.65: white cloth is not metal). Once a skin, in the folder of the one drawn with it */
+static const uint32_t *texc_argb_of(uint32_t h, uint32_t *w, uint32_t *hh)
+{
+    int i;
+    for (i = 0; i < TEXC_SLOTS; i++) if (s_texc[i].argb && s_texc[i].hash == h) { *w = s_texc[i].w; *hh = s_texc[i].h; return s_texc[i].argb; }
+    return NULL;
+}
+static void sheet_dump(const uint32_t *hk, int npc)
+{
+    static struct { uint32_t tag, skin; } seen[4096]; static int ns;
+    uint32_t tag = s_tc_tag, w = 0, h = 0, sw = 0, sh = 0, i; int k, sk = -1, q;
+    const uint32_t *argb, *sa = NULL; const char *fo; char p[900]; struct stat st; uint32_t *out; FILE *f;
+    if (!tag || tag >= 4096 || !(fo = s_tc_folder[tag]) || !hk[0] || !s_texdump_png) return;
+    for (k = 1; k < 4; k++) if (sheet_is(hk[k])) { sk = k; break; }
+    if (sk < 0 && !npc) return;
+    for (q = 0; q < ns; q++) if (seen[q].tag == tag && seen[q].skin == hk[0]) return;
+    if (!(argb = texc_argb_of(hk[0], &w, &h)) || w < 8 || h < 8) return;   /* (not decoded yet: next time) */
+    if (sk >= 0 && sheet_partner(hk[sk]) == hk[0] && !(sa = texc_argb_of(hk[sk], &sw, &sh))) return;
+    if (ns < 4096) { seen[ns].tag = tag; seen[ns].skin = hk[0]; ns++; }
+    snprintf(p, sizeof p, "%s/originals/%08X_sheet.png", fo, hk[0]);
+    if (stat(p, &st) == 0) return;
+    if (sa) { w = sw; h = sh; }
+    if (!(out = (uint32_t *)malloc((size_t)w * h * 4))) return;
+    for (i = 0; i < w * h; i++) {
+        uint32_t v;
+        if (sa) v = sa[i] >> 24;
+        else {
+            uint32_t c = argb[i]; float r = ((c >> 16) & 255) / 255.0f, g = ((c >> 8) & 255) / 255.0f, b = (c & 255) / 255.0f;
+            float mx = fmaxf(r, fmaxf(g, b)), mn = fminf(r, fminf(g, b)), L = 0.299f * r + 0.587f * g + 0.114f * b, S = mx > 0.001f ? (mx - mn) / mx : 0.0f;
+            float a = 0.055f + 0.23f * L + 0.8f * L * L - 0.04f * S;
+            if (L > 0.65f) a *= 1.0f - 0.6f * (L - 0.65f) / 0.35f;   /* (white cloth, hair and beards: some, not full) */
+            v = (uint32_t)(fminf(fmaxf(a, 0.0f), 1.0f) * 255.0f + 0.5f);
+        }
+        out[i] = 0xFF000000u | (v << 16) | (v << 8) | v;
+    }
+    snprintf(p, sizeof p, "%s/originals", fo); texdump_mkdirs(p);
+    snprintf(p, sizeof p, "%s/originals/%08X_sheet.png", fo, hk[0]);
+    s_texdump_png(p, out, (int)w, (int)h);
+    free(out);
+    snprintf(p, sizeof p, "%s/_texture_IDs.txt", fo);
+    if ((f = fopen(p, "a"))) {
+        fprintf(f, "%08X   %ux%u   originals/%08X_sheet.png   the shine of %08X (black none, white full): copy it here, keep the name, paint it%s\n",
+                hk[0], w, h, hk[0], hk[0], sa ? " (his own sheet)" : " (a start made from the skin)");
+        fclose(f);
+    }
+}
 /* (1.9.5) A whole texture decoded at once, giving exactly what
  * sample_texture gives texel by texel: a DXT block decoded once for its 16
  * texels (texel by texel it was decoded 16 times), a swizzled texture's
@@ -1675,6 +1729,30 @@ static struct {
     CIn fA, fB, fC, fD, fE, fF, fG;
 } s_cp;
 static CIn cin_decode(uint32_t b) { CIn c; c.reg = b & 0xF; c.alpha = (b >> 4) & 1; c.map = (b >> 5) & 7; return c; }
+/* (2.0.4, testing) RECOMP_COMBLOG=1: each skin's (stage 0's texture) draw program once: the stages' textures and modes,
+ * the combiner's inputs (register, .a for alpha) and the final combiner's, to see where a character's shine comes from */
+static void comb_log(const uint32_t *hk)
+{
+    static int on = -1; static uint32_t seen[512]; static int ns; int i, q; uint32_t key;
+    static const char *const rn[16] = { "0", "c0", "c1", "fog", "v0", "v1", "?6", "?7", "t0", "t1", "t2", "t3", "r0", "r1", "v1+r0", "EF" };
+    if (on < 0) on = getenv("RECOMP_COMBLOG") != NULL;
+    if (!on || !hk[0]) return;
+    key = hk[0] ^ (s_3d.comb_ctl * 2654435761u) ^ (s_3d.c_icw[0] * 40503u) ^ hk[1] ^ (hk[2] << 1) ^ (hk[3] << 2);
+    for (q = 0; q < ns && seen[q] != key; q++) {}
+    if (q < ns || ns >= 512) return;
+    seen[ns++] = key;
+    fprintf(stderr, "  [COMB] t0 %08X t1 %08X t2 %08X t3 %08X modes %u %u %u %u | stages %d:", hk[0], hk[1], hk[2], hk[3],
+            s_stage[0].mode, s_stage[1].mode, s_stage[2].mode, s_stage[3].mode, s_cp.n);
+    for (i = 0; i < s_cp.n && i < 8; i++) { const CStage *S = &s_cp.st[i]; int j;
+        fprintf(stderr, " [rgb"); for (j = 0; j < 4; j++) fprintf(stderr, " %s%s", rn[S->c[j].reg], S->c[j].alpha ? ".a" : "");
+        fprintf(stderr, " ->%s,%s,%s a", rn[S->dab], rn[S->dcd], rn[S->dsum]); for (j = 0; j < 4; j++) fprintf(stderr, " %s%s", rn[S->a[j].reg], S->a[j].alpha ? ".a" : "");
+        fprintf(stderr, " ->%s,%s,%s]", rn[S->aab], rn[S->acd], rn[S->asum]); }
+    if (s_cp.has_final) fprintf(stderr, " final A %s%s B %s%s C %s%s D %s%s E %s%s F %s%s G %s%s", rn[s_cp.fA.reg], s_cp.fA.alpha ? ".a" : "",
+        rn[s_cp.fB.reg], s_cp.fB.alpha ? ".a" : "", rn[s_cp.fC.reg], s_cp.fC.alpha ? ".a" : "", rn[s_cp.fD.reg], s_cp.fD.alpha ? ".a" : "",
+        rn[s_cp.fE.reg], s_cp.fE.alpha ? ".a" : "", rn[s_cp.fF.reg], s_cp.fF.alpha ? ".a" : "", rn[s_cp.fG.reg], s_cp.fG.alpha ? ".a" : "");
+    fprintf(stderr, " | atest %d blend %d %X %X\n", (int)s_3d.alpha_test, (int)s_gpu.blend_enable, (unsigned)s_gpu.blend_sfactor, (unsigned)s_gpu.blend_dfactor);
+    fflush(stderr);
+}
 static void sw3d_comb_compile(void)
 {
     uint32_t i, ctl = s_3d.comb_ctl, n = ctl & 0xFF;
@@ -1728,6 +1806,35 @@ static void sw3d_comb_compile(void)
 #undef ZERO_IN
     }
 }
+/* (2.0.4) a skin's own light sheet where the game draws no shine at all: most of the people in the levels (orcs, Uruk-hai,
+ * Rohirrim, Saruman...) are drawn texture x light and nothing more. With "<skin ID>_sheet.png" in textures_custom such a
+ * draw gets the heroes' kind of program for that draw: its light again on top where the sheet is white (half of it, the
+ * light the game gives the hero's shine being the specular one it gives these none of), the sheet read on stage 2 by the
+ * skin's own coordinates (sflags 32). The game's program back after the binding. RECOMP_NPCSHEET_OFF: none */
+static int npc_sheet_shape(void)
+{
+    const CStage *S = &s_cp.st[0];
+    static int off = -1;
+    if (off < 0) off = getenv("RECOMP_NPCSHEET_OFF") != NULL;
+    if (off || s_cp.n != 1 || !s_stage[0].enabled || s_stage[0].mode != 1 || s_stage[2].mode != 0) return 0;
+    return S->c[0].reg == 8 && !S->c[0].alpha && S->c[1].reg == 4 && !S->c[1].alpha && S->c[2].reg == 0 && S->c[3].reg == 0
+        && S->c[2].map == 0 && S->c[3].map == 0 && S->dab == 12 && !S->dcd && !S->dsum && !S->abdot && !S->mux && S->op == 0;
+}
+static CStage s_npcsh_save[2]; static int s_npcsh_n;
+static void npc_sheet_patch(void)
+{
+    CStage *A = &s_cp.st[0], *B = &s_cp.st[1];
+    s_npcsh_save[0] = *A; s_npcsh_save[1] = *B; s_npcsh_n = s_cp.n;
+    *B = *A;                                    /* (the game's: R0 = t0 x v0, its alpha as it was) */
+    B->c[2].reg = 0; B->c[2].alpha = 0; B->c[2].map = 1;   /* + 1 x R0 */
+    B->c[3].reg = 12; B->c[3].alpha = 0; B->c[3].map = 0;
+    B->dab = 0; B->dcd = 0; B->dsum = 12;
+    memset(A, 0, sizeof *A);                    /* R0 = v0 x t2.a, halved; its alpha untouched */
+    A->c[0].reg = 4; A->c[1].reg = 10; A->c[1].alpha = 1;
+    A->dab = 12; A->op = 6;
+    s_cp.n = 2;
+}
+static void npc_sheet_restore(void) { s_cp.st[0] = s_npcsh_save[0]; s_cp.st[1] = s_npcsh_save[1]; s_cp.n = s_npcsh_n; }
 static inline float cmap(float x, int map)
 {
     switch (map) {

@@ -2151,3 +2151,7 @@ L:Win a Team Deathmatch match as the orange team.	Κέρδισε ένα ομαδ
 L:The Red Banner	Το κόκκινο λάβαρο
 L:Win a Team Deathmatch match as the red team.	Κέρδισε ένα ομαδικό deathmatch με την κόκκινη ομάδα.
 L:Press F10 in game for more settings.	Πατήστε F10 μέσα στο παιχνίδι για περισσότερες ρυθμίσεις.
+L:HEROES	ΗΡΩΕΣ
+L:VILLAINS	ΚΑΚΟΙ
+L:HEROES VS VILLAINS	ΗΡΩΕΣ ΕΝΑΝΤΙΟΝ ΚΑΚΩΝ
+L:{A} {1} - {2} {B}   ({3} / {4} more to win)	{A} {1} - {2} {B}   (απομένουν {3} / {4})

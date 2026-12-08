@@ -1223,7 +1223,7 @@ static const char s_glsl_ps_main[] =
 "  if (smode.z == 17) { dp2 = dot(v_t2.xyz, dnorm(sinp.z != 0 ? R[9] : R[8], sdot.z)); R[10] = vec4(0.0); }\n"
 "  else if (smode.z == 9) { vec2 uv = vec2(dp1, dot(v_t2.xyz, dnorm(sinp.z != 0 ? R[9] : R[8], sdot.z)));\n"
 "    R[10] = (sflags.z & 1) != 0 ? texture(tx2, uv) : vec4(0.0, 0.0, 0.0, 1.0); }\n"
-"  else if ((sflags.z & 2) != 0) R[10] = stex(tx2, v_t2, 2);\n"
+"  else if ((sflags.z & 2) != 0) R[10] = stex(tx2, (sflags.z & 32) != 0 ? v_t0 : v_t2, 2);\n"
 "  if (smode.w == 9) { vec4 nn = sinp.w == 2 ? R[10] : (sinp.w == 1 ? R[9] : R[8]);\n"
 "    vec2 uv = vec2(dp2, dot(v_t3.xyz, dnorm(nn, sdot.w)));\n"
 "    R[11] = (sflags.w & 1) != 0 ? texture(tx3, uv) : vec4(0.0, 0.0, 0.0, 1.0); }\n"
@@ -1952,6 +1952,19 @@ static void gpu_bind_stages(void)
 
     memset(st, 0, sizeof st);
     memset(&tail, 0, sizeof tail);
+    int nsh = -1; GLuint nsv = 0;   /* (2.0.4) a skin's own light sheet on a draw the game gives no shine (npc_sheet_shape) */
+    int npcshape = npc_sheet_shape();
+    if (npcshape) {
+        uint32_t sk;
+        (void)gtex_get(&s_stage[0].t); sk = s_gtex_hash;
+        if ((nsh = ultra_custom_sheet(sk)) >= 0) {
+            ultra_alpha_set(nsh, 5, sk, NULL, 0, 0);
+            if ((nsv = ultra_gpu_get(nsh))) { npc_sheet_patch();
+                if (getenv("RECOMP_SHEETLOG")) { static uint32_t seen[64]; static int ns; int q; for (q = 0; q < ns && seen[q] != sk; q++) {}
+                    if (q == ns && ns < 64) { seen[ns++] = sk; fprintf(stderr, "  [SHEET] skin %08X: its own sheet, %s (drawn with no shine by the game: given one)\n", sk, g_ui[nsh].path); fflush(stderr); } } }
+            else nsh = -1;
+        }
+    }
     for (i = 0; i < s_cp.n; i++) {
         const CStage *S = &s_cp.st[i];
         for (k = 0; k < 4; k++) {
@@ -1970,6 +1983,7 @@ static void gpu_bind_stages(void)
     tail.fin1[0] = PACK(s_cp.fE); tail.fin1[1] = PACK(s_cp.fF); tail.fin1[2] = PACK(s_cp.fG); tail.fin1[3] = s_cp.has_final;
 #undef PACK
     tail.misc[0] = s_cp.n; tail.misc[1] = s_cp.muxmsb; tail.misc[2] = s_cp.clamp_sum; tail.misc[3] = s_3d.comb_seen;
+    if (nsh >= 0) npc_sheet_restore();
     memcpy(tail.ff0, s_ff0, 16); memcpy(tail.ff1, s_ff1, 16);
     memcpy(tail.fogc, s_fogc, 16);
     tail.fogp[0] = s_3d.fog_params[0]; tail.fogp[1] = s_3d.fog_params[1];
@@ -2022,11 +2036,16 @@ static void gpu_bind_stages(void)
         }
         tail.sflags[k] = fl;
     }
-    sheet_log(hk, 4);
+    if (nsh >= 0) {   /* (the sheet on stage 2, by stage 0's coordinates) */
+        tex[2] = nsv; smp[2] = gpu_sampler_ex(s_stage[0].t.addr_u, s_stage[0].t.addr_v, 1, s_stage[0].normalized);
+        tail.smode[2] = 1; tail.sflags[2] = 1 | 2 | 32 | (s_stage[0].normalized ? 4 : 0);
+        tail.sscale[2][0] = tail.sscale[0][0]; tail.sscale[2][1] = tail.sscale[0][1];
+    }
+    sheet_log(hk, 4); comb_log(hk); sheet_dump(hk, npcshape);
     for (k = 1; k < 4; k++) {   /* (2.0.5) each his own light sheet (sheet_fix) */
         int r;
         sheet_note(hk, k);
-        if (sheet_partner(hk[k])) {   /* (2.0.5) a sheet of its own for this skin in textures_custom ("<skin ID>_sheet.png") */
+        if (sheet_is(hk[k])) {   /* (2.0.4) a sheet of its own for this skin in textures_custom ("<skin ID>_sheet.png") */
             int ci = ultra_custom_sheet(hk[0]);
             if (ci >= 0) { GLuint us;
                 ultra_alpha_set(ci, 5, hk[0], NULL, 0, 0);
@@ -2059,7 +2078,7 @@ static void gpu_bind_stages(void)
         memset(K, 0, sizeof *K);
         K->misc[0] = tail.misc[0]; K->misc[1] = tail.misc[1]; K->misc[2] = tail.misc[2]; K->misc[3] = tail.misc[3];
         if (K->misc[3]) {
-            for (i = 0; i < s_cp.n && i < 8; i++) {
+            for (i = 0; i < tail.misc[0] && i < 8; i++) {   /* (tail: the program bound, npc_sheet_patch included) */
                 memcpy(&K->st[i][0], st[i].cin, 16); memcpy(&K->st[i][4], st[i].ain, 16);
                 memcpy(&K->st[i][8], st[i].f1, 16); memcpy(&K->st[i][12], st[i].f2, 16);
                 memcpy(&K->st[i][16], st[i].f3, 16);
@@ -2552,8 +2571,9 @@ static void ps_gen_stex(char **p, size_t *cap, size_t *len, const PsKey *K, int 
     if (mode == 0) { hwvp_cat(p, cap, len, "  R%d = vec4(0.0);\n", 8 + k); return; }
     if (mode == 4) { hwvp_cat(p, cap, len, "  R%d = clamp(v_t%d, 0.0, 1.0);\n", 8 + k, k); return; }
     if (!(fl & 1)) { hwvp_cat(p, cap, len, "  R%d = vec4(0.0, 0.0, 0.0, 1.0);\n", 8 + k); return; }
-    hwvp_cat(p, cap, len, "  { vec2 uv = v_t%d.xy;\n", k);
-    if (mode == 1) hwvp_cat(p, cap, len, "    if (v_t%d.w != 0.0 && v_t%d.w != 1.0) uv /= v_t%d.w;\n", k, k, k);
+    {   int tk = (fl & 32) ? 0 : k;   /* (2.0.4: a skin's own light sheet, by the skin's coordinates) */
+    hwvp_cat(p, cap, len, "  { vec2 uv = v_t%d.xy;\n", tk);
+    if (mode == 1) hwvp_cat(p, cap, len, "    if (v_t%d.w != 0.0 && v_t%d.w != 1.0) uv /= v_t%d.w;\n", tk, tk, tk); }
     if (!(fl & 4)) hwvp_cat(p, cap, len, "    uv *= sscale[%d].xy;\n", k);
     if (fl & 8) hwvp_cat(p, cap, len, "    R%d = zread(tx%d, uv); }\n", 8 + k, k);
     else hwvp_cat(p, cap, len, "    R%d = texture(tx%d, uv); }\n", 8 + k, k);
@@ -2719,7 +2739,7 @@ static GLuint hwps_lookup(const PsKey *k)
     {
         char *src = hwps_translate(k);
         if (!src) e->state = 2;
-        else { e->fs = gpu_shader_start(GL_FRAGMENT_SHADER, src); free(src); }
+        else { if (getenv("RECOMP_PSSRC") && (k->sflags[2] & 32)) fprintf(stderr, "[PSSRC]\n%s\n", src); e->fs = gpu_shader_start(GL_FRAGMENT_SHADER, src); free(src); }
     }
     g_hwps[n] = e;
     g_hwps_n = (LONG)(n + 1);

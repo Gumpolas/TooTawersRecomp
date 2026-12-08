@@ -2151,3 +2151,7 @@ L:Win a Team Deathmatch match as the orange team.	Win een team-deathmatch als he
 L:The Red Banner	De rode banier
 L:Win a Team Deathmatch match as the red team.	Win een team-deathmatch als het rode team.
 L:Press F10 in game for more settings.	Druk in het spel op F10 voor meer instellingen.
+L:HEROES	HELDEN
+L:VILLAINS	SCHURKEN
+L:HEROES VS VILLAINS	HELDEN TEGEN SCHURKEN
+L:{A} {1} - {2} {B}   ({3} / {4} more to win)	{A} {1} - {2} {B}   (nog {3} / {4} nodig)

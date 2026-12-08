@@ -2151,3 +2151,7 @@ L:Win a Team Deathmatch match as the orange team.	Osvojite timski deathmatch kao
 L:The Red Banner	Crveni stijeg
 L:Win a Team Deathmatch match as the red team.	Osvojite timski deathmatch kao crveni tim.
 L:Press F10 in game for more settings.	Pritisnite F10 u igri za više postavki.
+L:HEROES	JUNACI
+L:VILLAINS	ZLIKOVCI
+L:HEROES VS VILLAINS	JUNACI PROTIV ZLIKOVACA
+L:{A} {1} - {2} {B}   ({3} / {4} more to win)	{A} {1} - {2} {B}   (nedostaje {3} / {4})

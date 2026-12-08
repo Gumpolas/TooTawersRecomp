@@ -2151,3 +2151,7 @@ L:Win a Team Deathmatch match as the orange team.	Gewinne ein Team-Deathmatch al
 L:The Red Banner	Das rote Banner
 L:Win a Team Deathmatch match as the red team.	Gewinne ein Team-Deathmatch als rotes Team.
 L:Press F10 in game for more settings.	Im Spiel F10 drücken für weitere Einstellungen.
+L:HEROES	HELDEN
+L:VILLAINS	SCHURKEN
+L:HEROES VS VILLAINS	HELDEN GEGEN SCHURKEN
+L:{A} {1} - {2} {B}   ({3} / {4} more to win)	{A} {1} - {2} {B}   (noch {3} / {4} zum Sieg)

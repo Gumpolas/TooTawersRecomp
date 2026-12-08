@@ -2151,3 +2151,7 @@ L:Win a Team Deathmatch match as the orange team.	ชนะ​เดธ​แม
 L:The Red Banner	ธง​สี​แดง
 L:Win a Team Deathmatch match as the red team.	ชนะ​เดธ​แมตช์​แบบ​ทีม​ใน​ฐานะ​ทีม​สี​แดง
 L:Press F10 in game for more settings.	กด F10 ระหว่าง​เล่น​เพื่อ​ดู​การ​ตั้ง​ค่า​เพิ่ม​เติม
+L:HEROES	ฮีโร่
+L:VILLAINS	ตัวร้าย
+L:HEROES VS VILLAINS	ฮีโร่ปะทะตัวร้าย
+L:{A} {1} - {2} {B}   ({3} / {4} more to win)	{A} {1} - {2} {B}   (ขาด​อีก {3} / {4})

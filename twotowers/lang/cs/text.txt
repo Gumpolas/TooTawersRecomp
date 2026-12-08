@@ -2151,3 +2151,7 @@ L:Win a Team Deathmatch match as the orange team.	Vyhraj týmový deathmatch jak
 L:The Red Banner	Rudý prapor
 L:Win a Team Deathmatch match as the red team.	Vyhraj týmový deathmatch jako červený tým.
 L:Press F10 in game for more settings.	Další nastavení najdete ve hře pod klávesou F10.
+L:HEROES	HRDINOVÉ
+L:VILLAINS	PADOUŠI
+L:HEROES VS VILLAINS	HRDINOVÉ PROTI PADOUCHŮM
+L:{A} {1} - {2} {B}   ({3} / {4} more to win)	{A} {1} - {2} {B}   (chybí {3} / {4})

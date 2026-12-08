@@ -2151,3 +2151,7 @@ L:Win a Team Deathmatch match as the orange team.	Vind en hold-deathmatch som de
 L:The Red Banner	Det røde banner
 L:Win a Team Deathmatch match as the red team.	Vind en hold-deathmatch som det røde hold.
 L:Press F10 in game for more settings.	Tryk F10 i spillet for flere indstillinger.
+L:HEROES	HELTE
+L:VILLAINS	SKURKE
+L:HEROES VS VILLAINS	HELTE MOD SKURKE
+L:{A} {1} - {2} {B}   ({3} / {4} more to win)	{A} {1} - {2} {B}   ({3} / {4} mangler)

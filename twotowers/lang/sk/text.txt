@@ -2151,3 +2151,7 @@ L:Win a Team Deathmatch match as the orange team.	Vyhraj tímový deathmatch ako
 L:The Red Banner	Červená zástava
 L:Win a Team Deathmatch match as the red team.	Vyhraj tímový deathmatch ako červený tím.
 L:Press F10 in game for more settings.	Ďalšie nastavenia nájdete v hre pod klávesom F10.
+L:HEROES	HRDINOVIA
+L:VILLAINS	ZLODUSI
+L:HEROES VS VILLAINS	HRDINOVIA PROTI ZLODUCHOM
+L:{A} {1} - {2} {B}   ({3} / {4} more to win)	{A} {1} - {2} {B}   (chýba {3} / {4})

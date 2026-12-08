@@ -2151,3 +2151,7 @@ L:Win a Team Deathmatch match as the orange team.	Remportez un match à mort par
 L:The Red Banner	La bannière rouge
 L:Win a Team Deathmatch match as the red team.	Remportez un match à mort par équipe avec l'équipe rouge.
 L:Press F10 in game for more settings.	Appuyez sur F10 en jeu pour plus de réglages.
+L:HEROES	HÉROS
+L:VILLAINS	MÉCHANTS
+L:HEROES VS VILLAINS	HÉROS CONTRE MÉCHANTS
+L:{A} {1} - {2} {B}   ({3} / {4} more to win)	{A} {1} - {2} {B}   (encore {3} / {4} pour gagner)

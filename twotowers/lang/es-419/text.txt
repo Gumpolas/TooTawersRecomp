@@ -2151,3 +2151,7 @@ L:Win a Team Deathmatch match as the orange team.	Gana una partida de combate a 
 L:The Red Banner	El estandarte rojo
 L:Win a Team Deathmatch match as the red team.	Gana una partida de combate a muerte por equipos con el equipo rojo.
 L:Press F10 in game for more settings.	Presiona F10 durante el juego para más ajustes.
+L:HEROES	HÉROES
+L:VILLAINS	VILLANOS
+L:HEROES VS VILLAINS	HÉROES CONTRA VILLANOS
+L:{A} {1} - {2} {B}   ({3} / {4} more to win)	{A} {1} - {2} {B}   (faltan {3} / {4} para ganar)

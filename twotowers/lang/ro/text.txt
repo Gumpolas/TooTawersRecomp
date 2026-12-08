@@ -2151,3 +2151,7 @@ L:Win a Team Deathmatch match as the orange team.	Câștigă un deathmatch pe ec
 L:The Red Banner	Steagul roșu
 L:Win a Team Deathmatch match as the red team.	Câștigă un deathmatch pe echipe cu echipa roșie.
 L:Press F10 in game for more settings.	Apăsați F10 în joc pentru mai multe setări.
+L:HEROES	EROI
+L:VILLAINS	RĂUFĂCĂTORI
+L:HEROES VS VILLAINS	EROI CONTRA RĂUFĂCĂTORI
+L:{A} {1} - {2} {B}   ({3} / {4} more to win)	{A} {1} - {2} {B}   (mai trebuie {3} / {4})

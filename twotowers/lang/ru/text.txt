@@ -2151,3 +2151,7 @@ L:Win a Team Deathmatch match as the orange team.	Выиграйте коман�
 L:The Red Banner	Красное знамя
 L:Win a Team Deathmatch match as the red team.	Выиграйте командный бой насмерть за красную команду.
 L:Press F10 in game for more settings.	Нажмите F10 в игре, чтобы открыть другие настройки.
+L:HEROES	ГЕРОИ
+L:VILLAINS	ЗЛОДЕИ
+L:HEROES VS VILLAINS	ГЕРОИ ПРОТИВ ЗЛОДЕЕВ
+L:{A} {1} - {2} {B}   ({3} / {4} more to win)	{A} {1} - {2} {B}   (осталось {3} / {4})

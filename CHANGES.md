@@ -4161,3 +4161,20 @@ twotowers/src/twotowers_manual.c, heroes.c, menus.c, options.c, e3hud.c
     tt_ul_alphafix mode 5, in textures_ultra/alpha_cache); one with its own: white, its transparency kept. The character
     folders' README.txt say how. RECOMP_SHEETLOG logs each skin given its own. A bot test: Boromir (24F5177B) in Versus,
     drawn with Aragorn's sheet (93BF9CC5) before, his own picture after.
+  - 2.0.4, a skin's own light sheet for everyone: the shared sheet (95BF9CC5) taken as a sheet too (sheet_is), and the
+    draws the game gives no shine at all (most people in the levels: texture x light, npc_sheet_shape) given the heroes'
+    kind of program for that draw when their skin has a sheet: R0 = light x sheet, halved; R0 = texture x light + R0
+    (npc_sheet_patch, the game's program back after the binding; the PsKey's stages from tail.misc[0]), the sheet read on
+    stage 2 by stage 0's coordinates (sflags 32, in both renderers' general and specialized shaders). RECOMP_NPCSHEET_OFF:
+    none. A bot test: Westfold's textures all given white sheets, drawn brighter and textured (a first take lost the
+    texture: the key's stages were taken from the game's count).
+  - 2.0.4, dumping: each skin drawn as a character's, its sheet to start from in originals: <skin ID>_sheet.png, black
+    and white (sheet_dump): a hero's own sheet's alpha, anyone else's made from the skin (0.055 + 0.23 L + 0.8 L^2 - 0.04 S,
+    less over L 0.65), listed in _texture_IDs.txt. The extra heroes come with sheets made so (textures_custom/<name>/
+    <skin ID>_sheet.png: Boromir, Gandalf, Frodo, Lurtz, Elrond, Sauron, the Berserker, the Uruk Captain, Saruman, the
+    Nazgul, the Shield Orc, Eomer, the Ent, the Uruk-hai, the Uruk Archer, the Rohirrim, the troll). RECOMP_COMBLOG logs
+    each skin's draw program.
+  - 2.0.4, the F7 board in Heroes vs Villains: the mode by its name (HEROES VS VILLAINS, on a line of its own: with the
+    round after it the German was cut off), the score by the sides' names (HEROES x - y VILLAINS, tt_vs_side_name), and
+    each player's side named in the TEAM column, in every language of lang/ (4 new L: lines). A bot test: the board held
+    in a Heroes vs Villains match, English and German.

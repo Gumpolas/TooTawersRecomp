@@ -2151,3 +2151,7 @@ L:Win a Team Deathmatch match as the orange team.	オレンジチームとして
 L:The Red Banner	赤の旗
 L:Win a Team Deathmatch match as the red team.	赤チームとしてチームデスマッチの試合に勝利する。
 L:Press F10 in game for more settings.	ゲーム中にF10キーでその他の設定を開けます。
+L:HEROES	ヒーロー
+L:VILLAINS	ヴィラン
+L:HEROES VS VILLAINS	ヒーロー対ヴィラン
+L:{A} {1} - {2} {B}   ({3} / {4} more to win)	{A} {1} - {2} {B}   （残り{3} / {4}）

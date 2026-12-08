@@ -2151,3 +2151,7 @@ L:Win a Team Deathmatch match as the orange team.	Виграйте команд�
 L:The Red Banner	Червоний стяг
 L:Win a Team Deathmatch match as the red team.	Виграйте командний бій на смерть за червону команду.
 L:Press F10 in game for more settings.	Натисніть F10 у грі, щоб відкрити інші налаштування.
+L:HEROES	ГЕРОЇ
+L:VILLAINS	ЛИХОДІЇ
+L:HEROES VS VILLAINS	ГЕРОЇ ПРОТИ ЛИХОДІЇВ
+L:{A} {1} - {2} {B}   ({3} / {4} more to win)	{A} {1} - {2} {B}   (лишилося {3} / {4})

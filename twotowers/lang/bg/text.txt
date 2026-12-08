@@ -2151,3 +2151,7 @@ L:Win a Team Deathmatch match as the orange team.	Спечелете отбор�
 L:The Red Banner	Червеното знаме
 L:Win a Team Deathmatch match as the red team.	Спечелете отборен смъртен мач с червения отбор.
 L:Press F10 in game for more settings.	Натиснете F10 в играта за още настройки.
+L:HEROES	ГЕРОИ
+L:VILLAINS	ЗЛОДЕИ
+L:HEROES VS VILLAINS	ГЕРОИ СРЕЩУ ЗЛОДЕИ
+L:{A} {1} - {2} {B}   ({3} / {4} more to win)	{A} {1} - {2} {B}   (остават {3} / {4})

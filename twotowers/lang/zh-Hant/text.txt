@@ -2151,3 +2151,7 @@ L:Win a Team Deathmatch match as the orange team.	以橙隊身分贏得一場團
 L:The Red Banner	紅色戰旗
 L:Win a Team Deathmatch match as the red team.	以紅隊身分贏得一場團隊死鬥。
 L:Press F10 in game for more settings.	在遊戲中按 F10 可開啟更多設定。
+L:HEROES	英雄
+L:VILLAINS	反派
+L:HEROES VS VILLAINS	英雄對反派
+L:{A} {1} - {2} {B}   ({3} / {4} more to win)	{A} {1} - {2} {B}   （還差 {3} / {4}）

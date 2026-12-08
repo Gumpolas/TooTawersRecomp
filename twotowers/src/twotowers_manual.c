@@ -11029,7 +11029,8 @@ static int vs_tfmt(char *out, int n, const char *tmpl, int a1, int a2, int a3, i
         out[o++] = *t; }
     out[o] = 0; return o;
 }
-static const char *vs_mode_title(void) { extern int tt_vs_troll_mode(void); return tt_vs_troll_mode() ? "TROLL BATTLE" : tt_vs_ffa() ? "FREE-FOR-ALL" : tt_vs_tdm() ? "TEAM DEATHMATCH" : "DEATHMATCH"; }
+extern const char *tt_vs_side_name(int team);
+static const char *vs_mode_title(void) { extern int tt_vs_troll_mode(void), tt_vs_hvv(void); return tt_vs_troll_mode() ? "TROLL BATTLE" : tt_vs_ffa() ? "FREE-FOR-ALL" : tt_vs_hvv() ? "HEROES VS VILLAINS" : tt_vs_tdm() ? "TEAM DEATHMATCH" : "DEATHMATCH"; }   /* (2.0.4: Heroes vs Villains its own) */
 static void vs_hero_title(int w, char *out, int n)
 {
     const char *k = vs_skin_of4(w); int i;
@@ -11062,16 +11063,27 @@ static void vs_board_frame(uint32_t now)
         if (getenv("TT_VS_BOARDTEST")) held = vs_state == 0 && now - vs_round_t0 > (uint32_t)atoi(getenv("TT_VS_BOARDTEST"));
         if (held) { char b[1600]; int o = 0, g = vs_goal(); char hn[40];
             extern const char *tt_trL(const char *en);   /* (2.0.1: in the chosen language) */
-            o += snprintf(b + o, sizeof b - o, "#%s  -  ", tt_trL(vs_mode_title())); o += vs_tfmt(b + o, (int)sizeof b - o, "ROUND {1}  (FIRST TO {2})", vs_round, g, 0, 0, 0, 0); b[o++] = '\n';
+            { extern int tt_vs_hvv(void);   /* (2.0.4: Heroes vs Villains, the longest name, on a line of its own -- the round's cut off) */
+              o += snprintf(b + o, sizeof b - o, tt_vs_hvv() ? "#%s\n" : "#%s  -  ", tt_trL(vs_mode_title())); }
+            o += vs_tfmt(b + o, (int)sizeof b - o, "ROUND {1}  (FIRST TO {2})", vs_round, g, 0, 0, 0, 0); b[o++] = '\n';
             if (tt_vs_ffa()) { int best = 0; for (w = 0; w < np; w++) if (tt_vs_ffa_score[w] > best) best = tt_vs_ffa_score[w];
                 o += vs_tfmt(b + o, (int)sizeof b - o, g - best == 1 ? "The leader needs {1} more round to win" : "The leader needs {1} more rounds to win", g - best, 0, 0, 0, 0, 0); b[o++] = '\n'; }
+            else if (tt_vs_side_name(0) && tt_vs_side_name(1)) {   /* (2.0.4) Heroes vs Villains: the sides by their names */
+                int a = vs_score[0], c = vs_score[1], j = 0; char tm[200]; const char *t = tt_trL("{A} {1} - {2} {B}   ({3} / {4} more to win)");
+                for (; *t && j < (int)sizeof tm - 40; t++) {
+                    if (t[0] == '{' && (t[1] == 'A' || t[1] == 'B') && t[2] == '}') { j += snprintf(tm + j, sizeof tm - (size_t)j, "%s", tt_trL(tt_vs_side_name(t[1] == 'B'))); t += 2; }
+                    else tm[j++] = *t; }
+                tm[j] = 0;
+                o += vs_tfmt(b + o, (int)sizeof b - o, tm, a, c, g - a, g - c, 0, 0); b[o++] = '\n'; }
             else { int a = vs_score[0], c = vs_score[1];
                 o += vs_tfmt(b + o, (int)sizeof b - o, tt_vs_tdm() ? "TEAM 1 {1} - {2} TEAM 2   ({3} / {4} more to win)" : "PLAYER 1 {1} - {2} PLAYER 2   ({3} / {4} more to win)", a, c, g - a, g - c, 0, 0); b[o++] = '\n'; }
-            o += snprintf(b + o, sizeof b - o, "#%s|%s|%s|", tt_trL("PLAYER"), tt_trL("HERO"), tt_trL(tt_vs_tdm() && !tt_vs_ffa() ? "TEAM" : "ROUNDS"));
+            o += snprintf(b + o, sizeof b - o, "#%s|%s|%s|", tt_trL("PLAYER"), tt_trL("HERO"), tt_trL((tt_vs_tdm() && !tt_vs_ffa()) || tt_vs_side_name(0) ? "TEAM" : "ROUNDS"));
             o += snprintf(b + o, sizeof b - o, "%s|%s\n", tt_trL("KILLS"), tt_trL("DEATHS"));
-            for (w = 0; w < np && o < (int)sizeof b - 120; w++) { char rc[16];
+            for (w = 0; w < np && o < (int)sizeof b - 120; w++) { char rc[48];
                 vs_hero_title(w, hn, sizeof hn);
-                if (tt_vs_ffa()) snprintf(rc, sizeof rc, "%d", tt_vs_ffa_score[w]); else if (tt_vs_tdm()) snprintf(rc, sizeof rc, "%d", vs_side_of(w + 1) + 1); else snprintf(rc, sizeof rc, "%d", vs_score[w]);
+                if (tt_vs_ffa()) snprintf(rc, sizeof rc, "%d", tt_vs_ffa_score[w]);
+                else if (tt_vs_side_name(0) && tt_vs_side_name(vs_side_of(w + 1))) snprintf(rc, sizeof rc, "%s", tt_trL(tt_vs_side_name(vs_side_of(w + 1))));   /* (2.0.4: HEROES / VILLAINS) */
+                else if (tt_vs_tdm()) snprintf(rc, sizeof rc, "%d", vs_side_of(w + 1) + 1); else snprintf(rc, sizeof rc, "%d", vs_score[w]);
                 o += snprintf(b + o, sizeof b - o, "P%d%s%s%s|%s|%s|%d|%d\n", w + 1, (w < 2 ? coop_down[w] : coop_hero_down_n(w)) ? " (" : "", (w < 2 ? coop_down[w] : coop_hero_down_n(w)) ? tt_trL("down") : "", (w < 2 ? coop_down[w] : coop_hero_down_n(w)) ? ")" : "", hn, rc, tt_vs_kills[w], tt_vs_deaths[w]); }
             if (o && b[o - 1] == '\n') b[o - 1] = 0;
             xbox_PanelSet(b); shown = 1; }

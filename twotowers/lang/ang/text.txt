@@ -2151,3 +2151,7 @@ L:Win a Team Deathmatch match as the orange team.	Gewinn werodes deaþgecamp mid
 L:The Red Banner	Se reada segn
 L:Win a Team Deathmatch match as the red team.	Gewinn werodes deaþgecamp mid þam readan werode.
 L:Press F10 in game for more settings.	Þrysc F10 on plegan for ma setnessa.
+L:HEROES	HÆLETHAS
+L:VILLAINS	FEONDAS
+L:HEROES VS VILLAINS	HÆLETHAS WITH FEONDUM
+L:{A} {1} - {2} {B}   ({3} / {4} more to win)	{A} {1} - {2} {B}   ({3} / {4} to lafe)

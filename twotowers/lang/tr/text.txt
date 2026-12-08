@@ -2151,3 +2151,7 @@ L:Win a Team Deathmatch match as the orange team.	Turuncu takımla bir Takım Ö
 L:The Red Banner	Kızıl sancak
 L:Win a Team Deathmatch match as the red team.	Kırmızı takımla bir Takım Ölüm Maçı kazanın.
 L:Press F10 in game for more settings.	Daha fazla ayar için oyunda F10'a basın.
+L:HEROES	KAHRAMANLAR
+L:VILLAINS	KÖTÜLER
+L:HEROES VS VILLAINS	KAHRAMANLAR KÖTÜLERE KARŞI
+L:{A} {1} - {2} {B}   ({3} / {4} more to win)	{A} {1} - {2} {B}   (kalan {3} / {4})

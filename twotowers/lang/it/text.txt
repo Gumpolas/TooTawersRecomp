@@ -2151,3 +2151,7 @@ L:Win a Team Deathmatch match as the orange team.	Vinci un deathmatch a squadre 
 L:The Red Banner	Lo stendardo rosso
 L:Win a Team Deathmatch match as the red team.	Vinci un deathmatch a squadre con la squadra rossa.
 L:Press F10 in game for more settings.	Premi F10 durante il gioco per altre impostazioni.
+L:HEROES	EROI
+L:VILLAINS	CATTIVI
+L:HEROES VS VILLAINS	EROI CONTRO CATTIVI
+L:{A} {1} - {2} {B}   ({3} / {4} more to win)	{A} {1} - {2} {B}   (ne mancano {3} / {4})

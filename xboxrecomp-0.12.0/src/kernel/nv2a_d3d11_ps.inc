@@ -82,8 +82,9 @@ static void ps_gen_stex(char **p, size_t *cap, size_t *len, const PsKey *K, int 
     if (mode == 0) { hwvp_cat(p, cap, len, "  R%d = float4(0, 0, 0, 0);\n", 8 + k); return; }
     if (mode == 4) { hwvp_cat(p, cap, len, "  R%d = saturate(i.t%d);\n", 8 + k, k); return; }
     if (!(fl & 1)) { hwvp_cat(p, cap, len, "  R%d = float4(0, 0, 0, 1);\n", 8 + k); return; }
-    hwvp_cat(p, cap, len, "  { float2 uv = i.t%d.xy;\n", k);
-    if (mode == 1) hwvp_cat(p, cap, len, "    if (i.t%d.w != 0.0 && i.t%d.w != 1.0) uv /= i.t%d.w;\n", k, k, k);
+    {   int tk = (fl & 32) ? 0 : k;   /* (2.0.4: a skin's own light sheet, by the skin's coordinates) */
+    hwvp_cat(p, cap, len, "  { float2 uv = i.t%d.xy;\n", tk);
+    if (mode == 1) hwvp_cat(p, cap, len, "    if (i.t%d.w != 0.0 && i.t%d.w != 1.0) uv /= i.t%d.w;\n", tk, tk, tk); }
     if (!(fl & 4)) hwvp_cat(p, cap, len, "    uv *= sscale[%d].xy;\n", k);
     if (fl & 8)
         hwvp_cat(p, cap, len,

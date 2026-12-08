@@ -2151,3 +2151,7 @@ L:Win a Team Deathmatch match as the orange team.	Enillwch ornest angau timau fe
 L:The Red Banner	Y faner goch
 L:Win a Team Deathmatch match as the red team.	Enillwch ornest angau timau fel y tîm coch.
 L:Press F10 in game for more settings.	Pwyswch F10 yn y gêm am ragor o osodiadau.
+L:HEROES	ARWYR
+L:VILLAINS	DIHIRIAID
+L:HEROES VS VILLAINS	ARWYR YN ERBYN DIHIRIAID
+L:{A} {1} - {2} {B}   ({3} / {4} more to win)	{A} {1} - {2} {B}   ({3} / {4} ar ôl)
