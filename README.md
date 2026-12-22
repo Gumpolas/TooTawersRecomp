@@ -12,7 +12,7 @@ A native PC port of *The Lord of the Rings: The Two Towers* (Xbox, USA, 2002), m
 | `TwoTowers-Recompiled-v2.0.5-linux-x86_64.tar.gz` | 64-bit Linux, glibc 2.27 or newer |
 | `TwoTowers-Recompiled-v2.0.5-x86_64.AppImage` | 64-bit Linux, glibc 2.27 or newer, one file |
 | `TwoTowers-Recompiled-v2.0.5-macos-universal.dmg` | macOS 10.15 or newer: Apple silicon (native) and Intel Macs, one download |
-| `TwoTowers-Recompiled-v2.0.5-android-arm64.apk` | Android 8.0 or newer, 64-bit (experimental) |
+| `TwoTowers-Recompiled-Android-v1.0-arm64.apk` | Android 8.0 or newer, 64-bit |
 | `TwoTowers-Recompiled-v2.0.5-source.zip` | Source code |
 
 **Ultra textures, GameCube pack:** download the GameCube high-resolution texture pack (`GLOS69`) separately from its author. It is not part of this release.
@@ -24,14 +24,14 @@ Updating from 2.0.4 or earlier: unpack over your old folder, or into a new one a
 
 ## What the port adds
 
-- **Runs natively** on Windows, Linux and macOS (Apple silicon and Intel), from your own disc.
+- **Runs natively** on Windows, Linux, macOS (Apple silicon and Intel) and Android, from your own disc.
 - **Languages** *(new)*: 38 languages besides English for every text in the game, subtitles included, plus the launcher and the F10 menu.
 - **Resolution and widescreen**: internal resolution 1x–12x, 4:3 to 32:9 with the HUD at the screen's edges, widescreen cutscenes, menus that fill the screen.
-- **Picture**: Direct3D 11, Vulkan (DXVK) or OpenGL; MSAA and FXAA, anisotropic filtering, brightness, sharpening and color.
+- **Picture**: Direct3D 11, Vulkan (DXVK), OpenGL, or OpenGL ES on Android; MSAA and FXAA, anisotropic filtering, brightness, sharpening and color.
 - **Ultra textures**: sharper menus, text and HUD, and every texture with the GameCube pack.
 - **Frame rate**: 30 fps as on the Xbox, or 60, 75, 90, 100, 120, 144, 165, 200, 240, 300 or unlocked (experimental).
 - **Keyboard and mouse**: every action rebindable, a Walk key, a mouse pointer in every menu, mouse aiming and mouse steering.
-- **Controllers**: Xbox, PlayStation, Switch Pro and others with rumble; prompts that match what you play with.
+- **Controllers**: Xbox, PlayStation, Switch Pro and others with rumble, wired or Bluetooth on Android too, plus touch controls on Android; prompts that match what you play with.
 - **Menus**: Display and Controls options pages in game, the F10 settings panel, an Exit item.
 - **Couch co-op** *(beta)*: two to four players on one PC, each with their own hero, controller, weapons, health, ammo, combos, experience and upgrades. With thanks in part to [Volverine-Dude](https://github.com/Volverine-Dude); see [COOP.md](COOP.md).
 - **Versus** *(alpha)*: one on one, Team Deathmatch (two against two) and Free-for-all for up to four players, on every level, with any hero, enemies in some arenas, and Troll Battle for up to four; see [COOP.md](COOP.md). More modes, characters and maps to come in future updates.
@@ -41,46 +41,39 @@ Updating from 2.0.4 or earlier: unpack over your old folder, or into a new one a
 
 ## What's new in 2.0.5
 
-**Android (new, experimental)**
+**Android 1.0**
 - The game now runs on Android phones and tablets (Android 8.0 or newer, 64-bit), and scales to any screen size.
 - Touch controls, hidden automatically when a controller is in use, with adjustable size and opacity.
 - Up to four controllers, wired or Bluetooth, for four-player co-op and Versus, with rumble.
 - Its own launcher before the game: mods, language, frame rate, button prompts, textures, graphics and controls.
 - The F10 settings panel with an Android page: quality presets (Performance, Balanced, Quality), touch controls and a "fast cores only" option.
 - All the mods, Ultra textures (GLOS69 and custom) and unlocked frame rates.
-- The game's files are copied to the phone once with a USB cable; the app shows where they go.
+- Installs from your disc image (.iso) or from the `game_files` folder of a PC install, copied to the phone with a USB cable. See the Android section at the bottom.
 
 **macOS**
 - Runs natively on Apple silicon, no Rosetta needed. One download for Apple silicon and Intel Macs.
-- Much faster on Apple silicon, from around 20–25 fps at the worst moments of the Gates of Moria to 80 fps or more.
 - Ultra textures (the GameCube pack and custom textures) now work on the Mac.
-- The \` key (under Esc) opens the F10 settings panel, since a Mac's F keys control brightness and sound.
+- The \` key (under Esc) opens the F10 settings panel.
 - `TwoTowers.command` installs the game from your disc image and shows the launcher in normal macOS windows, like the Linux version.
 - Comes as a disk image (.dmg) with its own SDL2, so it starts without Homebrew. See the macOS section at the bottom.
 
-**Windows 7 (64-bit)**
-- Sound works on Windows 7 (it has no XAudio2 2.8, and the game used to fall silent).
+**Windows 7 (64-bit) and older PCs**
+- Sound fixes: sound now works on Windows 7.
+- DirectX 10 video card improvements (like the GeForce 9 series): menus are fast again and there is far less stutter when new effects first show up.
 - Smoother on Windows 7 graphics drivers: more draws are joined together.
-
-**Older PCs and graphics cards**
-- Much smoother on DirectX 10 graphics cards (like the GeForce 9 series): menus are fast again and there is far less stutter when new effects first show up.
 - Smoother on two-core CPUs.
 
-**Lighting**
+**Other fixes**
 - Darker characters such as Sauron and the Uruk-hai Archer no longer turn black in shadows with Ultra textures (custom).
 - A character's own shine texture is no longer used on other characters that look similar.
-
-**Launcher (Windows)**
-- The Graphics settings and Controls windows can be resized, minimized and maximized, and scroll, so they fit small screens like 1024×768 and 720p.
+- The launcher's Graphics settings and Controls windows can be resized, minimized and maximized, and scroll, so they fit small screens like 1024×768 and 720p.
 
 ## Tested (2.0.5)
-- Windows 7: Core 2 Duo E8400 with a GeForce 9300 GE, and Core 2 Quad Q6600 with a Radeon HD 7700.
+- Windows 7: Core 2 Duo E8400 with a GeForce 9300 GE and 4 GB of RAM, and Core 2 Quad Q6600 with a Radeon HD 7700 and 6 GB of RAM.
 - Windows 11.
 - macOS: MacBook Air M1 (native, and the Intel version through Rosetta 2).
-- Not tested: an Intel Mac; Android rumble and four controllers.
-
-## Known issues (2.0.5)
-- Versus: the maps were not made for these modes, so a player's start can sometimes land inside a wall or other scenery. Restart the round if it happens.
+- Android: Moto G Play (2022), 30–45 fps on average at 1x resolution with the Performance preset; four controllers, with rumble.
+- Not tested: an Intel Mac.
 
 ## What's new in 2.0.4
 
@@ -471,6 +464,20 @@ On an Intel Mac, or to use the Intel version on Apple silicon, macOS may ask to 
 
 **Keys on a Mac.** Press the \` key (under Esc) for the F10 settings panel. To get back to the launcher, quit the game and double-click `TwoTowers.command` again (or run `sh TwoTowers.command --launcher`).
 
+## Android: installing the game
+
+The Android version needs the game's disc files, the same as the PC versions. They are not part of the app.
+
+1. Install `TwoTowers-Recompiled-Android-v1.0-arm64.apk` on the phone. Android asks to allow installing apps from your browser or file manager the first time; allow it.
+   - The app is not from the Play Store, so Google Play Protect may offer to scan it or say it is blocked. Skip the scan and install it anyway: tap **More details** (or the arrow), then **Install anyway** (or **Install without scanning**).
+2. Open the app once, so it makes its folder, then connect the phone to your PC with a USB cable and choose **File transfer** on the phone.
+3. Copy the game's files to the phone, one of two ways:
+   - **If the game is already installed on your PC:** copy the whole `game_files` folder from your Two Towers Recompiled folder into `Internal storage/Android/data/com.twotowers.recomp/files/`, so that `default.xbe` ends up in `.../files/game_files/`.
+   - **Or the disc image:** copy your `.iso` (The Two Towers, USA, Xbox) into `Internal storage/Android/data/com.twotowers.recomp/files/`. The app installs the game from it the next time it opens (a few minutes); you can delete the `.iso` afterwards.
+4. Open the app (or tap OK if it is still showing the message). The launcher opens; tap Play.
+
+Your saves stay in the app's folder. Uninstalling the app deletes that folder, saves included, so copy `saves` to your PC first if you want to keep them.
+
 ## Building from source
 
 The game's code is not included. You translate it from **your own copy** of the game, then compile it. Nothing leaves your machine.
@@ -506,3 +513,22 @@ The game's code is not included. You translate it from **your own copy** of the 
   It builds into `build-macos/TwoTowers-Recompiled`, with SDL2 copied into `lib`. Double-click `TwoTowers.command` there.
 
 **3. Play:** on first start the game asks for your disc image, or copy your extracted game into `game_files` beside the program.
+
+## System requirements
+
+**Minimum**
+- Windows: 64-bit Windows 7 SP1 or newer. Linux: 64-bit, glibc 2.27 or newer.
+- CPU: dual-core around 3 GHz (Core 2 Duo E8400).
+- RAM: 4 GB.
+- Graphics: a DirectX 10 card, or OpenGL 3.3 on Linux (GeForce 9300 GE or better).
+- macOS: 10.15 or newer, any Apple silicon Mac or an Intel Mac.
+- Android: Android 8.0 or newer, 64-bit, OpenGL ES 3.2, 3 GB RAM (Moto G Play 2022).
+- Storage: about 300 MB for the game plus about 4.3 GB for the game's files from your disc (more with the Ultra texture packs).
+
+**Recommended**
+- Windows 10 or 11, or a current Linux.
+- CPU: quad-core (Core 2 Quad Q6600 or newer).
+- RAM: 6 GB or more.
+- Graphics: a DirectX 11 card with 2 GB of video memory (Radeon HD 7700 or newer); more video memory for Ultra textures and higher resolutions.
+- macOS: an Apple silicon Mac (M1 or newer).
+- Android: a phone or tablet with 6 GB of RAM or more.

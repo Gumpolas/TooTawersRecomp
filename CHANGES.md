@@ -4249,3 +4249,9 @@ twotowers/src/twotowers_manual.c, heroes.c, menus.c, options.c, e3hud.c
     and never open taller than the screen's work area; the settings scroll (scroll bars, mouse wheel, Tab brings a control
     into view) and the note and Defaults / OK / Cancel stay pinned to the bottom (at 1024x768 or 1280x720 OK and Cancel
     were off the screen).
+  - The Android app is released as its own version, 1.0 (TT_ANDROID_VERSION=1.0, the launcher's "Version 1.0"; the APK's
+    versionName 1.0, versionCode 205), alongside 2.0.5 for Windows, Linux and macOS.
+  - Android 1.0: the game's files from a disc image too: an .iso (or .xiso) in the app's folder (or in its game_files)
+    is checked (the USA retail default.xbe, by its SHA-256) and extracted into game_files at the first start, with a
+    progress screen (android_main.c install_from_iso, android_tools.cpp tt_android_iso_install). The disc image reader
+    moved from linux_setup.cpp into src/xiso_read.h, shared by twotowers-setup and the app.
