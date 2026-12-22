@@ -346,8 +346,8 @@ The game's code is not included. You translate it from **your own copy** of the 
 
 **Minimum**
 - Windows: 64-bit Windows 7 SP1 or newer. Linux: 64-bit, glibc 2.27 or newer.
-- CPU: dual-core around 3 GHz (Core 2 Duo E8400).
-- RAM: 4 GB.
+- CPU: dual-core (Core 2 Duo E8400).
+- RAM: 2 GB.
 - Graphics: a DirectX 10 card with 256 mb video memory., or OpenGL 3.3 on Linux (GeForce 9300 GE or better).
 - macOS: 10.15 or newer, any Apple silicon Mac or an Intel Mac.
 - Android: Android 8.0 or newer, 64-bit, OpenGL ES 3.2, 3 GB RAM (Moto G Play 2022).
@@ -356,7 +356,7 @@ The game's code is not included. You translate it from **your own copy** of the 
 **Recommended**
 - 64- bit Windows 7 SP1 or newer, 10 or 11, or a current Linux.
 - CPU: quad-core (Core 2 Quad Q6600 or newer).
-- RAM: 6 GB or more.
+- RAM: 4 GB or more.
 - Graphics: a DirectX 11 card with 1 GB of video memory (Radeon HD 5000 series or newer); more video memory for Ultra textures and higher resolutions.
 - macOS: an Apple silicon Mac (M1 or newer).
 - Android: a phone or tablet with 6 GB of RAM or more.
