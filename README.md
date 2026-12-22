@@ -65,7 +65,7 @@ Updating from 2.0.4 or earlier: unpack over your old folder, or into a new one a
 **Other fixes**
 - Characters with darker textures (such as Sauron and the Uruk-hai Archer) no longer turn black in shadows with the Ultra textures (custom) setting enabled.
 - A character's own shine texture is no longer used on other characters that look similar.
-- The launcher's Graphics settings and Controls windows can be resized, minimized and maximized, and scroll, so they fit small screens like 1024×768 and 720p.
+- The launcher's Graphics settings and Controls windows can be resized, minimized and maximized, and scroll, so they can fit lower resolutions like 1024×768 and 720p.
 
 ## Tested (2.0.5)
 - Windows 7 SP1: Core 2 Duo E8400 with a GeForce 9300 GE and 4 GB of RAM. Core 2 Quad Q6600 with a Radeon HD 7700 and 6 GB of RAM.
