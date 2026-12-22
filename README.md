@@ -47,7 +47,7 @@ Updating from 2.0.4 or earlier: unpack over your old folder, or into a new one a
 - Up to four controllers, wired or Bluetooth, for four-player co-op and Versus, with rumble.
 - Its own launcher before the game: mods, language, frame rate, button prompts, textures, graphics and controls.
 - The F10 settings panel with an Android page: quality presets (Performance, Balanced, Quality), touch controls and a "fast cores only" option.
-- All the mods, Ultra textures (GLOS69 and custom) and unlocked frame rates.
+- All the mods, Ultra textures (GLOS69 and custom) and unlocked frame rates are supported.
 - Installs from your disc image (.iso) or from the `game_files` folder of a PC install, copied to the phone with a USB cable. See the Android section at the bottom.
 
 **macOS**
