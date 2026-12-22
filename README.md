@@ -133,7 +133,8 @@ Updating from 2.0.4 or earlier: unpack over your old folder, or into a new one a
 - The Secret Codes ring on the mission select is easier to hover over with the mouse and less likely to jump back to the Orthanc mission.
 
 
-- 2.0.0 Credits music: 2.00 added the ability for new music to be played during the credits. for copyright reasons, the new credits songs are not included in this release. There is a new "music" folder added in the 2.0.0 release where two extra .wav files can be added, so the credits don't just loop one song ("Concerning Hobbits"). The two files must be named credits2.wav and credits3.wav, in lowercase (Linux and macOS go by case), as 16-bit PCM .wav. They are designed to work best with two songs composed by Howard Shore:
+
+  2.0.0 Credits music: 2.00 added the ability for new music to be played during the credits. for copyright reasons, the new credits songs are not included in this release. There is a new "music" folder added in the 2.0.0 release where two extra .wav files can be added, so the credits don't just loop one song ("Concerning Hobbits"). The two files must be named credits2.wav and credits3.wav, in lowercase (Linux and macOS go by case), as 16-bit PCM .wav. They are designed to work best with two songs composed by Howard Shore:
 
 credits2.wav: "The Road Goes Ever On..., Pt. 2 / In Dreams" (feat. Edward Ross), the last 3 minutes 11 seconds (skipping the first 30 seconds)
 credits3.wav: "Rivendell", the first 1 minute 45 seconds
