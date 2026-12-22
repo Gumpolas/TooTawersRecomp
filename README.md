@@ -70,6 +70,7 @@ Updating from 2.0.4 or earlier: unpack over your old folder, or into a new one a
 ## Tested (2.0.5)
 - Windows 7 SP1: Core 2 Duo E8400 with a GeForce 9300 GE and 4 GB of RAM. Core 2 Quad Q6600 with a Radeon HD 7700 and 6 GB of RAM.
 - Windows 11.
+- Linux Ubuntu.
 - macOS: MacBook Air M1 (native, and the Intel version through Rosetta 2).
 - Android: Moto G Play (2022), 30–45 fps on average at 1x resolution with the Performance preset. 
 - Not tested: an Intel Mac.
