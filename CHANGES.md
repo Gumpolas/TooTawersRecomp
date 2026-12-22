@@ -4191,3 +4191,61 @@ twotowers/src/twotowers_manual.c, heroes.c, menus.c, options.c, e3hud.c
     orc, 3 and 4 Eomer: 3 and 4 came in as the shield orc, a playtest). The co-op's machinery that builds their twins wore
     s_slot_pairs, filled only when player 2 had a skin of his own; vsx_apply now fills them from its own pairs (the
     rebuild's Eomer), player 4 sharing player 3's when he chose the same. TT_VS_OLDPXPAIRS: as before.
+  - 2.0.5, Direct3D 10 cards (Windows 7, a GeForce 9300 GE): ps_main's run-time register file is kept in memory there,
+    so a draw waiting for its own program ran many times slower (menus at a few frames a second). On ps_4_0 (or
+    RECOMP_HW_PS_SYNC=1) a new pixel program is compiled before its first draw (hwps_wait: claimed from the compile
+    thread, or waited for, up to 10 s); vertex programs the same there, or on two cores or fewer (RECOMP_HW_VP_SYNC=1).
+  - 2.0.5, recomp_unimpl: each address reported once (it flooded the log on a slow machine); RECOMP_UNIMPL_TRAP read once.
+  - 2.0.5, custom sheets: ultra_pick (look-alike matching) never answers with a textures_custom picture, so one hero's
+    sheet is no longer drawn on a darker skin that looked like his.
+  - 2.0.5, custom sheets: the game's sheet alpha is light, not only shine (skin x light 1 + 2 x light 2 x sheet.a); a
+    sheet of one's own left Sauron, the Uruk-hai Archer and other dark skins black in shadow. The stage reading the
+    sheet's alpha (A x sheet.a) becomes A x sheet.a + A x c0.a, c0.a the replaced sheet's average alpha (sheet_base),
+    in Direct3D 11 and OpenGL. RECOMP_SHEET_NOBASE=1: as before.
+  - 2.0.5, macOS (build-macos.sh): SDL2 copied into lib/ is renamed @rpath/libSDL2-2.0.0.dylib (install_name_tool) in
+    the game and the setup, so the game starts without Homebrew; ad-hoc signed; writes <out>-macos.tar.gz.
+  - 2.0.5, Windows 7 sound: XAudio2 2.8/2.9 is not there, and the waveOut fallback (apu_core.c) dropped the DSP's output
+    (no sound at all). apu_xaudio2.c: the SDL backend is built on Windows too, SDL2.dll's functions looked up at run
+    time (sda_*); XAudio2 first (xaw_*), SDL (WASAPI) when it cannot start. RECOMP_AUDIO_SDL=1: SDL always.
+  - 2.0.5, Direct3D 11 on Windows 7 (no D3D11.1 MapNoOverwriteOnDynamicBufferSRV): the constant-join (draws that differ
+    only in vertex constants drawn as one instanced draw) through a buffer of its own (nv2a_d3d11.inc g_cpool_side,
+    UpdateSubresource of each join's constants), where it was off. RECOMP_CONST_JOIN_SIDE=0: off there, as before.
+  - 2.0.5, a render thread of its own for Direct3D 11 (deferred context, command lists run by a second thread:
+    RECOMP_D3D_SPLIT=1). Off by default: on a Windows 7 AMD driver (no driver command lists) it was slower.
+  - 2.0.5, macOS: windows only on the process's first thread (AppKit: "NSWindow should only be instantiated on the main
+    thread"). main.c runs the game on a thread of its own and keeps the first in xbox_MacMainLoop (fb_present.c): its
+    run loop until the game asks for the window, then fb_thread there.
+  - 2.0.5, macOS: GPU commands on a render thread of their own as elsewhere (nv2a_pb_scan.c; run as kicked, the GL
+    context was current only on the thread that drew first, and the next crashed in glBindFramebuffer).
+  - 2.0.5, macOS under Rosetta 2: the trap after a single step (the AC97 write trap's TF) comes as a breakpoint; taken as
+    a step unless an int3 is just before the pc (win32_compat.c veh_signal). The sound start crashed.
+  - 2.0.5, macOS's OpenGL 4.1 has no BPTC: Ultra and custom textures decoded to RGBA as they load (g_ultra_rgba, as on
+    Android; tt_bc7_unpack in lang_ultra.cpp; up to 2048 a side) instead of turned off.
+  - 2.0.5, macOS keys: a Mac's F keys are brightness and sound without fn, and neither F10 nor Cmd combinations came
+    through SDL on a test MacBook: the ` key (and Cmd+,) opens the F10 panel. No in-game launcher on the Mac (F5):
+    TwoTowers.command is the launcher. The game made the active app when its window opens.
+  - 2.0.5, macOS natively on Apple silicon (arm64): win32_compat.c Darwin arm64 thread state for the fault handler (ESR's
+    WnR for writes); 16 KB pages: the AC97 trap a whole page, a guest's protection requests never take writing away
+    (kernel_memory.c, NtProtectVirtualMemory: a 4 KB read-only request took 12 KB beside it and the next write
+    crashed), and no executable mappings (W^X). The release is universal (x86_64 + arm64, llvm-lipo); SDL2 is SDL's own
+    2.30.11, its arm64 slice signed again ad hoc as a plain library (macos/adhoc_sign.py, the signature lld writes).
+  - 2.0.5, macOS: TwoTowers.command is the Linux TwoTowers.sh's twin with macOS's own dialogs (osascript): asks for the
+    disc image, the launcher, the Ultra build; clears the folder's quarantine and run permissions; offers Rosetta 2 only
+    for an Intel-only build. The game with no files starts it (main.c). Released as a disk image (macos/mkdmg.py:
+    ISO 9660 + Rock Ridge, so the run permissions survive any download). build-macos.sh builds for the Mac's own
+    architecture (TT_ARCH=x86_64 for Intel on Apple silicon).
+  - 2.0.5, Android rumble (sdl_android.c): SDL_GameControllerRumble through the pad's own vibrators (InputDevice:
+    VibratorManager's motors on Android 12+, the strong one the low frequency, the other the high; one Vibrator before),
+    VibrationEffect.createOneShot with the level as amplitude where the motor has amplitude control; sent by a thread of
+    its own (rumble_thread). Wired and Bluetooth alike, wherever the pad's driver has force feedback. VIBRATE permission.
+  - 2.0.5, Android pads: a keyboard's arrows (a d-pad source on a keyboard) no longer take a player's pad slot; up to four
+    pads, in the order they are connected, players 1-4 (the touch controls with player 1's).
+  - 2.0.5: Colour grading defaults to Rich (with Colour at Original) on every platform: gfx_menu.c's More-page default,
+    the Windows launcher and recomplauncher.json. Settings already saved in an ini are kept.
+  - 2.0.5, macOS: TwoTowers.command started from the disk image (read-only, where installing failed with "Read-only file
+    system" and macOS asked about each program) copies the game to ~/Games/TwoTowers-Recompiled with ditto, takes the
+    download block off the copy, shows it in Finder and goes on from there. Only TwoTowers.command needs allowing once.
+  - 2.0.5, Windows launcher (setup_launcher.cpp): Graphics settings and Controls can be resized, minimised and maximised
+    and never open taller than the screen's work area; the settings scroll (scroll bars, mouse wheel, Tab brings a control
+    into view) and the note and Defaults / OK / Cancel stay pinned to the bottom (at 1024x768 or 1280x720 OK and Cancel
+    were off the screen).

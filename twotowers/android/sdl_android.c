@@ -391,7 +391,9 @@ static void push_key(SDL_Scancode sc, int down)
 /* ---------------- game pads and the touch controls ---------------- */
 
 #define NPP 4
-typedef struct { int32_t dev; int used; uint32_t btn; int16_t ax[SDL_CONTROLLER_AXIS_MAX]; float hat_x, hat_y; char name[64]; } PhysPad;
+typedef struct { int32_t dev; int used; uint32_t btn; int16_t ax[SDL_CONTROLLER_AXIS_MAX]; float hat_x, hat_y; char name[64];
+                 int motors;                       /* its vibration motors (0: none), as the system lists them */
+                 uint16_t want_lo, want_hi; uint32_t want_ms; int dirty; } PhysPad;   /* rumble asked for, not yet sent */
 static PhysPad s_pp[NPP];
 static pthread_mutex_t s_pl = PTHREAD_MUTEX_INITIALIZER;
 static uint32_t s_touch_btn;                    /* touch controls' buttons (bits by SDL button) */
@@ -414,11 +416,14 @@ static int pp_index(int32_t dev, int make)
 }
 /* the system's game pads, looked at once a second (InputDevice, through JNI): each pad in a slot as it is plugged
  * in (a 4-port USB adapter: players 1-4), its slot let go when it is unplugged, its name for the log */
+static int s_sdk;
+static pthread_cond_t s_rumble_cv = PTHREAD_COND_INITIALIZER;
 static void *pads_thread(void *arg)
 {
     JNIEnv *env = NULL;
     JavaVM *vm = g_tta_act ? g_tta_act->vm : NULL;
     jclass cls; jmethodID m_ids, m_get, m_src, m_name, m_virt;
+    jmethodID m_getvib = NULL, m_hasvib = NULL, m_getvm = NULL, m_vmids = NULL;
     (void)arg;
     if (!vm || (*vm)->AttachCurrentThread(vm, &env, NULL) != 0 || !env) return NULL;
     cls = (*env)->FindClass(env, "android/view/InputDevice");
@@ -430,8 +435,20 @@ static void *pads_thread(void *arg)
     m_name = (*env)->GetMethodID(env, cls, "getName", "()Ljava/lang/String;");
     m_virt = (*env)->GetMethodID(env, cls, "isVirtual", "()Z");
     if (!m_ids || !m_get || !m_src || !m_name || !m_virt) { (*env)->ExceptionClear(env); (*vm)->DetachCurrentThread(vm); return NULL; }
+    {   /* (2.0.5) a pad's vibration motors, for rumble: Android 12+ lists each (VibratorManager), older ones one Vibrator */
+        jclass cv = (*env)->FindClass(env, "android/os/Vibrator"), cb = (*env)->FindClass(env, "android/os/Build$VERSION");
+        if (cb) { jfieldID f = (*env)->GetStaticFieldID(env, cb, "SDK_INT", "I"); if (f) s_sdk = (*env)->GetStaticIntField(env, cb, f); }
+        m_getvib = (*env)->GetMethodID(env, cls, "getVibrator", "()Landroid/os/Vibrator;");
+        if (cv) m_hasvib = (*env)->GetMethodID(env, cv, "hasVibrator", "()Z");
+        if (s_sdk >= 31) {
+            jclass cm = (*env)->FindClass(env, "android/os/VibratorManager");
+            m_getvm = (*env)->GetMethodID(env, cls, "getVibratorManager", "()Landroid/os/VibratorManager;");
+            if (cm) m_vmids = (*env)->GetMethodID(env, cm, "getVibratorIds", "()[I");
+        }
+        (*env)->ExceptionClear(env);
+    }
     for (;;) {
-        int32_t present[16]; char names[16][64];
+        int32_t present[16]; char names[16][64]; int motors[16];
         int np = 0, k, j;
         jintArray ids = (jintArray)(*env)->CallStaticObjectMethod(env, cls, m_ids);
         if (ids && !(*env)->ExceptionCheck(env)) {
@@ -448,6 +465,21 @@ static void *pads_thread(void *arg)
                     const char *c = s ? (*env)->GetStringUTFChars(env, s, NULL) : NULL;
                     present[np] = v[j];
                     snprintf(names[np], sizeof names[np], "%s", c ? c : "Game pad");
+                    motors[np] = 0;
+                    if (m_getvm && m_vmids) {
+                        jobject vm2 = (*env)->CallObjectMethod(env, d, m_getvm);
+                        if (vm2 && !(*env)->ExceptionCheck(env)) {
+                            jintArray vi = (jintArray)(*env)->CallObjectMethod(env, vm2, m_vmids);
+                            if (vi && !(*env)->ExceptionCheck(env)) { motors[np] = (*env)->GetArrayLength(env, vi); (*env)->DeleteLocalRef(env, vi); }
+                            (*env)->DeleteLocalRef(env, vm2);
+                        }
+                        (*env)->ExceptionClear(env);
+                    }
+                    if (!motors[np] && m_getvib && m_hasvib) {
+                        jobject vb = (*env)->CallObjectMethod(env, d, m_getvib);
+                        if (vb && !(*env)->ExceptionCheck(env)) { motors[np] = (*env)->CallBooleanMethod(env, vb, m_hasvib) ? 1 : 0; (*env)->DeleteLocalRef(env, vb); }
+                        (*env)->ExceptionClear(env);
+                    }
                     if (c) (*env)->ReleaseStringUTFChars(env, s, c);
                     if (s) (*env)->DeleteLocalRef(env, s);
                     np++;
@@ -464,12 +496,133 @@ static void *pads_thread(void *arg)
         }
         for (j = 0; j < np; j++) {   /* plugged in: a slot, in the order they come */
             k = pp_index(present[j], 1);
-            if (k >= 0 && strcmp(s_pp[k].name, names[j])) { snprintf(s_pp[k].name, sizeof s_pp[k].name, "%s", names[j]); tta_log("game pad %d: %s", k + 1, names[j]); }
+            if (k >= 0 && strcmp(s_pp[k].name, names[j])) { snprintf(s_pp[k].name, sizeof s_pp[k].name, "%s", names[j]); tta_log("game pad %d: %s (rumble motors: %d)", k + 1, names[j], motors[j]); }
+            if (k >= 0) s_pp[k].motors = motors[j];
         }
         pthread_mutex_unlock(&s_pl);
         sleep(1);
     }
     return NULL;
+}
+typedef struct {
+    jclass cls_dev, cls_vib, cls_eff; jmethodID m_get, m_getvib, m_getvm, m_ids, m_vmget, m_has, m_amp, m_vibrate, m_cancel, m_oneshot;
+    int sdk;
+} RumbleJ;
+/* a pad's vibrators: up to two (local references, freed by the caller) */
+static int rumble_vibrators(JNIEnv *env, const RumbleJ *J, int32_t dev, jobject out[2])
+{
+    jobject d = (*env)->CallStaticObjectMethod(env, J->cls_dev, J->m_get, (jint)dev);
+    int n = 0;
+    out[0] = out[1] = NULL;
+    if (!d || (*env)->ExceptionCheck(env)) { (*env)->ExceptionClear(env); return 0; }
+    if (J->sdk >= 31 && J->m_getvm && J->m_ids && J->m_vmget) {   /* Android 12+: each motor */
+        jobject vm = (*env)->CallObjectMethod(env, d, J->m_getvm);
+        if (vm && !(*env)->ExceptionCheck(env)) {
+            jintArray ids = (jintArray)(*env)->CallObjectMethod(env, vm, J->m_ids);
+            if (ids && !(*env)->ExceptionCheck(env)) {
+                jsize c = (*env)->GetArrayLength(env, ids), i;
+                jint *v = (*env)->GetIntArrayElements(env, ids, NULL);
+                for (i = 0; i < c && n < 2; i++) {
+                    jobject vb = (*env)->CallObjectMethod(env, vm, J->m_vmget, v[i]);
+                    if (vb && !(*env)->ExceptionCheck(env)) out[n++] = vb; else (*env)->ExceptionClear(env);
+                }
+                (*env)->ReleaseIntArrayElements(env, ids, v, JNI_ABORT);
+                (*env)->DeleteLocalRef(env, ids);
+            } else (*env)->ExceptionClear(env);
+            (*env)->DeleteLocalRef(env, vm);
+        } else (*env)->ExceptionClear(env);
+    }
+    if (!n) {   /* one vibrator for the pad (older Android, or a pad listed as one) */
+        jobject vb = (*env)->CallObjectMethod(env, d, J->m_getvib);
+        if (vb && !(*env)->ExceptionCheck(env)) {
+            if ((*env)->CallBooleanMethod(env, vb, J->m_has)) out[n++] = vb; else (*env)->DeleteLocalRef(env, vb);
+        } else (*env)->ExceptionClear(env);
+    }
+    (*env)->DeleteLocalRef(env, d);
+    return n;
+}
+static void rumble_one(JNIEnv *env, const RumbleJ *J, jobject vb, uint16_t level, uint32_t ms)
+{
+    if (!level || !ms) { (*env)->CallVoidMethod(env, vb, J->m_cancel); }
+    else {
+        jint amp = (jint)(1 + (uint32_t)level * 254u / 65535u);
+        jobject eff;
+        if (!(*env)->CallBooleanMethod(env, vb, J->m_amp)) amp = -1;   /* (DEFAULT_AMPLITUDE: on or off only) */
+        eff = (*env)->CallStaticObjectMethod(env, J->cls_eff, J->m_oneshot, (jlong)(ms > 5000 ? 5000 : ms), amp);
+        if (eff && !(*env)->ExceptionCheck(env)) { (*env)->CallVoidMethod(env, vb, J->m_vibrate, eff); (*env)->DeleteLocalRef(env, eff); }
+    }
+    if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
+}
+static int s_rumble_log;
+static void *rumble_thread(void *arg)
+{
+    JNIEnv *env = NULL;
+    JavaVM *vm = g_tta_act ? g_tta_act->vm : NULL;
+    RumbleJ J;
+    jclass c;
+    (void)arg;
+    memset(&J, 0, sizeof J);
+    if (!vm || (*vm)->AttachCurrentThread(vm, &env, NULL) != 0 || !env) return NULL;
+    c = (*env)->FindClass(env, "android/os/Build$VERSION");
+    if (c) { jfieldID f = (*env)->GetStaticFieldID(env, c, "SDK_INT", "I"); if (f) J.sdk = (*env)->GetStaticIntField(env, c, f); }
+    (*env)->ExceptionClear(env);
+    J.cls_dev = (jclass)(*env)->NewGlobalRef(env, (*env)->FindClass(env, "android/view/InputDevice"));
+    J.cls_vib = (jclass)(*env)->NewGlobalRef(env, (*env)->FindClass(env, "android/os/Vibrator"));
+    J.cls_eff = (jclass)(*env)->NewGlobalRef(env, (*env)->FindClass(env, "android/os/VibrationEffect"));
+    (*env)->ExceptionClear(env);
+    if (!J.cls_dev || !J.cls_vib || !J.cls_eff) { tta_log("rumble: no vibrator classes"); (*vm)->DetachCurrentThread(vm); return NULL; }
+    J.m_get = (*env)->GetStaticMethodID(env, J.cls_dev, "getDevice", "(I)Landroid/view/InputDevice;");
+    J.m_getvib = (*env)->GetMethodID(env, J.cls_dev, "getVibrator", "()Landroid/os/Vibrator;");
+    J.m_has = (*env)->GetMethodID(env, J.cls_vib, "hasVibrator", "()Z");
+    J.m_amp = (*env)->GetMethodID(env, J.cls_vib, "hasAmplitudeControl", "()Z");
+    J.m_vibrate = (*env)->GetMethodID(env, J.cls_vib, "vibrate", "(Landroid/os/VibrationEffect;)V");
+    J.m_cancel = (*env)->GetMethodID(env, J.cls_vib, "cancel", "()V");
+    J.m_oneshot = (*env)->GetStaticMethodID(env, J.cls_eff, "createOneShot", "(JI)Landroid/os/VibrationEffect;");
+    (*env)->ExceptionClear(env);
+    if (J.sdk >= 31) {
+        jclass cvm = (*env)->FindClass(env, "android/os/VibratorManager");
+        J.m_getvm = (*env)->GetMethodID(env, J.cls_dev, "getVibratorManager", "()Landroid/os/VibratorManager;");
+        if (cvm) { J.m_ids = (*env)->GetMethodID(env, cvm, "getVibratorIds", "()[I");
+                   J.m_vmget = (*env)->GetMethodID(env, cvm, "getVibrator", "(I)Landroid/os/Vibrator;"); }
+        (*env)->ExceptionClear(env);
+    }
+    if (!J.m_get || !J.m_getvib || !J.m_has || !J.m_amp || !J.m_vibrate || !J.m_cancel || !J.m_oneshot) {
+        tta_log("rumble: vibrator methods not found"); (*env)->ExceptionClear(env); (*vm)->DetachCurrentThread(vm); return NULL;
+    }
+    for (;;) {
+        int k, work = 0;
+        int32_t dev[NPP]; uint16_t lo[NPP], hi[NPP]; uint32_t ms[NPP]; int go[NPP];
+        pthread_mutex_lock(&s_pl);
+        for (k = 0; k < NPP; k++) if (s_pp[k].dirty) work = 1;
+        if (!work) {
+            struct timespec ts; clock_gettime(CLOCK_REALTIME, &ts); ts.tv_sec += 1;
+            pthread_cond_timedwait(&s_rumble_cv, &s_pl, &ts);
+        }
+        for (k = 0; k < NPP; k++) {
+            go[k] = s_pp[k].used && s_pp[k].dirty;
+            dev[k] = s_pp[k].dev; lo[k] = s_pp[k].want_lo; hi[k] = s_pp[k].want_hi; ms[k] = s_pp[k].want_ms;
+            s_pp[k].dirty = 0;
+        }
+        pthread_mutex_unlock(&s_pl);
+        for (k = 0; k < NPP; k++) if (go[k]) {
+            jobject vb[2];
+            int n = rumble_vibrators(env, &J, dev[k], vb);
+            if (n == 2) { rumble_one(env, &J, vb[0], lo[k], ms[k]); rumble_one(env, &J, vb[1], hi[k], ms[k]); }
+            else if (n == 1) rumble_one(env, &J, vb[0], lo[k] > hi[k] ? lo[k] : hi[k], ms[k]);
+            if (s_rumble_log < 20) { s_rumble_log++; tta_log("rumble: pad %d, %d motor(s), %u / %u for %u ms", k + 1, n, lo[k], hi[k], ms[k]); }
+            if (vb[0]) (*env)->DeleteLocalRef(env, vb[0]);
+            if (vb[1]) (*env)->DeleteLocalRef(env, vb[1]);
+        }
+    }
+    return NULL;
+}
+static void rumble_start(void)
+{
+    static int started;
+    pthread_t th;
+    if (started || !g_tta_act) return;
+    started = 1;
+    if (pthread_create(&th, NULL, rumble_thread, NULL) == 0) pthread_detach(th);
 }
 static void pads_watch_start(void)
 {
@@ -512,8 +665,27 @@ const char *SDL_GameControllerName(SDL_GameController *c)
     }
     return nm[k];
 }
-SDL_bool SDL_GameControllerHasRumble(SDL_GameController *c) { (void)c; return SDL_FALSE; }
-int SDL_GameControllerRumble(SDL_GameController *c, Uint16 l, Uint16 h, Uint32 ms) { (void)c; (void)l; (void)h; (void)ms; return -1; }
+/* (2.0.5) rumble: a pad's own vibration motors (Android's InputDevice vibrators: wired and Bluetooth pads whose driver
+ * has them -- Xbox, DualShock 4, DualSense and others), sent by a thread of its own (rumble_thread) so the game never waits
+ * on Java. Two motors (Android 12 and newer lists them): the strong one the low frequency, the other the high */
+static void rumble_start(void);
+SDL_bool SDL_GameControllerHasRumble(SDL_GameController *c)
+{
+    int k = ((struct _SDL_GameController *)c)->k;
+    return k >= 0 && k < NPP && s_pp[k].used && s_pp[k].motors > 0 ? SDL_TRUE : SDL_FALSE;
+}
+int SDL_GameControllerRumble(SDL_GameController *c, Uint16 l, Uint16 h, Uint32 ms)
+{
+    int k = ((struct _SDL_GameController *)c)->k;
+    if (k < 0 || k >= NPP) return -1;
+    rumble_start();
+    pthread_mutex_lock(&s_pl);
+    if (!s_pp[k].used || s_pp[k].motors <= 0) { pthread_mutex_unlock(&s_pl); return -1; }
+    s_pp[k].want_lo = l; s_pp[k].want_hi = h; s_pp[k].want_ms = ms; s_pp[k].dirty = 1;
+    pthread_cond_signal(&s_rumble_cv);
+    pthread_mutex_unlock(&s_pl);
+    return 0;
+}
 int SDL_GameControllerSetLED(SDL_GameController *c, Uint8 r, Uint8 g, Uint8 b) { (void)c; (void)r; (void)g; (void)b; return -1; }
 void SDL_GameControllerUpdate(void) { }
 int SDL_GameControllerEventState(int s) { (void)s; return 0; }
@@ -796,7 +968,8 @@ int tta_input_event(AInputEvent *e)
 {
     int32_t type = AInputEvent_getType(e), src = AInputEvent_getSource(e), dev = AInputEvent_getDeviceId(e);
     int is_pad = (src & AINPUT_SOURCE_GAMEPAD) == AINPUT_SOURCE_GAMEPAD || (src & AINPUT_SOURCE_JOYSTICK) == AINPUT_SOURCE_JOYSTICK
-              || (src & AINPUT_SOURCE_DPAD) == AINPUT_SOURCE_DPAD;
+              || ((src & AINPUT_SOURCE_DPAD) == AINPUT_SOURCE_DPAD && (src & AINPUT_SOURCE_KEYBOARD) != AINPUT_SOURCE_KEYBOARD);
+    /* (2.0.5: a keyboard's arrows come as a d-pad too, and took a player's pad slot -- a keyboard stays a keyboard) */
     if (type == AINPUT_EVENT_TYPE_MOTION) {
         if ((src & AINPUT_SOURCE_TOUCHSCREEN) == AINPUT_SOURCE_TOUCHSCREEN) {
             int32_t w = AMotionEvent_getAction(e) & AMOTION_EVENT_ACTION_MASK;

@@ -472,10 +472,8 @@ static int pb_async(void)
         /* (1.9.5) OpenGL too: its context is made current by the first
          * thread that draws (gpu_init), which is then the render thread */
         s_async = !getenv("RECOMP_GPU_SYNC");
-#if defined(__APPLE__)
-        /* (not yet tried on a Mac: Cocoa's OpenGL from a second thread) */
-        s_async = getenv("RECOMP_GPU_ASYNC") != NULL;
-#endif
+        /* (2.0.5) the Mac too: run as kicked, its OpenGL context was current only on the guest thread that drew first, and
+         * the next one to draw crashed in glBindFramebuffer (an M2's log). One render thread owns it, as elsewhere. */
         if (s_async) {
             s_ring = (uint32_t *)malloc((size_t)PB_RING * 8);
             s_ring_wake = CreateEventW(NULL, FALSE, FALSE, NULL);

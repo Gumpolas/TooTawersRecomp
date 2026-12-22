@@ -40,6 +40,11 @@ if(WIN32)
     # target to actually call into the APU failed at link with an undefined
     # XAudio2Create rather than at build time here.
     target_link_libraries(xbox_apu PRIVATE platform kernel32 winmm ole32)   # XAudio2: loaded at run time
+    # (2.0.5) Windows 7 has no XAudio2 2.8 / 2.9: sound through SDL2.dll there (loaded at run time; SDL's headers
+    # vendored, as for the pads)
+    target_include_directories(xbox_apu PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/SDL2/include)
+    target_compile_definitions(xbox_apu PRIVATE XBOX_HAVE_SDL2=1)
+    target_link_libraries(xbox_apu PRIVATE xbox_input)   # (xbox_SDLInitLock)
 else()
     # Linux: platform layer (Win32 primitives on POSIX) + SDL2 audio + libm
     find_package(SDL2 REQUIRED)

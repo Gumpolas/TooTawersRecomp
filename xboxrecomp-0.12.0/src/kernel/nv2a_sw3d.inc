@@ -1754,9 +1754,12 @@ static void comb_log(const uint32_t *hk)
     fprintf(stderr, "  [COMB] t0 %08X t1 %08X t2 %08X t3 %08X modes %u %u %u %u | stages %d:", hk[0], hk[1], hk[2], hk[3],
             s_stage[0].mode, s_stage[1].mode, s_stage[2].mode, s_stage[3].mode, s_cp.n);
     for (i = 0; i < s_cp.n && i < 8; i++) { const CStage *S = &s_cp.st[i]; int j;
-        fprintf(stderr, " [rgb"); for (j = 0; j < 4; j++) fprintf(stderr, " %s%s", rn[S->c[j].reg], S->c[j].alpha ? ".a" : "");
+        fprintf(stderr, " [rgb"); for (j = 0; j < 4; j++) fprintf(stderr, " %s%s/m%d", rn[S->c[j].reg], S->c[j].alpha ? ".a" : "", S->c[j].map);
+        fprintf(stderr, " op%d mux%d dot%d%d", S->op, S->mux, S->abdot, S->cddot);
         fprintf(stderr, " ->%s,%s,%s a", rn[S->dab], rn[S->dcd], rn[S->dsum]); for (j = 0; j < 4; j++) fprintf(stderr, " %s%s", rn[S->a[j].reg], S->a[j].alpha ? ".a" : "");
         fprintf(stderr, " ->%s,%s,%s]", rn[S->aab], rn[S->acd], rn[S->asum]); }
+    fprintf(stderr, " muxmsb %d", s_cp.muxmsb);
+    if (s_cp.has_final) fprintf(stderr, " fmaps %d %d %d %d %d %d %d", s_cp.fA.map, s_cp.fB.map, s_cp.fC.map, s_cp.fD.map, s_cp.fE.map, s_cp.fF.map, s_cp.fG.map);
     if (s_cp.has_final) fprintf(stderr, " final A %s%s B %s%s C %s%s D %s%s E %s%s F %s%s G %s%s", rn[s_cp.fA.reg], s_cp.fA.alpha ? ".a" : "",
         rn[s_cp.fB.reg], s_cp.fB.alpha ? ".a" : "", rn[s_cp.fC.reg], s_cp.fC.alpha ? ".a" : "", rn[s_cp.fD.reg], s_cp.fD.alpha ? ".a" : "",
         rn[s_cp.fE.reg], s_cp.fE.alpha ? ".a" : "", rn[s_cp.fF.reg], s_cp.fF.alpha ? ".a" : "", rn[s_cp.fG.reg], s_cp.fG.alpha ? ".a" : "");

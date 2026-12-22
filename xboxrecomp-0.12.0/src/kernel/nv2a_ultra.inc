@@ -771,6 +771,10 @@ static int ultra_pick(const uint32_t *argb, int w, int h)
         const UltraIdx *u = &g_ui[i];
         if ((uint32_t)u->gw * (uint32_t)h != (uint32_t)u->gh * (uint32_t)w) continue;   /* (the same shape) */
         if (!(g_ultra_mask & ultra_cat(i))) continue;   /* (2.0.4: only the pictures turned on) */
+        /* (2.0.5) never a textures_custom picture: those go by their ID (or, named as the pack's, in place of that pack
+         * picture: ultra_redir). A light sheet ("<skin ID>_sheet.png", made from the skin's brightness) looked enough like
+         * a dark skin to be taken for it: Sauron and the black Uruk-hai drawn black, with their grey sheet as the skin */
+        if (ultra_is_custom(i)) continue;
         e = ultra_err_f(s, u->sig, nt < 8 ? 1e9f : top_e[7]);
         if (e >= 1e9f) continue;
         for (k = nt < 8 ? nt : 7; k > 0 && top_e[k - 1] > e; k--) { top_e[k] = top_e[k - 1]; top_i[k] = top_i[k - 1]; }
@@ -904,7 +908,7 @@ static volatile LONG g_uq_started;
  * RGBA -- from the mip level no larger than RECOMP_ULTRA_MAXSIZE (1024 on a phone) -- set by the renderer */
 static int g_ultra_rgba;
 #define ULTRA_FMT_RGBA 0x41424752u
-#if defined(__ANDROID__)
+#if defined(__ANDROID__) || defined(__APPLE__)
 extern int tt_bc7_unpack(const void *block, void *rgba64);
 #else
 static int tt_bc7_unpack(const void *block, void *rgba64) { (void)block; memset(rgba64, 0, 64); return 0; }
@@ -914,6 +918,9 @@ static int ultra_to_rgba(UltraFile *u)
     uint32_t cap = 1024, W = u->w, H = u->h, l, skip = 0, off = 0, total = 0, out = 0, lv;
     const char *e = getenv("RECOMP_ULTRA_MAXSIZE");
     uint8_t *rgba;
+#if defined(__APPLE__)
+    cap = 2048;   /* (a Mac: the pack's 2048 pictures whole; 4 bytes a texel, the Ultra budget still applies) */
+#endif
     if (e && atoi(e) >= 64) cap = (uint32_t)atoi(e);
     while ((W > cap || H > cap) && skip + 1 < u->levels && W > 4 && H > 4) {
         off += ((W + 3) / 4) * ((H + 3) / 4) * 16; W /= 2; H /= 2; skip++;

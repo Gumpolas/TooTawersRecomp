@@ -518,7 +518,7 @@ static void gfxBuildOptions()
     g_gfx.push_back({L"Sharpening", L"sharpening", L"0",
         {{L"Off", L"0"}, {L"Low", L"0.4"}, {L"Medium", L"0.7"}, {L"High", L"1"}}});
     g_gfx.push_back({L"Colour", L"colour", L"1", {{L"Original", L"1"}, {L"Vivid (recommended, with Rich grading)", L"1.25"}, {L"Muted", L"0.8"}}});
-    g_gfx.push_back({L"Colour grading", L"colour_look", L"original", {{L"None", L"original"}, {L"Cinema (warm lights, cool shadows)", L"film"},
+    g_gfx.push_back({L"Colour grading", L"colour_look", L"vivid", {{L"None", L"original"}, {L"Cinema (warm lights, cool shadows)", L"film"},
         {L"Rich (recommended, with Vivid colour)", L"vivid"}, {L"Shadow (colder and darker)", L"dark"}}});   /* (2.0.4) under Colour */
     g_gfx.push_back({L"Grading amount", L"look_strength", L"1", {{L"25%", L"0.25"}, {L"50%", L"0.5"}, {L"75%", L"0.75"}, {L"Full", L"1"}}});
     g_gfx.push_back({L"Button prompts", L"prompts", L"auto",
@@ -591,10 +591,175 @@ static void gfxSave()
     }
 }
 
+// ───────────── (2.0.5) resizable settings windows ─────────────
+// Graphics settings and Controls were fixed-size windows taller than a 768-line (or 720p) screen: OK and Cancel were cut
+// off. Now they can be resized, minimised and maximised; the settings sit in a scrolling pane (scroll bars, mouse wheel,
+// Tab scrolls to the control), and the note and the Defaults / OK / Cancel buttons stay at the bottom, always visible.
+struct PaneInfo { int cw, ch, sx, sy, line; };
+static void paneScrollTo(HWND p, int nx, int ny)
+{
+    PaneInfo *pi = (PaneInfo *)GetWindowLongPtrW(p, GWLP_USERDATA);
+    if (!pi) return;
+    RECT r; GetClientRect(p, &r);
+    nx = std::max(0, std::min(nx, pi->cw - (int)r.right));
+    ny = std::max(0, std::min(ny, pi->ch - (int)r.bottom));
+    if (nx != pi->sx || ny != pi->sy) {
+        ScrollWindowEx(p, pi->sx - nx, pi->sy - ny, nullptr, nullptr, nullptr, nullptr, SW_SCROLLCHILDREN | SW_INVALIDATE | SW_ERASE);
+        pi->sx = nx; pi->sy = ny;
+    }
+    SCROLLINFO si{sizeof si};
+    si.fMask = SIF_RANGE | SIF_PAGE | SIF_POS;
+    si.nMax = pi->ch - 1; si.nPage = (UINT)r.bottom; si.nPos = pi->sy;
+    SetScrollInfo(p, SB_VERT, &si, TRUE);
+    si.nMax = pi->cw - 1; si.nPage = (UINT)r.right; si.nPos = pi->sx;
+    SetScrollInfo(p, SB_HORZ, &si, TRUE);
+}
+static void paneScrollBar(HWND p, int bar, int code)
+{
+    PaneInfo *pi = (PaneInfo *)GetWindowLongPtrW(p, GWLP_USERDATA);
+    if (!pi) return;
+    RECT r; GetClientRect(p, &r);
+    int page = bar == SB_VERT ? r.bottom : r.right, pos = bar == SB_VERT ? pi->sy : pi->sx;
+    SCROLLINFO si{sizeof si}; si.fMask = SIF_TRACKPOS; GetScrollInfo(p, bar, &si);
+    switch (code) {
+    case SB_LINEUP: pos -= pi->line; break;
+    case SB_LINEDOWN: pos += pi->line; break;
+    case SB_PAGEUP: pos -= std::max(pi->line, page - pi->line); break;
+    case SB_PAGEDOWN: pos += std::max(pi->line, page - pi->line); break;
+    case SB_THUMBTRACK: case SB_THUMBPOSITION: pos = si.nTrackPos; break;
+    case SB_TOP: pos = 0; break;
+    case SB_BOTTOM: pos = 1 << 20; break;
+    default: return;
+    }
+    if (bar == SB_VERT) paneScrollTo(p, pi->sx, pos); else paneScrollTo(p, pos, pi->sy);
+}
+static void paneShow(HWND p, HWND c)   /* scrolls a control of the pane into view (Tab) */
+{
+    PaneInfo *pi = (PaneInfo *)GetWindowLongPtrW(p, GWLP_USERDATA);
+    if (!pi || !c || !IsChild(p, c)) return;
+    while (GetParent(c) && GetParent(c) != p) c = GetParent(c);
+    RECT r, cr; GetWindowRect(c, &r); MapWindowPoints(nullptr, p, (POINT *)&r, 2); GetClientRect(p, &cr);
+    int ny = pi->sy, nx = pi->sx, m = pi->line / 2;
+    if (r.top < 0) ny += r.top - m; else if (r.bottom > cr.bottom) ny += r.bottom - cr.bottom + m;
+    if (r.left < 0) nx += r.left - m; else if (r.right > cr.right) nx += r.right - cr.right + m;
+    paneScrollTo(p, nx, ny);
+}
+static LRESULT CALLBACK paneProc(HWND h, UINT m, WPARAM wp, LPARAM lp)
+{
+    switch (m) {
+    case WM_COMMAND: case WM_NOTIFY: return SendMessageW(GetParent(h), m, wp, lp);   /* (the window's own handling, as before) */
+    case WM_CTLCOLORSTATIC: SetBkMode((HDC)wp, TRANSPARENT); return (LRESULT)GetSysColorBrush(COLOR_WINDOW);
+    case WM_SIZE: {   /* (a scroll bar shown or hidden resizes the pane again: once more is enough) */
+        static int depth;
+        PaneInfo *pi = (PaneInfo *)GetWindowLongPtrW(h, GWLP_USERDATA);
+        if (pi && depth < 2) { depth++; paneScrollTo(h, pi->sx, pi->sy); depth--; }
+        return 0;
+    }
+    case WM_VSCROLL: paneScrollBar(h, SB_VERT, LOWORD(wp)); return 0;
+    case WM_HSCROLL: paneScrollBar(h, SB_HORZ, LOWORD(wp)); return 0;
+    case WM_MOUSEWHEEL: {
+        PaneInfo *pi = (PaneInfo *)GetWindowLongPtrW(h, GWLP_USERDATA);
+        if (pi) paneScrollTo(h, pi->sx, pi->sy - GET_WHEEL_DELTA_WPARAM(wp) * pi->line * 3 / WHEEL_DELTA);
+        return 0;
+    }
+    case WM_NCDESTROY: delete (PaneInfo *)GetWindowLongPtrW(h, GWLP_USERDATA); SetWindowLongPtrW(h, GWLP_USERDATA, 0); break;
+    }
+    return DefWindowProcW(h, m, wp, lp);
+}
+/* the window around it: the pane on top, the note and the buttons pinned to the bottom */
+struct DlgLay { HWND pane, note, bDef, bOk, bCan; int M, gap, noteH, ch, bw, minW, minH; };
+static int dlgBottomH(const DlgLay &d) { return d.gap + d.noteH + d.gap + d.ch + d.M; }
+static void dlgLayout(HWND h)
+{
+    DlgLay *d = (DlgLay *)GetWindowLongPtrW(h, GWLP_USERDATA);
+    if (!d || !d->pane) return;
+    RECT r; GetClientRect(h, &r);
+    int W = r.right, H = r.bottom, paneH = std::max(0, H - dlgBottomH(*d)), y = paneH + d->gap;
+    MoveWindow(d->pane, 0, 0, W, paneH, TRUE);
+    if (d->note) MoveWindow(d->note, d->M, y, std::max(0, W - 2 * d->M), d->noteH, TRUE);
+    y += d->noteH + d->gap;
+    if (d->bDef) MoveWindow(d->bDef, d->M, y, d->bw, d->ch, TRUE);
+    if (d->bOk) MoveWindow(d->bOk, W - d->M - 2 * d->bw - d->gap, y, d->bw, d->ch, TRUE);
+    if (d->bCan) MoveWindow(d->bCan, W - d->M - d->bw, y, d->bw, d->ch, TRUE);
+    InvalidateRect(h, nullptr, TRUE);
+}
+/* WM_SIZE and WM_GETMINMAXINFO for both windows (true: handled) */
+static bool dlgResizeMsg(HWND h, UINT m, LPARAM lp)
+{
+    DlgLay *d = (DlgLay *)GetWindowLongPtrW(h, GWLP_USERDATA);
+    if (!d) return false;
+    if (m == WM_SIZE) { dlgLayout(h); return true; }
+    if (m == WM_GETMINMAXINFO) { MINMAXINFO *mm = (MINMAXINFO *)lp; mm->ptMinTrackSize.x = d->minW; mm->ptMinTrackSize.y = d->minH; return true; }
+    if (m == WM_NCDESTROY) { delete d; SetWindowLongPtrW(h, GWLP_USERDATA, 0); }
+    return false;
+}
+static const DWORD kDlgStyle = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_CLIPCHILDREN;
+/* makes the window (centred on the launcher, no bigger than the screen's work area) and its pane; the content is cw x
+ * contentH, the bottom strip as d says. Returns the window; *pane gets the pane. */
+static HWND dlgCreate(const wchar_t *cls, const wchar_t *title, int cw, int contentH, DlgLay *d, HWND *pane)
+{
+    static bool reg = false;
+    HINSTANCE inst = GetModuleHandleW(nullptr);
+    if (!reg) {
+        WNDCLASSEXW wc{sizeof(wc)};
+        wc.lpfnWndProc = paneProc; wc.hInstance = inst; wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
+        wc.hbrBackground = GetSysColorBrush(COLOR_WINDOW); wc.lpszClassName = L"TwoTowersPane";
+        RegisterClassExW(&wc); reg = true;
+    }
+    RECT wa; SystemParametersInfoW(SPI_GETWORKAREA, 0, &wa, 0);
+    RECT wr{0, 0, cw, contentH + dlgBottomH(*d)};
+    AdjustWindowRect(&wr, kDlgStyle, FALSE);
+    int ww = wr.right - wr.left, wh = wr.bottom - wr.top, waW = wa.right - wa.left, waH = wa.bottom - wa.top;
+    if (wh > waH) { wh = waH; ww += GetSystemMetrics(SM_CXVSCROLL); }   /* (taller than the screen: the pane scrolls) */
+    if (ww > waW) ww = waW;
+    {   RECT mr{0, 0, 3 * d->bw + 4 * d->gap + 2 * d->M, dlgBottomH(*d) + 3 * d->ch};
+        AdjustWindowRect(&mr, kDlgStyle, FALSE);
+        d->minW = std::min<int>(mr.right - mr.left, ww); d->minH = std::min<int>(mr.bottom - mr.top, wh); }
+    RECT pr; GetWindowRect(g_hwnd, &pr);
+    int wx = pr.left + ((pr.right - pr.left) - ww) / 2, wy = pr.top + ((pr.bottom - pr.top) - wh) / 2;
+    wx = std::max<int>(wa.left, std::min<int>(wx, wa.right - ww));
+    wy = std::max<int>(wa.top, std::min<int>(wy, wa.bottom - wh));
+    HWND h = CreateWindowExW(0, cls, title, kDlgStyle, wx, wy, ww, wh, g_hwnd, nullptr, inst, nullptr);
+    *pane = CreateWindowExW(WS_EX_CONTROLPARENT, L"TwoTowersPane", L"", WS_CHILD | WS_VISIBLE | WS_VSCROLL | WS_HSCROLL | WS_CLIPCHILDREN,
+                            0, 0, 10, 10, h, nullptr, inst, nullptr);
+    SetWindowLongPtrW(*pane, GWLP_USERDATA, (LONG_PTR)new PaneInfo{cw, contentH, 0, 0, std::max(8, g_fontH * 2)});
+    d->pane = *pane;
+    return h;
+}
+static void dlgShow(HWND h)
+{
+    DlgLay *d = (DlgLay *)GetWindowLongPtrW(h, GWLP_USERDATA);
+    dlgLayout(h);
+    if (d && d->pane) paneScrollTo(d->pane, 0, 0);
+}
+/* the message loops' part: the mouse wheel scrolls the pane (a closed list box would change its setting instead),
+ * and a control reached with Tab is scrolled into view. true: the message is used up */
+static bool dlgLoopMsg(HWND h, MSG &msg, HWND &lastFocus)
+{
+    DlgLay *d = (DlgLay *)GetWindowLongPtrW(h, GWLP_USERDATA);
+    if (!d || !d->pane) return false;
+    if (msg.message == WM_MOUSEWHEEL) {
+        HWND f = GetFocus();
+        wchar_t cn[32] = L"";
+        if (f) GetClassNameW(f, cn, 32);
+        bool dropped = f && !_wcsicmp(cn, L"ComboBox") && SendMessageW(f, CB_GETDROPPEDSTATE, 0, 0);
+        POINT pt{(short)LOWORD(msg.lParam), (short)HIWORD(msg.lParam)};
+        HWND under = WindowFromPoint(pt);
+        if (!dropped && under && (under == d->pane || IsChild(d->pane, under) || (f && IsChild(d->pane, f)))) {
+            SendMessageW(d->pane, WM_MOUSEWHEEL, msg.wParam, msg.lParam);
+            return true;
+        }
+    }
+    HWND f = GetFocus();
+    if (f != lastFocus) { lastFocus = f; if (f && IsChild(d->pane, f)) paneShow(d->pane, f); }
+    return false;
+}
+
 enum { ID_GFX_OK = 300, ID_GFX_CANCEL, ID_GFX_DEFAULTS };
 
 static LRESULT CALLBACK gfxProc(HWND h, UINT m, WPARAM wp, LPARAM lp)
 {
+    if (dlgResizeMsg(h, m, lp) && m != WM_NCDESTROY) return 0;
     switch (m) {
     case WM_COMMAND:
         switch (LOWORD(wp)) {
@@ -661,26 +826,18 @@ static void graphicsSettings()
     }
     int colH[2] = {0, 0};
     for (int i = 0; i < rows; i++) colH[i < half ? 0 : 1] += rowH[i] + gap;
-    int chH = M + std::max(colH[0], colH[1]) + noteH + gap + ch + M;
-    DWORD style = WS_POPUP | WS_CAPTION | WS_SYSMENU;
-    RECT wr{0, 0, cw, chH};
-    AdjustWindowRect(&wr, style, FALSE);
-    RECT pr;
-    GetWindowRect(g_hwnd, &pr);
-    int ww = wr.right - wr.left, wh = wr.bottom - wr.top;
-    int wx = pr.left + ((pr.right - pr.left) - ww) / 2, wy = pr.top + ((pr.bottom - pr.top) - wh) / 2;
-    {
-        RECT wa;
-        SystemParametersInfoW(SPI_GETWORKAREA, 0, &wa, 0);
-        wx = std::max<int>(wa.left, std::min<int>(wx, wa.right - ww));
-        wy = std::max<int>(wa.top, std::min<int>(wy, wa.bottom - wh));
-    }
-    g_gfxWnd = CreateWindowExW(WS_EX_DLGMODALFRAME, L"TwoTowersGfx", T(L"Graphics settings"), style,
-                               wx, wy, ww, wh, g_hwnd, nullptr, inst, nullptr);
-    auto child = [&](const wchar_t *cls, const wchar_t *t, DWORD st, int id, int x, int y, int w, int hh) {
-        HWND c = CreateWindowExW(g_rtl ? WS_EX_LAYOUTRTL : 0, cls, T(t), WS_CHILD | WS_VISIBLE | st, x, y, w, hh, g_gfxWnd, (HMENU)(INT_PTR)id, inst, nullptr);
+    int bw = fh * 6;
+    DlgLay *lay = new DlgLay{nullptr, nullptr, nullptr, nullptr, nullptr, M, gap, noteH, ch, bw, 0, 0};
+    HWND pane = nullptr;
+    g_gfxWnd = dlgCreate(L"TwoTowersGfx", T(L"Graphics settings"), cw, M + std::max(colH[0], colH[1]), lay, &pane);
+    SetWindowLongPtrW(g_gfxWnd, GWLP_USERDATA, (LONG_PTR)lay);
+    auto childIn = [&](HWND parent, const wchar_t *cls, const wchar_t *t, DWORD st, int id, int x, int y, int w, int hh) {
+        HWND c = CreateWindowExW(g_rtl ? WS_EX_LAYOUTRTL : 0, cls, T(t), WS_CHILD | WS_VISIBLE | st, x, y, w, hh, parent, (HMENU)(INT_PTR)id, inst, nullptr);
         SendMessageW(c, WM_SETFONT, (WPARAM)g_font, TRUE);
         return c;
+    };
+    auto child = [&](const wchar_t *cls, const wchar_t *t, DWORD st, int id, int x, int y, int w, int hh) {
+        return childIn(pane, cls, t, st, id, x, y, w, hh);   /* (the settings: in the scrolling pane) */
     };
     int y = M, x0 = M;
     for (size_t i = 0; i < g_gfx.size(); i++) {
@@ -695,25 +852,26 @@ static void graphicsSettings()
                         y + (rh - ch) / 2, comboW, ch + fh * 14);
         y += rh + gap;
     }
-    y = M + std::max(colH[0], colH[1]);
     {   /* (two sentences, each translated: lang) */
         static std::wstring note;
         note = std::wstring(T(L"All but the mods can also be changed while playing: press F10 (or hold Back and press Start). ")) +
                T(L"The mods are set here and take effect when the game starts.");
-        child(L"STATIC", note.c_str(), SS_LEFT, -1, M, y, cw - 2 * M, noteH);
+        lay->note = childIn(g_gfxWnd, L"STATIC", note.c_str(), SS_LEFT, -1, 0, 0, 10, 10);
     }
-    y += noteH + gap;
-    int bw = fh * 6;
-    child(L"BUTTON", L"Defaults", WS_TABSTOP, ID_GFX_DEFAULTS, M, y, bw, ch);
-    child(L"BUTTON", L"OK", BS_DEFPUSHBUTTON | WS_TABSTOP, ID_GFX_OK, cw - M - 2 * bw - gap, y, bw, ch);
-    child(L"BUTTON", L"Cancel", WS_TABSTOP, ID_GFX_CANCEL, cw - M - bw, y, bw, ch);
+    /* (the buttons: at the bottom of the window, outside the pane, always in view) */
+    lay->bDef = childIn(g_gfxWnd, L"BUTTON", L"Defaults", WS_TABSTOP, ID_GFX_DEFAULTS, 0, 0, 10, 10);
+    lay->bOk = childIn(g_gfxWnd, L"BUTTON", L"OK", BS_DEFPUSHBUTTON | WS_TABSTOP, ID_GFX_OK, 0, 0, 10, 10);
+    lay->bCan = childIn(g_gfxWnd, L"BUTTON", L"Cancel", WS_TABSTOP, ID_GFX_CANCEL, 0, 0, 10, 10);
     gfxLoad(false);
 
     EnableWindow(g_hwnd, FALSE);
+    dlgShow(g_gfxWnd);
     ShowWindow(g_gfxWnd, SW_SHOW);
     g_gfxDone = false;
     MSG msg;
+    HWND lastFocus = nullptr;
     while (!g_gfxDone && GetMessageW(&msg, nullptr, 0, 0)) {
+        if (dlgLoopMsg(g_gfxWnd, msg, lastFocus)) continue;
         if (!IsDialogMessageW(g_gfxWnd, &msg)) { TranslateMessage(&msg); DispatchMessageW(&msg); }
     }
     EnableWindow(g_hwnd, TRUE);
@@ -868,6 +1026,7 @@ static void ctlAssignKey(int a, int vk)
 
 static LRESULT CALLBACK ctlProc(HWND h, UINT m, WPARAM wp, LPARAM lp)
 {
+    if (dlgResizeMsg(h, m, lp) && m != WM_NCDESTROY) return 0;
     switch (m) {
     case WM_COMMAND: {
         int id = LOWORD(wp);
@@ -912,20 +1071,18 @@ static void controlsSettings()
     int half = (kCtlN + 1) / 2;
     int cw = M + colW + M * 2 + colW + M;
     int hintH = fh * 3, ch = fh + fh / 2 + 8;
-    int chH = M + rh + half * (rh + gap / 2) + gap + hintH + gap + ch + M;
-    DWORD style = WS_POPUP | WS_CAPTION | WS_SYSMENU;
-    RECT wr{0, 0, cw, chH};
-    AdjustWindowRect(&wr, style, FALSE);
-    int ww = wr.right - wr.left, wh = wr.bottom - wr.top;
-    RECT pr; GetWindowRect(g_hwnd, &pr);
-    int wx = pr.left + ((pr.right - pr.left) - ww) / 2, wy = pr.top + ((pr.bottom - pr.top) - wh) / 2;
-    { RECT wa; SystemParametersInfoW(SPI_GETWORKAREA, 0, &wa, 0);
-      wx = std::max<int>(wa.left, std::min<int>(wx, wa.right - ww)); wy = std::max<int>(wa.top, std::min<int>(wy, wa.bottom - wh)); }
-    g_ctlWnd = CreateWindowExW(WS_EX_DLGMODALFRAME, L"TwoTowersCtl", T(L"Controls"), style, wx, wy, ww, wh, g_hwnd, nullptr, inst, nullptr);
-    auto child = [&](const wchar_t *cls, const wchar_t *t, DWORD st, int id, int x, int y, int w, int hh) {
-        HWND c = CreateWindowExW(g_rtl ? WS_EX_LAYOUTRTL : 0, cls, T(t), WS_CHILD | WS_VISIBLE | st, x, y, w, hh, g_ctlWnd, (HMENU)(INT_PTR)id, inst, nullptr);
+    int bw = fh * 7;
+    DlgLay *lay = new DlgLay{nullptr, nullptr, nullptr, nullptr, nullptr, M, gap, hintH, ch, bw, 0, 0};
+    HWND pane = nullptr;
+    g_ctlWnd = dlgCreate(L"TwoTowersCtl", T(L"Controls"), cw, M + rh + half * (rh + gap / 2), lay, &pane);
+    SetWindowLongPtrW(g_ctlWnd, GWLP_USERDATA, (LONG_PTR)lay);
+    auto childIn = [&](HWND parent, const wchar_t *cls, const wchar_t *t, DWORD st, int id, int x, int y, int w, int hh) {
+        HWND c = CreateWindowExW(g_rtl ? WS_EX_LAYOUTRTL : 0, cls, T(t), WS_CHILD | WS_VISIBLE | st, x, y, w, hh, parent, (HMENU)(INT_PTR)id, inst, nullptr);
         SendMessageW(c, WM_SETFONT, (WPARAM)g_font, TRUE);
         return c;
+    };
+    auto child = [&](const wchar_t *cls, const wchar_t *t, DWORD st, int id, int x, int y, int w, int hh) {
+        return childIn(pane, cls, t, st, id, x, y, w, hh);
     };
     for (int col = 0; col < 2; col++) {
         int x0 = M + col * (colW + M * 2), y = M;
@@ -950,20 +1107,20 @@ static void controlsSettings()
             y += rh + gap / 2;
         }
     }
-    int y = M + rh + half * (rh + gap / 2) + gap;
-    g_ctlHint = child(L"STATIC", L"", SS_LEFT, -1, M, y, cw - 2 * M, hintH);
-    y += hintH + gap;
-    int bw = fh * 7;
-    child(L"BUTTON", L"Defaults", WS_TABSTOP, ID_CTL_DEFAULTS, M, y, bw, ch);
-    child(L"BUTTON", L"OK", BS_DEFPUSHBUTTON | WS_TABSTOP, ID_CTL_OK, cw - M - 2 * bw - gap, y, bw, ch);
-    child(L"BUTTON", L"Cancel", WS_TABSTOP, ID_CTL_CANCEL, cw - M - bw, y, bw, ch);
+    g_ctlHint = lay->note = childIn(g_ctlWnd, L"STATIC", L"", SS_LEFT, -1, 0, 0, 10, 10);
+    lay->bDef = childIn(g_ctlWnd, L"BUTTON", L"Defaults", WS_TABSTOP, ID_CTL_DEFAULTS, 0, 0, 10, 10);
+    lay->bOk = childIn(g_ctlWnd, L"BUTTON", L"OK", BS_DEFPUSHBUTTON | WS_TABSTOP, ID_CTL_OK, 0, 0, 10, 10);
+    lay->bCan = childIn(g_ctlWnd, L"BUTTON", L"Cancel", WS_TABSTOP, ID_CTL_CANCEL, 0, 0, 10, 10);
     ctlRefresh();
 
     EnableWindow(g_hwnd, FALSE);
+    dlgShow(g_ctlWnd);
     ShowWindow(g_ctlWnd, SW_SHOW);
     g_ctlDone = false;
     MSG msg;
+    HWND lastFocus = nullptr;
     while (!g_ctlDone && GetMessageW(&msg, nullptr, 0, 0)) {
+        if (g_ctlCapture < 0 && dlgLoopMsg(g_ctlWnd, msg, lastFocus)) continue;
         if (g_ctlCapture >= 0) {
             int vk = 0;
             switch (msg.message) {

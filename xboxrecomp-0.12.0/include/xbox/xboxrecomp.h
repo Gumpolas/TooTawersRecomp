@@ -55,4 +55,11 @@
 #include "nv2a_regs.h"          /* NV2A register definitions */
 #include "qemu_shim.h"          /* QEMU type abstraction */
 
+/* (Android) the calling thread on the phone's fast cores; nothing elsewhere (win32_compat.c on the
+ * non-Windows builds; a no-op here on Windows) */
+#if defined(_WIN32) && !defined(XBOX_HOST_FAST_THREAD_STUB)
+#define XBOX_HOST_FAST_THREAD_STUB
+static __inline void xbox_HostFastThread(void) {}
+#endif
+
 #endif /* XBOXRECOMP_H */

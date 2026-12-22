@@ -3299,21 +3299,22 @@ int nv2a_replay(const char *path)
                 td.Usage = D3D11_USAGE_STAGING; td.BindFlags = 0; td.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
                 if (SUCCEEDED(ID3D11Device_CreateTexture2D(g_dev, &td, NULL, &st))) {
                     ID3D11DeviceContext_CopyResource(g_ctx, (ID3D11Resource *)st, (ID3D11Resource *)g_surf[i].tex);
-                    if (SUCCEEDED(ID3D11DeviceContext_Map(g_ctx, (ID3D11Resource *)st, 0, D3D11_MAP_READ, 0, &ms))) {
+                    split_sync();
+                    if (SUCCEEDED(ID3D11DeviceContext_Map(RB_CTX, (ID3D11Resource *)st, 0, D3D11_MAP_READ, 0, &ms))) {
                         FILE *o = fopen(getenv("RECOMP_REPLAY_ZBMP"), "wb"); uint32_t x, y;
                         if (o) { fprintf(o, "P5 %u %u 255\n", td.Width, td.Height);
                             for (y = 0; y < td.Height; y++) for (x = 0; x < td.Width; x++)
                                 fputc((((uint32_t *)((uint8_t *)ms.pData + y * ms.RowPitch))[x] >> 16) & 0xFF, o);
                             fclose(o); }
                         fprintf(stderr, "replay: depth surface base %08X dumped\n", g_surf[i].base);
-                        ID3D11DeviceContext_Unmap(g_ctx, (ID3D11Resource *)st, 0);
+                        ID3D11DeviceContext_Unmap(RB_CTX, (ID3D11Resource *)st, 0);
                     }
                     ID3D11Texture2D_Release(st);
                 }
                 break;
             }
         }
-        ID3D11DeviceContext_Flush(g_ctx);
+        if (g_split) split_sync(); else ID3D11DeviceContext_Flush(g_ctx);
 #else
         gpu_flush();
 #endif

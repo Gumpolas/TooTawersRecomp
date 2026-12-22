@@ -100,6 +100,7 @@ def manifest(pkg, label, vcode, vname, lib, min_sdk=26, target_sdk=35, icon=Fals
     root = ("manifest", [(False, "package", T_STR, pkg), (A, "versionCode", T_DEC, vcode), (A, "versionName", T_STR, vname)], [
         ("uses-sdk", [(A, "minSdkVersion", T_DEC, min_sdk), (A, "targetSdkVersion", T_DEC, target_sdk)], []),
         ("uses-feature", [(A, "glEsVersion", T_HEX, 0x00030000), (A, "required", T_BOOL, True)], []),
+        ("uses-permission", [(A, "name", T_STR, "android.permission.VIBRATE")], []),   # (2.0.5: game pads' rumble)
         app,
     ])
     return axml(root)

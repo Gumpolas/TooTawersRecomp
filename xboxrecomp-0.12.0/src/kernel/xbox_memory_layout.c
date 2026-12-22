@@ -333,7 +333,14 @@ static const struct { uint32_t offset; uint32_t idle_mask; } NV2A_IDLE[] = {
  * Only RR. Bit 0 is RPBM, run/pause bus master, which software owns.
  */
 #define AC97_NABM_OFFSET  0x400000u   /* 0xFEC00000 within the MCPX aperture */
+#if defined(__APPLE__) && defined(__aarch64__)
+#include <unistd.h>
+/* (2.0.5) Apple silicon's pages are 16 KB: the trapped page is a whole one (what follows the registers is unused) */
+static uint32_t ac97_trap_bytes(void) { static uint32_t b; if (!b) { long p = sysconf(_SC_PAGESIZE); b = p > 0x1000 ? (uint32_t)p : 0x1000u; } return b; }
+#define AC97_TRAP_BYTES   ac97_trap_bytes()
+#else
 #define AC97_TRAP_BYTES   0x1000u
+#endif
 #define AC97_RR           0x02u
 
 static void *g_ac97_page = NULL;      /* host address of the trapped page */

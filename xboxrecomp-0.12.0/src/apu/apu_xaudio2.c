@@ -12,9 +12,21 @@
 #include <string.h>
 #include "apu_xaudio2.h"
 
-/* The XAudio2 backend is Windows-only. On Linux all xa2_* functions are
- * stubbed to report inactive; real audio output via SDL2 comes later. */
+/* Two backends: XAudio2 (Windows 8 and later) and SDL2 (Linux, macOS, and
+ * -- 2.0.5 -- Windows 7, which has no XAudio2 2.8 / 2.9: before, Windows 7 fell
+ * to apu_core.c's waveOut path, which plays only the test tone and the
+ * software mixer, never the voices the game plays: no sound at all). On
+ * Windows the XAudio2 functions are xaw_* and the SDL ones sda_*; xa2_* at the
+ * end picks one. */
 #if defined(_WIN32)
+#define xa2_init            xaw_init
+#define xa2_shutdown        xaw_shutdown
+#define xa2_is_active       xaw_is_active
+#define xa2_submit_samples  xaw_submit_samples
+#define xa2_queued_periods  xaw_queued_periods
+#define xa2_get_buffer_size xaw_get_buffer_size
+int xaw_init(void); void xaw_shutdown(void); int xaw_is_active(void); int xaw_submit_samples(const int16_t *, int);
+int xaw_queued_periods(void); int xaw_get_buffer_size(void);
 
 #define COBJMACROS
 #include <windows.h>
@@ -276,7 +288,15 @@ int xa2_get_buffer_size(void)
     return XA2_BUF_SAMPLES;
 }
 
-#else /* !_WIN32 -- SDL2 audio output */
+#undef xa2_init
+#undef xa2_shutdown
+#undef xa2_is_active
+#undef xa2_submit_samples
+#undef xa2_queued_periods
+#undef xa2_get_buffer_size
+#endif /* _WIN32 */
+
+#if !defined(_WIN32) || defined(XBOX_HAVE_SDL2)   /* SDL2 audio output */
 
 /* The same contract as the XAudio2 path above: 48 kHz stereo 16-bit, pushed
  * from the APU's frame thread, with about 85 ms of queue -- a submit that
@@ -289,6 +309,54 @@ int xa2_get_buffer_size(void)
  * reopens the default device, at most once every two seconds. */
 #include <SDL.h>
 #include <time.h>
+
+#if defined(_WIN32)
+#define xa2_init            sda_init
+#define xa2_shutdown        sda_shutdown
+#define xa2_is_active       sda_is_active
+#define xa2_submit_samples  sda_submit_samples
+#define xa2_queued_periods  sda_queued_periods
+#define xa2_get_buffer_size sda_get_buffer_size
+int sda_init(void); void sda_shutdown(void); int sda_is_active(void); int sda_submit_samples(const int16_t *, int);
+int sda_queued_periods(void); int sda_get_buffer_size(void);
+/* On Windows SDL2.dll (beside the game) is loaded at run time, as for the pads (xinput_device.c) */
+#define SDLA(ret, name, args) static ret (SDLCALL *pa_##name) args;
+SDLA(int, SDL_InitSubSystem, (Uint32))
+SDLA(const char *, SDL_GetError, (void))
+SDLA(SDL_AudioDeviceID, SDL_OpenAudioDevice, (const char *, int, const SDL_AudioSpec *, SDL_AudioSpec *, int))
+SDLA(void, SDL_PauseAudioDevice, (SDL_AudioDeviceID, int))
+SDLA(const char *, SDL_GetCurrentAudioDriver, (void))
+SDLA(void, SDL_CloseAudioDevice, (SDL_AudioDeviceID))
+SDLA(SDL_AudioStatus, SDL_GetAudioDeviceStatus, (SDL_AudioDeviceID))
+SDLA(Uint32, SDL_GetQueuedAudioSize, (SDL_AudioDeviceID))
+SDLA(int, SDL_QueueAudio, (SDL_AudioDeviceID, const void *, Uint32))
+#undef SDLA
+static int sda_load(void)
+{
+    static int st;   /* 0 untried, 1 ok, -1 none */
+    HMODULE m;
+    if (st) return st > 0;
+    st = -1;
+    m = LoadLibraryA("SDL2.dll");
+    if (!m) { fprintf(stderr, "[AUDIO] no SDL2.dll beside the game: no sound\n"); return 0; }
+#define L(name) if (!(*(FARPROC *)&pa_##name = GetProcAddress(m, #name))) { \
+        fprintf(stderr, "[AUDIO] SDL2.dll lacks %s: no sound\n", #name); return 0; }
+    L(SDL_InitSubSystem) L(SDL_GetError) L(SDL_OpenAudioDevice) L(SDL_PauseAudioDevice) L(SDL_GetCurrentAudioDriver)
+    L(SDL_CloseAudioDevice) L(SDL_GetAudioDeviceStatus) L(SDL_GetQueuedAudioSize) L(SDL_QueueAudio)
+#undef L
+    st = 1;
+    return 1;
+}
+#define SDL_InitSubSystem         pa_SDL_InitSubSystem
+#define SDL_GetError              pa_SDL_GetError
+#define SDL_OpenAudioDevice       pa_SDL_OpenAudioDevice
+#define SDL_PauseAudioDevice      pa_SDL_PauseAudioDevice
+#define SDL_GetCurrentAudioDriver pa_SDL_GetCurrentAudioDriver
+#define SDL_CloseAudioDevice      pa_SDL_CloseAudioDevice
+#define SDL_GetAudioDeviceStatus  pa_SDL_GetAudioDeviceStatus
+#define SDL_GetQueuedAudioSize    pa_SDL_GetQueuedAudioSize
+#define SDL_QueueAudio            pa_SDL_QueueAudio
+#endif
 
 #define SDL_A_RATE      48000
 #define SDL_A_CHANNELS  2
@@ -303,9 +371,13 @@ static uint32_t g_sdl_full_since, g_sdl_last_rebuild;
 
 static uint32_t sdl_ms(void)
 {
+#if defined(_WIN32)
+    return (uint32_t)GetTickCount();
+#else
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return (uint32_t)(ts.tv_sec * 1000u + ts.tv_nsec / 1000000u);
+#endif
 }
 
 int xa2_init(void)
@@ -317,6 +389,9 @@ int xa2_init(void)
         fprintf(stderr, "[AUDIO] audio output disabled (RECOMP_AUDIO_OUT=0)\n");
         return 0;
     }
+#if defined(_WIN32)
+    if (!sda_load()) return 0;
+#endif
     if (!g_sdl_sub) {
         int r;
         xbox_SDLInitLock(1);
@@ -328,7 +403,7 @@ int xa2_init(void)
         }
         g_sdl_sub = 1;
     }
-    SDL_zero(want);
+    memset(&want, 0, sizeof want);   /* (not SDL_zero: SDL_memset is not loaded on Windows) */
     want.freq = SDL_A_RATE;
     want.format = AUDIO_S16SYS;
     want.channels = SDL_A_CHANNELS;
@@ -428,4 +503,66 @@ int xa2_get_buffer_size(void)
     return SDL_A_BUF;
 }
 
+#if defined(_WIN32)
+#undef xa2_init
+#undef xa2_shutdown
+#undef xa2_is_active
+#undef xa2_submit_samples
+#undef xa2_queued_periods
+#undef xa2_get_buffer_size
+#endif
+#endif /* SDL2 */
+
+#if defined(_WIN32)
+/* XAudio2 where Windows has it (8 and later), else SDL2 (Windows 7: WASAPI or DirectSound). RECOMP_AUDIO_SDL=1: SDL2
+ * on any Windows (a test). */
+static int g_audio_be;   /* 0 none, 1 XAudio2, 2 SDL2 */
+int xa2_init(void)
+{
+    const char *f = getenv("RECOMP_AUDIO_SDL");
+    if (!(f && *f == '1') && xaw_init()) { g_audio_be = 1; return 1; }
+#if defined(XBOX_HAVE_SDL2)
+    if (sda_init()) { g_audio_be = 2; return 1; }
+#endif
+    g_audio_be = 0;
+    return 0;
+}
+void xa2_shutdown(void)
+{
+    if (g_audio_be == 1) xaw_shutdown();
+#if defined(XBOX_HAVE_SDL2)
+    else if (g_audio_be == 2) sda_shutdown();
+#endif
+}
+int xa2_is_active(void)
+{
+    if (g_audio_be == 1) return xaw_is_active();
+#if defined(XBOX_HAVE_SDL2)
+    if (g_audio_be == 2) return sda_is_active();
+#endif
+    return 0;
+}
+int xa2_submit_samples(const int16_t *samples, int num_samples)
+{
+    if (g_audio_be == 1) return xaw_submit_samples(samples, num_samples);
+#if defined(XBOX_HAVE_SDL2)
+    if (g_audio_be == 2) return sda_submit_samples(samples, num_samples);
+#endif
+    return 0;
+}
+int xa2_queued_periods(void)
+{
+    if (g_audio_be == 1) return xaw_queued_periods();
+#if defined(XBOX_HAVE_SDL2)
+    if (g_audio_be == 2) return sda_queued_periods();
+#endif
+    return -1;
+}
+int xa2_get_buffer_size(void)
+{
+#if defined(XBOX_HAVE_SDL2)
+    if (g_audio_be == 2) return sda_get_buffer_size();
+#endif
+    return xaw_get_buffer_size();
+}
 #endif /* _WIN32 */

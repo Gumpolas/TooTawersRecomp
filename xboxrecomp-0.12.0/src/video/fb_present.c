@@ -1160,6 +1160,9 @@ static void fb_closed(const char *why)
 void xbox_FramebufferRequestClose(void) { fb_closed("Exit chosen in the main menu"); }
 
 extern void xbox_UnpinServiceThread(void);
+#if defined(__APPLE__)
+static void mac_activate(void);
+#endif
 static DWORD WINAPI fb_thread(LPVOID unused)
 {
     SDL_Renderer *ren = NULL;
@@ -1263,6 +1266,9 @@ sdl_failed:
     fprintf(stderr, "  [FBWIN] window open (%dx%d, %s)\n", cw, ch, s_gl_state > 0 ? "OpenGL" : "CPU picture");
     fflush(stderr);
 
+#if defined(__APPLE__)
+    mac_activate();
+#endif
     while (s_fb_running) {
         SDL_Event e;
         int got = SDL_WaitEventTimeout(&e, 16);
@@ -1300,6 +1306,18 @@ sdl_failed:
             case SDL_KEYDOWN:
             case SDL_KEYUP: {
                 int vk = vk_from_sdl(e.key.keysym.scancode), down = e.type == SDL_KEYDOWN;
+#if defined(__APPLE__)
+                /* (2.0.5) a Mac's F keys are its brightness / sound / dictation keys unless fn is held: F10 (settings) never came
+                 * (nor Cmd+anything, on a test MacBook). ` (under Esc) for F10, and Cmd+, (a Mac's usual Settings key) */
+                if (e.key.keysym.scancode == SDL_SCANCODE_GRAVE && !(e.key.keysym.mod & (KMOD_SHIFT | KMOD_CTRL | KMOD_ALT))) {
+                    if (down && !e.key.repeat) xbox_GfxMenuKey(VK_F10);   /* ` (the key under Esc): the settings, on any Mac keyboard setting */
+                    break;
+                }
+                if ((e.key.keysym.mod & KMOD_GUI) && e.key.keysym.scancode == SDL_SCANCODE_COMMA) {
+                    if (down && !e.key.repeat) xbox_GfxMenuKey(VK_F10);
+                    break;
+                }
+#endif
                 if (vk == VK_F10) {
                     if (down && !e.key.repeat) xbox_GfxMenuKey(VK_F10);
                     break;
@@ -1407,6 +1425,37 @@ sdl_failed:
     return 0;
 }
 
+#if defined(__APPLE__)
+/* (2.0.5) macOS: the game made the active app when its window opens (started from Terminal, Terminal could stay in front) */
+extern void *objc_getClass(const char *name);
+extern void *sel_registerName(const char *name);
+extern void objc_msgSend(void);
+static void mac_activate(void)
+{
+    void *app = ((void *(*)(void *, void *))objc_msgSend)(objc_getClass("NSApplication"), sel_registerName("sharedApplication"));
+    if (app) ((void (*)(void *, void *, signed char))objc_msgSend)(app, sel_registerName("activateIgnoringOtherApps:"), 1);
+}
+#endif
+#if defined(__APPLE__)
+/* (2.0.5) macOS: AppKit makes windows only on the process's first thread ("NSWindow should only be instantiated on the main
+ * thread!" -- an M2 MacBook's log: no window, a picture drawn on the CPU and never shown). There main() runs the game on a
+ * thread of its own and keeps the first one here: the window's thread (fb_thread) runs on it when the game asks for the
+ * window, and until then the first thread runs its run loop (Apple's work queued for it is done there). */
+extern int CFRunLoopRunInMode(const void *mode, double seconds, unsigned char return_after_source);
+extern const void *const kCFRunLoopDefaultMode;
+static volatile int s_mac_loop, s_mac_req;
+void xbox_MacMainLoop(volatile int *game_done)
+{
+    __atomic_store_n(&s_mac_loop, 1, __ATOMIC_SEQ_CST);
+    while (!__atomic_load_n(game_done, __ATOMIC_SEQ_CST)) {
+        if (__atomic_exchange_n(&s_mac_req, 0, __ATOMIC_SEQ_CST) == 1) {
+            fb_thread(NULL);   /* (returns only when no window could be made) */
+            continue;
+        }
+        if (CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.01, 1) == 1) usleep(10000);   /* (1: nothing to run yet -- it returns at once) */
+    }
+}
+#endif
 void xbox_FramebufferWindowStart(void)
 {
     HANDLE th;
@@ -1415,6 +1464,12 @@ void xbox_FramebufferWindowStart(void)
         return;
     }
     if (InterlockedCompareExchange(&s_fb_running, 1, 0) != 0) return;
+#if defined(__APPLE__)
+    if (__atomic_load_n(&s_mac_loop, __ATOMIC_SEQ_CST)) {   /* the first thread opens it (above) */
+        __atomic_store_n(&s_mac_req, 1, __ATOMIC_SEQ_CST);
+        return;
+    }
+#endif
     th = CreateThread(NULL, 0, fb_thread, NULL, 0, NULL);
     if (th) CloseHandle(th);
     else { InterlockedExchange(&s_fb_running, 0); InterlockedExchange(&s_gl_state, -1); }

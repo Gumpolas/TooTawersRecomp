@@ -138,7 +138,7 @@ static GfxItem s_items[GFX_N] = {
     { "Fast cores only", "fast_cores", 2, { "Off", "On" }, { "0", "1" }, "Keeps the game on the phone's fast cores (from the next start)" },
 };
 /* the More page's defaults (index into each item's values) */
-static const int s_more_def[GFX_N - GFX_MORE0] = { 0, 3, 0, 1, 0, 0, 3, 3, 4, 2, 0, 0, 0, 1, 0,  3, 0, 1, 1, 1 };
+static const int s_more_def[GFX_N - GFX_MORE0] = { 2, 3, 0, 1, 0, 0, 3, 3, 4, 2, 0, 0, 0, 1, 0,  3, 0, 1, 1, 1 };
 /* (1.9.7 release) settings taken off the More page: kept at their defaults (HDR off, original texture distance, original
  * damage both ways, the game's own trigger pull), whatever an ini says */
 static int more_forced(int k) { return k == GFX_HDR || k == GFX_HDRPAPER || k == GFX_LOD || k == GFX_DMGTAKEN || k == GFX_DMGENEMY || k == GFX_TRIGGER; }

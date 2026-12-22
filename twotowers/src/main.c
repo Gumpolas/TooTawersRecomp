@@ -195,6 +195,11 @@ static int launcher_cmd(char *out, size_t n)
     (void)out; (void)n;
     return 0;
 #else
+#if defined(__APPLE__)
+    /* (2.0.5) macOS: no launcher from the game (TwoTowers.command in the folder is the launcher) */
+    (void)out; (void)n;
+    return 0;
+#endif
     const char *ai = getenv("APPIMAGE");
     if (ai && *ai && getenv("TT_APPIMAGE_HOME") && access(ai, X_OK) == 0) { snprintf(out, n, "%s", ai); return 1; }
     snprintf(out, n, "%s/TwoTowers.sh", g_exe_dir);
@@ -242,8 +247,15 @@ int tt_launcher_open(void)
             env0_restore();
             {   /* (2.0.1) this game's own file, for the launcher's Play (TwoTowers.sh): it started ./twotowers_recomp, an older build
                  * beside a test build that opened it (a playtest: the FPS counter gone after F5 and Play) */
-                char me[4096]; ssize_t r = readlink("/proc/self/exe", me, sizeof me - 1); if (r > 0) { me[r] = 0; setenv("TT_GAME_EXE", me, 1); } }
-            if (strstr(c, "TwoTowers.sh")) { unsetenv("TT_LAUNCHED"); execl("/bin/sh", "sh", c, "--launcher", (char *)NULL); }
+                char me[4096];
+#if defined(__APPLE__)
+                extern int _NSGetExecutablePath(char *buf, uint32_t *bufsize);
+                uint32_t ms = sizeof me; if (_NSGetExecutablePath(me, &ms) == 0) setenv("TT_GAME_EXE", me, 1);
+#else
+                ssize_t r = readlink("/proc/self/exe", me, sizeof me - 1); if (r > 0) { me[r] = 0; setenv("TT_GAME_EXE", me, 1); }
+#endif
+            }
+            if (strstr(c, "TwoTowers.sh") || strstr(c, "TwoTowers.command")) { unsetenv("TT_LAUNCHED"); execl("/bin/sh", "sh", c, "--launcher", (char *)NULL); }
             else { unsetenv("LD_LIBRARY_PATH"); unsetenv("TT_APPIMAGE_HOME"); execl(c, c, "--launcher", (char *)NULL); }
             _exit(127);
         }
@@ -1010,6 +1022,32 @@ static LONG WINAPI tt_unhandled(PEXCEPTION_POINTERS ep)
     fprintf(stderr, "[CRASH] unhandled exception 0x%08lX at RIP=0x%llX (guest esp=%08X eax=%08X ecx=%08X)\n",
             (unsigned long)ep->ExceptionRecord->ExceptionCode, (unsigned long long)ep->ContextRecord->Rip,
             g_esp, g_eax, g_ecx);
+#if defined(__APPLE__)
+    {   /* (2.0.5) the program's addresses as in the file (macOS loads it at a random place): what nm and a symbolizer read */
+        extern intptr_t _dyld_get_image_vmaddr_slide(uint32_t);
+        extern int backtrace(void **, int);
+        intptr_t sl = _dyld_get_image_vmaddr_slide(0);
+        void *bt[32]; int q, n = backtrace(bt, 32);
+        fprintf(stderr, "[CRASH] in the file: RIP=0x%llX (slide 0x%llX); host stack:",
+                (unsigned long long)(ep->ContextRecord->Rip - (uintptr_t)sl), (unsigned long long)sl);
+        for (q = 0; q < n; q++) fprintf(stderr, " %llX", (unsigned long long)((uintptr_t)bt[q] - (uintptr_t)sl));
+        fprintf(stderr, "\n");
+        {   /* where the crash is (the program or a system library), and the bytes there: CC an int3, 0F 0B a ud2 */
+            Dl_info di; const unsigned char *pc = (const unsigned char *)(uintptr_t)ep->ContextRecord->Rip; int b;
+            memset(&di, 0, sizeof di);
+            if (dladdr((void *)pc, &di))
+                fprintf(stderr, "[CRASH] in %s (%s%+lld)\n", di.dli_fname ? (strrchr(di.dli_fname, '/') ? strrchr(di.dli_fname, '/') + 1 : di.dli_fname) : "?",
+                        di.dli_sname ? di.dli_sname : "?", di.dli_saddr ? (long long)(pc - (const unsigned char *)di.dli_saddr) : 0LL);
+            fprintf(stderr, "[CRASH] bytes before/at:");
+            for (b = -4; b < 8; b++) fprintf(stderr, b == 0 ? " [%02X]" : " %02X", pc[b]);
+            fprintf(stderr, "\n");
+            for (q = 0; q < n && q < 16; q++) {
+                memset(&di, 0, sizeof di);
+                if (dladdr(bt[q], &di) && di.dli_sname) fprintf(stderr, "[CRASH]   #%d %s\n", q, di.dli_sname);
+            }
+        }
+    }
+#endif
     fflush(stderr);
     if (!getenv("TT_CRASH_KEEP")) { fflush(stdout); TerminateProcess(GetCurrentProcess(), 3); }   /* (2.1) a crash ends the game at once: left to Windows' error
         * reporting, the window could go and the game stay in the background (a playtest). TT_CRASH_KEEP: as before */
@@ -1229,6 +1267,16 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
         {   /* (1.9.9) started directly (a Steam shortcut to this program, say) with no game files: the launcher script beside it, which
              * asks for the disc image and installs -- once (TT_LAUNCHED: the script started us, so it already tried) */
             char sh[MAX_PATH + 32];
+#if defined(__APPLE__)
+            /* (2.0.5) macOS: TwoTowers.command (through /bin/sh: readable is enough) -- the game started straight from Finder or a
+             * terminal asks for the disc image as the .command does */
+            snprintf(sh, sizeof sh, "%s/TwoTowers.command", g_exe_dir);
+            if (!getenv("TT_LAUNCHED") && access(sh, R_OK) == 0) {
+                setenv("TT_LAUNCHED", "1", 1);
+                fprintf(stderr, "No game files: starting %s to install them\n", sh); fflush(stderr);
+                execl("/bin/sh", "sh", sh, (char *)NULL);
+            }
+#endif
             snprintf(sh, sizeof sh, "%s/TwoTowers.sh", g_exe_dir);
             if (!getenv("TT_LAUNCHED") && access(sh, X_OK) == 0) {
                 setenv("TT_LAUNCHED", "1", 1);
@@ -1422,10 +1470,14 @@ static BOOL load_xbe(const char *path, void **out_data, size_t *out_size)
 
 #if !defined(_WIN32)
 #include <pthread.h>
+static volatile int s_game_done;
 static void *tt_main_thread(void *p)
 {
+    void *rv;
     (void)p;
-    return (void *)(intptr_t)WinMain(NULL, NULL, (LPSTR)"", 0);
+    rv = (void *)(intptr_t)WinMain(NULL, NULL, (LPSTR)"", 0);
+    __atomic_store_n(&s_game_done, 1, __ATOMIC_SEQ_CST);
+    return rv;
 }
 #endif
 /* Console entry point (for debugging -- lets you see printf output) */
@@ -1480,6 +1532,12 @@ int main(int argc, char **argv)
         pthread_attr_init(&at);
         pthread_attr_setstacksize(&at, 64u << 20);
         if (pthread_create(&th, &at, tt_main_thread, NULL) == 0) {
+#if defined(__APPLE__)
+            {   /* (2.0.5) this first thread is the one macOS lets open the game's window (fb_present.c) */
+                extern void xbox_MacMainLoop(volatile int *game_done);
+                xbox_MacMainLoop(&s_game_done);
+            }
+#endif
             pthread_join(th, &rv);
             return (int)(intptr_t)rv;
         }

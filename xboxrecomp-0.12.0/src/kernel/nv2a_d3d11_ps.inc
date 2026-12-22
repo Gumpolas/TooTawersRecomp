@@ -210,7 +210,7 @@ static char *hwps_translate(const PsKey *K)
 static void hwps_compile_one(HwPs *e)
 {
     ID3DBlob *b = NULL, *err = NULL;
-    HRESULT hr = D3DCompile(e->src, strlen(e->src), "nv2a_ps", NULL, NULL, "ps_spec", "ps_5_0",
+    HRESULT hr = D3DCompile(e->src, strlen(e->src), "nv2a_ps", NULL, NULL, "ps_spec", g_ps_target,
                             D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, &b, &err);
     if (FAILED(hr)) {
         static int shown;
@@ -255,6 +255,33 @@ static uint32_t hwps_hash(const PsKey *k)
     return h;
 }
 
+/* (2.0.5) ps_main's run-time register file is kept in memory, not registers, on a Direct3D 10
+ * card (GeForce 8/9/200, Radeon HD 2000-4000): a GeForce 9300 took a second a frame with it, and a
+ * scene it drew long enough set off Windows' driver reset. There the specialized shader is compiled
+ * before the program's first draw (a short pause once; the disk cache spares later runs) and ps_main
+ * draws nothing. RECOMP_HW_PS_SYNC=1 on every card, =0 off. */
+static int hwps_sync_mode(void)
+{
+    static int s = -1;
+    if (s < 0) {
+        const char *v = getenv("RECOMP_HW_PS_SYNC");
+        s = v ? (v[0] != '0') : (strcmp(g_ps_target, "ps_4_0") == 0);
+        if (s) fprintf(stderr, "  [HWPS] new combiner programs compiled before their first draw\n");
+    }
+    return s;
+}
+static void hwps_wait(HwPs *e)
+{
+    DWORD t0;
+    if (e->state != 0 || !hwps_sync_mode()) return;
+    if (!InterlockedExchange(&e->claimed, 1)) {   /* not taken by the compile thread: compile it here */
+        if (e->src) { hwps_compile_one(e); free(e->src); e->src = NULL; }
+        return;
+    }
+    t0 = GetTickCount();                            /* being compiled: wait for it */
+    while (e->state == 0 && GetTickCount() - t0 < 10000) Sleep(1);
+}
+
 /* The shader for the program in this key (ps_main until it is ready). */
 static ID3D11PixelShader *hwps_lookup(const PsKey *k)
 {
@@ -268,6 +295,7 @@ static ID3D11PixelShader *hwps_lookup(const PsKey *k)
     }
     if (!g_hwps_on || !hwvp_enabled()) return g_ps;
     if (last && !memcmp(&last->key, k, sizeof *k)) {
+        hwps_wait(last);
         if (last->state == 1) { g_hwps_stat_hw++; return last->ps; }
         g_hwps_stat_sw++;
         return g_ps;
@@ -278,22 +306,20 @@ static ID3D11PixelShader *hwps_lookup(const PsKey *k)
         e = g_hwps[i];
         if (e->hash == h && !memcmp(&e->key, k, sizeof *k)) {
             last = e;
+            hwps_wait(e);
             if (e->state == 1) { g_hwps_stat_hw++; return e->ps; }
             g_hwps_stat_sw++;
             return g_ps;
         }
     }
-    g_hwps_stat_sw++;
-    if (n >= HWPS_MAX) return g_ps;
+    if (n >= HWPS_MAX) { g_hwps_stat_sw++; return g_ps; }
     e = (HwPs *)calloc(1, sizeof *e);
     if (!e) return g_ps;
     e->key = *k; e->hash = h;
     e->src = hwps_translate(k);
     if (!e->src) e->state = 2;
     {
-        static int sync = -1;
-        if (sync < 0) sync = getenv("RECOMP_HW_PS_SYNC") != NULL;
-        if (sync && e->src) {          /* testing: compile now, use it now */
+        if (hwps_sync_mode() && e->src) {   /* compile now, use it now */
             e->claimed = 1;
             hwps_compile_one(e);
             free(e->src); e->src = NULL;
@@ -304,5 +330,7 @@ static ID3D11PixelShader *hwps_lookup(const PsKey *k)
     InterlockedIncrement(&g_hwps_n);
     last = e;
     if (e->src) SetEvent(g_hwvp_ev);
-    return e->state == 1 ? e->ps : g_ps;
+    if (e->state == 1) { g_hwps_stat_hw++; return e->ps; }
+    g_hwps_stat_sw++;
+    return g_ps;
 }

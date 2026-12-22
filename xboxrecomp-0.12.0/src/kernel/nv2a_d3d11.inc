@@ -94,6 +94,149 @@ static int g_aniso = -1, g_mips = -1;
 #include "../video/gfx_menu.h"
 static long g_gfx_seen = 1;
 static volatile long long g_perf_present_ticks;   /* (1.9.3) time in Present, for [PERF] */
+/* (2.0.5) The render thread split in two. On a Windows 7 PC with an older quad core (a Core 2 Quad Q6600 and a
+ * Radeon HD 7700: a playtest) the render thread was the frame: in a battle about 7 ms building the draws, 5 more
+ * reading the title's commands, and 4-6 ms in Present -- the driver's own work on everything the frame sent it --
+ * all on one core, about 50 fps at any resolution. Now the render thread records the frame into a deferred context
+ * (g_ctx) and a thread of its own (split_thread) hands each finished frame to the driver (the immediate context,
+ * g_imm) and presents it, on another core, while the next frame is being built.
+ *   Deferred-context rules kept: a dynamic buffer's first map in each frame's list is a DISCARD (ctx_map); nothing
+ * is read back from a deferred context -- a read-back first sends and waits for everything recorded (split_sync),
+ * then maps on the immediate context; the swap chain is resized only with the other thread idle.
+ *   On by default where the Direct3D 11.1 runtime is missing (Windows 7) with a Direct3D 11 card and three or more
+ * cores; RECOMP_D3D_SPLIT=1 / 0: on / off anywhere. */
+static ID3D11DeviceContext *g_imm;   /* the immediate context (g_ctx itself when not split) */
+static int g_split;
+static ID3D11DeviceContext *g_dfr;
+static HANDLE g_sp_work, g_sp_free, g_sp_doneev;
+static CRITICAL_SECTION g_sp_cs;     /* the immediate context: the split thread, or an early read on the render thread */
+static ID3D11CommandList *volatile g_sp_cl;
+static IDXGISwapChain *volatile g_sp_sc;
+static volatile UINT g_sp_iv, g_sp_pf;
+static volatile LONG g_sp_seq, g_sp_seq_q, g_sp_done;
+static volatile HRESULT g_sp_hr;
+static unsigned g_sp_epoch_n;
+static struct { void *r; LONG seq; } g_sp_disc[16];   /* dynamic buffers discarded in the list being recorded */
+static void gpu_mb_flush(void);
+static DWORD WINAPI split_thread(void *arg)
+{
+    (void)arg;
+    for (;;) {
+        ID3D11CommandList *cl; IDXGISwapChain *sc; UINT iv, pf; LONG seq;
+        WaitForSingleObject(g_sp_work, INFINITE);
+        cl = g_sp_cl; sc = g_sp_sc; iv = g_sp_iv; pf = g_sp_pf; seq = g_sp_seq_q;
+        g_sp_cl = NULL; g_sp_sc = NULL;
+        SetEvent(g_sp_free);
+        EnterCriticalSection(&g_sp_cs);
+        {
+            static LARGE_INTEGER f, t0; static long long ex, pr; static unsigned nf;
+            LARGE_INTEGER ea, eb;
+            if (!f.QuadPart) { QueryPerformanceFrequency(&f); QueryPerformanceCounter(&t0); }
+            QueryPerformanceCounter(&ea);
+            if (cl) { ID3D11DeviceContext_ExecuteCommandList(g_imm, cl, FALSE); ID3D11CommandList_Release(cl); }
+            QueryPerformanceCounter(&eb); ex += eb.QuadPart - ea.QuadPart;
+            if (sc) {
+                LARGE_INTEGER pa, pb;
+                QueryPerformanceCounter(&pa);
+                g_sp_hr = IDXGISwapChain_Present(sc, iv, pf);
+                QueryPerformanceCounter(&pb);
+                g_perf_present_ticks += pb.QuadPart - pa.QuadPart; pr += pb.QuadPart - pa.QuadPart;
+                IDXGISwapChain_Release(sc);
+                nf++;
+            }
+            if (eb.QuadPart - t0.QuadPart > 2 * f.QuadPart && nf) {   /* [SPLIT] every two seconds */
+                double k = 1000.0 / (double)f.QuadPart / nf;
+                fprintf(stderr, "  [SPLIT] per frame: %.2f ms handing the frame to the driver, %.2f ms in Present (%u frames)\n", ex * k, pr * k, nf);
+                ex = pr = 0; nf = 0; t0 = eb;
+            }
+        }
+        LeaveCriticalSection(&g_sp_cs);
+        InterlockedExchange(&g_sp_done, seq);
+        SetEvent(g_sp_doneev);
+    }
+    return 0;
+}
+/* everything recorded so far to the split thread (and a Present when sc) */
+static void split_submit(IDXGISwapChain *sc, UINT iv, UINT pf)
+{
+    ID3D11CommandList *cl = NULL;
+    gpu_mb_flush();   /* (no buffer may stay mapped across a list) */
+    if (FAILED(ID3D11DeviceContext_FinishCommandList(g_dfr, TRUE, &cl))) cl = NULL;
+    WaitForSingleObject(g_sp_free, INFINITE);
+    if (sc) IDXGISwapChain_AddRef(sc);
+    g_sp_cl = cl; g_sp_sc = sc; g_sp_iv = iv; g_sp_pf = pf;
+    g_sp_seq_q = InterlockedIncrement(&g_sp_seq);
+    SetEvent(g_sp_work);
+}
+/* sent and done: the immediate context is the render thread's until the next split_submit */
+static void split_sync(void)
+{
+    LONG want;
+    if (!g_split) return;
+    split_submit(NULL, 0, 0);
+    want = g_sp_seq;
+    while (g_sp_done != want) WaitForSingleObject(g_sp_doneev, 20);
+}
+/* the context read-backs map on */
+#define RB_CTX (g_split ? g_imm : g_ctx)
+/* the rings smaller when split: without the driver's own command lists the runtime keeps a whole copy of a dynamic
+ * buffer for each list that writes to it, and copies all of it to the card when the list is run */
+#define SPLIT_RING(n) (g_split ? (n) / 4 : (n))
+/* a dynamic buffer's map: NO_OVERWRITE turned into the DISCARD a deferred context needs first in each list */
+static HRESULT ctx_map(ID3D11Resource *r, D3D11_MAP *mode, D3D11_MAPPED_SUBRESOURCE *ms)
+{
+    HRESULT hr;
+    if (g_split && *mode == D3D11_MAP_WRITE_NO_OVERWRITE) {
+        LONG cur = g_sp_seq + 1; unsigned i; int seen = 0;
+        for (i = 0; i < g_sp_epoch_n; i++) if (g_sp_disc[i].r == (void *)r) { seen = g_sp_disc[i].seq == cur; break; }
+        if (!seen) *mode = D3D11_MAP_WRITE_DISCARD;
+    }
+    hr = ID3D11DeviceContext_Map(g_ctx, r, 0, *mode, 0, ms);
+    if (g_split && SUCCEEDED(hr) && *mode == D3D11_MAP_WRITE_DISCARD) {
+        LONG cur = g_sp_seq + 1; unsigned i;
+        for (i = 0; i < g_sp_epoch_n && g_sp_disc[i].r != (void *)r; i++) {}
+        if (i == g_sp_epoch_n) { if (g_sp_epoch_n < 16) g_sp_epoch_n++; else i = 15; }
+        g_sp_disc[i].r = (void *)r; g_sp_disc[i].seq = cur;
+    }
+    return hr;
+}
+static void split_init(D3D_FEATURE_LEVEL fl)
+{
+    const char *e = getenv("RECOMP_D3D_SPLIT");
+    int want;
+    SYSTEM_INFO si;
+    D3D11_FEATURE_DATA_THREADING th;
+    int win8;
+    g_imm = g_ctx;
+    GetSystemInfo(&si);
+    /* Windows 8 or later: a call Windows 7 lacks (the platform update gives Windows 7 parts of Direct3D 11.1 too) */
+    win8 = GetProcAddress(GetModuleHandleA("kernel32.dll"), "GetSystemTimePreciseAsFileTime") != NULL;
+    /* (a playtest, Windows 7, Radeon HD 7700: slower -- no driver command lists there, and the runtime's own copy of
+     * them took longer to run than the calls it saved. Off unless asked for.) */
+    want = e && *e == '1' && fl >= D3D_FEATURE_LEVEL_11_0;
+    (void)win8;
+    memset(&th, 0, sizeof th);
+    ID3D11Device_CheckFeatureSupport(g_dev, D3D11_FEATURE_THREADING, &th, sizeof th);
+    if (!want) return;
+    if (FAILED(ID3D11Device_CreateDeferredContext(g_dev, 0, &g_dfr)) || !g_dfr) {
+        fprintf(stderr, "  [D3D11] the render thread could not be split (no deferred context)\n");
+        return;
+    }
+    InitializeCriticalSection(&g_sp_cs);
+    g_sp_work = CreateEventA(NULL, FALSE, FALSE, NULL);
+    g_sp_free = CreateEventA(NULL, FALSE, TRUE, NULL);
+    g_sp_doneev = CreateEventA(NULL, FALSE, FALSE, NULL);
+    {
+        HANDLE t = CreateThread(NULL, 0, split_thread, NULL, 0, NULL);
+        if (!t) { ID3D11DeviceContext_Release(g_dfr); g_dfr = NULL; return; }
+        SetThreadPriority(t, THREAD_PRIORITY_ABOVE_NORMAL);
+        CloseHandle(t);
+    }
+    g_ctx = g_dfr;
+    g_split = 1;
+    fprintf(stderr, "  [D3D11] render thread split: frames built on one thread, handed to the driver and shown on another "
+                    "(the driver's own command lists: %s)\n", th.DriverCommandLists ? "yes" : "no, the runtime's");
+}
 static int g_tear;   /* (1.9.3) the swap chain may tear: with vsync off, frames go out at once */
 static int g_aa_on = -1, g_vsync_on = -1, g_stretch_on = -1, g_hwvp_user = 1;
 /* Menus fill the screen: a frame that drew no 3D (menus, the upgrade and
@@ -1082,6 +1225,9 @@ static ID3D11SamplerState *gpu_sampler(uint32_t au, uint32_t av, int linear)
 
 /* ---------------- init ---------------- */
 
+/* the shader targets: model 5, or model 4 on a Direct3D 10 card (set in gpu_init) */
+static const char *g_vs_target = "vs_5_0", *g_ps_target = "ps_5_0";
+
 static ID3DBlob *gpu_compile(const char *entry, const char *target)
 {
     ID3DBlob *b = NULL, *err = NULL;
@@ -1115,19 +1261,23 @@ static int gpu_init(void)
     if (e && !_stricmp(e, "software")) return 0;
     if (!d3dcompiler_load()) return 0;
     {
-        /* Feature level 11_0 exactly: the shaders are shader model 5. Asking
-         * for 11_1 fails outright on a Windows 7 without the platform update,
-         * and a 10_x card (older Intel graphics) would make the device and
-         * then fail every shader. */
-        static const D3D_FEATURE_LEVEL want[1] = { D3D_FEATURE_LEVEL_11_0 };
-        HRESULT hr = D3D11CreateDevice(NULL, D3D_DRIVER_TYPE_HARDWARE, NULL, 0, want, 1, D3D11_SDK_VERSION,
+        /* Feature level 11_0 for shader model 5. A Direct3D 10 card (GeForce 8/9/200, Radeon HD 2000-4000,
+         * older Intel graphics) is taken at 10_1 or 10_0 with the same shaders compiled for shader model 4.
+         * 11_1 is not asked for: it fails outright on a Windows 7 without the platform update. */
+        static const D3D_FEATURE_LEVEL want[3] = { D3D_FEATURE_LEVEL_11_0, D3D_FEATURE_LEVEL_10_1, D3D_FEATURE_LEVEL_10_0 };
+        HRESULT hr = D3D11CreateDevice(NULL, D3D_DRIVER_TYPE_HARDWARE, NULL, 0, want, 3, D3D11_SDK_VERSION,
                                        &g_dev, &fl, &g_ctx);
         if (FAILED(hr)) {
-            fprintf(stderr, "  [D3D11] no Direct3D 11 (feature level 11_0) graphics card or driver (0x%08lX); "
+            fprintf(stderr, "  [D3D11] no Direct3D 10 or 11 graphics card or driver (0x%08lX); "
                             "using the software renderer\n", (unsigned long)hr);
             g_dev = NULL; g_ctx = NULL;
             return 0;
         }
+        if (fl < D3D_FEATURE_LEVEL_11_0) {
+            g_vs_target = "vs_4_0"; g_ps_target = "ps_4_0";
+            fprintf(stderr, "  [D3D11] Direct3D 10 graphics card (feature level %x): shader model 4\n", (unsigned)fl);
+        }
+        split_init(fl);
     }
     {
         /* which card, for reports */
@@ -1142,7 +1292,7 @@ static int gpu_init(void)
             IDXGIDevice_Release(dd);
         }
     }
-    if (!(b = gpu_compile("vs_main", "vs_5_0"))) return 0;
+    if (!(b = gpu_compile("vs_main", g_vs_target))) return 0;
     ID3D11Device_CreateVertexShader(g_dev, ID3D10Blob_GetBufferPointer(b), ID3D10Blob_GetBufferSize(b), NULL, &g_vs);
     {
         D3D11_INPUT_ELEMENT_DESC il[8] = {
@@ -1159,32 +1309,32 @@ static int gpu_init(void)
                                                   ID3D10Blob_GetBufferSize(b), &g_il))) return 0;
     }
     ID3D10Blob_Release(b);
-    if (!(b = gpu_compile("ps_main", "ps_5_0"))) return 0;
+    if (!(b = gpu_compile("ps_main", g_ps_target))) return 0;
     ID3D11Device_CreatePixelShader(g_dev, ID3D10Blob_GetBufferPointer(b), ID3D10Blob_GetBufferSize(b), NULL, &g_ps);
     ID3D10Blob_Release(b);
-    if (!(b = gpu_compile("vs_quad", "vs_5_0"))) return 0;
+    if (!(b = gpu_compile("vs_quad", g_vs_target))) return 0;
     ID3D11Device_CreateVertexShader(g_dev, ID3D10Blob_GetBufferPointer(b), ID3D10Blob_GetBufferSize(b), NULL, &g_vs_quad);
     ID3D10Blob_Release(b);
-    if (!(b = gpu_compile("ps_clear", "ps_5_0"))) return 0;
+    if (!(b = gpu_compile("ps_clear", g_ps_target))) return 0;
     ID3D11Device_CreatePixelShader(g_dev, ID3D10Blob_GetBufferPointer(b), ID3D10Blob_GetBufferSize(b), NULL, &g_ps_clear);
     ID3D10Blob_Release(b);
-    if (!(b = gpu_compile("vs_present", "vs_5_0"))) return 0;
+    if (!(b = gpu_compile("vs_present", g_vs_target))) return 0;
     ID3D11Device_CreateVertexShader(g_dev, ID3D10Blob_GetBufferPointer(b), ID3D10Blob_GetBufferSize(b), NULL, &g_vs_present);
     ID3D10Blob_Release(b);
-    if (!(b = gpu_compile("ps_present", "ps_5_0"))) return 0;
+    if (!(b = gpu_compile("ps_present", g_ps_target))) return 0;
     ID3D11Device_CreatePixelShader(g_dev, ID3D10Blob_GetBufferPointer(b), ID3D10Blob_GetBufferSize(b), NULL, &g_ps_present);
     ID3D10Blob_Release(b);
-    if ((b = gpu_compile("ps_fxaa", "ps_5_0"))) {
+    if ((b = gpu_compile("ps_fxaa", g_ps_target))) {
         ID3D11Device_CreatePixelShader(g_dev, ID3D10Blob_GetBufferPointer(b), ID3D10Blob_GetBufferSize(b), NULL, &g_ps_fxaa);
         ID3D10Blob_Release(b);
     }
-    if ((b = gpu_compile("vs_blit", "vs_5_0"))) {
+    if ((b = gpu_compile("vs_blit", g_vs_target))) {
         ID3D11Device_CreateVertexShader(g_dev, ID3D10Blob_GetBufferPointer(b), ID3D10Blob_GetBufferSize(b), NULL, &g_vs_blit);
         ID3D10Blob_Release(b);
     }
-    if (!(b = gpu_compile("ps_copy", "ps_5_0"))) return 0;
+    if (!(b = gpu_compile("ps_copy", g_ps_target))) return 0;
     ID3D11Device_CreatePixelShader(g_dev, ID3D10Blob_GetBufferPointer(b), ID3D10Blob_GetBufferSize(b), NULL, &g_ps_copy);
-    {   ID3D10Blob *bm = gpu_compile("ps_menu", "ps_5_0");   /* (1.9.7) the overlays on an HDR screen */
+    {   ID3D10Blob *bm = gpu_compile("ps_menu", g_ps_target);   /* (1.9.7) the overlays on an HDR screen */
         if (bm) { ID3D11Device_CreatePixelShader(g_dev, ID3D10Blob_GetBufferPointer(bm), ID3D10Blob_GetBufferSize(bm), NULL, &g_ps_menu); ID3D10Blob_Release(bm); } }
     ID3D10Blob_Release(b);
     {   /* (1.9.3) the shadow repair's passes (none: shadows as the game draws them) */
@@ -1192,16 +1342,16 @@ static int gpu_init(void)
         ID3D11PixelShader **out[5] = { &g_ps_sh_one, &g_ps_sh_dil, &g_ps_sh_ero, &g_ps_sh_fill, &g_ps_sh_down };
         int i;
         for (i = 0; i < 5; i++)
-            if ((b = gpu_compile(nm[i], "ps_5_0"))) {
+            if ((b = gpu_compile(nm[i], g_ps_target))) {
                 ID3D11Device_CreatePixelShader(g_dev, ID3D10Blob_GetBufferPointer(b), ID3D10Blob_GetBufferSize(b), NULL, out[i]);
                 ID3D10Blob_Release(b);
             }
     }
-    if ((b = gpu_compile("ps_zres", "ps_5_0"))) {
+    if (strcmp(g_ps_target, "ps_4_0") != 0 && (b = gpu_compile("ps_zres", g_ps_target))) {   /* (shader model 4.0: no unsized MSAA reads) */
         ID3D11Device_CreatePixelShader(g_dev, ID3D10Blob_GetBufferPointer(b), ID3D10Blob_GetBufferSize(b), NULL, &g_ps_zres);
         ID3D10Blob_Release(b);
     }
-    if ((b = gpu_compile("ps_zprobe", "ps_5_0"))) {
+    if ((b = gpu_compile("ps_zprobe", g_ps_target))) {
         ID3D11Device_CreatePixelShader(g_dev, ID3D10Blob_GetBufferPointer(b), ID3D10Blob_GetBufferSize(b), NULL, &g_ps_zprobe);
         ID3D10Blob_Release(b);
     }
@@ -1273,7 +1423,7 @@ static UINT gpu_upload(ID3D11Buffer **buf, UINT *cap, UINT *pos, UINT bind, cons
     if (!*buf || *cap < bytes) {
         D3D11_BUFFER_DESC d;
         if (*buf) ID3D11Buffer_Release(*buf);
-        *cap = bytes < (8u << 20) ? (8u << 20) : bytes * 2;
+        *cap = bytes < SPLIT_RING(8u << 20) ? SPLIT_RING(8u << 20) : bytes * 2;
         memset(&d, 0, sizeof d);
         d.ByteWidth = *cap; d.Usage = D3D11_USAGE_DYNAMIC; d.BindFlags = bind;
         d.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
@@ -1286,8 +1436,11 @@ static UINT gpu_upload(ID3D11Buffer **buf, UINT *cap, UINT *pos, UINT bind, cons
     if (per_draw < 0) per_draw = getenv("RECOMP_GPU_DISCARD") != NULL;   /* wined3d maps NO_OVERWRITE slowly */
     at = (*pos + align - 1) / align * align;
     if (at + bytes > *cap || per_draw) { at = 0; mode = D3D11_MAP_WRITE_DISCARD; }
-    if (FAILED(ID3D11DeviceContext_Map(g_ctx, (ID3D11Resource *)*buf, 0, mode, 0, &ms)))
-        return 0xFFFFFFFFu;
+    if (FAILED(ctx_map((ID3D11Resource *)*buf, &mode, &ms))) {
+        if (mode != D3D11_MAP_WRITE_NO_OVERWRITE) return 0xFFFFFFFFu;
+        at = 0; mode = D3D11_MAP_WRITE_DISCARD;   /* (2.0.5) a driver that refuses the append: start the ring over */
+        if (FAILED(ctx_map((ID3D11Resource *)*buf, &mode, &ms))) return 0xFFFFFFFFu;
+    }
     memcpy((char *)ms.pData + at, data, bytes);
     ID3D11DeviceContext_Unmap(g_ctx, (ID3D11Resource *)*buf, 0);
     *pos = at + bytes;
@@ -1689,6 +1842,19 @@ static PsKey g_pskey;
 
 static int g_stg_dyn;   /* (1.9.5) the last binding sampled a drawn surface or a pack picture */
 static int g_stg_lin;   /* (1.9.5) ... or a texture checked again at every pushbuffer run (linear) */
+/* (2.0.5) a game light sheet's average transparency (its light: see the custom sheet's binding), once a sheet */
+static float sheet_base(uint32_t h)
+{
+    static struct { uint32_t h; float b; } c[16]; static int nc;
+    const uint32_t *a; uint32_t w = 0, hh = 0, i; double sum = 0; float b; int q;
+    for (q = 0; q < nc; q++) if (c[q].h == h) return c[q].b;
+    if (!(a = texc_argb_of(h, &w, &hh)) || !w || !hh) return 0.45f;   /* (not decoded yet: about the shared sheet's) */
+    for (i = 0; i < w * hh; i++) sum += a[i] >> 24;
+    b = (float)(sum / ((double)w * hh * 255.0));
+    if (nc < 16) { c[nc].h = h; c[nc].b = b; nc++; }
+    if (getenv("RECOMP_SHEETLOG")) { fprintf(stderr, "  [SHEET] game sheet %08X: average light %.2f (under a sheet of one's own)\n", h, b); fflush(stderr); }
+    return b;
+}
 static void gpu_bind_stages(void)
 {
     struct {
@@ -1820,6 +1986,28 @@ static void gpu_bind_stages(void)
             if (ci >= 0) { ID3D11ShaderResourceView *us;
                 ultra_alpha_set(ci, 5, hk[0], NULL, 0, 0);
                 if ((us = ultra_gpu_get(ci))) { srv[k] = us; smp[k] = gpu_sampler_ex(s_stage[k].t.addr_u, s_stage[k].t.addr_v, 1, s_stage[k].normalized);
+                    /* (2.0.5) the game's sheet is not only the shine: its transparency is light itself (the program: skin x
+                     * light 1 + 2 x light 2 x the sheet's alpha; in a level most of a hero's light comes that way, the shared
+                     * sheet about half everywhere). A sheet of one's own, which says only where he shines (see-through none,
+                     * white full), left him unlit: Sauron, the Uruk-hai Archer and other dark ones black (a playtest: a fully
+                     * see-through sheet black, a solid one about right). Its shine now goes on top of the replaced sheet's own
+                     * average light: the stage reading the sheet's alpha (A x sheet.a) becomes A x sheet.a + A x c0.a, c0.a
+                     * that average. RECOMP_SHEET_NOBASE=1: as before */
+                    {   static int nob = -1; int i2;
+                        if (nob < 0) nob = getenv("RECOMP_SHEET_NOBASE") != NULL;
+                        for (i2 = 0; !nob && tail.misc[3] && i2 < tail.misc[0] && i2 < 8; i2++) {
+                            int ta = (8 + k) | 16, other;
+                            if ((st[i2].cin[0] & 0xFF) == ta) other = st[i2].cin[1];
+                            else if ((st[i2].cin[1] & 0xFF) == ta) other = st[i2].cin[0];
+                            else continue;
+                            if (st[i2].cin[2] != 0 || st[i2].cin[3] != 0 || st[i2].f2[1] || st[i2].f2[2] || !st[i2].f2[0] || (st[i2].f1[1] & 7)) break;
+                            st[i2].cin[2] = other;
+                            st[i2].cin[3] = 1 | (1 << 4) | (6 << 8);   /* c0.a, as it is */
+                            st[i2].c0[3] = sheet_base(hk[k]);
+                            st[i2].f2[2] = st[i2].f2[0]; st[i2].f2[0] = 0;
+                            break;
+                        }
+                    }
                     if (getenv("RECOMP_SHEETLOG")) { static uint32_t seen[64]; static int ns; int q; for (q = 0; q < ns && seen[q] != hk[0]; q++) {}
                         if (q == ns && ns < 64) { seen[ns++] = hk[0]; fprintf(stderr, "  [SHEET] skin %08X: its own sheet, %s (in place of %08X)\n", hk[0], g_ui[ci].path, hk[k]); fflush(stderr); } }
                     continue; } }
@@ -2097,6 +2285,7 @@ static void gpu_vp_constants(void)
 }
 static ID3D11Buffer *g_vix; static UINT g_vix_cap, g_vix_pos;
 static int g_cpool_on = -1, g_cpool_ok;   /* (1.9.5: see g_cp_sets) */
+static int g_cpool_side;   /* (2.0.5: Direct3D 11.0 -- Windows 7 -- the constants through a buffer of their own: see cpool_side_copy) */
 static int cpool_enabled(void);
 static void gpu_batch_hw(HwVp *hv, uint32_t nverts)
 {
@@ -2130,10 +2319,10 @@ static void gpu_batch_hw(HwVp *hv, uint32_t nverts)
     if (!g_vix || g_vix_cap < need) {
         D3D11_BUFFER_DESC d;
         if (g_vix) ID3D11Buffer_Release(g_vix);
-        g_vix_cap = need < (16u << 20) ? (16u << 20) : need * 2;
+        g_vix_cap = need < SPLIT_RING(16u << 20) ? SPLIT_RING(16u << 20) : need * 2;
         memset(&d, 0, sizeof d);
         d.ByteWidth = g_vix_cap; d.Usage = D3D11_USAGE_DYNAMIC;
-        d.BindFlags = D3D11_BIND_VERTEX_BUFFER | D3D11_BIND_INDEX_BUFFER | (cpool_enabled() ? D3D11_BIND_SHADER_RESOURCE : 0);
+        d.BindFlags = D3D11_BIND_VERTEX_BUFFER | D3D11_BIND_INDEX_BUFFER | (cpool_enabled() && !g_cpool_side ? D3D11_BIND_SHADER_RESOURCE : 0);
         g_vix_cap = (g_vix_cap + 15) & ~15u; d.ByteWidth = g_vix_cap;
         d.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
         g_vix = NULL;
@@ -2145,7 +2334,7 @@ static void gpu_batch_hw(HwVp *hv, uint32_t nverts)
     if (vb_at + vbytes + ibytes > g_vix_cap) { vb_at = 0; mode = D3D11_MAP_WRITE_DISCARD; }
     ib_at = vb_at + vbytes;            /* (a multiple of 16: 4-aligned) */
     PT_T0(pt_f0);
-    if (FAILED(ID3D11DeviceContext_Map(g_ctx, (ID3D11Resource *)g_vix, 0, mode, 0, &ms))) return;
+    if (FAILED(ctx_map((ID3D11Resource *)g_vix, &mode, &ms))) return;
     if (hv->nin) {
         float *dst = (float *)((char *)ms.pData + vb_at);
         uint32_t i;
@@ -2309,16 +2498,93 @@ static int cpool_enabled(void)
     if (g_cpool_on < 0) {
         const char *e = getenv("RECOMP_CONST_JOIN");
         g_cpool_on = !(e && *e == '0');
+        if (g_cpool_on) {
+            /* (2.0.5) the joined draws read their constants from a ring the shaders see as a buffer, appended to with
+             * MAP_NO_OVERWRITE: the Direct3D 11.1 runtime and a driver that allows it are needed for that. Windows 7
+             * (11.0 runtime) or a Direct3D 10 card refuses the map, and nothing would be drawn. */
+            D3D11_FEATURE_DATA_D3D11_OPTIONS o;
+            memset(&o, 0, sizeof o);
+            if (FAILED(ID3D11Device_CheckFeatureSupport(g_dev, D3D11_FEATURE_D3D11_OPTIONS, &o, sizeof o)) ||
+                !o.MapNoOverwriteOnDynamicBufferSRV) {
+                /* (2.0.5) there, on a Direct3D 11 card: the constant sets and the per-vertex list go into a buffer of
+                 * their own, written with UpdateSubresource once a batch (allowed on 11.0), not into the vertex ring.
+                 * On a Windows 7 PC with a quad core most of a level's frame is the render thread's draws, about half
+                 * of them only a change of constants. RECOMP_CONST_JOIN_SIDE=0: off there, as before. */
+                const char *es = getenv("RECOMP_CONST_JOIN_SIDE");
+                if (ID3D11Device_GetFeatureLevel(g_dev) >= D3D_FEATURE_LEVEL_11_0 && !(es && *es == '0')) g_cpool_side = 1;
+                else g_cpool_on = 0;
+            }
+        }
         g_cpool_ok = g_cpool_on;
-        fprintf(stderr, "  [D3D11] draws differing only in vertex constants drawn as one: %s\n", g_cpool_on ? "on" : "off");
+        fprintf(stderr, "  [D3D11] draws differing only in vertex constants drawn as one: %s\n",
+                g_cpool_on ? (g_cpool_side ? "on (constants through a buffer of their own)" : "on") : "off");
     }
     return g_cpool_ok;
+}
+/* (2.0.5) the side buffer (g_cpool_side): a ring of its own, filled by UpdateSubresource */
+static ID3D11Buffer *g_cpx;
+static uint32_t g_cpx_cap, g_cpx_pos;
+static uint8_t *g_cpx_tmp;
+static uint32_t g_cpx_tmp_cap;
+static int cpx_ensure(uint32_t need)
+{
+    if (!g_cpx || g_cpx_cap < need) {
+        D3D11_BUFFER_DESC d;
+        if (g_cpx) { ID3D11Buffer_Release(g_cpx); g_cpx = NULL; }
+        g_cp_views_for = NULL;   /* (a new buffer may come back at the old one's address) */
+        g_cpx_cap = g_split ? ((need + 15) & ~15u) : need < (4u << 20) ? (4u << 20) : ((need * 2 + 15) & ~15u);   /* (split: the ring's size, the same offsets) */
+        memset(&d, 0, sizeof d);
+        d.ByteWidth = g_cpx_cap; d.Usage = D3D11_USAGE_DEFAULT; d.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+        if (FAILED(ID3D11Device_CreateBuffer(g_dev, &d, NULL, &g_cpx))) { g_cpx = NULL; g_cpx_cap = 0; g_cpool_ok = 0; return 0; }
+        g_cpx_pos = 0;
+    }
+    return 1;
+}
+/* the batch's constant sets and per-vertex list into the side buffer; g_mb.cbase as cpool's */
+static int cpool_side_put(void)
+{
+    uint32_t setb = g_cp_nsets * g_mb.ncon * 16u, need = setb + g_cp_verts * 4u, at, k, j, sb, *u, n = 0;
+    D3D11_BOX box;
+    if (!cpx_ensure(need + 16)) return 0;
+    if (g_cpx_tmp_cap < need) {
+        uint8_t *t = (uint8_t *)realloc(g_cpx_tmp, need);
+        if (!t) return 0;
+        g_cpx_tmp = t; g_cpx_tmp_cap = need;
+    }
+    at = (g_cpx_pos + 15) & ~15u;
+    if (at > g_cpx_cap || g_cpx_cap - at < need) at = 0;
+    memcpy(g_cpx_tmp, g_cp_sets, setb);
+    sb = at / 16;
+    u = (uint32_t *)(g_cpx_tmp + setb);
+    for (k = 0; k < g_cp_nrng; k++) {
+        uint32_t v = sb + g_cp_rng[k].set * g_mb.ncon;
+        for (j = 0; j < g_cp_rng[k].n; j++) u[n + j] = v;
+        n += g_cp_rng[k].n;
+    }
+    for (; n < g_cp_verts; n++) u[n] = sb;
+    box.left = at; box.right = at + need; box.top = 0; box.bottom = 1; box.front = 0; box.back = 1;
+    ID3D11DeviceContext_UpdateSubresource(g_ctx, (ID3D11Resource *)g_cpx, 0, &box, g_cpx_tmp, 0, 0);
+    g_mb.cbase = (at + setb) / 4;
+    g_cpx_pos = at + need;
+    return 1;
+}
+/* (2.0.5) side mode with the render thread split: the constant sets and per-vertex list are written after the vertices in the ring, as in ring
+ * mode, and copied (on the card) to the same place in the side buffer, which the shaders read: offsets stay the ring's.
+ * (No boxed UpdateSubresource: on a deferred context without the driver's command lists it lands at the wrong place.) */
+static void cpool_side_copy(uint32_t from, uint32_t to)
+{
+    D3D11_BOX box;
+    if (to <= from || !cpx_ensure(g_vix_cap)) { if (to > from) g_cpool_ok = 0; return; }
+    box.left = from; box.right = to; box.top = 0; box.bottom = 1; box.front = 0; box.back = 1;
+    ID3D11DeviceContext_CopySubresourceRegion(g_ctx, (ID3D11Resource *)g_cpx, 0, from, 0, 0, (ID3D11Resource *)g_vix, 0, &box);
 }
 /* the ring's two views and the 0, 1, 2, ... buffer, for the current ring */
 static int cpool_views(void)
 {
-    if (!g_cpool_ok || !g_vix) return 0;
-    if (g_cp_views_for == g_vix && g_vix_srv4 && g_vix_srv1 && g_iota) return 1;
+    ID3D11Buffer *pb = g_cpool_side ? g_cpx : g_vix;
+    uint32_t pcap = g_cpool_side ? g_cpx_cap : g_vix_cap;
+    if (!g_cpool_ok || !pb) return 0;
+    if (g_cp_views_for == pb && g_vix_srv4 && g_vix_srv1 && g_iota && g_iota_n >= pcap / 4) return 1;
     if (g_vix_srv4) { ID3D11ShaderResourceView_Release(g_vix_srv4); g_vix_srv4 = NULL; }
     if (g_vix_srv1) { ID3D11ShaderResourceView_Release(g_vix_srv1); g_vix_srv1 = NULL; }
     g_cp_views_for = NULL;
@@ -2326,14 +2592,14 @@ static int cpool_views(void)
         D3D11_SHADER_RESOURCE_VIEW_DESC v;
         memset(&v, 0, sizeof v);
         v.ViewDimension = D3D11_SRV_DIMENSION_BUFFER;
-        v.Format = DXGI_FORMAT_R32G32B32A32_FLOAT; v.Buffer.FirstElement = 0; v.Buffer.NumElements = g_vix_cap / 16;
-        if (FAILED(ID3D11Device_CreateShaderResourceView(g_dev, (ID3D11Resource *)g_vix, &v, &g_vix_srv4))) { g_vix_srv4 = NULL; g_cpool_ok = 0; return 0; }
-        v.Format = DXGI_FORMAT_R32_UINT; v.Buffer.NumElements = g_vix_cap / 4;
-        if (FAILED(ID3D11Device_CreateShaderResourceView(g_dev, (ID3D11Resource *)g_vix, &v, &g_vix_srv1))) { g_vix_srv1 = NULL; g_cpool_ok = 0; return 0; }
+        v.Format = DXGI_FORMAT_R32G32B32A32_FLOAT; v.Buffer.FirstElement = 0; v.Buffer.NumElements = pcap / 16;
+        if (FAILED(ID3D11Device_CreateShaderResourceView(g_dev, (ID3D11Resource *)pb, &v, &g_vix_srv4))) { g_vix_srv4 = NULL; g_cpool_ok = 0; return 0; }
+        v.Format = DXGI_FORMAT_R32_UINT; v.Buffer.NumElements = pcap / 4;
+        if (FAILED(ID3D11Device_CreateShaderResourceView(g_dev, (ID3D11Resource *)pb, &v, &g_vix_srv1))) { g_vix_srv1 = NULL; g_cpool_ok = 0; return 0; }
     }
-    if (!g_iota || g_iota_n < g_vix_cap / 4) {
+    if (!g_iota || g_iota_n < pcap / 4) {
         D3D11_BUFFER_DESC d; D3D11_SUBRESOURCE_DATA sd;
-        uint32_t *t, i, n = g_vix_cap / 4;
+        uint32_t *t, i, n = pcap / 4;
         if (g_iota) { ID3D11Buffer_Release(g_iota); g_iota = NULL; }
         t = (uint32_t *)malloc((size_t)n * 4);
         if (!t) { g_cpool_ok = 0; return 0; }
@@ -2351,7 +2617,7 @@ static int cpool_views(void)
         ID3D11DeviceContext_VSSetShaderResources(g_ctx, 14, 2, sv);
         ID3D11DeviceContext_IASetVertexBuffers(g_ctx, 2, 1, &g_iota, &st, &off);
     }
-    g_cp_views_for = g_vix;
+    g_cp_views_for = pb;
     return 1;
 }
 /* room the batch's constants and per-vertex list take after its vertices */
@@ -2366,10 +2632,10 @@ static int gpu_vix_ensure(uint32_t need)
     if (!g_vix || g_vix_cap < need) {
         D3D11_BUFFER_DESC d;
         if (g_vix) ID3D11Buffer_Release(g_vix);
-        g_vix_cap = need < (16u << 20) ? (16u << 20) : need * 2;
+        g_vix_cap = need < SPLIT_RING(16u << 20) ? SPLIT_RING(16u << 20) : need * 2;
         memset(&d, 0, sizeof d);
         d.ByteWidth = g_vix_cap; d.Usage = D3D11_USAGE_DYNAMIC;
-        d.BindFlags = D3D11_BIND_VERTEX_BUFFER | D3D11_BIND_INDEX_BUFFER | (cpool_enabled() ? D3D11_BIND_SHADER_RESOURCE : 0);
+        d.BindFlags = D3D11_BIND_VERTEX_BUFFER | D3D11_BIND_INDEX_BUFFER | (cpool_enabled() && !g_cpool_side ? D3D11_BIND_SHADER_RESOURCE : 0);
         g_vix_cap = (g_vix_cap + 15) & ~15u; d.ByteWidth = g_vix_cap;
         d.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
         g_vix = NULL;
@@ -2384,7 +2650,7 @@ static int gpu_ixr_ensure(uint32_t need)   /* (indices) */
     if (!g_ixr || g_ixr_cap < need) {
         D3D11_BUFFER_DESC d;
         if (g_ixr) ID3D11Buffer_Release(g_ixr);
-        g_ixr_cap = need < (2u << 20) ? (2u << 20) : need * 2;
+        g_ixr_cap = need < SPLIT_RING(2u << 20) ? SPLIT_RING(2u << 20) : need * 2;
         memset(&d, 0, sizeof d);
         d.ByteWidth = g_ixr_cap * 4; d.Usage = D3D11_USAGE_DYNAMIC;
         d.BindFlags = D3D11_BIND_INDEX_BUFFER;
@@ -2411,8 +2677,8 @@ static int gpu_mb_begin(uint32_t vneed, uint32_t inum)
     if (vb_at > g_vix_cap || g_vix_cap - vb_at < vneed + (1u << 20) / 8) { vb_at = 0; md = D3D11_MAP_WRITE_DISCARD; }
     ib_at = g_ixr_pos;
     if (ib_at > g_ixr_cap || g_ixr_cap - ib_at < inum + 4096) { ib_at = 0; mdi = D3D11_MAP_WRITE_DISCARD; }
-    if (FAILED(ID3D11DeviceContext_Map(g_ctx, (ID3D11Resource *)g_vix, 0, md, 0, &mv))) return 0;
-    if (FAILED(ID3D11DeviceContext_Map(g_ctx, (ID3D11Resource *)g_ixr, 0, mdi, 0, &mi))) {
+    if (FAILED(ctx_map((ID3D11Resource *)g_vix, &md, &mv))) return 0;
+    if (FAILED(ctx_map((ID3D11Resource *)g_ixr, &mdi, &mi))) {
         ID3D11DeviceContext_Unmap(g_ctx, (ID3D11Resource *)g_vix, 0);
         return 0;
     }
@@ -2429,7 +2695,10 @@ static void gpu_mb_flush(void)
     g_mb.on = 0;
     g_mb_skip_targets = 0;
     PT_T0(pt_f0);
-    if (g_mb.pooled && g_mb.nidx) {   /* (1.9.5) the constant sets and the per-vertex list, after the vertices */
+    uint32_t side_from = 0, side_to = 0;
+    if (g_mb.pooled && g_mb.nidx && g_cpool_side && !g_split) {   /* (2.0.5) Direct3D 11.0: in the side buffer */
+        if (!cpool_side_put()) g_mb.nidx = 0;   /* (nothing drawn rather than wrong constants) */
+    } else if (g_mb.pooled && g_mb.nidx) {   /* (1.9.5) the constant sets and the per-vertex list, after the vertices */
         uint32_t off = (g_mb.vbytes + 15) & ~15u, k, j, sb;
         uint8_t *d = g_mb.vb + off;
         rt_copy_wc(d, g_cp_sets, (size_t)g_cp_nsets * g_mb.ncon * 16u);
@@ -2446,10 +2715,12 @@ static void gpu_mb_flush(void)
             for (; at < g_cp_verts; at++) _mm_stream_si32((int *)&u[at], (int)sb);
             g_mb.vbytes = (uint32_t)((uint8_t *)(u + g_cp_verts) - g_mb.vb);   /* (the ring's next free place) */
         }
+        if (g_cpool_side) { side_from = g_mb.vb_at + off; side_to = g_mb.vb_at + g_mb.vbytes; }   /* (2.0.5: copied below) */
     }
     _mm_sfence();   /* (the streaming stores of rt_copy_wc, before the card reads them) */
     ID3D11DeviceContext_Unmap(g_ctx, (ID3D11Resource *)g_vix, 0);
     ID3D11DeviceContext_Unmap(g_ctx, (ID3D11Resource *)g_ixr, 0);
+    if (side_to) cpool_side_copy(side_from, side_to);
     g_vix_pos = g_mb.vb_at + g_mb.vbytes;
     g_ixr_pos = g_mb.ib_at + g_mb.nidx;
     if (!g_mb.nidx) return;
@@ -3073,13 +3344,14 @@ static void gpu_readback(uint32_t base, uint32_t pitch)
         gpu_copy_scaled(s->srv, s->pw, s->ph, s->pw, s->ph, g_one_rtv, s->w, s->h);
         ID3D11DeviceContext_CopySubresourceRegion(g_ctx, (ID3D11Resource *)st, 0, 0, 0, 0, (ID3D11Resource *)g_one_tex, 0, &b);
     }
-    if (SUCCEEDED(ID3D11DeviceContext_Map(g_ctx, (ID3D11Resource *)st, 0, D3D11_MAP_READ, 0, &ms))) {
+    split_sync();
+    if (SUCCEEDED(ID3D11DeviceContext_Map(RB_CTX, (ID3D11Resource *)st, 0, D3D11_MAP_READ, 0, &ms))) {
         uint8_t *m = (uint8_t *)xbox_GetMemoryOffset() + base;
         if (!pitch) pitch = s->w * 4;
         w = s->w * 4 < pitch ? s->w * 4 : pitch;
         for (y = 0; y < s->h; y++)
             memcpy(m + (size_t)y * pitch, (uint8_t *)ms.pData + (size_t)y * ms.RowPitch, w);
-        ID3D11DeviceContext_Unmap(g_ctx, (ID3D11Resource *)st, 0);
+        ID3D11DeviceContext_Unmap(RB_CTX, (ID3D11Resource *)st, 0);
         s->mem_sum = gpu_mem_sum(base, (s->pitch ? s->pitch : s->w * 4) * s->h);
     }
     ID3D11Texture2D_Release(st);
@@ -3443,16 +3715,19 @@ static void gpu_zprobe(GSurf *c)
     ID3D11DeviceContext_Draw(g_ctx, 3, 0);
     ID3D11DeviceContext_PSSetShaderResources(g_ctx, 6, 1, &none);
     ID3D11DeviceContext_CopyResource(g_ctx, (ID3D11Resource *)g_zp_st[g_zp_k % 3], (ID3D11Resource *)g_zp_rt);
-    if (g_zp_k >= 2) {
+    {   static LONG zseq[3]; zseq[g_zp_k % 3] = g_sp_seq + 1;   /* (2.0.5, split: the list that holds the copy) */
+    if (g_zp_k >= 2 && (!g_split || g_sp_done >= zseq[(g_zp_k - 2) % 3])) {
         D3D11_MAPPED_SUBRESOURCE m;
         ID3D11Resource *r = (ID3D11Resource *)g_zp_st[(g_zp_k - 2) % 3];
-        if (SUCCEEDED(ID3D11DeviceContext_Map(g_ctx, r, 0, D3D11_MAP_READ, D3D11_MAP_FLAG_DO_NOT_WAIT, &m))) {
+        if (g_split) EnterCriticalSection(&g_sp_cs);
+        if (SUCCEEDED(ID3D11DeviceContext_Map(RB_CTX, r, 0, D3D11_MAP_READ, D3D11_MAP_FLAG_DO_NOT_WAIT, &m))) {
             const float *f = (const float *)m.pData;
             for (i = 0; i < 4; i++) xbox_zprobe_res[i] = f[i];
             xbox_zprobe_seq++;
-            ID3D11DeviceContext_Unmap(g_ctx, r, 0);
+            ID3D11DeviceContext_Unmap(RB_CTX, r, 0);
         }
-    }
+        if (g_split) LeaveCriticalSection(&g_sp_cs);
+    } }
     g_zp_k++;
     gpu_sh_reset();
 }
@@ -3549,6 +3824,7 @@ static void gpu_present(uint32_t base, uint32_t pitch)
         IDXGIDevice *dd = NULL; IDXGIAdapter *ad = NULL; IDXGIFactory *fa = NULL;
         DXGI_SWAP_CHAIN_DESC d;
         if (g_sc_rtv) { ID3D11RenderTargetView_Release(g_sc_rtv); g_sc_rtv = NULL; }
+        if (g_split) { ID3D11DeviceContext_OMSetRenderTargets(g_ctx, 0, NULL, NULL); split_sync(); }   /* (2.0.5) */
         if (g_sc) { IDXGISwapChain_Release(g_sc); g_sc = NULL; }
         ID3D11Device_QueryInterface(g_dev, &IID_IDXGIDevice, (void **)&dd);
         if (!dd) return;
@@ -3645,6 +3921,7 @@ static void gpu_present(uint32_t base, uint32_t pitch)
         ID3D11Texture2D *bb = NULL;
         if (g_sc_rtv) { ID3D11RenderTargetView_Release(g_sc_rtv); g_sc_rtv = NULL; }
         ID3D11DeviceContext_OMSetRenderTargets(g_ctx, 0, NULL, NULL);
+        split_sync();   /* (2.0.5: the old back buffer out of every list, the other thread idle) */
         g_sc_w = rc.right - rc.left; g_sc_h = rc.bottom - rc.top;
         if (FAILED(IDXGISwapChain_ResizeBuffers(g_sc, 0, g_sc_w, g_sc_h, DXGI_FORMAT_UNKNOWN, g_tear ? DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING : 0))) {
             fprintf(stderr, "  [D3D11] ResizeBuffers %ux%u failed\n", g_sc_w, g_sc_h); fflush(stderr);
@@ -3776,7 +4053,8 @@ static void gpu_present(uint32_t base, uint32_t pitch)
                     td.Usage = D3D11_USAGE_STAGING; td.BindFlags = 0; td.CPUAccessFlags = D3D11_CPU_ACCESS_READ; td.MiscFlags = 0;
                     if (SUCCEEDED(ID3D11Device_CreateTexture2D(g_dev, &td, NULL, &st))) {
                         ID3D11DeviceContext_CopyResource(g_ctx, (ID3D11Resource *)st, (ID3D11Resource *)bb);
-                        if (SUCCEEDED(ID3D11DeviceContext_Map(g_ctx, (ID3D11Resource *)st, 0, D3D11_MAP_READ, 0, &ms))) {
+                        split_sync();
+                        if (SUCCEEDED(ID3D11DeviceContext_Map(RB_CTX, (ID3D11Resource *)st, 0, D3D11_MAP_READ, 0, &ms))) {
                             char nm[260]; FILE *o; uint32_t y;
                             if (req) { snprintf(nm, sizeof nm, "%s", (const char *)g_dump_req); g_dump_req[0] = 0; }
                             else snprintf(nm, sizeof nm, "%s%03u.bmp", pd, seq++);
@@ -3789,7 +4067,7 @@ static void gpu_present(uint32_t base, uint32_t pitch)
                                 for (y = 0; y < td.Height; y++) fwrite((uint8_t *)ms.pData + (size_t)y * ms.RowPitch, 1, row, o);
                                 fclose(o);
                             }
-                            ID3D11DeviceContext_Unmap(g_ctx, (ID3D11Resource *)st, 0);
+                            ID3D11DeviceContext_Unmap(RB_CTX, (ID3D11Resource *)st, 0);
                         }
                         ID3D11Texture2D_Release(st);
                     }
@@ -3816,9 +4094,15 @@ static void gpu_present(uint32_t base, uint32_t pitch)
                 LARGE_INTEGER pa, pb;
                 QueryPerformanceCounter(&pa);
                 frame_limit();
+                if (g_split) {   /* (2.0.5) on the other thread; its result (and time) from the frame before */
+                    split_submit(g_sc, iv, (!iv && g_tear) ? DXGI_PRESENT_ALLOW_TEARING : 0);
+                    hr = g_sp_hr; g_sp_hr = S_OK;
+                    QueryPerformanceCounter(&pb);
+                } else {
                 hr = IDXGISwapChain_Present(g_sc, iv, (!iv && g_tear) ? DXGI_PRESENT_ALLOW_TEARING : 0);
                 QueryPerformanceCounter(&pb);
                 g_perf_present_ticks += pb.QuadPart - pa.QuadPart;
+                }
             }
         }
         static int said;

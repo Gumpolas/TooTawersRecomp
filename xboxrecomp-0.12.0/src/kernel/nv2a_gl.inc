@@ -1042,9 +1042,9 @@ static GLuint ultra_gpu_get(int idx)
         GLint mj = 0, mn = 0;
         glGetIntegerv(0x821B /* GL_MAJOR_VERSION */, &mj); glGetIntegerv(0x821C /* GL_MINOR_VERSION */, &mn);
         g_ultra_bptc = (mj > 4 || (mj == 4 && mn >= 2)) || gl_has_ext("GL_ARB_texture_compression_bptc") || gl_has_ext("GL_EXT_texture_compression_bptc");
-        if (!g_ultra_bptc) fprintf(stderr, "  [ULTRA] no BC7 (BPTC) textures in this OpenGL: Ultra textures off\n");
+        if (!g_ultra_bptc && !g_ultra_rgba) fprintf(stderr, "  [ULTRA] no BC7 (BPTC) textures in this OpenGL: Ultra textures off\n");
     }
-    if (!g_ultra_bptc) return 0;
+    if (!g_ultra_bptc && !g_ultra_rgba) return 0;
     if (!g_utex) { g_utex = (GLuint *)calloc((size_t)g_uicap, sizeof *g_utex); if (!g_utex) return 0; }
     if (u->state == 3 && g_utex[idx]) { u->used = ++g_ultra_clock; return g_utex[idx]; }
     if (u->state == 2) {
@@ -1786,7 +1786,12 @@ static int gpu_init(void)
         g_persist = p_glBufferStorage && p_glFenceSync && p_glClientWaitSync && p_glDeleteSync;
         fprintf(stderr, "  [GL] streaming buffers: %s\n", g_persist ? "persistent mapped (no map / unmap per draw)" : "mapped per draw");
     }
-    g_ultra_rgba = g_gles && !gl_has_ext("GL_EXT_texture_compression_bptc");
+    g_ultra_rgba = g_gles ? !gl_has_ext("GL_EXT_texture_compression_bptc")
+#if defined(__APPLE__)   /* (2.0.5) macOS's OpenGL 4.1: no BPTC either -- decoded as on a phone, not turned off */
+                          : !((maj > 4 || (maj == 4 && mnr >= 2)) || gl_has_ext("GL_ARB_texture_compression_bptc"));
+#else
+                          : 0;
+#endif
     if (g_ultra_rgba) fprintf(stderr, "  [GL] no BC7 on this chip: Ultra textures decoded to RGBA as they load\n");
     if (gl_has_ext("GL_EXT_texture_filter_anisotropic") || gl_has_ext("GL_ARB_texture_filter_anisotropic"))
         glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, &g_max_aniso);
@@ -2070,6 +2075,19 @@ typedef struct {
 } PsKey;
 static PsKey g_pskey;
 
+/* (2.0.5) a game light sheet's average transparency (its light: see the custom sheet's binding), once a sheet */
+static float sheet_base(uint32_t h)
+{
+    static struct { uint32_t h; float b; } c[16]; static int nc;
+    const uint32_t *a; uint32_t w = 0, hh = 0, i; double sum = 0; float b; int q;
+    for (q = 0; q < nc; q++) if (c[q].h == h) return c[q].b;
+    if (!(a = texc_argb_of(h, &w, &hh)) || !w || !hh) return 0.45f;   /* (not decoded yet: about the shared sheet's) */
+    for (i = 0; i < w * hh; i++) sum += a[i] >> 24;
+    b = (float)(sum / ((double)w * hh * 255.0));
+    if (nc < 16) { c[nc].h = h; c[nc].b = b; nc++; }
+    if (getenv("RECOMP_SHEETLOG")) { fprintf(stderr, "  [SHEET] game sheet %08X: average light %.2f (under a sheet of one's own)\n", h, b); fflush(stderr); }
+    return b;
+}
 static void gpu_bind_stages(void)
 {
     struct {
@@ -2189,6 +2207,28 @@ static void gpu_bind_stages(void)
             if (ci >= 0) { GLuint us;
                 ultra_alpha_set(ci, 5, hk[0], NULL, 0, 0);
                 if ((us = ultra_gpu_get(ci))) { tex[k] = us; smp[k] = gpu_sampler_ex(s_stage[k].t.addr_u, s_stage[k].t.addr_v, 1, s_stage[k].normalized);
+                    /* (2.0.5) the game's sheet is not only the shine: its transparency is light itself (the program: skin x
+                     * light 1 + 2 x light 2 x the sheet's alpha; in a level most of a hero's light comes that way, the shared
+                     * sheet about half everywhere). A sheet of one's own, which says only where he shines (see-through none,
+                     * white full), left him unlit: Sauron, the Uruk-hai Archer and other dark ones black (a playtest: a fully
+                     * see-through sheet black, a solid one about right). Its shine now goes on top of the replaced sheet's own
+                     * average light: the stage reading the sheet's alpha (A x sheet.a) becomes A x sheet.a + A x c0.a, c0.a
+                     * that average. RECOMP_SHEET_NOBASE=1: as before */
+                    {   static int nob = -1; int i2;
+                        if (nob < 0) nob = getenv("RECOMP_SHEET_NOBASE") != NULL;
+                        for (i2 = 0; !nob && tail.misc[3] && i2 < tail.misc[0] && i2 < 8; i2++) {
+                            int ta = (8 + k) | 16, other;
+                            if ((st[i2].cin[0] & 0xFF) == ta) other = st[i2].cin[1];
+                            else if ((st[i2].cin[1] & 0xFF) == ta) other = st[i2].cin[0];
+                            else continue;
+                            if (st[i2].cin[2] != 0 || st[i2].cin[3] != 0 || st[i2].f2[1] || st[i2].f2[2] || !st[i2].f2[0] || (st[i2].f1[1] & 7)) break;
+                            st[i2].cin[2] = other;
+                            st[i2].cin[3] = 1 | (1 << 4) | (6 << 8);   /* c0.a, as it is */
+                            st[i2].c0[3] = sheet_base(hk[k]);
+                            st[i2].f2[2] = st[i2].f2[0]; st[i2].f2[0] = 0;
+                            break;
+                        }
+                    }
                     if (getenv("RECOMP_SHEETLOG")) { static uint32_t seen[64]; static int ns; int q; for (q = 0; q < ns && seen[q] != hk[0]; q++) {}
                         if (q == ns && ns < 64) { seen[ns++] = hk[0]; fprintf(stderr, "  [SHEET] skin %08X: its own sheet, %s (in place of %08X)\n", hk[0], g_ui[ci].path, hk[k]); fflush(stderr); } }
                     continue; } }

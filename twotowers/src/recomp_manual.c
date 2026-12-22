@@ -224,10 +224,15 @@ void recomp_icall_not_code_log(uint32_t va)
 void recomp_unimpl(const char *text, uint32_t va)
 {
     static int printed;
-    const char *trap = getenv("RECOMP_UNIMPL_TRAP");
-    int stop = trap && *trap && *trap != '0';
+    static uint32_t seen[64];   /* (each place once: the hardware port reads repeat at the same few) */
+    static int trap_on = -1;
+    int stop, i, again = 0;
+    if (trap_on < 0) { const char *trap = getenv("RECOMP_UNIMPL_TRAP"); trap_on = trap && *trap && *trap != '0'; }
+    stop = trap_on;
+    for (i = 0; i < printed && i < 64; i++) if (seen[i] == va) { again = 1; break; }
 
-    if (printed < 50 || stop) {
+    if ((!again && printed < 64) || stop) {
+        if (!again && printed < 64) seen[printed] = va;
         printed++;
         fprintf(stderr,
                 "[UNIMPL] untranslated instruction REACHED: `%s` at 0x%08X"

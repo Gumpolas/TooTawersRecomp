@@ -246,7 +246,7 @@ static char *hwvp_translate(HwVp *e)
 static void hwvp_compile_one(HwVp *e)
 {
     ID3DBlob *b = NULL, *err = NULL;
-    HRESULT hr = D3DCompile(e->src, strlen(e->src), "nv2a_vp", NULL, NULL, "vs_hw", "vs_5_0",
+    HRESULT hr = D3DCompile(e->src, strlen(e->src), "nv2a_vp", NULL, NULL, "vs_hw", g_vs_target,
                             D3DCOMPILE_OPTIMIZATION_LEVEL1, 0, &b, &err);
     if (FAILED(hr)) {
         static int shown;
@@ -279,7 +279,7 @@ static void hwvp_compile_one(HwVp *e)
     e->blob = b;   /* (kept: the raw-vertex path's layouts are made against it) */
     if (e->srcp) {   /* (1.9.5) the constants-from-the-ring variant (none: the raw path joins no constant changes) */
         ID3DBlob *bp = NULL, *ep = NULL;
-        if (SUCCEEDED(D3DCompile(e->srcp, strlen(e->srcp), "nv2a_vp_ring", NULL, NULL, "vs_hw", "vs_5_0",
+        if (SUCCEEDED(D3DCompile(e->srcp, strlen(e->srcp), "nv2a_vp_ring", NULL, NULL, "vs_hw", g_vs_target,
                                  D3DCOMPILE_OPTIMIZATION_LEVEL1, 0, &bp, &ep))) {
             if (SUCCEEDED(ID3D11Device_CreateVertexShader(g_dev, ID3D10Blob_GetBufferPointer(bp), ID3D10Blob_GetBufferSize(bp), NULL, &e->vsp)))
                 e->blobp = bp;
@@ -340,6 +340,44 @@ static int hwvp_enabled(void)
     return g_hwvp_on;
 }
 
+/* (2.0.5) On a two-core CPU the compile thread (below normal priority) hardly runs while the game's
+ * and the render thread are busy, and every batch of a program not yet compiled is transformed on the
+ * CPU -- which keeps both cores busy: the first visit to the prologue ran at 5 fps for half a minute,
+ * 10 of its 34 programs waiting. With two cores or fewer, or a Direct3D 10 card (see hwps_sync_mode),
+ * a new program is compiled before its first draw instead (a short pause once; the disk cache spares
+ * later runs). RECOMP_HW_VP_SYNC=1 on every machine, =0 off. */
+static int hwps_sync_mode(void);
+static int hwvp_sync_mode(void)
+{
+    static int s = -1;
+    if (s < 0) {
+        const char *v = getenv("RECOMP_HW_VP_SYNC");
+        if (v) s = v[0] != '0';
+        else {
+            SYSTEM_INFO si;
+            GetSystemInfo(&si);
+            s = si.dwNumberOfProcessors <= 2 || hwps_sync_mode();
+        }
+        if (s) fprintf(stderr, "  [HWVP] new vertex programs compiled before their first draw\n");
+    }
+    return s;
+}
+static void hwvp_wait(HwVp *e)
+{
+    DWORD t0;
+    if (e->state != 0 || !hwvp_sync_mode()) return;
+    if (!InterlockedExchange(&e->claimed, 1)) {
+        if (e->src) {
+            hwvp_compile_one(e);
+            free(e->src); e->src = NULL;
+            free(e->srcp); e->srcp = NULL;
+        }
+        return;
+    }
+    t0 = GetTickCount();
+    while (e->state == 0 && GetTickCount() - t0 < 10000) Sleep(1);
+}
+
 /* The shader for the current program, or NULL to use the CPU path. */
 static HwVp *hwvp_lookup(void)
 {
@@ -360,6 +398,7 @@ static HwVp *hwvp_lookup(void)
     for (i = 0; i < (uint32_t)g_hwvp_n; i++) {
         e = g_hwvp[i];
         if (e->hash == h && e->len == s_vpd_len && !memcmp(e->words, s_vpd_src, s_vpd_len * 16)) {
+            hwvp_wait(e);
             if (e->state == 1) { last_e = e; last_gen = s_vpd_rev; return e; }
             return NULL;
         }
@@ -373,9 +412,7 @@ static HwVp *hwvp_lookup(void)
     e->src = hwvp_translate(e);
     if (!e->src) e->state = 2;
     {
-        static int sync = -1;
-        if (sync < 0) sync = getenv("RECOMP_HW_VP_SYNC") != NULL;
-        if (sync && e->src) {          /* testing: compile now, use it now */
+        if (hwvp_sync_mode() && e->src) {   /* compile now, use it now */
             e->claimed = 1;
             hwvp_compile_one(e);
             free(e->src); e->src = NULL;

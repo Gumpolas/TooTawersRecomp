@@ -153,3 +153,13 @@ extern "C" int tt_ul_write_png(const char *path, const uint32_t *argb, int w, in
     std::ofstream f(ultra_build::fs::u8path(path), std::ios::binary | std::ios::trunc);
     return f.write((const char *)out.data(), (std::streamsize)out.size()) ? 1 : 0;
 }
+
+#if !defined(__ANDROID__)
+// (2.0.5) macOS: its OpenGL (4.1) has no BC7, so the Ultra textures are decoded to RGBA as they load (nv2a_ultra.inc), as on
+// a phone (android_tools.cpp has Android's own)
+#include "../tools/ultra_textures/bc7decomp.h"
+extern "C" int tt_bc7_unpack(const void *block, void *rgba64)
+{
+    return bc7decomp::unpack_bc7(block, (bc7decomp::color_rgba *)rgba64) ? 1 : 0;
+}
+#endif

@@ -187,7 +187,7 @@ else()
         # (or Homebrew's).
         # (lld has no -stack_size: a cross build sets LC_MAIN's stack size
         # afterwards -- tools/macho_stack.py; the rpaths are given outright)
-        target_link_options(${PROJECT_NAME} PRIVATE -Wl,-stack_size,0x4000000
+        target_link_options(${PROJECT_NAME} PRIVATE -Wl,-framework,CoreFoundation -lobjc -Wl,-stack_size,0x4000000
             -Wl,-rpath,@executable_path/lib -Wl,-rpath,@executable_path/../Frameworks
             -Wl,-rpath,/usr/local/lib -Wl,-rpath,/opt/homebrew/lib)
         set_target_properties(${PROJECT_NAME} PROPERTIES SKIP_BUILD_RPATH ON)

@@ -1172,6 +1172,15 @@ SIZE_T HeapSize(HANDLE heap, DWORD flags, LPCVOID mem)
 
 static int prot_from_page(DWORD protect)
 {
+#if defined(__APPLE__) && defined(__aarch64__)
+    /* (2.0.5) Apple silicon refuses memory both writable and executable (without MAP_JIT), and nothing here runs code from
+     * memory it maps (the game is compiled ahead of time): "execute" is dropped */
+    switch (protect & 0xFF) {
+    case PAGE_NOACCESS:          return PROT_NONE;
+    case PAGE_READONLY: case PAGE_EXECUTE: case PAGE_EXECUTE_READ: return PROT_READ;
+    default:                     return PROT_READ | PROT_WRITE;
+    }
+#endif
     switch (protect & 0xFF) {
     case PAGE_NOACCESS:          return PROT_NONE;
     case PAGE_READONLY:          return PROT_READ;
@@ -2320,9 +2329,32 @@ static void veh_to_uc(ucontext_t *uc, const CONTEXT *c)
     for (i = 0; i < 31; i++) uc->uc_mcontext.regs[i] = c->X[i];
     uc->uc_mcontext.sp = c->Sp; uc->uc_mcontext.pc = c->Rip; uc->uc_mcontext.pstate = c->Pstate;
 }
+#elif defined(__aarch64__) && defined(__APPLE__)
+/* (2.0.5) macOS on Apple silicon, natively: Darwin's arm64 thread state; whether the fault was a write from the exception
+ * syndrome Darwin keeps beside it (ESR, its WnR bit, as on Android) */
+#include <sys/ucontext.h>
+static void veh_from_uc(CONTEXT *c, const ucontext_t *uc)
+{
+    const _STRUCT_ARM_THREAD_STATE64 *g = &uc->uc_mcontext->__ss;
+    int i;
+    memset(c, 0, sizeof *c);
+    for (i = 0; i < 29; i++) c->X[i] = g->__x[i];
+    c->X[29] = g->__fp; c->X[30] = g->__lr;
+    c->Sp = g->__sp; c->Rip = g->__pc; c->Pstate = g->__cpsr;
+    c->Rsp = c->Sp;
+    c->MmioIsWrite = (int)((uc->uc_mcontext->__es.__esr >> 6) & 1);
+}
+static void veh_to_uc(ucontext_t *uc, const CONTEXT *c)
+{
+    _STRUCT_ARM_THREAD_STATE64 *g = &uc->uc_mcontext->__ss;
+    int i;
+    for (i = 0; i < 29; i++) g->__x[i] = c->X[i];
+    g->__fp = c->X[29]; g->__lr = c->X[30];
+    g->__sp = c->Sp; g->__pc = c->Rip; g->__cpsr = (uint32_t)c->Pstate;
+}
 #endif
 
-#if defined(__aarch64__) && defined(__linux__)
+#if defined(__aarch64__)
 void xbox_WatchArm(void *host_word) { (void)host_word; }   /* (the PC builds' write watches: x86 only) */
 static void veh_signal(int sig, siginfo_t *si, void *ucv)
 {
@@ -2447,6 +2479,11 @@ static void veh_signal(int sig, siginfo_t *si, void *ucv)
         break;
     case SIGTRAP:
         er.ExceptionCode = (si->si_code == TRAP_BRKPT) ? EXCEPTION_BREAKPOINT : EXCEPTION_SINGLE_STEP;
+#if defined(__APPLE__)
+        /* (2.0.5) Rosetta 2 reports the trap after a single step (TF, the AC97 write trap's) as a breakpoint: an M2 died
+         * at the instruction after the store. A breakpoint is an int3 just before rip with TF clear; anything else a step. */
+        if ((ctx.EFlags & 0x100u) || ((const unsigned char *)(uintptr_t)ctx.Rip)[-1] != 0xCC) er.ExceptionCode = EXCEPTION_SINGLE_STEP;
+#endif
         break;
     case SIGFPE:
         er.ExceptionCode = (si->si_code == FPE_INTOVF) ? EXCEPTION_INT_OVERFLOW

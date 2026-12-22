@@ -1,4 +1,4 @@
-# The Two Towers Recompiled v2.0.4
+# The Two Towers Recompiled v2.0.5
 
 A native PC port of *The Lord of the Rings: The Two Towers* (Xbox, USA, 2002), made by static recompilation. It needs your own copy of the game, either the disc image (ISO) or an extracted folder. No game data is included.
 
@@ -8,22 +8,23 @@ A native PC port of *The Lord of the Rings: The Two Towers* (Xbox, USA, 2002), m
 
 | File | For |
 |---|---|
-| `TwoTowers-Recompiled-v2.0.4-win64.zip` | Windows 7 SP1, 8.1, 10, 11 (64-bit) |
-| `TwoTowers-Recompiled-v2.0.4-linux-x86_64.tar.gz` | 64-bit Linux, glibc 2.27 or newer |
-| `TwoTowers-Recompiled-v2.0.4-x86_64.AppImage` | 64-bit Linux, glibc 2.27 or newer, one file |
-| `TwoTowers-Recompiled-v2.0.4-macos-x86_64.tar.gz` | macOS 10.15 or newer, Intel or Apple silicon (Rosetta 2); not yet tested on a Mac |
-| `TwoTowers-Recompiled-v2.0.4-source.zip` | Source code |
+| `TwoTowers-Recompiled-v2.0.5-win64.zip` | Windows 7 SP1, 8.1, 10, 11 (64-bit) |
+| `TwoTowers-Recompiled-v2.0.5-linux-x86_64.tar.gz` | 64-bit Linux, glibc 2.27 or newer |
+| `TwoTowers-Recompiled-v2.0.5-x86_64.AppImage` | 64-bit Linux, glibc 2.27 or newer, one file |
+| `TwoTowers-Recompiled-v2.0.5-macos-universal.dmg` | macOS 10.15 or newer: Apple silicon (native) and Intel Macs, one download |
+| `TwoTowers-Recompiled-v2.0.5-android-arm64.apk` | Android 8.0 or newer, 64-bit (experimental) |
+| `TwoTowers-Recompiled-v2.0.5-source.zip` | Source code |
 
 **Ultra textures, GameCube pack:** download the GameCube high-resolution texture pack (`GLOS69`) separately from its author. It is not part of this release.
 https://www.moddb.com/mods/the-two-towers-textures-4k-ai-remaster/addons/the-two-towers-textures-4k-ai-remaster-575gb-version-native
 
 
-Updating from 2.0.3 or earlier: unpack over your old folder, or into a new one and copy your `game_files` and `saves` folders. Your saves, settings and achievements carry over.
+Updating from 2.0.4 or earlier: unpack over your old folder, or into a new one and copy your `game_files` and `saves` folders. Your saves, settings and achievements carry over.
 
 
 ## What the port adds
 
-- **Runs natively** on Windows, Linux and macOS (experimental), from your own disc.
+- **Runs natively** on Windows, Linux and macOS (Apple silicon and Intel), from your own disc.
 - **Languages** *(new)*: 38 languages besides English for every text in the game, subtitles included, plus the launcher and the F10 menu.
 - **Resolution and widescreen**: internal resolution 1x–12x, 4:3 to 32:9 with the HUD at the screen's edges, widescreen cutscenes, menus that fill the screen.
 - **Picture**: Direct3D 11, Vulkan (DXVK) or OpenGL; MSAA and FXAA, anisotropic filtering, brightness, sharpening and color.
@@ -37,6 +38,49 @@ Updating from 2.0.3 or earlier: unpack over your old folder, or into a new one a
 - **Achievements**: earned as you play, listed on the F10 panel's Achievements page.
 - **Mods**: the ECTS 2002 demo's HUD, orange health pickups, and seven new playable heroes (more in Versus).
 - **Difficulties**: New difficulty (impossible difficulty) added to the game.
+
+## What's new in 2.0.5
+
+**Android (new, experimental)**
+- The game now runs on Android phones and tablets (Android 8.0 or newer, 64-bit), and scales to any screen size.
+- Touch controls, hidden automatically when a controller is in use, with adjustable size and opacity.
+- Up to four controllers, wired or Bluetooth, for four-player co-op and Versus, with rumble.
+- Its own launcher before the game: mods, language, frame rate, button prompts, textures, graphics and controls.
+- The F10 settings panel with an Android page: quality presets (Performance, Balanced, Quality), touch controls and a "fast cores only" option.
+- All the mods, Ultra textures (GLOS69 and custom) and unlocked frame rates.
+- The game's files are copied to the phone once with a USB cable; the app shows where they go.
+
+**macOS**
+- Runs natively on Apple silicon, no Rosetta needed. One download for Apple silicon and Intel Macs.
+- Much faster on Apple silicon, from around 20–25 fps at the worst moments of the Gates of Moria to 80 fps or more.
+- Ultra textures (the GameCube pack and custom textures) now work on the Mac.
+- The \` key (under Esc) opens the F10 settings panel, since a Mac's F keys control brightness and sound.
+- `TwoTowers.command` installs the game from your disc image and shows the launcher in normal macOS windows, like the Linux version.
+- Comes as a disk image (.dmg) with its own SDL2, so it starts without Homebrew. See the macOS section at the bottom.
+
+**Windows 7 (64-bit)**
+- Sound works on Windows 7 (it has no XAudio2 2.8, and the game used to fall silent).
+- Smoother on Windows 7 graphics drivers: more draws are joined together.
+
+**Older PCs and graphics cards**
+- Much smoother on DirectX 10 graphics cards (like the GeForce 9 series): menus are fast again and there is far less stutter when new effects first show up.
+- Smoother on two-core CPUs.
+
+**Lighting**
+- Darker characters such as Sauron and the Uruk-hai Archer no longer turn black in shadows with Ultra textures (custom).
+- A character's own shine texture is no longer used on other characters that look similar.
+
+**Launcher (Windows)**
+- The Graphics settings and Controls windows can be resized, minimized and maximized, and scroll, so they fit small screens like 1024×768 and 720p.
+
+## Tested (2.0.5)
+- Windows 7: Core 2 Duo E8400 with a GeForce 9300 GE, and Core 2 Quad Q6600 with a Radeon HD 7700.
+- Windows 11.
+- macOS: MacBook Air M1 (native, and the Intel version through Rosetta 2).
+- Not tested: an Intel Mac; Android rumble and four controllers.
+
+## Known issues (2.0.5)
+- Versus: the maps were not made for these modes, so a player's start can sometimes land inside a wall or other scenery. Restart the round if it happens.
 
 ## What's new in 2.0.4
 
@@ -365,22 +409,22 @@ https://github.com/user-attachments/assets/5fd31b9a-4d86-4f92-b8f9-b0e9238b8d4b
 If clicking the AppImage does nothing, start it from a terminal in the folder it is located in:
 
 ```
-chmod +x TwoTowers-Recompiled-v2.0.4-x86_64.AppImage
-./TwoTowers-Recompiled-v2.0.4-x86_64.AppImage
+chmod +x TwoTowers-Recompiled-v2.0.5-x86_64.AppImage
+./TwoTowers-Recompiled-v2.0.5-x86_64.AppImage
 ```
 
 If that fails with an error about FUSE or libfuse.so.2, either install libfuse2 or skip FUSE entirely:
 ```
-sh ./TwoTowers-Recompiled-v2.0.4-x86_64.AppImage --appimage-extract-and-run
+sh ./TwoTowers-Recompiled-v2.0.5-x86_64.AppImage --appimage-extract-and-run
 ```
 The libfuse2 package is called libfuse2 (or libfuse2t64) on Ubuntu/Mint, fuse-libs on Fedora and fuse2 on Arch. The AppImage keeps the game files, saves and settings in a TwoTowers-Recompiled folder next to it.
 
 To launch the regular Linux version (tar.gz)
 ```
-sh tar xzf TwoTowers-Recompiled-v2.0.4-linux-x86_64.tar.gz 
+sh tar xzf TwoTowers-Recompiled-v2.0.5-linux-x86_64.tar.gz 
 ```
 ```
-cd TwoTowers-Recompiled-v2.0.4-linux-x86_64 
+cd TwoTowers-Recompiled-v2.0.5-linux-x86_64 
 ```
 ```
 chmod +x TwoTowers.sh twotowers_recomp twotowers-setup 
@@ -395,6 +439,37 @@ chmod +x TwoTowers.sh twotowers_recomp twotowers-setup
 
 
 
+
+## macOS: first start and backup commands
+
+1. Open the `.dmg` and double-click `TwoTowers.command` inside it. It copies the game to `~/Games/TwoTowers-Recompiled` (your home folder's Games folder) and starts it from there; from then on, start the game with `TwoTowers.command` in that folder. You can also drag the folder out of the disk image yourself and start it there.
+2. The first time, it asks for your disc image, installs the game files, and shows the launcher.
+
+**Allowing the game to run.** The game is not signed by an Apple developer account, so macOS blocks it the first time. If you see "cannot be opened" or "Apple could not verify", allow it once:
+
+1. Open **System Settings → Privacy & Security**.
+2. Scroll down to the message about `TwoTowers.command` and click **Open Anyway**, then confirm.
+
+That is the only one you need to allow: once it runs, it unblocks the rest of the game's programs itself.
+
+**Backup commands.** If double-clicking does nothing, or macOS says you do not have permission to run it, open Terminal and type:
+
+```
+cd ~/Games/TwoTowers-Recompiled
+```
+(change the folder to wherever you put the game, or type `cd ` and drag the folder into Terminal), then:
+```
+sh TwoTowers.command
+```
+That starts the game without needing run permission, and fixes the permissions for next time. If it still does not start:
+```
+xattr -dr com.apple.quarantine .
+chmod +x TwoTowers.command twotowers_recomp twotowers-setup
+./TwoTowers.command
+```
+On an Intel Mac, or to use the Intel version on Apple silicon, macOS may ask to install Rosetta 2; you can also install it with `softwareupdate --install-rosetta`.
+
+**Keys on a Mac.** Press the \` key (under Esc) for the F10 settings panel. To get back to the launcher, quit the game and double-click `TwoTowers.command` again (or run `sh TwoTowers.command --launcher`).
 
 ## Building from source
 
@@ -424,7 +499,7 @@ The game's code is not included. You translate it from **your own copy** of the 
 
   This gives you `build/twotowers_recomp` and `build/twotowers-setup`. Put them in a folder with `twotowers/linux/TwoTowers.sh` and run that.
 
-- **macOS** (Intel, or Apple silicon through Rosetta 2): install the Xcode command line tools (`xcode-select --install`), then `brew install cmake ninja sdl2 python`. On Apple silicon, SDL2 must come from an x86-64 Homebrew: `arch -x86_64 /usr/local/bin/brew install sdl2`. Then run:
+- **macOS** (Apple silicon or Intel, built for the Mac you build on): install the Xcode command line tools (`xcode-select --install`), then `brew install cmake ninja sdl2 python`. Then run:
 
       sh twotowers/macos/build-macos.sh
 

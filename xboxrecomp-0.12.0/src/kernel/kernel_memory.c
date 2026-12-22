@@ -19,7 +19,22 @@
  * Helper: Xbox protect flags → Win32 protect flags
  * ============================================================================ */
 
+static DWORD xbox_protect_to_win32_(ULONG xbox_protect);
+#if defined(__APPLE__) && defined(__aarch64__)
+/* (2.0.5) Apple silicon's pages are 16 KB, the Xbox's 4 KB: a guest asking to make 4 KB read-only (or closed) would take the
+ * 12 KB beside it with it, and the game's next write there crashed (an M2, at the loading screen). Guest requests there
+ * never take writing away; the host's own traps (AC97, APU) set their protection themselves. */
 static DWORD xbox_protect_to_win32(ULONG xbox_protect)
+{
+    DWORD p = xbox_protect_to_win32_(xbox_protect);
+    if (p == PAGE_NOACCESS || p == PAGE_READONLY || p == PAGE_WRITECOPY) return PAGE_READWRITE;
+    if (p == PAGE_EXECUTE || p == PAGE_EXECUTE_READ) return PAGE_EXECUTE_READWRITE;
+    return p;
+}
+#else
+#define xbox_protect_to_win32 xbox_protect_to_win32_
+#endif
+static DWORD xbox_protect_to_win32_(ULONG xbox_protect)
 {
     /* Xbox uses the same PAGE_* constants as Windows NT */
     switch (xbox_protect & 0xFF) {

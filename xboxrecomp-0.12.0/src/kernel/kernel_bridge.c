@@ -7642,6 +7642,11 @@ static void bridge_NtProtectVirtualMemory(void)
     uint32_t size    = size_ptr ? BRIDGE_MEM32(size_ptr) : 0;
     DWORD old = 0;
 
+#if defined(__APPLE__) && defined(__aarch64__)
+    /* (2.0.5) 16 KB host pages: a guest's protection never takes writing away (kernel_memory.c) */
+    if ((new_prot & 0xFF) == 0x01 || (new_prot & 0xFF) == 0x02 || (new_prot & 0xFF) == 0x08) new_prot = (new_prot & ~0xFFu) | 0x04;
+    else if ((new_prot & 0xFF) == 0x10 || (new_prot & 0xFF) == 0x20) new_prot = (new_prot & ~0xFFu) | 0x40;
+#endif
     if (VirtualProtect(XBOX_TO_NATIVE(base_va), size, (DWORD)new_prot, &old)) {
         if (old_ptr)
             BRIDGE_MEM32(old_ptr) = (uint32_t)old;

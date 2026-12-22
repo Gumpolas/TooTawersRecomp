@@ -566,7 +566,7 @@
         }
       ],
       "defaults": {
-        "Display/colour_look": "original"
+        "Display/colour_look": "vivid"
       }
     },
     {

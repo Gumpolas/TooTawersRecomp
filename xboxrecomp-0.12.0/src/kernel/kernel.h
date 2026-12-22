@@ -1094,4 +1094,8 @@ void xbox_log(int level, const char* subsystem, const char* fmt, ...);
 }
 #endif
 
+#if defined(_WIN32) && !defined(XBOX_HOST_FAST_THREAD_STUB)
+#define XBOX_HOST_FAST_THREAD_STUB
+static __inline void xbox_HostFastThread(void) {}   /* (Android only: the fast cores) */
+#endif
 #endif /* XBOX_KERNEL_H */
