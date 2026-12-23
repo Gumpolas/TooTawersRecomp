@@ -31,10 +31,10 @@ Updating from 2.0.4 or earlier: unpack over your old folder, or into a new one a
 - **Ultra textures**: sharper menus, text and HUD, and every texture with the GameCube pack.
 - **Frame rate**: 30 fps as on the Xbox, or 60, 75, 90, 100, 120, 144, 165, 200, 240, 300 or unlocked (experimental).
 - **Keyboard and mouse**: every action rebindable, a Walk key, a mouse pointer in every menu, mouse aiming and mouse steering.
-- **Controllers**: Xbox, PlayStation, Switch Pro and others with rumble, wired or Bluetooth on Android too, plus touch controls on Android; prompts that match what you play with.
-- **Menus**: Display and Controls options pages in game, the F10 settings panel, an Exit item.
+- **Controllers**: Xbox, PlayStation, Switch Pro and others with rumble. Wired or Bluetooth and touch controls for Android; prompts that match what you play with.
+- **Menus**: Display and Controls options pages in game, the F10 settings panel.
 - **Couch co-op** *(beta)*: two to four players on one PC, each with their own hero, controller, weapons, health, ammo, combos, experience and upgrades. With thanks in part to [Volverine-Dude](https://github.com/Volverine-Dude); see [COOP.md](COOP.md).
-- **Versus** *(alpha)*: one on one, Team Deathmatch (two against two) and Free-for-all for up to four players, on every level, with any hero, enemies in some arenas, and Troll Battle for up to four; see [COOP.md](COOP.md). More modes, characters and maps to come in future updates.
+- **Versus** *(alpha)*: one on one, Team Deathmatch (two against two), Free-for-all for up to four players, on every level, with any hero, enemies in some arenas, and Troll Battles for up to two; see [COOP.md](COOP.md). More modes, characters and maps to come in future updates.
 - **Achievements**: earned as you play, listed on the F10 panel's Achievements page.
 - **Mods**: the ECTS 2002 demo's HUD, orange health pickups, and seven new playable heroes (more in Versus).
 - **Difficulties**: New difficulty (impossible difficulty) added to the game.
@@ -58,7 +58,7 @@ Updating from 2.0.4 or earlier: unpack over your old folder, or into a new one a
 - Comes as a disk image (.dmg) with its own SDL2, so it starts without Homebrew. See the macOS section at the bottom.
 
 **Windows 7 (64-bit) and older PCs**
-- Sound fixes/improvements: sound now works on Windows 7.
+- Sound fixes/improvements: SDL2/WASAPI sound compatibility on Windows 7.
 - DirectX 10 video card improvements (like the GeForce 9 series):
 - Silent crash/startup fixes.
 
