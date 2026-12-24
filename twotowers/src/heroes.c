@@ -272,7 +272,7 @@ static const int s_retail_hero[4] = { 1, 2, 3, 4 };   /* aragorn, legolas, gimli
 /* the keys the player's guest model, texture and moves go in under in a
  * level (not the guest's own: the level's own copy of him keeps those) */
 #define PLAYER_KEY(k) (getenv("TT_SAMEKEYS") ? (uint32_t)(k) : ((uint32_t)(k) ^ 0x3C5A0000u) + 0x00007E57u)
-#define HEROES_BUILD 156u /* (2.0.4) 155 -> 156: co-op levels with player 2's hero kept player 1's cutscene clips as they are */ /* (FIN11T) 154 -> 155: the soldiers' attacks were 0 ms */     /* bump when the level rebuild changes (1.9.9: Saruman, the troll's throw; the roster without the archer and the Rohan captain) */
+#define HEROES_BUILD 157u /* (2.0.6) 156 -> 157: the extra heroes' own blows and Gandalf the White */ /* (2.0.4) 155 -> 156: co-op levels with player 2's hero kept player 1's cutscene clips as they are */ /* (FIN11T) 154 -> 155: the soldiers' attacks were 0 ms */     /* bump when the level rebuild changes (1.9.9: Saruman, the troll's throw; the roster without the archer and the Rohan captain) */
 
 /* skin sk's own weapon for script weapon slot (0 bow's hand, 1 sword's), or 0 */
 static void eqp1_apply(void);   /* (EQP1) below */
@@ -322,6 +322,14 @@ static int s_guest = -1;       /* the extra hero hero 4 is, or -1 (Isildur) */
  * into the level as a guest's is (the model, moves and weapons), without making him the guest anywhere else */
 static int s_vsp1 = -1;
 extern int tt_vs_on(void);
+/* (2.0.6) the extra heroes' reworked blows, health and weight: the campaign and co-op only (Versus, Survival and
+ * Conquest keep the balance they were tested with). TT_OLDEXTRAS=1: as they were */
+static int extras2_on(void)
+{
+    static int v = -1;
+    if (v < 0) { const char *e = getenv("TT_OLDEXTRAS"); v = !(e && atoi(e) == 1); }
+    return v && !tt_vs_on();
+}
 static int lvg(void) { return s_guest >= 0 ? s_guest : (s_vsp1 >= 0 && tt_vs_on()) ? s_vsp1 : -1; }
 #define LVG lvg()
 int tt_guest_in_level(void) { return LVG >= 0; }   /* (2.0.5) hero 4 is a guest's (or player 1's retail hero in Versus) */
@@ -931,6 +939,16 @@ static const char *pool_list(int g, int cls)
             && !strcmp(s_pools[g].name, "urukhai")) return "41,104";   /* (CQ3A) Isengard's swordsman had one light swing (41) and
              * A again and again showed the same cut: his own 104 (a swing of his heavy chain) after it */
     }
+    /* (2.0.6) two of their light swings were none: Lurtz's 74 puts his sword away and the Berserker's 104 is a stop, so
+     * every other blow of a chain hit nobody. Real swings of theirs instead; Saruman gains his quick staff strike, the
+     * Uruk captain his two-handed cuts. A clip missing from a set gives way to the next of the list (pool_pick) */
+    if (extras2_on() && (cls == AC_SPEED || cls == AC_FIERCE)) {
+        static const struct { const char *n, *speed, *fierce; } X[] = {
+            { "lurtz", "45,69", "43,69" }, { "uruk", "41,43,69", "43,69" },
+            { "saruman", "64,62,119", "65,66" }, { "urukcap", "41,69", "172,43,69" } };
+        size_t i;
+        for (i = 0; i < sizeof X / sizeof X[0]; i++) if (!strcmp(X[i].n, s_pools[g].name)) return cls == AC_SPEED ? X[i].speed : X[i].fierce;
+    }
     return s_pools[g].pools[cls];
 }
 /* (CQCUSTOMCOMBOS) a guest's own attack clip is used only if it is a real motion: a record inside the set, with a
@@ -964,6 +982,22 @@ static const char *s_menu_moves[N_SEL][3] = {   /* stance, chosen pose, confirm 
     { "34", "41,43", "43,41" },             /* sauron */
     { "34,33", "43,41", "41,43" },          /* uruk */
 };
+/* (2.0.6) Boromir, Elrond and Frodo have two swings or one of their own, so a whole chain was the same cut again and
+ * again. A few steps of it now take the hero's blow fitted to them (retarget_rec keeps its length and strike times); the
+ * first blow of each chain and their style stay their own. The others only take the strike from the ground (48), which
+ * their sets do not have. Not the Berserker: he rises with his own */
+static int extras_mix(int g, int s)
+{
+    static const struct { const char *n; short s[8]; } M[] = {
+        { "boromir", { 42, 47, 59, 193, 46, 60, 48, 0 } }, { "elrond", { 42, 47, 59, 193, 46, 58, 48, 0 } },
+        { "frodo", { 42, 47, 46, 48, 0 } }, { "gandalf", { 48, 0 } }, { "gandalfwhite", { 48, 0 } },
+        { "sauron", { 48, 0 } }, { "lurtz", { 48, 0 } }, { "saruman", { 48, 0 } } };
+    size_t i; int k;
+    if (g < 0 || !extras2_on()) return 0;
+    for (i = 0; i < sizeof M / sizeof M[0]; i++) if (!strcmp(M[i].n, s_pools[g].name))
+        for (k = 0; k < 8 && M[i].s[k]; k++) if (M[i].s[k] == s) return 1;
+    return 0;
+}
 /* the composed set's settings, for the cache name */
 static void hudammo_path(int sk, char *p2, size_t n);
 static uint32_t anims_hash(int g)
@@ -1037,6 +1071,7 @@ static uint32_t anims_hash(int g)
     /* 126: la opcion cambia el banco generado; separar ambas caches para
      * que el retorno a la preparacion completa funcione sin borrar nada. */
     if (g == SK_TROLL && getenv("TT_TROLLFULLWIND")) h ^= 0x126F011Du;
+    if (extras2_on()) h ^= 0x2060206u;   /* (2.0.6) the campaign's sets and Versus' (or TT_OLDEXTRAS'): a cache each */
     return h;
 }
 /* ---- retargeting: the hero's motion onto a guest's skeleton ----
@@ -1716,11 +1751,12 @@ static size_t compose_anims(const unsigned char *A, size_t alen, const unsigned 
             int action_needed = s_skins[g].map &&
                 (action_class == AC_IDLE && s != 0 && s != 1 && s != 33 && s != 34 && s != 160 &&
                  (s >= gns || !gt[s]));
-            if (!ovr[s] && (s_pools[g].rtscale > 0 || kick_all || action_needed) && !s_compose_menu && rd32(A, atab + 4 * s) && !getenv("TT_NORETARGET")
+            int mix = s_skins[g].map ? extras_mix(g, (int)s) : 0;   /* (2.0.6) */
+            if (!ovr[s] && (s_pools[g].rtscale > 0 || kick_all || action_needed || mix) && !s_compose_menu && rd32(A, atab + 4 * s) && !getenv("TT_NORETARGET")
                 && !(s == 48 && !strcmp(s_pools[g].name, "uruk") && !getenv("TT_NORISING"))) {   /* (the Uruk-hai's rising attack: his own getting up, below) */
                 int c = anim_class((int)s);
                 const char *rc = getenv("TT_RTCLASSES") ? getenv("TT_RTCLASSES") : s_pools[g].rtcls;   /* testing: s f k r */
-                if (action_needed || (c == AC_SPEED && strchr(rc, 's')) || (c == AC_FIERCE && strchr(rc, 'f')) || (c == AC_KICK && (strchr(rc, 'k') || kick_all)) || (c == AC_RANGED && strchr(rc, 'r')) || (c == AC_PARRY && (strchr(rc, 'p') || kick_all)) || (c == AC_KNOCK && (strchr(rc, 'n') || heroes_ko3(g))) || (c == AC_DEATH && kick_all) || special || stab) {
+                if (action_needed || mix || (c == AC_SPEED && strchr(rc, 's')) || (c == AC_FIERCE && strchr(rc, 'f')) || (c == AC_KICK && (strchr(rc, 'k') || kick_all)) || (c == AC_RANGED && strchr(rc, 'r')) || (c == AC_PARRY && (strchr(rc, 'p') || kick_all)) || (c == AC_KNOCK && (strchr(rc, 'n') || heroes_ko3(g))) || (c == AC_DEATH && kick_all) || special || stab) {
                     ovr[s] = retarget_rec(A, alen, s, G, glen, s_skins[g].map, s_skins[g].nmap, s_pools[g].rtscale > 0 ? s_pools[g].rtscale : 1.0f, &l2);
                     if(heroes_ko3(g) && (c==AC_KNOCK || c==AC_DEATH))tt_dbg("[HEROES] KO3 Nazgul slot=%u retargeted=%d class=%d\n",s,ovr[s]!=NULL,c);
                     if (!ovr[s]) tt_dbg("[HEROES]   slot %u: could not retarget\n", s);
@@ -2820,6 +2856,16 @@ static void char_db_patch(unsigned char *o, const unsigned char *t, size_t tl, s
         { "lurtz", 0x056A06A4u, 1800 },           /* (1.7.2: 1500 -> 1800) */
         { "lurtz", 0xF3023D1Du, 380 },
         { "lurtz", 0x2DD1F42Bu, 0x45DAC000u },    /* 7000.0f (1.7.2: 2500 -> 7000: knocked back and down less) */
+        /* (2.0.6) the three who had the heroes' own numbers: Boromir hardy behind his shield, the Berserker a brute who
+         * is not thrown about, Elrond a little over the heroes. Frodo stays as the heroes: small and quick. From
+         * CDP_FIRST on: the campaign and co-op only (extras2_on) */
+#define CDP_FIRST 18
+        { "boromir", 0x056A06A4u, 1250 },
+        { "boromir", 0x2DD1F42Bu, 0x44160000u },   /* 600.0f */
+        { "uruk", 0x056A06A4u, 1400 },
+        { "uruk", 0x2DD1F42Bu, 0x451C4000u },      /* 2500.0f */
+        { "elrond", 0x056A06A4u, 1150 },
+        { "elrond", 0x2DD1F42Bu, 0x43960000u },    /* 300.0f */
     };
     if (sk < 0 || sk >= N_SKINS) return;
     if (!res_find(t, tl, 0, 910, &a, &e2, &ty) || e2 > len || e2 - a < 0x30 || memcmp(o + a, "DBDB", 4)) { if (getenv("TT_TESTHP")) tt_dbg("[HEROES]   (testing) no record: %d %X %X\n", res_find(t, tl, 0, 910, &a, &e2, &ty), a, e2); return; }
@@ -2829,6 +2875,7 @@ static void char_db_patch(unsigned char *o, const unsigned char *t, size_t tl, s
     if (getenv("TT_NOTOUGH")) return;
     for (k = 0; k < sizeof P / sizeof P[0]; k++) {
         if (strcmp(P[k].skin, s_skins[sk].name)) continue;
+        if (k >= CDP_FIRST && !extras2_on()) continue;
         for (i = 0; i < n; i++) if (rd32(o, a + 0x24 + 8 * i) == P[k].field) {
             tt_dbg("[HEROES]   his record: field %08X %u -> %u\n", P[k].field, rd32(o, a + 0x28 + 8 * i), P[k].value);
             wr32(o, a + 0x28 + 8 * i, P[k].value);

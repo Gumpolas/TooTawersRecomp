@@ -60,7 +60,7 @@ static size_t npc_clip_range(const unsigned char *S,size_t len,const unsigned ch
 static size_t npc_attack_slice(int g,unsigned src,unsigned serial,const unsigned char *S,size_t len,
  const unsigned char *r,size_t rl,unsigned char *o,size_t cap,unsigned *cut_start){
     const char *name=s_pools[g].name;
-    if(strcmp(name,"frodo")&&strcmp(name,"uruk")&&strcmp(name,"urukcap")&&strcmp(name,"urukhai")&&strcmp(name,"urukarcher")&&strcmp(name,"troll")&&strcmp(name,"lurtz")&&strcmp(name,"boromir")&&strcmp(name,"elrond")&&strcmp(name,"elvenwarrior"))return 0;
+    if(strcmp(name,"frodo")&&strcmp(name,"uruk")&&strcmp(name,"urukcap")&&strcmp(name,"urukhai")&&strcmp(name,"urukarcher")&&strcmp(name,"troll")&&strcmp(name,"lurtz")&&strcmp(name,"boromir")&&strcmp(name,"elrond")&&strcmp(name,"elvenwarrior")&&!(extras2_on()&&!strcmp(name,"sauron")))return 0;   /* (2.0.6) Sauron: his mace's swing without the long wind-up squeezed in */
     int allowed=src==41||src==43;
     if(!strcmp(name,"uruk")||!strcmp(name,"lurtz"))allowed=allowed||src==69;
     if(!strcmp(name,"troll")||!strcmp(name,"lurtz"))allowed=allowed||src==45;

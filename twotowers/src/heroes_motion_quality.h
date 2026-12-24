@@ -55,6 +55,8 @@ static uint32_t mq_attack_limit(int g,uint32_t duration){
      * have no entry: pct 0 gave every attack of theirs 0 ms -- the soldier P1 stood in the
      * T-pose while he swung. Those get the default. TT_OLDFIN11T: the old way */
     if (g>=0 && g<N_EXTRA && !pct[g] && !getenv("TT_OLDFIN11T")) return duration*115/100+50;
+    /* (2.0.6) Sauron's cut swings (npc_attack_slice) at close to their own speed: heavy, not hurried */
+    if (g>=0 && g<N_EXTRA && extras2_on() && !strcmp(s_pools[g].name,"sauron")) return duration*165/100+85;
     return g>=0 &&g<N_EXTRA?duration*pct[g]/100+extra[g]:duration*115/100+50;
 }
 #endif
