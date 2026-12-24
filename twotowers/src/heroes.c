@@ -275,7 +275,7 @@ static const int s_retail_hero[4] = { 1, 2, 3, 4 };   /* aragorn, legolas, gimli
 /* the keys the player's guest model, texture and moves go in under in a
  * level (not the guest's own: the level's own copy of him keeps those) */
 #define PLAYER_KEY(k) (getenv("TT_SAMEKEYS") ? (uint32_t)(k) : ((uint32_t)(k) ^ 0x3C5A0000u) + 0x00007E57u)
-#define HEROES_BUILD 157u /* (2.0.6) 156 -> 157: the extra heroes' own blows and Gandalf the White */ /* (2.0.4) 155 -> 156: co-op levels with player 2's hero kept player 1's cutscene clips as they are */ /* (FIN11T) 154 -> 155: the soldiers' attacks were 0 ms */     /* bump when the level rebuild changes (1.9.9: Saruman, the troll's throw; the roster without the archer and the Rohan captain) */
+#define HEROES_BUILD 158u /* (2.0.6) 156 -> 157: the extra heroes' own blows and Gandalf the White */ /* (2.0.4) 155 -> 156: co-op levels with player 2's hero kept player 1's cutscene clips as they are */ /* (FIN11T) 154 -> 155: the soldiers' attacks were 0 ms */     /* bump when the level rebuild changes (1.9.9: Saruman, the troll's throw; the roster without the archer and the Rohan captain) */
 
 /* skin sk's own weapon for script weapon slot (0 bow's hand, 1 sword's), or 0 */
 static void eqp1_apply(void);   /* (EQP1) below */
@@ -1003,6 +1003,7 @@ static int extras_mix(int g, int s)
         for (k = 0; k < 8 && M[i].s[k]; k++) if (M[i].s[k] == s) return 1;
     return 0;
 }
+#include "heroes_kits.h"
 /* the composed set's settings, for the cache name */
 static void hudammo_path(int sk, char *p2, size_t n);
 static uint32_t anims_hash(int g)
@@ -1025,10 +1026,11 @@ static uint32_t anims_hash(int g)
                 h = h * 31u + (uint32_t)c4;
             }
         }
-        return extras2_on() ? h ^ 0x2060206u : h;   /* (2.0.6) the lists differ between Versus and the campaign */
+        return extras2_on() ? h ^ 0x2070207u : h;   /* (2.0.6) the lists differ between Versus and the campaign */
     }
     snprintf(ev, sizeof ev, "TT_ANIMS_%s", s_pools[g].name);
     for (e = getenv(ev); e && *e; e++) h = h * 31u + (unsigned char)*e;
+    if (extras2_on()) h = h * 31u + (getenv("TT_NOKIT") ? 0x2060u : 0x2070u);   /* (2.0.7) the campaign's kits, not Versus' set */
     { const char *r7 = getenv("TT_VS_REC7"); if (r7 && atoi(r7) == 1) h = h * 31u + 0x7E57u; }   /* (REC7) a swapped pool, not the cached set */
     if (getenv("TT_ANIMCYCLE") || getenv("TT_CYCSLOTS")) h ^= GetTickCount();
     {   /* his ready motions (heroes\<name>\anim_<slot>.bin): sizes and times */
@@ -1369,6 +1371,7 @@ static unsigned char *retarget_rec(const unsigned char *A, size_t alen, uint32_t
  * local rotation = bind local * key; local offset = bind offset + position
  * key / 256 (as the game plays them) */
 static Quat s_pose_Q[128];   /* the last pose's world rotations */
+static int s_rt_pose_new;    /* (2.0.6) 1: the next rt_pose reads its skeleton again (the last set's memory may hold another's by now) */
 static int s_pose_noroot;    /* (1.9.9) rt_pose: 1 the root bone's (0) x/y moves left out (the game moves the actor by them), 2 all of them */
 static int rt_pose(const unsigned char *S, size_t len, const unsigned char *rec, size_t rlen, float t, float (*P)[3])
 {
@@ -1377,8 +1380,9 @@ static int rt_pose(const unsigned char *S, size_t len, const unsigned char *rec,
     static const unsigned char *last; static size_t lastlen;
     int nb, b, c;
     uint32_t bt;
-    if (S != last || len != lastlen) {   /* the skeleton's bind offsets, once per set */
+    if (S != last || len != lastlen || s_rt_pose_new) {   /* the skeleton's bind offsets, once per set */
         uint32_t mo;
+        s_rt_pose_new = 0; last = NULL;
         nb = rt_binds(S, len, par, W, BL);
         if (!nb) return 0;
         mo = 0x40 + rd32(S, 0x40 + 0xC);
@@ -1757,7 +1761,9 @@ static size_t compose_anims(const unsigned char *A, size_t alen, const unsigned 
                 (action_class == AC_IDLE && s != 0 && s != 1 && s != 33 && s != 34 && s != 160 &&
                  (s >= gns || !gt[s]));
             int mix = s_skins[g].map ? extras_mix(g, (int)s) : 0;   /* (2.0.6) */
-            if (!ovr[s] && (s_pools[g].rtscale > 0 || kick_all || action_needed || mix) && !s_compose_menu && rd32(A, atab + 4 * s) && !getenv("TT_NORETARGET")
+            KitBlow kb; int kit = s_compose_menu ? KIT_NONE : kit_blow(g, s, &kb);   /* (2.0.7) his kit has the last word */
+            if (kit) mix = kit == KIT_HERO && s_skins[g].map;
+            if (!ovr[s] && kit != KIT_OWN && kit != KIT_REST && (s_pools[g].rtscale > 0 || kick_all || action_needed || mix) && !s_compose_menu && rd32(A, atab + 4 * s) && !getenv("TT_NORETARGET")
                 && !(s == 48 && !strcmp(s_pools[g].name, "uruk") && !getenv("TT_NORISING"))) {   /* (the Uruk-hai's rising attack: his own getting up, below) */
                 int c = anim_class((int)s);
                 const char *rc = getenv("TT_RTCLASSES") ? getenv("TT_RTCLASSES") : s_pools[g].rtcls;   /* testing: s f k r */
@@ -1924,10 +1930,17 @@ static size_t compose_anims(const unsigned char *A, size_t alen, const unsigned 
         uint32_t src, a5, a7, a8, a10, g2, gev, k, nev, tail, newbt, newtail, n, target;
         float scale;
         int cls;unsigned serial=0;size_t grlen;int backstep=0,native_troll=0,troll_exit=0;
+        KitBlow kb={0,0,0,0};int kit=KIT_NONE,kit_cut=0;   /* (2.0.7) */
         static unsigned char native_clip[1024*1024];
         if (!at[s]) continue;
         if (s_compose_menu && s_compose_hkey == MENU_ANIM_KEY && s != 0x22 && s != 0x25 && s != 0x28 && !getenv("TT_MENUALL")) { at[s] = 0; continue; }   /* the select plays only these: with seven guests the menu file grew too big to load */
         cls = anim_class((int)s);
+        if (!s_compose_menu && !ovr[s]) {
+            kit = kit_blow(g, s, &kb);
+            if (kit == KIT_HERO || (kit && ((unsigned)kb.src >= gns || !gt[kb.src]))) kit = KIT_NONE;
+            if (kit == KIT_OWN && cls != AC_FIERCE) cls = AC_SPEED;   /* (55 and 40's kin) */
+            if (kit == KIT_REST) cls = AC_IDLE;
+        }
         backstep=!s_compose_menu&&!ovr[s]&&npc_backstep(g,s,A+at[s],alen-at[s],G,glen);
         serial=used[cls];
         if ((s_compose_menu && s_compose_hkey == UPG_FIG_KEY && !getenv("TT_FIGMOVES")) || (!s_compose_menu && getenv("TT_ALLSTANCE"))) {   /* (TT_ALLSTANCE: testing, every slot of a level's set) */
@@ -1952,6 +1965,8 @@ static size_t compose_anims(const unsigned char *A, size_t alen, const unsigned 
             if(pk<0)return 0;src=(uint32_t)pk; /* postura de combate estable */
         } else
         if(backstep)src=1;
+        else
+        if (kit) src = (uint32_t)kb.src;
         else
         if (s == 48 && !strcmp(s_pools[g].name, "uruk") && 30 < gns && gt[30] && !getenv("TT_NORISING")) {
             /* the rising attack (the hero's 48: from lying to his feet,
@@ -2039,6 +2054,19 @@ static size_t compose_anims(const unsigned char *A, size_t alen, const unsigned 
             unsigned open=0,w=0;size_t cut=troll_attack_wind(G,glen,gr,grlen,native_clip,sizeof native_clip,&open,&w);
             if(cut){gr=native_clip;grlen=cut;tt_dbg("[TROLL-NPC] slot %u <- %u: arma abre %u -> %u ms\n",s,src,open,w);}
         }
+        if (kit) {   /* (2.0.7) just this blow of his motion, or the way back from it */
+            unsigned own = rd32(gr, 8), b0 = kb.from, e0 = kb.to < own ? kb.to : own; size_t cut = 0;
+            if (kit == KIT_REST) {
+                b0 = e0; e0 = b0 + rd32(a, 8) * 3 / 2; if (e0 > own) e0 = own;
+                if (e0 < b0 + 160 || (kb.src == 64 && !strcmp(s_pools[g].name, "saruman"))) {   /* nothing left of it (or he would rise off the ground, his 64): his stance */
+                    src = 34 < gns && gt[34] ? 34u : 33u;
+                    if (src < gns && gt[src]) { gr = G + gt[src]; grlen = glen - gt[src]; own = rd32(gr, 8); b0 = 0; e0 = rd32(a, 8) < own ? rd32(a, 8) : own; }
+                }
+            }
+            if (e0 > b0) cut = npc_clip_range(G, glen, gr, grlen, native_clip, sizeof native_clip, b0, e0, 0, 0, e0 - b0 > 1500 ? 16 : 8);
+            if (cut) { gr = native_clip; grlen = cut; kit_cut = 1; }
+            tt_dbg("[KIT] %s slot %u <- %u, %u..%u ms, hit %u%s\n", s_skins[g].name, s, src, b0, e0, kit == KIT_OWN ? kb.hit : 0u, cut ? "" : " (not cut)");
+        } else
         if(!native_troll&&!ovr[s]&&!s_compose_menu&&(cls==AC_SPEED||cls==AC_FIERCE)){
             /* El ataque 66 de Elrond/guerrero tiene dos golpes: empezar
              * fuerte por el segundo para diferenciar ambos botones. */
@@ -2061,6 +2089,8 @@ static size_t compose_anims(const unsigned char *A, size_t alen, const unsigned 
             if ((cls == AC_SPEED || cls == AC_FIERCE || cls == AC_KICK || cls == AC_RANGED || cls == AC_PARRY) && ad && !getenv("TT_NOSTRETCH"))
                 target = g2 < lo ? lo : g2 > hi ? hi : g2;
             else target = g2;
+            if (kit == KIT_OWN && ad >= 700 && g2 < lo) target = g2 > ad * 7 / 10 ? g2 : ad * 7 / 10;   /* (2.0.7) a long blow of the hero's: his own, no slower than he makes it */
+            if (kit == KIT_REST) target = ad;
             if(backstep)target=ad; /* misma respuesta/ventana de la accion jugable */
             if(native_troll)target=g2; /* preparacion, golpe y recuperacion NPC completos */
             if(troll_exit)target=ad; /* postura propia durante la salida, reloj del combo intacto */
@@ -2113,7 +2143,7 @@ static size_t compose_anims(const unsigned char *A, size_t alen, const unsigned 
                 /* Los golpes de melee proceden de la mano del arma (0).
                  * Antes, la mano libre podia elegir el instante del golpe:
                  * un gesto de la mano libre podia adelantar el impacto. */
-                int pk2 = npc_weapon_peak(G,glen,gr,grlen,(int)ghand[0],g2,&speed);
+                int pk2 = kit == KIT_OWN && kit_cut ? (int)(kb.hit - kb.from) : npc_weapon_peak(G,glen,gr,grlen,(int)ghand[0],g2,&speed);
                 if (pk2 > 0 && g2) sp = (int)((float)pk2 * (float)target / (float)g2 + 0.5f);   /* his peak, in the new length */
                 if (sp > 0 && sp < (int)target) {
                     /* the strike lands near the hero's moment (a little of his
@@ -5813,6 +5843,47 @@ static void name_find(void)
  * descriptions that name them) read as his: written over the originals in
  * memory, each no longer than the original, and put back for Isildur. */
 typedef struct { const char *from, *to; } UpgName;
+/* (2.0.6) The six combos bought (upgrades 27-32): each extra hero's own names, and in the campaign what his do when they
+ * land and the words that say so (heroes_combos.inc). The game's strings are known by their words' hash (lang.c's) */
+#include "heroes_combos.inc"
+static const uint32_t s_cmb_key[12] = {   /* the names, then their descriptions */
+    0xF7D6DC76u, 0xB34DCC39u, 0x207C1523u, 0x6C2653E9u, 0x6B68444Du, 0x701FD063u,
+    0xC0B8F80Au, 0x6CBE68E9u, 0xB4790643u, 0x9709901Bu, 0x2A888253u, 0x6DF8DC34u };
+static uint32_t cmb_hash(const uint16_t *u, int n)
+{
+    uint32_t h = 2166136261u; int i;
+    for (i = 0; i < n; i++) { h = (h ^ (u[i] & 0xFFu)) * 16777619u; h = (h ^ (u[i] >> 8)) * 16777619u; }
+    return h;
+}
+static int cmb_key(uint32_t h) { int i; for (i = 0; i < 12; i++) if (s_cmb_key[i] == h) return i; return -1; }
+static int cmb_fx(int g)
+{
+    int i;
+    if (g < 0 || g >= N_SKINS || !extras2_on() || getenv("TT_NOCOMBOFX")) return -1;
+    for (i = 0; i < (int)(sizeof s_cmb_fx / sizeof s_cmb_fx[0]); i++) if (!strcmp(s_cmb_fx[i].who, s_skins[g].name)) return i;
+    return -1;
+}
+/* guest g's words for the string of that hash (Latin-1): their length, 0 when the game's (or an older list's) stay */
+static int cmb_text(int g, uint32_t h, char *out, int max)
+{
+    extern int tt_lang_on(void); extern const char *tt_lang_code(void);
+    static const char *const two[CMB_LANGS] = { "en", "es", "fr", "de", "it" };
+    int k = cmb_key(h), lang = CMB_EN, known = 1, i, n; const char *who, *how, *say;
+    if (k < 0 || g < 0 || g >= N_SKINS) return 0;
+    if (tt_lang_on()) { const char *c = tt_lang_code(); for (known = 0, i = 0; i < CMB_LANGS; i++) if (!strncmp(c, two[i], 2)) { lang = i; known = 1; } }
+    if (k < 6) {
+        who = strcmp(s_skins[g].name, "troll2") ? s_skins[g].name : "troll";
+        for (i = 0; i < (int)(sizeof s_cmb_name / sizeof s_cmb_name[0]); i++) if (!strcmp(s_cmb_name[i].who, who)) {
+            n = snprintf(out, (size_t)max, "%s", s_cmb_name[i].name[lang][k]); return n > 0 && n < max ? n : 0; }
+        return 0;
+    }
+    if (!known || (i = cmb_fx(g)) < 0) return 0;   /* (a language without these words: the game's own description) */
+    how = s_cmb_how[lang][k - 6]; say = s_cmb_say[lang][s_cmb_fx[i].kind];
+    n = snprintf(out, (size_t)max, "%s", how); if (n < 0 || n >= max) return 0;
+    if (s_cmb_fx[i].kind == CMB_NEXT) i = snprintf(out + n, (size_t)(max - n), say, s_cmb_fx[i].n, s_cmb_fx[i].pct);
+    else i = snprintf(out + n, (size_t)(max - n), say, s_cmb_fx[i].pct);
+    return i > 0 && i < max - n ? n + i : 0;
+}
 /* (1.8) Each hero's own: whole strings first (his six named moves, which were
  * "Isildur's Swift Terror" and the like -- now names of their own; his ranged
  * weapon's descriptions, which spoke of bows and arrows for stones, rocks
@@ -5914,7 +5985,7 @@ static void upn_find(void)
         if (va == 0x03FF0000u) va = 0x80000000u;
         if (m[va / 2] != 'T' || !u16_is(va, "Triple Strike", 1) || !u16_is(va + 28, "Double Hack", 1) || !u16_is(va + 52, "Dunedain Bow", 1)) continue;
         /* this copy's strings: back to 0x3000 bytes of descriptions, on to the set's end ("Nothing") */
-        int fire_seen = 0;
+        int fire_seen = 0, past = 0;
         for (s0 = va - 0x3000u; s0 < va + 0x400u && s_upn_n < UPN_MAX; s0 += 2) {
             uint32_t l = 0;
             if (m[s0 / 2] < 0x20 || m[s0 / 2] > 0x7E || (m[s0 / 2 - 1] != 0)) continue;
@@ -5925,7 +5996,8 @@ static void upn_find(void)
                 for (j = 0; j + kl <= l; j++) { size_t q; for (q = 0; q < kl && m[s0 / 2 + j + q] == (uint16_t)keys[k][q]; q++); if (q == kl) break; }
                 if (j + kl <= l) break;
             }
-            if (l == 7 && m[s0 / 2] == 'N' && m[s0 / 2 + 1] == 'o' && m[s0 / 2 + 6] == 'g') fire_seen = 1;   /* "Nothing": Aragorn's descriptions are over */
+            if (l == 7 && m[s0 / 2] == 'N' && m[s0 / 2 + 1] == 'o' && m[s0 / 2 + 6] == 'g') fire_seen = past = 1;   /* "Nothing": Aragorn's descriptions are over */
+            if (k == sizeof keys / sizeof keys[0] && !past && l >= 54) { uint16_t d[200]; for (e = 0; e < l; e++) d[e] = m[s0 / 2 + e]; if (cmb_key(cmb_hash(d, (int)l)) >= 6) k = 0; }   /* (2.0.6) his combos' descriptions */
             if (k == sizeof keys / sizeof keys[0] - 1) { if (fire_seen) k = sizeof keys / sizeof keys[0]; fire_seen = 1; }
             if (k < sizeof keys / sizeof keys[0]) {
                 s_upn_at[s_upn_n] = s0; s_upn_len[s_upn_n] = (int)l;
@@ -5953,6 +6025,7 @@ extern int tt_lang_key16(uint32_t hash, const uint16_t **out);
 static struct { uint32_t at, from; int len; uint16_t last[256]; int lastn; } s_hla[UPN_MAX];
 static int s_hla_n = -1;
 static int s_hla_saved;
+static uint8_t s_hla_own[UPN_MAX];
 static DWORD s_hla_scan;
 static int hl_holds(uint32_t at, const uint16_t *u, int n)
 {
@@ -5984,6 +6057,7 @@ static void hl_find(void)
         if ((fn[nf] = tt_lang_key16(s_hl[i].from, &fu[nf])) <= 0) continue;
         froms[nf++] = s_hl[i].from;
     }
+    for (i = 6; i < 12; i++) if (nf < HL_N && (fn[nf] = tt_lang_key16(s_cmb_key[i], &fu[nf])) > 0) froms[nf++] = s_cmb_key[i];   /* (2.0.6) the combos' descriptions */
     s_hla_n = hl_retain();
     s_hla_scan = GetTickCount();
     for (va = 0x10002u; va < 0x88000000u - 600 && s_hla_n < UPN_MAX; va += 2) {
@@ -6001,6 +6075,22 @@ static void hl_find(void)
                 break;
             }
     }
+    /* (2.0.6) Legolas' and Gimli's combos have the same descriptions: Aragorn's are the two just before his Rohan bow's
+     * (4A59663E, his alone) and the four just after it */
+    for (i = j = 0; i < s_hla_n; i++) {
+        int kd = cmb_key(s_hla[i].from), a, b, own = kd < 6;
+        for (a = 0; !own && a < s_hla_n; a++) {
+            uint32_t bow = s_hla[a].at, me = s_hla[i].at, lo, hi;
+            if (s_hla[a].from != 0x4A59663Eu || (kd < 8 ? me > bow : me < bow)) continue;
+            lo = me < bow ? me : bow; hi = me < bow ? bow : me;
+            if (hi - lo > 0x4000u) continue;
+            for (b = 0; b < s_hla_n && !(s_hla[b].from == s_hla[i].from && s_hla[b].at > lo && s_hla[b].at < hi); b++);
+            own = b == s_hla_n;
+        }
+        s_hla_own[i] = (uint8_t)own;
+    }
+    for (i = 0; i < s_hla_n; i++) if (s_hla_own[i]) { if (i != j) s_hla[j] = s_hla[i]; j++; }
+    s_hla_n = j;
     s_hla_saved=s_hla_n;
     tt_dbg("[HEROES] %d strings that name hero 4's things (in the language)\n", s_hla_n);
 }
@@ -6012,6 +6102,11 @@ static int hl_set(int g)
     int nuevo=g>=7 && g<N_EXTRA;
     /* (1.9.9) Saruman: Gandalf's spell texts in the languages (theirs are a wizard's, the others' a bow's) */
     if(who&&(!strcmp(who,"saruman")||!strcmp(who,"gandalfwhite")))who="gandalf";
+    if (who && nuevo) {   /* (2.0.6) the rest of his upgrades (bow, fury, strengths) read as his kin's, no longer as Isildur's */
+        static const char *const kin[][2] = { { "urukcap", "lurtz" }, { "urukhai", "lurtz" }, { "urukarcher", "lurtz" }, { "scout", "lurtz" }, { "bomber", "uruk" },
+            { "elvenwarrior", "elrond" }, { "elfarcher", "elrond" }, { "eomer", "boromir" }, { "rohanwarrior", "boromir" }, { "rohanarcher", "boromir" }, { "nazgul", "sauron" } };
+        for (i = 0; i < (int)(sizeof kin / sizeof kin[0]); i++) if (!strcmp(who, kin[i][0])) { who = kin[i][1]; break; }
+    }
     if (s_hla_n < 0) hl_find();
     for (i = 0; i < s_hla_n; i++) {
         const uint16_t *ou, *tu = NULL;
@@ -6020,7 +6115,7 @@ static int hl_set(int g)
         if (!at || on <= 0) continue;
         if (!hl_holds(at, ou, on) && !(s_hla[i].lastn && hl_holds(at, s_hla[i].last, s_hla[i].lastn))) { s_hla[i].at = 0; continue; }
         ok++;
-        if (who) for (j = 0; j < HL_N; j++)
+        if (who && !(nuevo && (s_hla[i].from == 0xDEEF44C1u || s_hla[i].from == 0x46EA0007u))) for (j = 0; j < HL_N; j++)
             if (s_hl[j].from == s_hla[i].from && !strcmp(s_hl[j].hero, who)) { tn = tt_lang_key16(s_hl[j].to, &tu); break; }
         uint16_t own[256];
         if(nuevo)for(unsigned z=0;z<sizeof s_new_es/sizeof s_new_es[0];z++){
@@ -6029,6 +6124,9 @@ static int hl_set(int g)
             if(!strncmp(tt_lang_code(),"es",2))text=s_new_es[z].text; else if(s_hla[i].from==0xDEEF44C1u)text=s_new_es[z].en;   /* (1.9.9: his title in English outside Spanish) */
             if(text){tn=(int)strlen(text);for(k=0;k<tn;k++)own[k]=(uint16_t)(unsigned char)text[k];tu=own;}break;
         }
+        { char cb[256]; const char *text = NULL; int cn = cmb_text(g, s_hla[i].from, cb, sizeof cb);
+          if (cn > 0) text = cb; else if (nuevo && tn <= 0 && s_hla[i].from == 0xDEEF44C1u) text = s_skins[g].title;
+          if (text) { tn = (int)strlen(text); for (k = 0; k < tn; k++) own[k] = (uint16_t)(unsigned char)text[k]; tu = own; } }
         if (tn <= 0 || tn > on + HL_ROOM || tn > 255) { tu = ou; tn = on; }
         for (k = 0; k < tn; k++) G16(at + 2 * k) = tu[k];
         { int end = s_hla[i].lastn > on ? s_hla[i].lastn : on; if (end < tn) end = tn; for (; k <= end; k++) G16(at + 2 * k) = 0; }
@@ -6054,6 +6152,11 @@ uint32_t tt_heroes_name_for_slot(uint32_t tp)
     g = skin_by_name(c);
     if (!strcmp(c, "aragorn")) L = to_ar; else if (!strcmp(c, "legolas")) L = to_le; else if (!strcmp(c, "gimli")) L = to_gi; else if (!strcmp(c, "isildur")) L = to_is; else if (g >= 0) L = upn_list(g); else return 0;
     if (!L) return 0;
+    { int nn = 0; uint16_t w0[64]; char own[128];   /* (2.0.6) a combo of his own */
+      { int i3; for (i3 = 0; i3 < s_upn_n && s_upn_at[i3] != tp; i3++) ;
+        if (i3 < s_upn_n && s_upn_orig[i3]) { for (; nn < 63 && nn < s_upn_len[i3]; nn++) w0[nn] = s_upn_orig[i3][nn]; }
+        else for (; nn < 63 && G16(tp + 2 * nn); nn++) w0[nn] = G16(tp + 2 * nn); }
+      if (g >= 0 && L != to_ar && L != to_le && L != to_gi && L != to_is && cmb_text(g, cmb_hash(w0, nn), own, sizeof own) > 0) { strcpy(t, own); goto have; } }
     { int i2; for (i2 = 0; i2 < s_upn_n && s_upn_at[i2] != tp; i2++) ;
       if (i2 < s_upn_n && s_upn_orig[i2]) { for (k = 0; k < s_upn_len[i2] && k < 250; k++) t[k] = (char)(s_upn_orig[i2][k] < 256 ? s_upn_orig[i2][k] : '?'); }   /* (its original words: heroes.c rewrites the string in place for player 1's guest -- player 3 Gandalf's move came up as the Uruk-hai's "Berserker Frenzy", a playtest) */
       else for (k = 0; k < 250 && G16(tp + 2 * k); k++) t[k] = (char)(G16(tp + 2 * k) < 256 ? G16(tp + 2 * k) : '?'); }
@@ -6062,6 +6165,7 @@ uint32_t tt_heroes_name_for_slot(uint32_t tp)
         char *p = strstr(t, "Aragorn's"); if (p) { snprintf(o, sizeof o, "%.*sIsildur's%s", (int)(p - t), t, p + 9); strcpy(t, o); } }
     for (j = 0; L[j].from; j++) { char *p = t; while ((p = strstr(p, L[j].from)) != NULL) { size_t fl = strlen(L[j].from), nl = strlen(L[j].to);
         if (strlen(t) - fl + nl >= 250) break; snprintf(o, sizeof o, "%.*s%s%s", (int)(p - t), t, L[j].to, p + fl); p = t + (p - t) + nl; strcpy(t, o); } }
+have:
     buf = buf_[bs_]; if (!buf) { extern uint32_t xbox_ContiguousAlloc(uint32_t size, uint32_t alignment); buf = buf_[bs_] = xbox_ContiguousAlloc(1024u, 16u); }
     if (!buf) return 0;
     for (k = 0; t[k] && k < 250; k++) G16(buf + 2 * k) = (uint16_t)(unsigned char)t[k];
@@ -6084,7 +6188,8 @@ uint32_t tt_heroes_p2_popup_text(uint32_t tp)
     l = s_upn_len[i];
     for (k = 0; k < l && k < 500; k++) t[k] = (char)s_upn_orig[i][k];
     t[k] = 0;
-    if (L) for (j = 0; L[j].from; j++) { char *p = t; while ((p = strstr(p, L[j].from)) != NULL) { size_t fl = strlen(L[j].from), nl = strlen(L[j].to);
+    if (p2 >= 0 && L && L != ret_ar && L != ret_le && L != ret_gi && cmb_text(p2, cmb_hash(s_upn_orig[i], l), o, 250) > 0) strcpy(t, o);   /* (2.0.6) a combo of his own */
+    else if (L) for (j = 0; L[j].from; j++) { char *p = t; while ((p = strstr(p, L[j].from)) != NULL) { size_t fl = strlen(L[j].from), nl = strlen(L[j].to);
         if (strlen(t) - fl + nl >= 250) break; snprintf(o, sizeof o, "%.*s%s%s", (int)(p - t), t, L[j].to, p + fl); p = t + (p - t) + nl; strcpy(t, o); } }
     buf = buf_[bs_]; if (!buf) { extern uint32_t xbox_ContiguousAlloc(uint32_t size, uint32_t alignment); buf = buf_[bs_] = xbox_ContiguousAlloc(1024u, 16u); }
     if (!buf) return 0;
@@ -6106,7 +6211,8 @@ static void upn_set(int g)
         { int same = 1, orig = 1; for (k = 0; k <= l; k++) { if (G16(q + 2 * k) != s_upn_now[i][k]) same = 0; if (G16(q + 2 * k) != s_upn_orig[i][k]) orig = 0; } if (!same && !orig) continue; }
         for (k = 0; k < l; k++) t[k] = (char)s_upn_orig[i][k];
         t[l] = 0;
-        if (L) for (j = 0; L[j].from; j++) {
+        if (cmb_text(g, cmb_hash(s_upn_orig[i], l), o, l + 1) > 0) strcpy(t, o);
+        else if (L) for (j = 0; L[j].from; j++) {
             char *p = t;
             while ((p = strstr(p, L[j].from)) != NULL) {
                 size_t fl = strlen(L[j].from), nl = strlen(L[j].to);
@@ -7593,9 +7699,58 @@ static int white_hit_apply(uint32_t sp)
     if(seen<20){seen++;tt_dbg("[WHITE] %s -> %08X: %u -> %u\n",bolt?"bolt":"blow",victim,damage,now);}
     return 1;
 }
+/* (2.0.6) What an extra hero's bought combos do (heroes_combos.inc). The blow in course is his clip's slot: the actor's
+ * animation (+0x3D0), its slot (+0x248) and time (+0x24C), its bank (+0x208, "aniz"). Slots 193, 191, 35, 54 and 48 open
+ * only with the combo bought, so to be in one is to have it. Nothing here asks the clock or chance: the same on both
+ * machines online. Player 1's guest and player 2's hero; the campaign and co-op only. TT_NOCOMBOFX=1: none */
+#define CMB_OK(p) ((p) >= 0x80000000u && (p) < 0x83FFF000u)
+static int cmb_slot(uint32_t a, uint32_t *ms)
+{
+    uint32_t in, bk, s;
+    if (!CMB_OK(a) || !CMB_OK(in = G32(a + 0x3D0)) || !CMB_OK(bk = G32(in + 0x208))) return -1;
+    if (G32(bk) != 0x7A696E61u) return -1;
+    s = G32(in + 0x248); if (s >= G16(bk + 6)) return -1;
+    *ms = G32(in + 0x24C); return (int)s;
+}
+static int cmb_hit_apply(uint32_t sp)
+{
+    extern uint32_t coop_p2_actor(void); extern const char *tt_coop_p2_char_now; extern int coop_hp_upg_extra(int w);
+    static struct { uint32_t who, ms; int slot, healed, next; } st[2];
+    static int seen, bad;
+    uint32_t owner, victim, dmg, now, ms = 0; int w, g, i, s, bought, hp, top, vhp, vtop, pct = 0;
+    if (sp < 0x10000u || sp >= 0x83FFFFC0u || G32(sp) != 0xBECFFu || G8(0x43BABCu) || !extras2_on()) return 0;
+    victim = G32(sp + 4); owner = G32(sp + 12); dmg = G32(sp + 0x30);
+    if (!CMB_OK(owner) || !CMB_OK(victim) || victim == owner || !dmg || dmg > 0x3FFFFFFu) return 0;
+    if (owner == G32(0x43B15Cu)) { w = 0; g = G8(HERO_BYTE) == 4 ? s_guest : -1; }
+    else if (owner == coop_p2_actor()) { w = 1; g = tt_coop_p2_char_now ? skin_by_name(tt_coop_p2_char_now) : -1; }
+    else return 0;
+    if (victim == G32(0x43B15Cu) || victim == coop_p2_actor() || (i = cmb_fx(g)) < 0) return 0;
+    if ((s = cmb_slot(owner, &ms)) < 0) { if (!bad++) tt_dbg("[COMBOFX] the blow's slot cannot be read: no effect\n"); return 0; }
+    if (st[w].who != owner) { memset(&st[w], 0, sizeof st[w]); st[w].who = owner; st[w].slot = -1; }
+    if (st[w].slot != s || ms < st[w].ms) { st[w].healed = 0; if (st[w].slot >= 0 && st[w].next > 0) st[w].next--; }   /* a new blow */
+    st[w].slot = s; st[w].ms = ms;
+    bought = s == 193 || s == 191 || s == 35 || s == 54 || s == 48;
+    hp = (int)G32(owner + 0x2FC); top = (int)G32(owner + 0x300) + coop_hp_upg_extra(w);
+    vhp = (int)G32(victim + 0x2FC); vtop = (int)G32(victim + 0x300);
+    now = dmg;
+    if (!bought) { if (st[w].next > 0 && s_cmb_fx[i].kind == CMB_NEXT) pct = s_cmb_fx[i].pct; }
+    else switch (s_cmb_fx[i].kind) {
+    case CMB_NEXT: st[w].next = s_cmb_fx[i].n + 1; break;   /* (the first new blow after this one takes one off) */
+    case CMB_WOUNDED: if (vtop > 0 && vhp > 0 && vhp < vtop / 5 * 2) pct = s_cmb_fx[i].pct; break;
+    case CMB_FRESH: if (vtop > 0 && vhp >= vtop) pct = s_cmb_fx[i].pct; break;
+    case CMB_RAGE: if (top > 0 && hp > 0 && hp < top) pct = s_cmb_fx[i].pct * (top - hp) / top; break;
+    case CMB_FLOOR: pct = s_cmb_fx[i].pct; if (CMB_OK(G32(sp + 8))) G32(sp + 0x34) = troll_hit_kind(G32(victim + 0x2F0), G32(sp + 0x34)); break;
+    case CMB_POWER: pct = s_cmb_fx[i].pct; break;
+    case CMB_HEAL: if (hp > 0 && hp < top && st[w].healed < 3) { st[w].healed++; hp += s_cmb_fx[i].pct; G32(owner + 0x2FC) = (uint32_t)(hp < top ? hp : top); } break;
+    }
+    if (pct > 0) { now = dmg + (dmg * (uint32_t)pct + 50u) / 100u; G32(sp + 0x30) = now; }
+    if (seen < 40 && (bought || pct)) { seen++; tt_dbg("[COMBOFX] P%d %s slot %d -> %08X (%d/%d): %u -> %u, his health %d/%d\n", w + 1, s_skins[g].name, s, victim, vhp, vtop, dmg, now, (int)G32(owner + 0x2FC), top); }
+    return pct > 0;
+}
 int tt_troll_hit(uint32_t sp)
 {
     int applied=troll_hit_apply(sp)||white_hit_apply(sp);
+    if(cmb_hit_apply(sp))applied=1;
     if(sp>=0x10000u&&sp<0x83FFFFC0u&&G32(sp)==0xBECFFu)clog_event(sp,applied);
     else if(sp>=0x10000u&&sp<0x83FFFFC0u)clog_impact(sp);   /* (137) rocas y demas danos */
     return applied;
@@ -9819,7 +9974,12 @@ static int fig_portrait(int g, const char *name, uint32_t *out)
     free(img);
     return 1;
 }
-int tt_vs_portrait_pixels(const char *name, uint32_t *out)
+#include "heroes_busts.inc"
+/* (2.0.6) N x N, 64 or 128: the player's own picture first, then the character's bust (heroes_busts.inc: all in one style),
+ * then what there was before it (TT_VS_OLDPORT=1: without the busts) */
+int tt_vs_portrait_pixels_n(const char *name, int N, uint32_t *out);
+int tt_vs_portrait_pixels(const char *name, uint32_t *out) { return tt_vs_portrait_pixels_n(name, 64, out); }
+int tt_vs_portrait_pixels_n(const char *name, int N, uint32_t *out)
 {
     static const struct { const char *n; char c; float x, y, r; } R[4] = {
         { "aragorn", 'a', 76, 112, 60 }, { "legolas", 'l', 66, 110, 56 }, { "gimli", 'g', 68, 106, 52 }, { "isildur", 'i', 93, 94, 42 } };
@@ -9827,10 +9987,17 @@ int tt_vs_portrait_pixels(const char *name, uint32_t *out)
         { 135, 141, 92 }, { 140, 100, 100 }, { 140, 100, 100 }, { 140, 100, 100 }, { 135, 141, 92 }, { 135, 141, 92 }, { 140, 100, 100 } };
     uint32_t *src = NULL; int sw = 0, sh = 0, k, x, y; float cx = 0, cy = 0, half = 0;
     char p[700];
-    if (!name) return 0;
+    if (!name || (N != 64 && N != 128)) return 0;
     paths();
     snprintf(p, sizeof p, "%s/versus/portraits/%s.bmp", s_dir, name);
     if ((src = bmp_load_argb(p, &sw, &sh, NULL)) != NULL) { cx = sw * 0.5f; cy = sh * 0.5f; half = (sw < sh ? sw : sh) * 0.5f; tt_dbg("[VS] picture for %s: %s\n", name, p); }
+    if (!src && !getenv("TT_VS_OLDPORT")) {
+        static uint32_t lin[128 * 128];
+        if (bust_pixels(skin_by_name(!_stricmp(name, "yardtroll") ? "troll2" : name), N, lin)) {
+            for (y = 0; y < N; y++) for (x = 0; x < N; x++) out[swz_index((uint32_t)x, (uint32_t)y, (uint32_t)N, (uint32_t)N)] = lin[y * N + x];
+            return 1;
+        }
+    }
     for (k = 0; !src && k < 4; k++) if (!_stricmp(name, R[k].n)) {
         char xp[64], hp[600]; unsigned char *f; size_t fl;
         snprintf(xp, sizeof xp, "\\Device\\CdRom0\\UI\\upgbig%c.BFF", R[k].c);
@@ -9850,12 +10017,12 @@ int tt_vs_portrait_pixels(const char *name, uint32_t *out)
         static uint32_t lin[64 * 64];
         int g = skin_by_name(!_stricmp(name, "yardtroll") ? "troll" : name);
         if (g < 0 || !fig_portrait(g, name, lin)) return 0;
-        for (y = 0; y < 64; y++) for (x = 0; x < 64; x++) out[swz_index((uint32_t)x, (uint32_t)y, 64, 64)] = lin[y * 64 + x];
+        for (y = 0; y < N; y++) for (x = 0; x < N; x++) out[swz_index((uint32_t)x, (uint32_t)y, (uint32_t)N, (uint32_t)N)] = lin[(y * 64 / N) * 64 + x * 64 / N];
         return 1;
     }
-    for (y = 0; y < 64; y++) for (x = 0; x < 64; x++) {
-        float sx = cx - half + (x + 0.5f) * 2.0f * half / 64.0f - 0.5f, sy = cy - half + (y + 0.5f) * 2.0f * half / 64.0f - 0.5f;
-        out[swz_index((uint32_t)x, (uint32_t)y, 64, 64)] = 0xFF000000u | (bilerp(src, sw, sh, sx, sy) & 0xFFFFFFu);
+    for (y = 0; y < N; y++) for (x = 0; x < N; x++) {
+        float sx = cx - half + (x + 0.5f) * 2.0f * half / N - 0.5f, sy = cy - half + (y + 0.5f) * 2.0f * half / N - 0.5f;
+        out[swz_index((uint32_t)x, (uint32_t)y, (uint32_t)N, (uint32_t)N)] = 0xFF000000u | (bilerp(src, sw, sh, sx, sy) & 0xFFFFFFu);
     }
     free(src);
     return 1;
@@ -9888,7 +10055,7 @@ static void dxt5_decode(const unsigned char *d, int w, int h, uint32_t *out)
             for (i = 0; i < 16; i++) out[(by + i / 4) * w + bx + i % 4] = (uint32_t)al[(abits >> (3 * i)) & 7u] << 24 | pal[(bits >> (2 * i)) & 3u];
         }
 }
-int tt_vs_arena_pixels(int level, uint32_t *out)
+int tt_vs_arena_pixels_n(int level, int N, uint32_t *out)   /* N x N, a power of two */
 {
     static const uint32_t bg[3] = { 0x1C, 0x18, 0x14 };   /* (the grid's dark panel, 0xFF14181C as the game's A B G R) */
     char p[700], hp[600]; unsigned char *f; size_t fl = 0; uint32_t off, end, ty, *src = NULL;
@@ -9924,15 +10091,15 @@ int tt_vs_arena_pixels(int level, uint32_t *out)
         free(f);
     }
     if (!src) { tt_dbg("[B7] arena picture %d: none\n", level); return 0; }
-    ns = (int)(half / 64.0f + 0.999f); if (ns < 1) ns = 1; if (ns > 4) ns = 4;   /* (a shrink: ns x ns samples a pixel) */
-    for (y = 0; y < 64; y++) for (x = 0; x < 64; x++) {
+    ns = (int)(2.0f * half / (float)N + 0.999f); if (ns < 1) ns = 1; if (ns > 4) ns = 4;   /* (a shrink: ns x ns samples a pixel) */
+    for (y = 0; y < N; y++) for (x = 0; x < N; x++) {
         uint32_t acc[3] = { 0, 0, 0 };
         for (v = 0; v < ns; v++) for (u = 0; u < ns; u++) {
-            float sx = cx - half + (x + (u + 0.5f) / ns) * 2.0f * half / 64.0f - 0.5f, sy = cy - half + (y + (v + 0.5f) / ns) * 2.0f * half / 64.0f - 0.5f;
+            float sx = cx - half + (x + (u + 0.5f) / ns) * 2.0f * half / (float)N - 0.5f, sy = cy - half + (y + (v + 0.5f) / ns) * 2.0f * half / (float)N - 0.5f;
             uint32_t c = bilerp(src, sw, sh, sx, sy);
             for (j = 0; j < 3; j++) acc[j] += (c >> (16 - 8 * j)) & 255u;
         }
-        out[swz_index((uint32_t)x, (uint32_t)y, 64, 64)] = 0xFF000000u | (acc[0] / (uint32_t)(ns * ns)) << 16 | (acc[1] / (uint32_t)(ns * ns)) << 8 | acc[2] / (uint32_t)(ns * ns);
+        out[swz_index((uint32_t)x, (uint32_t)y, (uint32_t)N, (uint32_t)N)] = 0xFF000000u | (acc[0] / (uint32_t)(ns * ns)) << 16 | (acc[1] / (uint32_t)(ns * ns)) << 8 | acc[2] / (uint32_t)(ns * ns);
     }
     free(src);
     tt_dbg("[B7] arena picture %d: %s (%d x %d, centre %.0f,%.0f, side %.0f)\n", level, how, sw, sh, cx, cy, 2.0f * half);

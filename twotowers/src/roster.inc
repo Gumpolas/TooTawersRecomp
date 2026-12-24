@@ -6,7 +6,7 @@
 extern int tt_roster_ready(void), tt_roster_locked(const char *n), tt_roster_level(const char *n), tt_roster_need(const char *n), tt_roster_pick(const char *n);
 extern const char *tt_roster_front(int *x, int *y, int *h, int *a);
 extern int tt_figure_pixels(const char *n, uint32_t *out);
-extern int tt_vs_portrait_pixels(const char *name, uint32_t *out);
+extern int tt_vs_portrait_pixels_n(const char *name, int N, uint32_t *out);
 extern uint32_t tt_select_tex_template(void);
 extern int tt_select_place(void), tt_select_places(void); extern const char *tt_select_place_skin(int p);
 extern int tt_roster_allowed(void), tt_roster_turn(void), tt_menu_kb(void);   /* menus.c */
@@ -90,6 +90,7 @@ static int ro_at(int grp, int c) { int i; for (i = 0; i < RO_N; i++) if (s_ro[i]
 
 /* the select's pictures: our pixels under a copy of a texture the menu has up. Object and data in one block */
 #define RO_F64    0x06610629u   /* 64 x 64, swizzled A8R8G8B8 */
+#define RO_F128   0x07710629u   /* 128 x 128 */
 #define RO_F256   0x09810629u   /* 256 x 512 */
 static int ro_tex_ok(uint32_t so) { uint32_t d; if (so < 0x10000u || (so >= 0x04000000u && so < 0x80000000u) || so >= 0x88000000u) return 0; d = G32(so + 0x10); return d >= 0x80000000u && d < 0x88000000u && G32(so) == 0x1709C4u; }
 static uint32_t ro_tex_make(uint32_t old, int w, int h, uint32_t fmt, const uint32_t *px)
@@ -108,15 +109,17 @@ static uint32_t ro_tex_make(uint32_t old, int w, int h, uint32_t fmt, const uint
     return blk + 0x80u + size;
 }
 static uint32_t s_ro_tex[RO_N + 1]; static signed char s_ro_tex_st[RO_N + 1];   /* [RO_N]: white */
+static uint32_t ro_tex_have(const char *vskey) { int i; for (i = 0; i < RO_N; i++) if (s_ro_tex_st[i] == 1 && !strcmp(ro_vskey(i), vskey)) return s_ro_tex[i]; return 0; }
 static int s_ro_made;   /* a picture made this frame: the next ones wait theirs, no hitch */
 static uint32_t ro_tex(int i)
 {
+    if (!s_ro_tex_st[i] && i < RO_N && (s_ro_tex[i] = vg_tex_have(ro_vskey(i))) != 0) s_ro_tex_st[i] = 1;   /* (the Versus menu's) */
     if (!s_ro_tex_st[i] && (i == RO_N || !s_ro_made)) {
-        static uint32_t px[64 * 64]; int k;
+        static uint32_t px[128 * 128]; int k;
         if (!ro_tex_ok(tt_select_tex_template())) return 0;   /* (not yet) */
         if (i == RO_N) for (k = 0; k < 64 * 64; k++) px[k] = 0xFFFFFFFFu;
-        else { s_ro_made = 1; if (!tt_vs_portrait_pixels(ro_vskey(i), px)) { s_ro_tex_st[i] = -1; tt_dbg("[ROSTER] %s: no picture (his name shown)\n", s_ro[i].key); return 0; } }
-        s_ro_tex[i] = ro_tex_make(0, 64, 64, RO_F64, px);
+        else { s_ro_made = 1; if (!tt_vs_portrait_pixels_n(ro_vskey(i), 128, px)) { s_ro_tex_st[i] = -1; tt_dbg("[ROSTER] %s: no picture (his name shown)\n", s_ro[i].key); return 0; } }
+        s_ro_tex[i] = i == RO_N ? ro_tex_make(0, 64, 64, RO_F64, px) : ro_tex_make(0, 128, 128, RO_F128, px);
         s_ro_tex_st[i] = s_ro_tex[i] ? 1 : -1;
     }
     return s_ro_tex_st[i] == 1 ? s_ro_tex[i] : 0;
@@ -204,7 +207,7 @@ static void ro_draw_grid(void)
         int x = RO_TX0 + i * RO_TP, on = i == s_ro_grp;
         ro_fill(x - 2, RO_TY0 - 2, RO_TS + 4, RO_TS + 4, on ? COL_ON : 0xFF38424Au);
         ro_fill(x, RO_TY0, RO_TS, RO_TS, 0xFF14181Cu);
-        ro_quad(ro_tex(ro_at(i, 0)), 64, 64, x, RO_TY0, RO_TS, RO_TS, on ? 0xFFFFFFFFu : 0xFF707070u);
+        ro_quad(ro_tex(ro_at(i, 0)), 128, 128, x, RO_TY0, RO_TS, RO_TS, on ? 0xFFFFFFFFu : 0xFF707070u);
     }
     ro_left(RO_X0, 104, 350, 0xFFFFFFFFu, ro_t(s_ro_group[s_ro_grp]));
     for (k = 0; k < n; k++) {
@@ -212,7 +215,7 @@ static void ro_draw_grid(void)
         who = ro_at(s_ro_grp, k); lk = tt_roster_locked(s_ro[who].key); o = ro_tex(who);
         ro_fill(x - 2, y - 2, RO_CELL + 4, RO_CELL + 4, 0xFF38424Au);
         ro_fill(x, y, RO_CELL, RO_CELL, 0xFF14181Cu);
-        if (o) ro_quad(o, 64, 64, x, y, RO_CELL, RO_CELL, lk ? 0xFF303030u : 0xFFFFFFFFu);
+        if (o) ro_quad(o, 128, 128, x, y, RO_CELL, RO_CELL, lk ? 0xFF303030u : 0xFFFFFFFFu);
         else if (s_ro_tex_st[who] < 0) ro_mid(x - 4, y + 26, RO_CELL + 8, COL_OFF, ro_name(who));
         if (k == s_ro_cur) ro_frame(x - 5, y - 5, RO_CELL + 10, RO_CELL + 10, 4, COL_ON);
     }
@@ -222,7 +225,7 @@ static void ro_draw_grid(void)
     ro_fill(RO_PX, RO_PY, RO_PW, RO_PH, 0xFF14181Cu);
     o = ro_figure(who, GetTickCount() - s_ro_move_t > 200u);
     if (o) ro_quad(o, 256, 512, RO_PX + (RO_PW - 156) / 2, RO_PY + 32, 156, 312, lk ? 0xFF202020u : 0xFFFFFFFFu);
-    else if ((o = ro_tex(who)) != 0) ro_quad(o, 64, 64, RO_PX + (RO_PW - 160) / 2, RO_PY + 100, 160, 160, lk ? 0xFF202020u : 0xFFFFFFFFu);
+    else if ((o = ro_tex(who)) != 0) ro_quad(o, 128, 128, RO_PX + (RO_PW - 160) / 2, RO_PY + 100, 160, 160, lk ? 0xFF202020u : 0xFFFFFFFFu);
     ro_mid(RO_PX, RO_PY + 6, RO_PW, COL_ON, ro_name(who));
     if (lk) snprintf(t, sizeof t, "%s", ro_t(lock)); else snprintf(t, sizeof t, ro_t(level), tt_roster_level(s_ro[who].key));
     ro_mid(RO_PX, RO_PY + RO_PH - 30, RO_PW, lk ? COL_OFF : 0xFFFFFFFFu, t);
@@ -253,7 +256,7 @@ void tt_roster_draw(void)
             if (h > 320) h = 320;
             h = big ? h * 5 / 4 : small ? h * 4 / 5 : h;
             if (o) ro_quad(o, 256, 512, x - h / 4, y - h, h / 2, h, (uint32_t)(a > 255 ? 255 : a) << 24 | 0xFFFFFFu);
-            else if (s_ro_nofig[i] && (o = ro_tex(i)) != 0) ro_quad(o, 64, 64, x - 60, y - 200, 120, 120, (uint32_t)(a > 255 ? 255 : a) << 24 | 0xFFFFFFu);
+            else if (s_ro_nofig[i] && (o = ro_tex(i)) != 0) ro_quad(o, 128, 128, x - 60, y - 200, 120, 120, (uint32_t)(a > 255 ? 255 : a) << 24 | 0xFFFFFFu);
         }
     }
     if (tt_roster_allowed()) { char t[96]; snprintf(t, sizeof t, ro_t(all), ro_key(3, "Y")); ro_left(40, ro_hint_y(), 300, COL_ON, t); }

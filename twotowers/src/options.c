@@ -1220,8 +1220,8 @@ static int cm_rtop(int nr)
 static DWORD s_drawn;            /* the Options page last drawn (ticks) */
 static volatile unsigned s_frames, s_drawn_frame;   /* (1.9.3) the game's frames, and the last with Options drawn */
 static uint32_t s_mem;           /* our elements and words, in the game's memory */
-#define MEM_SIZE 0x10000u
-#define MAX_EL   200   /* (v2: the Versus character select's pictures and cards) */
+#define MEM_SIZE 0x14000u
+#define MAX_EL   240   /* (v2: the Versus character select's pictures and cards) */
 static int s_nel;
 static uint32_t s_txt;           /* next free word */
 
@@ -1417,6 +1417,8 @@ static int vg_seven(void);
 #define VG_CY 346               /* the players' cards: the player, his control, his hero, ready or not */
 #define VG_CW 148
 #define VG_CH 82
+static int vm_on(void), vm_cx(int k), vm_cw(void), vm_cy(void), vm_ch(void), vm_gcols(void), vm_gpitch(void), vm_gcell(void);   /* (2.0.6) the page drawn anew: menu_modes.inc */
+static void vm_draw(void);
 static const char *const s_vg_rowname[VG_NROW] = { "Start Match", "Players:", "Arena:", "Rounds:", "Mode:", "Camera:", "P1:", "P2:", "P3:", "P4:" };
 static int vg_on(void)
 {
@@ -1487,11 +1489,15 @@ static void vg_tc_watch(uint32_t obj, const char *name)
     if (tt_texcat_watch(G32(blk + 0x30), name) && nd < 96) done[nd++] = obj;
 }
 static uint32_t s_vg_tex[VS_NHERO + 1]; static signed char s_vg_tex_st[VS_NHERO + 1];
+static int s_vg_made;                               /* (2.0.6) a character's picture made this frame: the next waits its own (each reads a level's file) */
+static uint32_t ro_tex_have(const char *vskey);     /* (2.0.6, roster.inc) the campaign's select has made it already */
+static uint32_t vg_tex_have(const char *vskey) { int i; for (i = 0; i < VS_NHERO; i++) if (s_vg_tex_st[i] == 1 && !strcmp(s_vs_heroes[i][0], vskey)) return s_vg_tex[i]; return 0; }
 static uint32_t vg_tex(int i)
 {
-    if (!s_vg_tex_st[i]) {
-        extern int tt_vs_portrait_pixels(const char *name, uint32_t *out);
-        static uint32_t px[64 * 64];
+    if (!s_vg_tex_st[i] && i < VS_NHERO && (s_vg_tex[i] = ro_tex_have(s_vs_heroes[i][0])) != 0) s_vg_tex_st[i] = 1;
+    if (!s_vg_tex_st[i] && (i == VS_NHERO || !s_vg_made)) {
+        extern int tt_vs_portrait_pixels_n(const char *name, int N, uint32_t *out);
+        static uint32_t px[128 * 128]; const uint32_t N = i == VS_NHERO ? 64u : 128u;   /* (2.0.6) 128: his bust, clear at any size of window */
         uint32_t base = G32(T_BG + 0xB8), so = base >= 0x80000000u && base < 0x84000000u ? base + 0x40u : 0, sd = so ? G32(so + 0x10) : 0, blk, obj, k;
         s_vg_tex_st[i] = -1;
         if (!(sd >= 0x80000000u && sd < 0x84000000u && G32(sd + 4) == 64u && G32(sd + 8) == 64u)) {
@@ -1499,13 +1505,14 @@ static uint32_t vg_tex(int i)
             return 0;
         }
         if (i == VS_NHERO) { for (k = 0; k < 64u * 64u; k++) px[k] = 0xFFFFFFFFu; }
-        else if (!tt_vs_portrait_pixels(s_vs_heroes[i][0], px)) { tt_dbg("[VSGRID] %s: no picture (his name shown)\n", s_vs_heroes[i][1]); return 0; }
-        if (!(blk = xbox_ContiguousAlloc(0x80u + sizeof px, 4096u)) || !(obj = xbox_ContiguousAlloc(0x40u, 16u))) return 0;
+        else if (s_vg_made = 1, !tt_vs_portrait_pixels_n(s_vs_heroes[i][0], 128, px)) { tt_dbg("[VSGRID] %s: no picture (his name shown)\n", s_vs_heroes[i][1]); return 0; }
+        if (!(blk = xbox_ContiguousAlloc(0x80u + N * N * 4u, 4096u)) || !(obj = xbox_ContiguousAlloc(0x40u, 16u))) return 0;
         for (k = 0; k < 0x80u; k += 4) G32(blk + k) = G32(sd + k);
-        G32(blk + 0x38) = (G32(sd + 0x38) & ~0xFF00u) | 0x0600u;
+        G32(blk + 4) = N; G32(blk + 8) = N;
+        G32(blk + 0x38) = N == 128u ? (G32(sd + 0x38) & 0xFFu) | 0x07710600u : (G32(sd + 0x38) & ~0xFF00u) | 0x0600u;
         G32(blk + 0x3C) = 0;
         G32(blk + 0x30) = (blk + 0x80u) & 0x03FFFFFFu;
-        for (k = 0; k < 64u * 64u; k++) G32(blk + 0x80u + 4 * k) = px[k];
+        for (k = 0; k < N * N; k++) G32(blk + 0x80u + 4 * k) = px[k];
         for (k = 0; k < 0x20u; k += 4) G32(obj + k) = G32(so + k);
         G32(obj + 0x10) = blk;
         s_vg_tex[i] = obj; s_vg_tex_st[i] = 1;
@@ -1519,7 +1526,8 @@ static void vg_quad(uint32_t obj, int x, int y, int w, int h, uint32_t col)
     uint32_t e;
     if (!obj || !(e = el_from(T_BG))) return;
     G32(e + 8) = (uint32_t)x; G32(e + 0xC) = (uint32_t)(y * 14 / 15); G32(e + 0x10) = (uint32_t)w; G32(e + 0x14) = (uint32_t)((y + h) * 14 / 15 - y * 14 / 15);   /* (the background's 640 x 448 units; the text's are 640 x 480) */
-    G32(e + 0x18) = 64; G32(e + 0x1C) = 64; G32(e + 0x20) = col; G32(e + 0xB8) = obj;
+    { uint32_t tw = G32(G32(obj + 0x10) + 4); if (tw != 128u) tw = 64u; G32(e + 0x18) = tw; G32(e + 0x1C) = tw; }   /* (2.0.6: the characters' pictures are 128) */
+    G32(e + 0x20) = col; G32(e + 0xB8) = obj;
     draw(e);
 }
 static void vg_frame(int x, int y, int w, int h, int t, uint32_t col)
@@ -1555,19 +1563,20 @@ static uint32_t s_vg_atex[VS_NARENA + 1]; static signed char s_vg_atex_st[VS_NAR
 static uint32_t vg_atex(int a)
 {
     if (!s_vg_atex_st[a]) {
-        extern int tt_vs_arena_pixels(int level, uint32_t *out);
-        static uint32_t px[64 * 64];
+        extern int tt_vs_arena_pixels_n(int level, int N, uint32_t *out);
+        static uint32_t px[128 * 128];   /* (2.0.6: 64 before) */
         uint32_t base = G32(T_BG + 0xB8), so = base >= 0x80000000u && base < 0x84000000u ? base + 0x40u : 0, sd = so ? G32(so + 0x10) : 0, blk, obj, k;
         const char *nm = a < VS_NARENA ? s_vs_arenas[a].name : "Random";
         s_vg_atex_st[a] = -1;
         if (!(sd >= 0x80000000u && sd < 0x84000000u && G32(sd + 4) == 64u && G32(sd + 8) == 64u)) return 0;
-        if (!tt_vs_arena_pixels(a < VS_NARENA ? s_vs_arenas[a].level : -1, px)) { tt_dbg("[B7] %s: no picture (its name shown)\n", nm); return 0; }
+        if (!tt_vs_arena_pixels_n(a < VS_NARENA ? s_vs_arenas[a].level : -1, 128, px)) { tt_dbg("[B7] %s: no picture (its name shown)\n", nm); return 0; }
         if (!(blk = xbox_ContiguousAlloc(0x80u + sizeof px, 4096u)) || !(obj = xbox_ContiguousAlloc(0x40u, 16u))) return 0;
         for (k = 0; k < 0x80u; k += 4) G32(blk + k) = G32(sd + k);
-        G32(blk + 0x38) = (G32(sd + 0x38) & ~0xFF00u) | 0x0600u;
+        G32(blk + 4) = 128u; G32(blk + 8) = 128u;
+        G32(blk + 0x38) = (G32(sd + 0x38) & 0xFFu) | 0x07710600u;   /* (2^7 x 2^7, one level) */
         G32(blk + 0x3C) = 0;
         G32(blk + 0x30) = (blk + 0x80u) & 0x03FFFFFFu;
-        for (k = 0; k < 64u * 64u; k++) G32(blk + 0x80u + 4 * k) = px[k];
+        for (k = 0; k < 128u * 128u; k++) G32(blk + 0x80u + 4 * k) = px[k];
         for (k = 0; k < 0x20u; k += 4) G32(obj + k) = G32(so + k);
         G32(obj + 0x10) = blk;
         s_vg_atex[a] = obj; s_vg_atex_st[a] = 1;
@@ -1805,6 +1814,8 @@ static void vg_name(int x, int y, uint32_t tc, const char *nm)
 }
 static void vg_draw(void)
 {
+    if (vm_on()) { vm_draw(); return; }
+    s_vg_made = 0;   /* (2.0.6) menu_modes.inc */
     int lst[VS_NHERO], n = vg_list(lst), np = vg_n(), i, k;
     uint32_t white = vg_tex(VS_NHERO);
     char t[96];
@@ -2452,8 +2463,9 @@ static int vg_mouse(float x, float y, int moved, int clk)
     if (vg_gallery()) {   /* (block 7) an arena's picture: that arena; elsewhere over the gallery nothing */
         int l[VS_NARENA + 1], cur, na = vg_gallery_list(l, &cur);
         for (i = 0; i < na; i++) {
-            int cx = VG_X0 + (i % VG_COLS) * VG_PITCH, cy = VG_Y0 + (i / VG_COLS) * VG_PITCH;
-            if (x < cx || x >= cx + VG_CELL || y < cy || y >= cy + VG_CELL) continue;
+            int gc = vm_on() ? vm_gcols() : VG_COLS, gp = vm_on() ? vm_gpitch() : VG_PITCH, gs = vm_on() ? vm_gcell() + 4 : VG_CELL;   /* (2.0.6) */
+            int cx = VG_X0 + (i % gc) * gp, cy = VG_Y0 + (i / gc) * gp;
+            if (x < cx || x >= cx + gs || y < cy || y >= cy + gs) continue;
             if (clk && i != cur) { s_vs_arena_rand = l[i] == VS_NARENA; if (l[i] < VS_NARENA) s_vs_arena = l[i]; vs_fix(); vs_picks_save(); move_sound();
                 tt_dbg("[VSMENU] arena: %s (mouse)\n", s_vs_arena_rand ? "Random" : s_vs_arenas[s_vs_arena].name); }
             return 1;
@@ -2469,8 +2481,8 @@ static int vg_mouse(float x, float y, int moved, int clk)
         return 1;
     }
     for (i = 0; i < np; i++) {   /* a card: that player's turn */
-        int cx = 20 + i * (VG_CW + 4);
-        if (x < cx || x >= cx + VG_CW || y < VG_CY || y >= VG_CY + VG_CH) continue;
+        int cx = vm_on() ? vm_cx(i) : 20 + i * (VG_CW + 4), cw = vm_on() ? vm_cw() : VG_CW, cy = vm_on() ? vm_cy() : VG_CY, ch = vm_on() ? vm_ch() : VG_CH;   /* (2.0.6) */
+        if (x < cx || x >= cx + cw || y < cy || y >= cy + ch) continue;
         if (clk) { s_vg_ready[i] = 0; s_vg_turn = i; s_vg_focus = 0; s_vg_cur = vg_pos(s_vs_hero[i]); move_sound(); tt_dbg("[VSGRID] player %d chooses again (mouse)\n", i + 1); }
         return 1;
     }
@@ -2803,4 +2815,5 @@ int tt_tas_menu(int32_t *w, int n, int set)
 void tt_tas_ini(char *out, int n) { coop_ini(out, n); }
 
 #include "roster.inc"      /* the campaign's character grid, over the character select */
+#include "menu_modes.inc"  /* (2.0.6) the Versus, Survival and Conquest pages */
 #include "tt_hwatch.inc"   /* (testing) who writes over a word of the game's memory */

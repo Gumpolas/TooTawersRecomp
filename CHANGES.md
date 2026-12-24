@@ -4285,3 +4285,12 @@ twotowers/src/twotowers_manual.c, heroes.c, menus.c, options.c, e3hud.c
     the 28 extra heroes (saved in records_extra.dat).
   - Next version, hero selection: Y opens a grid with the 32 heroes in six groups, with portraits, a large figure,
     how each one fights and what unlocks it (roster.inc; TT_NOROSTER=1 leaves it out).
+  - Next version, the extra heroes' combos: each of the 28 has six of his own to buy between levels, with their own
+    names and effect (the next blows harder, wounded foes, rage, foes thrown down, health back...). Slot 55 was taken
+    for the parry and opened every light chain with Aragorn's cut: each hero now has blows that were looked at and
+    measured (heroes_kits.h, heroes_combos.inc; TT_NOKIT, TT_NOCOMBOFX leave them out).
+  - Next version, a portrait for each hero, drawn from his own model: 128 x 128, face in the middle, one light, a
+    ground for his side (heroes_busts.inc).
+  - Next version, the Versus, Survival and Conquest pages drawn anew, in five languages: who each character is, what
+    the chosen setting does, cards for the players, Conquest's two sides face to face, a page for the classes and the
+    rules of each mode (menu_modes.inc; TT_VS_OLDMENU206=1 for the page before).
