@@ -4294,3 +4294,7 @@ twotowers/src/twotowers_manual.c, heroes.c, menus.c, options.c, e3hud.c
   - Next version, the Versus, Survival and Conquest pages drawn anew, in five languages: who each character is, what
     the chosen setting does, cards for the players, Conquest's two sides face to face, a page for the classes and the
     rules of each mode (menu_modes.inc; TT_VS_OLDMENU206=1 for the page before).
+  - Next version, the heroes' figures: bows, shields and long weapons hang from the hand as in the game and stay
+    clear of the ground, the troll of Fangorn has a skeleton that holds, and the figure is drawn whole from its own
+    pose (heroes.c figure_render_wh). The grid counts frames as well as time before it takes the select for gone, so
+    a slow machine reading the portraits does not close it.

@@ -743,7 +743,7 @@ static void jf2_frame(uint32_t e, uint32_t now)
         if (best<16 && dt<500u) jf19_close+=dt;
         if (now-jf19_report>=5000u) { jf19_stats(); jf19_report=now; }
         if (h && (int32_t)(now-jf19_due)>=0 && !jf2_hold && (jf2_free(e) || jfidle_slot(e)) &&   /* (JFIDLE) */
-           
+
             coop_va_ok(c,0x240u) && MEM32(c+4u)==e && !(MEM32(c)&0x68000u) &&
             !MEM32(c+0x108u) && vs_ray(MEMF(e+0xF0),MEMF(e+0xF4),MEMF(e+0xF8)+1.5f,
                 MEMF(h+0xF0),MEMF(h+0xF4),MEMF(h+0xF8)+1.5f)>=0.95f) {

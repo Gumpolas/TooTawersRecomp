@@ -192,15 +192,15 @@ static void vm_conquest(void)
     vm_text(1, 1, 138, 192, 108, VM_WHITE, tt_vs_cqx_menu_size() == 15 ? "15 vs 15" : "10 vs 10");
     for (v = 0; v < 2; v++) {
         int x = v ? 250 : 16, on = v == mine;
-        vg_quad(s_vm_white, x, 86, 118, 182, on ? VM_BAR : 0xFF14120Fu);
-        vg_frame(x, 86, 118, 182, on ? 3 : 1, on ? COL_ON : VM_LINE);
-        vm_text(0, 1, x + 4, 83, 110, on ? VM_WHITE : VM_DIM, ro_t(on ? yours : foe));
-        vm_text(1, 1, x + 4, 96, 110, on ? COL_ON : COL_OFF, c6s_menu_faction(v));
-        vm_pic(vm_hero(vm_soldier_key(v, on ? c : 0)), x + 31, 124, 56, on ? COL_ON : VM_LINE, 0);
-        vm_pic(vm_hero(v ? "lurtz" : "aragorn"), x + 31, 185, 56, on ? COL_ON : VM_LINE, 0);
-        vm_text(0, 1, x + 4, 239, 110, on ? VM_WHITE : VM_DIM, v ? "Lurtz" : "Aragorn");
+        vg_quad(s_vm_white, x, 88, 118, 178, on ? VM_BAR : 0xFF14120Fu);
+        vg_frame(x, 88, 118, 178, on ? 3 : 1, on ? COL_ON : VM_LINE);
+        vm_text(0, 1, x + 4, 88, 110, on ? VM_WHITE : VM_DIM, ro_t(on ? yours : foe));
+        vm_text(1, 1, x + 4, 103, 110, on ? COL_ON : COL_OFF, c6s_menu_faction(v));
+        vm_pic(vm_hero(vm_soldier_key(v, on ? c : 0)), x + 31, 131, 52, on ? COL_ON : VM_LINE, 0);
+        vm_pic(vm_hero(v ? "lurtz" : "aragorn"), x + 31, 189, 52, on ? COL_ON : VM_LINE, 0);
+        vm_text(0, 1, x + 4, 243, 110, on ? VM_WHITE : VM_DIM, v ? "Lurtz" : "Aragorn");
     }
-    vm_wrap(0, 0, 18, 270, 348, 15, 5, COL_OFF, ro_t(what));
+    vm_wrap(0, 0, 18, 270, 348, 16, 5, COL_OFF, ro_t(what));
 }
 static void vm_card_conquest(void)
 {
@@ -300,6 +300,7 @@ static void vm_value(int i, char *t, int n)
         { "By sides", "Por bandos", "Nach Seiten", "Per fazioni", "Par camps" }, { "4 vs 4", "4 vs 4", "4 vs 4", "4 vs 4", "4 vs 4" } };
     static const RoText solo = { "1 player", "1 jugador", "1 Spieler", "1 giocatore", "1 joueur" }, duo = { "2 players", "2 jugadores", "2 Spieler", "2 giocatori", "2 joueurs" },
         rnd = { "Random", "Al azar", "Zufall", "A caso", "Au hasard" }, goal = { "Win %d", "Gana %d", "Siege: %d", "Vinci %d", "Gagner %d" },
+        dm = { "Deathmatch", "A muerte", "Deathmatch", "Deathmatch", "A mort" }, trolls = { "Trolls", "Trolls", "Trolle", "Troll", "Trolls" },   /* (short: the whole name was cut) */
         whole = { "Everyone", "Todos", "Alle", "Tutti", "Tous" }, follow = { "Player", "Jugador", "Spieler", "Giocatore", "Joueur" },
         easy = { "Easy", "Facil", "Leicht", "Facile", "Facile" }, norm = { "Normal", "Normal", "Normal", "Normale", "Normale" }, hard = { "Hard", "Dificil", "Schwer", "Difficile", "Difficile" };
     if (s_vg_lock && vb_lockval(i, t, n)) { if (s_vg_lock < 3) snprintf(t, (size_t)n, "%s", ro_t(fmt[s_vg_lock == 1 ? VS_HVV : 1])); return; }
@@ -313,6 +314,7 @@ static void vm_value(int i, char *t, int n)
     else if (i == 4 && (vs_svm() || vs_cqm()) && vs44_menu_diff(s_vs_mode)) {
         if (!strstr(t, "(ENV)")) snprintf(t, (size_t)n, "%s", ro_t(!strncmp(t, "Easy", 4) || !strncmp(t, tt_mode_text("Easy", "Facil"), 4) ? easy : !strcmp(t, "Normal") ? norm : hard));
     }
+    else if (i == 4 && s_vs_mode < 2) snprintf(t, (size_t)n, "%s", ro_t(s_vs_mode ? trolls : dm));
     else if (i == 5) snprintf(t, (size_t)n, "%s", ro_t(tt_vs_camera_mode() ? whole : follow));
     else if (i >= 6 && i - 6 < vg_n()) snprintf(t, (size_t)n, "%s", vm_ctrl(i - 6, 0));
 }

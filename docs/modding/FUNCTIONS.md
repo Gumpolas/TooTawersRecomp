@@ -12,21 +12,73 @@ Code inside `#if 0` is skipped (versus_conquest.inc starts with an archive of re
 | 30 | `tt_reshade_load` |  |
 | 64 | `tt_dlss5_init` |  |
 
-## `twotowers/src/heroes.c` (11)
+## `twotowers/src/heroes.c` (42)
 
 | Line | Function | Comment |
 |---:|---|---|
-| 264 | `skin_npc1` | (NPC1) the extras made playable: 1 a blade and a throw (as the Uruk-hai), 2 an archer (the Uruk archer's way); 0 not one |
-| 342 | `eqp1_apply` | measured, 27CA6034 is the Rohirrim's round SHIELD and 77760CF4 an ARROW (the archers' shot, not their bow). The native * archers hold DD0320B0 (orcArcherObj 21ORTH1, RohanArcherObj 20YARD1: 1.73 x 5.63 u), the Uruk archers the crossbow * 801F087C (UrukHaiArch… |
-| 939 | `cqcc_on` | (CQCUSTOMCOMBOS) a guest's own attack clip is used only if it is a real motion: a record inside the set, with a * length (a 0 ms clip froze him in its first pose and the hero's strike times collapsed onto one frame). A clip that * fails gives way to the next… |
-| 940 | `cqcc_clip_ok` | (CQCUSTOMCOMBOS) a guest's own attack clip is used only if it is a real motion: a record inside the set, with a * length (a 0 ms clip froze him in its first pose and the hero's strike times collapsed onto one frame). A clip that * fails gives way to the next… |
-| 4691 | `tt_jf_read_all` | (JF1) the boss clips, for versus_jefes.inc |
-| 5185 | `vsx_any` |  |
-| 5208 | `tt_fellow_by_key` | (G4B) a model key (a placement record's +0x44) that is one of the Fellowship's: its name ("aragorn", "legolas", "gimli"), * the level's own key or the copy's made for a player; else NULL |
-| 5233 | `cqvar_on` | (CQVAR) a playtest: "no hay diferencia entre piquero arquero o espada, sale el mismo personaje". Amon Hen's CQX Rohan * was fifteen copies of Uruk01 wearing the rohanwarrior hero, no archer among them (so player 1's bow class found no body * to take, cq19_bod… |
-| 5239 | `cqvar_decide` |  |
-| 5255 | `tt_cqx_class_keys` | (CQVAR) a class's keys (PLAYER_KEYs of the slot's skin), when its slot made it onto the level's list: cls 1 Rohan's * archers (rohanarcher, slot 1), 2 Isengard's heavy Uruk-hai (urukhai, slot 2). 0: none (the copy keeps its own look) |
-| 5265 | `tt_cqx_class_weapon` | (CQVAR) a Rohan archer copy's weapon (it was built from an Uruk archer's record): the Uruk archer's prop in the same hand * (slot 0 the crossbow's, slot 1 the blade's) traded for the rohanarcher hero's (his bow, the Rohirrim's sword). old: the * weapon record… |
+| 270 | `skin_npc1` | (NPC1) the extras made playable: 1 a blade and a throw (as the Uruk-hai), 2 an archer (the Uruk archer's way); 0 not one |
+| 333 | `extras2_on` | (2.0.6) the extra heroes' reworked blows, health and weight: the campaign and co-op only (Versus, Survival and * Conquest keep the balance they were tested with). TT_OLDEXTRAS=1: as they were |
+| 356 | `eqp1_apply` | measured, 27CA6034 is the Rohirrim's round SHIELD and 77760CF4 an ARROW (the archers' shot, not their bow). The native * archers hold DD0320B0 (orcArcherObj 21ORTH1, RohanArcherObj 20YARD1: 1.73 x 5.63 u), the Uruk archers the crossbow * 801F087C (UrukHaiArch… |
+| 966 | `cqcc_on` | (CQCUSTOMCOMBOS) a guest's own attack clip is used only if it is a real motion: a record inside the set, with a * length (a 0 ms clip froze him in its first pose and the hero's strike times collapsed onto one frame). A clip that * fails gives way to the next… |
+| 967 | `cqcc_clip_ok` | (CQCUSTOMCOMBOS) a guest's own attack clip is used only if it is a real motion: a record inside the set, with a * length (a 0 ms clip froze him in its first pose and the hero's strike times collapsed onto one frame). A clip that * fails gives way to the next… |
+| 998 | `extras_mix` | (2.0.6) Boromir, Elrond and Frodo have two swings or one of their own, so a whole chain was the same cut again and * again. A few steps of it now take the hero's blow fitted to them (retarget_rec keeps its length and strike times); the * first blow of each ch… |
+| 3615 | `unlock_need` | the roster's others: Gandalf the White with the Grey, Eomer first of all, the rest once the ring is complete |
+| 3790 | `upg_figure_picture` | (2.0.6) the roster beyond the seven has no still from the films' menus: his own model, head and chest, on a warm dark ground |
+| 4010 | `fig_one_part` | a mesh of several parts (the retail heroes': the arms are one of their own) made one: every part's vertices, their bones by number, * and the strips joined. NULL: it has one part, or is not as expected. |
+| 4914 | `tt_jf_read_all` | (JF1) the boss clips, for versus_jefes.inc |
+| 5408 | `vsx_any` |  |
+| 5431 | `tt_fellow_by_key` | (G4B) a model key (a placement record's +0x44) that is one of the Fellowship's: its name ("aragorn", "legolas", "gimli"), * the level's own key or the copy's made for a player; else NULL |
+| 5456 | `cqvar_on` | (CQVAR) a playtest: "no hay diferencia entre piquero arquero o espada, sale el mismo personaje". Amon Hen's CQX Rohan * was fifteen copies of Uruk01 wearing the rohanwarrior hero, no archer among them (so player 1's bow class found no body * to take, cq19_bod… |
+| 5462 | `cqvar_decide` |  |
+| 5478 | `tt_cqx_class_keys` | (CQVAR) a class's keys (PLAYER_KEYs of the slot's skin), when its slot made it onto the level's list: cls 1 Rohan's * archers (rohanarcher, slot 1), 2 Isengard's heavy Uruk-hai (urukhai, slot 2). 0: none (the copy keeps its own look) |
+| 5488 | `tt_cqx_class_weapon` | (CQVAR) a Rohan archer copy's weapon (it was built from an Uruk archer's record): the Uruk archer's prop in the same hand * (slot 0 the crossbow's, slot 1 the blade's) traded for the rohanarcher hero's (his bow, the Rohirrim's sword). old: the * weapon record… |
+| 5925 | `cmb_hash` |  |
+| 5931 | `cmb_key` |  |
+| 5932 | `cmb_fx` |  |
+| 5940 | `cmb_text` | guest g's words for the string of that hash (Latin-1): their length, 0 when the game's (or an older list's) stay |
+| 6446 | `recx_path` |  |
+| 6447 | `recx_save_file` |  |
+| 6467 | `recx_load_file` |  |
+| 7110 | `guest_place` |  |
+| 7246 | `place_guest` | the guest a place stands for: -1 Isildur / not hero 4 |
+| 7761 | `white_hit_apply` | (2.0.6) Gandalf the White fights from afar: his bolts 50 % harder than the bow they stand for, his blows in reach 15 % * softer (the Grey keeps the hero's own numbers in both). The same call as the troll's, by its return: 0xBECFF a blow, * 0xDA95C and 0xDB102… |
+| 7782 | `cmb_slot` | (2.0.6) What an extra hero's bought combos do (heroes_combos.inc). The blow in course is his clip's slot: the actor's * animation (+0x3D0), its slot (+0x248) and time (+0x24C), its bank (+0x208, "aniz"). Slots 193, 191, 35, 54 and 48 open * only with the comb… |
+| 7790 | `cmb_hit_apply` |  |
+| 8896 | `select_drawn` | the character select is up, for a level that is not itself the final or the secret one (their own "finished" stays true there) |
+| 9800 | `roster_spot` | where the roster character's figure goes: hero 4's place in the ring, seen on the screen (feet, height) |
+| 9820 | `tt_roster_front` | options.c: the character from outside the ring at hero 4's place (NULL: none, or the select is not up) |
+| 9847 | `tt_select_tex_template` | ---- the roster (options.c draws it and takes its buttons) ---- * Named by skin, with "aragorn", "legolas", "gimli" and "isildur" for the game's four. |
+| 9848 | `roster_retail` | ---- the roster (options.c draws it and takes its buttons) ---- * Named by skin, with "aragorn", "legolas", "gimli" and "isildur" for the game's four. |
+| 9855 | `tt_roster_ready` |  |
+| 9856 | `tt_roster_locked` |  |
+| 9863 | `tt_roster_level` |  |
+| 9871 | `tt_roster_need` | the finishes of the secret level a character asks for (0: none of ours) |
+| 9873 | `tt_roster_pick` | character n taken to the front of the select. 0: not now, or locked |
+| 9887 | `tt_figure_pixels` | his whole figure, standing, as large as it goes with his feet at the bottom: 256 x 512 swizzled 32-bit with its alpha |
+| 10058 | `tt_vs_portrait_pixels` | (2.0.6) N x N, 64 or 128: the player's own picture first, then the character's bust (heroes_busts.inc: all in one style), * then what there was before it (TT_VS_OLDPORT=1: without the busts) |
+| 10059 | `tt_vs_portrait_pixels_n` |  |
+| 10135 | `tt_vs_arena_pixels_n` | N x N, a power of two |
+
+## `twotowers/src/heroes_busts.inc` (4)
+
+| Line | Function | Comment |
+|---:|---|---|
+| 37 | `bust_tex` | his texture as fig_tex, and the swizzled 32-bit one of Aragorn and Gimli |
+| 46 | `bust_find` |  |
+| 54 | `bust_tri` | one triangle, normals and texture by the pixel; img: r, g, b floats a pixel (r &lt; 0: nothing there) |
+| 86 | `bust_pixels` | character g's bust, N x N (128 at most) linear, opaque, into out; 0: it could not be made |
+
+## `twotowers/src/heroes_kits.h` (1)
+
+| Line | Function | Comment |
+|---:|---|---|
+| 50 | `kit_blow` | what slot s is for guest g, and the piece of motion it plays |
+
+## `twotowers/src/heroes_troll_log.h` (1)
+
+| Line | Function | Comment |
+|---:|---|---|
+| 42 | `clog_active` |  |
 
 ## `twotowers/src/lang.c` (5)
 
@@ -38,15 +90,59 @@ Code inside `#if 0` is skipped (versus_conquest.inc starts with an archive of re
 | 1192 | `redirect_all_base` | (SVDONOR) existing hero/language redirects |
 | 1206 | `redirect_all` | (SVDONOR) Opt-in final overlay, after heroes and localization. |
 
-## `twotowers/src/menus.c` (3)
+## `twotowers/src/menu_modes.inc` (34)
 
 | Line | Function | Comment |
 |---:|---|---|
-| 3168 | `tt_svshop_eat` | (jefes22 SVSHOP2) Survival's shop open: player 1's presses go to the shop, not to his hero (X bought and swung, B closed and * rolled, the stick moved the row and the hero). The shop reads them raw (tt_svshop_raw); the game gets Start and the camera * stick o… |
-| 3169 | `tt_svshop_raw` |  |
-| 3180 | `svshop_filter` |  |
+| 18 | `vm_on` |  |
+| 21 | `vm_measure` | the game's own measure; were it not there, a guess on the wide side |
+| 30 | `vm_width` |  |
+| 32 | `vm_text` | al 0: from x; 1: in the middle of x..x+w; 2: ending at x+w. w 0: no limit. The width it took |
+| 53 | `vm_wrap` | the lines used |
+| 73 | `vm_panel` |  |
+| 76 | `vm_hero` | ---- pictures ---- |
+| 77 | `vm_pic` | h &lt; 0: the unknown one's |
+| 86 | `vm_how` |  |
+| 92 | `vm_name` | (the two Gandalfs told apart) |
+| 98 | `vm_side_name` |  |
+| 107 | `vm_cw` | ---- the players' cards' places (the mouse's too) ---- |
+| 108 | `vm_cx` | ---- the players' cards' places (the mouse's too) ---- |
+| 109 | `vm_cy` |  |
+| 110 | `vm_ch` |  |
+| 112 | `vm_gcols` | the arenas' pictures, larger than the characters': 5 across |
+| 113 | `vm_gpitch` | the arenas' pictures, larger than the characters': 5 across |
+| 114 | `vm_gcell` |  |
+| 117 | `vm_grid` | ---- the grid, and who is under the cursor ---- |
+| 150 | `vm_gallery` |  |
+| 168 | `vm_soldier_key` | the class's soldier (the pike's of Rohan has the warrior's look) |
+| 172 | `vm_class_name` |  |
+| 178 | `vm_conquest` |  |
+| 205 | `vm_card_conquest` |  |
+| 222 | `vm_ctrl` | who plays; small: the short name, for four cards |
+| 231 | `vm_card` |  |
+| 277 | `vm_label` | ---- the settings, and what the chosen one does ---- |
+| 295 | `vm_value` |  |
+| 321 | `vm_help` |  |
+| 367 | `vm_settings` |  |
+| 411 | `vm_class_page` | ---- the class page and the rules ---- |
+| 436 | `vm_rules` |  |
+| 469 | `vm_hint` | Y's, at the bottom left |
+| 481 | `vm_draw` |  |
 
-## `twotowers/src/options.c` (14)
+## `twotowers/src/menus.c` (8)
+
+| Line | Function | Comment |
+|---:|---|---|
+| 229 | `tt_menu_kb` |  |
+| 1341 | `pick_keep` |  |
+| 1425 | `tt_roster_allowed` | (2.0.6) may the roster be opened now: the ring up and nobody's choice made, none of our own presses under way; and whose * turn it is (0: one player) |
+| 1433 | `tt_roster_turn` |  |
+| 1677 | `p1s_now` | (test) the script's clock: TT_P1SCRIPT_SIM=1 the game's own steps (with TT_FAKE_FRAME_MS, the same frames at any speed of the machine) |
+| 3200 | `tt_svshop_eat` | (jefes22 SVSHOP2) Survival's shop open: player 1's presses go to the shop, not to his hero (X bought and swung, B closed and * rolled, the stick moved the row and the hero). The shop reads them raw (tt_svshop_raw); the game gets Start and the camera * stick o… |
+| 3201 | `tt_svshop_raw` |  |
+| 3212 | `svshop_filter` |  |
+
+## `twotowers/src/options.c` (17)
 
 | Line | Function | Comment |
 |---:|---|---|
@@ -57,22 +153,60 @@ Code inside `#if 0` is skipped (versus_conquest.inc starts with an archive of re
 | 827 | `cq3_class_name` |  |
 | 857 | `vs_villain_name` |  |
 | 982 | `cq19u_cursor` | CQ19U: pointer_frame owns the cursor each frame. Override only while the * CQ loading screen owns focus. Do not change the Win32 ShowCursor counter. |
-| 1006 | `tt_cq19u_loaded` |  |
-| 1429 | `vg_class_row` | (CQ3) simple Conquest's Class in the Camera row's place (hidden there) |
-| 1703 | `cqpick_on` | (CQPICK, 2026-12-20) the user: picking the class in a menu row is "muy cutre", he wants it "al iniciar la partida y que te * diga las cosas". Start Match in simple Conquest (the Class row shown) opens this page first, in the rules' place * (s_vg_help 2, so ev… |
-| 1707 | `cqpick_draw` |  |
-| 2295 | `vg_go` | (CQPICK) Start Match: the class page first; 1 when the page opened |
-| 2772 | `tt_tas_menu` | (TAS, versus_tas.inc) every choice of the menus a match is made from, as numbers: set 0 into w (their count returned), * 1 from it (n of them; a file with fewer leaves the rest). New ones go at the end |
-| 2790 | `tt_tas_ini` |  |
+| 1012 | `tt_cq19u_loaded` |  |
+| 1439 | `vg_class_row` | (CQ3) simple Conquest's Class in the Camera row's place (hidden there) |
+| 1462 | `vg_seven` | (2.0.6) a sixth row would run under the players' cards: 7 across at 48 |
+| 1463 | `vg_eight` | (2.0.6) the new page has two lines of text under the grid: 8 across, five rows at most |
+| 1496 | `vg_tex_have` | static uint32_t ro_tex_have(const char *vskey); /* (2.0.6, roster.inc) the campaign's select has made it already |
+| 1722 | `cqpick_on` | (CQPICK, 2026-12-20) the user: picking the class in a menu row is "muy cutre", he wants it "al iniciar la partida y que te * diga las cosas". Start Match in simple Conquest (the Class row shown) opens this page first, in the rules' place * (s_vg_help 2, so ev… |
+| 1726 | `cqpick_draw` |  |
+| 2316 | `vg_go` | (CQPICK) Start Match: the class page first; 1 when the page opened |
+| 2794 | `tt_tas_menu` | (TAS, versus_tas.inc) every choice of the menus a match is made from, as numbers: set 0 into w (their count returned), * 1 from it (n of them; a file with fewer leaves the rest). New ones go at the end |
+| 2817 | `tt_tas_ini` |  |
 
-## `twotowers/src/tt_hwatch.inc` (4)
+## `twotowers/src/roster.inc` (28)
 
 | Line | Function | Comment |
 |---:|---|---|
-| 9 | `hw_veh` |  |
-| 23 | `hw_set` |  |
-| 31 | `tt_hwatch` |  |
-| 39 | `tt_hwatch_jump` |  |
+| 18 | `ro_t` | the words: English, Spanish, German, Italian, French (no accents: the game's own fonts have none) |
+| 69 | `ro_index` |  |
+| 70 | `ro_vskey` | (the Versus list's name for him) |
+| 71 | `ro_name` | static const char *ro_vskey(int i) { return !strcmp(s_ro[i].key, "troll2") ? "yardtroll" : s_ro[i].key; } /* (the Versus list's name for him) |
+| 103 | `ro_up` | (open, a stall of the disc's must not shut it) |
+| 104 | `tt_roster_open` | static int ro_up(void) { return s_ro_t && (int32_t)((uint32_t)GetTickCount() - (uint32_t)s_ro_t) &lt; (s_ro_open ? 3000 : 400); } /* (open, a stall of the disc's must not shut it) |
+| 105 | `ro_count` | static int ro_up(void) { return s_ro_t && (int32_t)((uint32_t)GetTickCount() - (uint32_t)s_ro_t) &lt; (s_ro_open ? 3000 : 400); } /* (open, a stall of the disc's must not shut it) |
+| 106 | `ro_at` |  |
+| 112 | `ro_tex_ok` | #define RO_F256 0x09810629u /* 256 x 512 |
+| 113 | `ro_tex_make` | #define RO_F256 0x09810629u /* 256 x 512 |
+| 129 | `ro_tex_have` | static uint32_t s_ro_tex[RO_N + 1]; static signed char s_ro_tex_st[RO_N + 1]; /* [RO_N]: white |
+| 131 | `ro_tex` | static int s_ro_made; /* a picture made this frame: the next ones wait theirs, no hitch |
+| 147 | `ro_figure` |  |
+| 168 | `ro_el` | the Options page's elements as they are in the executable, until that page has been made |
+| 169 | `ro_quad` | the Options page's elements as they are in the executable, until that page has been made |
+| 177 | `ro_fill` |  |
+| 178 | `ro_frame` |  |
+| 199 | `ro_hint_y` | (co-op: its two lines are at 84 and 110) |
+| 200 | `ro_key` | what is pressed for it: the pad's button or the key |
+| 205 | `ro_draw_grid` |  |
+| 261 | `tt_roster_draw` | menus.c: after the character select's last element |
+| 283 | `tt_roster_filter` | the controller: the grid's while it is up, and Y on the select (any player's: menus.c has put them together) |
+| 300 | `ro_open_now` |  |
+| 307 | `ro_close` |  |
+| 308 | `ro_choose` |  |
+| 315 | `ro_group` |  |
+| 317 | `tt_roster_tick` | a frame (menus.c's tick) |
+| 346 | `tt_roster_mouse` | the pointer, in 640 x 480 (menus.c): 1 = ours |
+
+## `twotowers/src/tt_hwatch.inc` (6)
+
+| Line | Function | Comment |
+|---:|---|---|
+| 10 | `hw_veh` |  |
+| 24 | `hw_set` |  |
+| 32 | `tt_hwatch` |  |
+| 40 | `tt_hwatch_jump` |  |
+| 42 | `tt_hwatch` |  |
+| 43 | `tt_hwatch_jump` |  |
 
 ## `twotowers/src/twotowers_manual.c` (62)
 
@@ -87,59 +221,59 @@ Code inside `#if 0` is skipped (versus_conquest.inc starts with an archive of re
 | 2398 | `tt_fx_watch` |  |
 | 3219 | `svcombos_yes` | (SVCOMBOS, J38U 2026-12-21) Survival's combos were never the hero's: SV30's shop sold them one by one, so the * line below that gives Versus and Conquest every move left Survival out; then G8P (combos from the start, their power earned) * turned the shop's CO… |
 | 3475 | `tt_net_lockstep` | (2.1; TAS) online play: every machine the same game |
-| 4661 | `vs_lrn_on` | (VSLEARN, jefes38) the bot learns its strings: "currate la IA ... que sepan los ataques" (the user, 2026-12-21). Bots J35/J36: * one gap for every string (Hard 300 ms) and a blind pick from the style's list -- Gimli's YY taken whole most times, his AAY * brok… |
-| 4667 | `vs_lrn_hero` |  |
-| 4674 | `vs_lrn_note` | res 2 whole, 1 broken, 0 not taken |
-| 4698 | `vs_lrn_pick` | static int vs_br_on(void); /* (BOTREACH) below |
-| 4748 | `vs_cs_on` | (COMBOSYNC, J38U 2026-12-21) the game keeps ONE press: a third button given before it has taken the second * (its tracker still 0) writes over it, and the string breaks. J38U's traces, Gimli's AAY: all 6 broken had the Y in with the * tracker at 0, both whole… |
-| 4755 | `vs_cs_gate` | 0: press now, 1: wait, 2: the string is gone |
-| 4833 | `vs_br_on` | (BOTREACH, J38 2026-12-21) the bot fights in Survival and Conquest as in Versus. There it lets the stick go in * reach and through a string and turns to its foe before the first button; in SV and CQ it held the stick at him all along, * from 5.5 u: J38's AAY… |
-| 4839 | `vs_cpu_melee` |  |
-| 6340 | `cqx_arc_keys` | (CQVARN) player 1 the rohanarcher and Uruk01 made before him (his record not set yet): no archers were counted * and the archers made later came on top (n + n/5 of Rohan). Now counted all the same: his record will give them. And the count * a missing archer l… |
-| 6351 | `cqx_build_class` |  |
-| 6376 | `cqx_build_rohan` |  |
-| 6390 | `cqvar_build_archers` | (CQVAR) the first kept Uruk archer of Amon Hen's CQX: Rohan's archers from it |
-| 6406 | `cqvar_dress` | (CQVAR) Isengard's heavy Uruk-hai: every other kept swordsman of Amon Hen's CQX (not the Rohan soldiers' template, not * the archers or the bosses) is made wearing the urukhai hero heroes.c added (slot 2: Helm's Deep's Uruk-hai) in place of * the scout's mode… |
-| 6420 | `cqvar_undress` |  |
-| 6431 | `g5_take` | (G5) the Breached Wall's Rohan men, made from nothing (the user's "empty map" design, Gumpolas 2.0.4): the level has no Rohan * soldier, so player 1 of Rohan fought alone (0 allies) and one of Isengard against orcs turned Rohan (FIN10D) -- the "Aragorn" * who… |
-| 7885 | `coop_oc_weapons` | (CQCOPYWPN, 2026-12-22) the copies' own weapons, once a frame: the original's weapon out of their list, breaking, the original's * numbers. These three parts stood inside coop_threat_apply past its Conquest return, so in Conquest (nearly every soldier a copy)… |
-| 7918 | `coop_threat_apply` | after the game's arbitration: point each enemy at its top-threat player |
-| 9635 | `vs_put628` | (WARGPUT, 2026-12-22) one of the copies of an actor's place set by our own movers is +0x628: his brain's +0xE8, the brain right after a * body of 0x540. A warg's body is 0x560 long: the place landed on another field of his brain (+0xC8). For him the brain's +… |
-| 10571 | `tas_seed_modes` | (TAS, versus_tas.inc) |
-| 10579 | `vs_strip_on` | (STRIPC, Claude 19) cq_soldier asks this for every pair of soldiers each frame: the two switches read once, the mode * tests live. TT_VS_OLDSTRIPC=1: read on every call, as Codex 19 wrote it. |
-| 10590 | `vs_strip_actor` |  |
-| 10604 | `vs_strip_script` |  |
-| 10613 | `vs_strip_log` |  |
-| 10622 | `vs_strip_level` |  |
-| 11286 | `sv_cam_native` | return n == 1 ? w : -1; /* (two people: the Versus camera) |
-| 14820 | `tt_actor_rec` | (G4B) each character the loader builds and its placement record (+0x44: its model key), newest last: what a raised * Conquest hero wears (the Deeping Wall's variableFellowObj is the fellow the player did not pick) |
-| 16672 | `a9rt_on` |  |
-| 16673 | `a9rt_note` |  |
-| 16678 | `a9rt_dump` | the last 64 operations, oldest first; 6 dumps a run at most |
-| 16686 | `a9rt_pool_of` |  |
-| 16693 | `a9rt_pool_base` |  |
-| 16701 | `a9rt_gen_of` |  |
-| 16702 | `a9rt_live_order` |  |
-| 16704 | `a9rt_route_check` | 0 = the brain's own route; else the reason (a9rt_why) |
-| 16717 | `a9rt_conflict` | return 0; /* linked outside the wrapped makers: header and owner alone |
-| 16731 | `a9rt_endmark` | the route's 0x40 set by one of the wrapped functions |
-| 16737 | `a9rt_link` | after 0xB71B0/0xB72F0: order o of brain br, its route in br+0xC |
-| 16747 | `a9rt_sweep` | after a list pass: the linked entries retired or reused since |
-| 16762 | `a9rt_stats` |  |
-| 16773 | `sub_000C7860` | 0x000C7860: the pool's allocator (ecx = pool, no args, plain ret); eax = the entry, 0 when the pool is full |
-| 16787 | `sub_000C79B0` | 0x000C79B0: one list's pass (ecx = list: +4 head, +8 pool), retiring the entries marked 0x40 |
-| 16798 | `sub_000B64C0` | 0x000B64C0: makes a route (ret 40; [esp+4] = actor); eax = the route |
-| 16807 | `sub_000B71B0` | 0x000B71B0: an order after a target (ret 36; [esp+4] brain, [esp+8] target, byte [esp+0x14] = with a route). With a * route it marks the brain's old route 0x40 unchecked: checked first, a foreign one unlinked instead of marked |
-| 16820 | `sub_000B72F0` | 0x000B72F0: an order after a position (ret 48; [esp+4] brain); with a route it overwrites br+0xC (the old one not marked) |
-| 16830 | `sub_000B7420` | 0x000B7420: an order's step (ret 4; [esp+4] = order, brain = order+0x18). It marks/clears brain+0xC on its timer * (0xB7440..), copies the actor's and the target's positions into route+0x14/+0x24 at 0xB7751 and marks route and order * at its end (0xB7A6A). (C… |
-| 20488 | `a9dr_enabled` | guards sub_00052090_gen puts in front of its own three lists (R5:20154-20158,20200-20203,20239-20242) and no * check at all against the 36-group table (0x18F018; confirmed by reading the header addresses themselves: * 0x18F01C,0x18F0AC,0x18F13C,0x18F1CC,0x18F… |
-| 20497 | `a9dr_vbucket` | static int a9dr_grpfull_warned; /* one-shot: the 36-group table reached its structural limit |
-| 20498 | `a9dr_note` | static int a9dr_grpfull_warned; /* one-shot: the 36-group table reached its structural limit |
-| 20512 | `a9dr_log` |  |
-| 20531 | `sub_0004FCD0` |  |
-| 20558 | `sub_00052090` |  |
-| 20642 | `sub_00052230` |  |
-| 20661 | `sub_00051B20` |  |
+| 4662 | `vs_lrn_on` | (VSLEARN, jefes38) the bot learns its strings: "currate la IA ... que sepan los ataques" (the user, 2026-12-21). Bots J35/J36: * one gap for every string (Hard 300 ms) and a blind pick from the style's list -- Gimli's YY taken whole most times, his AAY * brok… |
+| 4668 | `vs_lrn_hero` |  |
+| 4675 | `vs_lrn_note` | res 2 whole, 1 broken, 0 not taken |
+| 4699 | `vs_lrn_pick` | static int vs_br_on(void); /* (BOTREACH) below |
+| 4749 | `vs_cs_on` | (COMBOSYNC, J38U 2026-12-21) the game keeps ONE press: a third button given before it has taken the second * (its tracker still 0) writes over it, and the string breaks. J38U's traces, Gimli's AAY: all 6 broken had the Y in with the * tracker at 0, both whole… |
+| 4756 | `vs_cs_gate` | 0: press now, 1: wait, 2: the string is gone |
+| 4834 | `vs_br_on` | (BOTREACH, J38 2026-12-21) the bot fights in Survival and Conquest as in Versus. There it lets the stick go in * reach and through a string and turns to its foe before the first button; in SV and CQ it held the stick at him all along, * from 5.5 u: J38's AAY… |
+| 4840 | `vs_cpu_melee` |  |
+| 6341 | `cqx_arc_keys` | (CQVARN) player 1 the rohanarcher and Uruk01 made before him (his record not set yet): no archers were counted * and the archers made later came on top (n + n/5 of Rohan). Now counted all the same: his record will give them. And the count * a missing archer l… |
+| 6352 | `cqx_build_class` |  |
+| 6377 | `cqx_build_rohan` |  |
+| 6391 | `cqvar_build_archers` | (CQVAR) the first kept Uruk archer of Amon Hen's CQX: Rohan's archers from it |
+| 6407 | `cqvar_dress` | (CQVAR) Isengard's heavy Uruk-hai: every other kept swordsman of Amon Hen's CQX (not the Rohan soldiers' template, not * the archers or the bosses) is made wearing the urukhai hero heroes.c added (slot 2: Helm's Deep's Uruk-hai) in place of * the scout's mode… |
+| 6421 | `cqvar_undress` |  |
+| 6432 | `g5_take` | (G5) the Breached Wall's Rohan men, made from nothing (the user's "empty map" design, Gumpolas 2.0.4): the level has no Rohan * soldier, so player 1 of Rohan fought alone (0 allies) and one of Isengard against orcs turned Rohan (FIN10D) -- the "Aragorn" * who… |
+| 7886 | `coop_oc_weapons` | (CQCOPYWPN, 2026-12-22) the copies' own weapons, once a frame: the original's weapon out of their list, breaking, the original's * numbers. These three parts stood inside coop_threat_apply past its Conquest return, so in Conquest (nearly every soldier a copy)… |
+| 7919 | `coop_threat_apply` | after the game's arbitration: point each enemy at its top-threat player |
+| 9636 | `vs_put628` | (WARGPUT, 2026-12-22) one of the copies of an actor's place set by our own movers is +0x628: his brain's +0xE8, the brain right after a * body of 0x540. A warg's body is 0x560 long: the place landed on another field of his brain (+0xC8). For him the brain's +… |
+| 10572 | `tas_seed_modes` | (TAS, versus_tas.inc) |
+| 10580 | `vs_strip_on` | (STRIPC, Claude 19) cq_soldier asks this for every pair of soldiers each frame: the two switches read once, the mode * tests live. TT_VS_OLDSTRIPC=1: read on every call, as Codex 19 wrote it. |
+| 10591 | `vs_strip_actor` |  |
+| 10605 | `vs_strip_script` |  |
+| 10614 | `vs_strip_log` |  |
+| 10623 | `vs_strip_level` |  |
+| 11287 | `sv_cam_native` | return n == 1 ? w : -1; /* (two people: the Versus camera) |
+| 14821 | `tt_actor_rec` | (G4B) each character the loader builds and its placement record (+0x44: its model key), newest last: what a raised * Conquest hero wears (the Deeping Wall's variableFellowObj is the fellow the player did not pick) |
+| 16673 | `a9rt_on` |  |
+| 16674 | `a9rt_note` |  |
+| 16679 | `a9rt_dump` | the last 64 operations, oldest first; 6 dumps a run at most |
+| 16687 | `a9rt_pool_of` |  |
+| 16694 | `a9rt_pool_base` |  |
+| 16702 | `a9rt_gen_of` |  |
+| 16703 | `a9rt_live_order` |  |
+| 16705 | `a9rt_route_check` | 0 = the brain's own route; else the reason (a9rt_why) |
+| 16718 | `a9rt_conflict` | return 0; /* linked outside the wrapped makers: header and owner alone |
+| 16732 | `a9rt_endmark` | the route's 0x40 set by one of the wrapped functions |
+| 16738 | `a9rt_link` | after 0xB71B0/0xB72F0: order o of brain br, its route in br+0xC |
+| 16748 | `a9rt_sweep` | after a list pass: the linked entries retired or reused since |
+| 16763 | `a9rt_stats` |  |
+| 16774 | `sub_000C7860` | 0x000C7860: the pool's allocator (ecx = pool, no args, plain ret); eax = the entry, 0 when the pool is full |
+| 16788 | `sub_000C79B0` | 0x000C79B0: one list's pass (ecx = list: +4 head, +8 pool), retiring the entries marked 0x40 |
+| 16799 | `sub_000B64C0` | 0x000B64C0: makes a route (ret 40; [esp+4] = actor); eax = the route |
+| 16808 | `sub_000B71B0` | 0x000B71B0: an order after a target (ret 36; [esp+4] brain, [esp+8] target, byte [esp+0x14] = with a route). With a * route it marks the brain's old route 0x40 unchecked: checked first, a foreign one unlinked instead of marked |
+| 16821 | `sub_000B72F0` | 0x000B72F0: an order after a position (ret 48; [esp+4] brain); with a route it overwrites br+0xC (the old one not marked) |
+| 16831 | `sub_000B7420` | 0x000B7420: an order's step (ret 4; [esp+4] = order, brain = order+0x18). It marks/clears brain+0xC on its timer * (0xB7440..), copies the actor's and the target's positions into route+0x14/+0x24 at 0xB7751 and marks route and order * at its end (0xB7A6A). (C… |
+| 20489 | `a9dr_enabled` | guards sub_00052090_gen puts in front of its own three lists (R5:20154-20158,20200-20203,20239-20242) and no * check at all against the 36-group table (0x18F018; confirmed by reading the header addresses themselves: * 0x18F01C,0x18F0AC,0x18F13C,0x18F1CC,0x18F… |
+| 20498 | `a9dr_vbucket` | static int a9dr_grpfull_warned; /* one-shot: the 36-group table reached its structural limit |
+| 20499 | `a9dr_note` | static int a9dr_grpfull_warned; /* one-shot: the 36-group table reached its structural limit |
+| 20513 | `a9dr_log` |  |
+| 20532 | `sub_0004FCD0` |  |
+| 20559 | `sub_00052090` |  |
+| 20643 | `sub_00052230` |  |
+| 20662 | `sub_00051B20` |  |
 
 ## `twotowers/src/versus_aim.inc` (10)
 
@@ -1111,39 +1245,39 @@ Code inside `#if 0` is skipped (versus_conquest.inc starts with an archive of re
 
 | Line | Function | Comment |
 |---:|---|---|
-| 44 | `tas_ms` |  |
-| 45 | `tas_play_screen` |  |
-| 48 | `tas_key` | the header's "k=" value, or NULL |
-| 54 | `tas_key_u` |  |
-| 55 | `tas_load` |  |
-| 76 | `tas_exe_id` | the exe's file summed up (its link stamp is 0): another sum is another build |
-| 84 | `tas_dir` |  |
-| 92 | `tas_add` |  |
-| 93 | `tas_open` |  |
-| 126 | `tas_f32` | ---- one step's record ---- |
-| 127 | `tas_u32` | ---- one step's record ---- |
-| 129 | `tas_predict` | the clock word k as the game makes it from those before it in tas_order: only the ones not so are written |
-| 137 | `tas_write` |  |
-| 150 | `tas_take` |  |
-| 151 | `tas_read` | 0: no whole record left |
-| 166 | `tas_init` | ---- the state ---- |
-| 178 | `tt_tas_active` |  |
-| 179 | `tt_tas_on` |  |
-| 180 | `tt_tas_entry` |  |
-| 181 | `tas_seeds` |  |
-| 190 | `tas_end` |  |
-| 206 | `tas_arm` | a match chosen, before it is set up (sub_000D1C10) |
-| 222 | `tas_enter` |  |
-| 237 | `tas_step` | once a step, before its times |
-| 262 | `tas_times` | the clock's words, once the game has made them |
-| 269 | `tas_clock` | the sim clock's part of this step: 1 when it is ours |
-| 277 | `tas_fake` | (test) TT_TAS_FAKEPAD=1: a hand on player 1's pad while recording, never the same twice; a pause at 40 s |
-| 291 | `tas_pad_filter` |  |
-| 313 | `tas_pad_hook` |  |
-| 326 | `tas_cam_cut` | ---- the camera's search, cut by the real time: at the same view again. k views tried, late: over its time ---- |
-| 332 | `tas_cam_done` |  |
-| 340 | `tas_hash_due` | ---- the check: the characters' state every 16 steps ---- |
-| 341 | `tas_hash` | ---- the check: the characters' state every 16 steps ---- |
+| 49 | `tas_ms` |  |
+| 50 | `tas_play_screen` |  |
+| 53 | `tas_key` | the header's "k=" value, or NULL |
+| 59 | `tas_key_u` |  |
+| 60 | `tas_load` |  |
+| 81 | `tas_exe_id` | the exe's file summed up (its link stamp is 0): another sum is another build |
+| 89 | `tas_dir` |  |
+| 97 | `tas_add` |  |
+| 98 | `tas_open` |  |
+| 137 | `tas_f32` | ---- one step's record ---- |
+| 138 | `tas_u32` | ---- one step's record ---- |
+| 140 | `tas_predict` | the clock word k as the game makes it from those before it in tas_order: only the ones not so are written |
+| 148 | `tas_write` |  |
+| 161 | `tas_take` |  |
+| 162 | `tas_read` | 0: no whole record left |
+| 177 | `tas_init` | ---- the state ---- |
+| 189 | `tt_tas_active` |  |
+| 190 | `tt_tas_on` |  |
+| 191 | `tt_tas_entry` |  |
+| 192 | `tas_seeds` |  |
+| 201 | `tas_end` |  |
+| 217 | `tas_arm` | a match chosen, before it is set up (sub_000D1C10) |
+| 233 | `tas_enter` |  |
+| 248 | `tas_step` | once a step, before its times |
+| 273 | `tas_times` | the clock's words, once the game has made them |
+| 280 | `tas_clock` | the sim clock's part of this step: 1 when it is ours |
+| 288 | `tas_fake` | (test) TT_TAS_FAKEPAD=1: a hand on player 1's pad while recording, never the same twice; a pause at 40 s |
+| 302 | `tas_pad_filter` |  |
+| 324 | `tas_pad_hook` |  |
+| 337 | `tas_cam_cut` | ---- the camera's search, cut by the real time: at the same view again. k views tried, late: over its time ---- |
+| 343 | `tas_cam_done` |  |
+| 351 | `tas_hash_due` | ---- the check: the characters' state every 16 steps ---- |
+| 352 | `tas_hash` | ---- the check: the characters' state every 16 steps ---- |
 
 ## `twotowers/src/versus_walkdump.inc` (28)
 

@@ -252,6 +252,9 @@ static Skin s_skins[] = {
 #define MENU_ANIM_KEY 1u
 #define UPG_FIG_KEY 9u   /* the upgrade screen's 3D figure (upgbigi.BFF: mesh 1050 / texture 1150 key 9) */
 #define MENU_SWORD_KEY 2u      /* Aragorn's sword in the character select (types 1200/1250) */       /* the character select's Aragorn: the guests' moves there */
+#define IS_TROLL(k) ((k) == SK_TROLL || (k) == SK_TROLL2)
+#define SKIN_ANIM_SRC(g) ((g) == SK_TROLL2 ? W("04BALIN1.bfa") : s_skins[g].src)   /* (2.0.6) Fangorn's troll moves with the cave troll's set: it is in that level's archive, not in his own */
+#define SKIN_COMPOSE(g) ((g) == SK_TROLL2 ? SK_TROLL + 1 : (g) + 1)                  /* and with all the cave troll's own rules */
 #define N_SEL 7                /* in the carousel (the character select, its menus, voices there, unlocks, records): the seven guests (1.9.9: Saruman is Versus-only again, a playtest) */
 #define N_EXTRA 28             /* (1.9.9: 15 with the other troll, player 2's in Troll Battle; 16 with the Ent; B14: 17 with the Uruk-hai; B15: 18 with the archer; B17: 20 with the Rohirrim) */ /* the guests: those and Versus' own seven (1.9.9: the cave troll, the Uruk captain, Saruman, the elven warrior; the Nazgul, the shield orc, Eomer) */
 #define SK_TROLL 9             /* the cave troll's skin (heroes_weapon_profile.h and the build's troll patches name 9 too) */
@@ -945,12 +948,13 @@ static const char *pool_list(int g, int cls)
              * A again and again showed the same cut: his own 104 (a swing of his heavy chain) after it */
     }
     /* (2.0.6) two of their light swings were none: Lurtz's 74 puts his sword away and the Berserker's 104 is a stop, so
-     * every other blow of a chain hit nobody. Real swings of theirs instead; Saruman gains his quick staff strike, the
+     * every other blow of a chain hit nobody. Real swings of theirs instead; Saruman gains his quick staff strike
+     * (not his 64 whole: Orthanc's rise off the ground, a second in the air with the robe's inside showing), the
      * Uruk captain his two-handed cuts. A clip missing from a set gives way to the next of the list (pool_pick) */
     if (extras2_on() && (cls == AC_SPEED || cls == AC_FIERCE)) {
         static const struct { const char *n, *speed, *fierce; } X[] = {
             { "lurtz", "45,69", "43,69" }, { "uruk", "41,43,69", "43,69" },
-            { "saruman", "64,62,119", "65,66" }, { "urukcap", "41,69", "172,43,69" } };
+            { "saruman", "62,119", "65,66" }, { "urukcap", "41,69", "172,43,69" } };
         size_t i;
         for (i = 0; i < sizeof X / sizeof X[0]; i++) if (!strcmp(X[i].n, s_pools[g].name)) return cls == AC_SPEED ? X[i].speed : X[i].fierce;
     }
@@ -2904,6 +2908,9 @@ static void char_db_patch(unsigned char *o, const unsigned char *t, size_t tl, s
         { "gandalfwhite", 0x056A06A4u, 1400 },     /* the White: less life than the Grey, harder to move */
         { "gandalfwhite", 0xF3023D1Du, 480 },
         { "gandalfwhite", 0x2DD1F42Bu, 0x45DAC000u },   /* 7000.0f */
+        { "troll2", 0x056A06A4u, 1750 },           /* Fangorn's troll: the cave troll's numbers */
+        { "troll2", 0xF3023D1Du, 550 },
+        { "troll2", 0x2DD1F42Bu, 0x461C4000u },
     };
     if (sk < 0 || sk >= N_SKINS) return;
     if (!res_find(t, tl, 0, 910, &a, &e2, &ty) || e2 > len || e2 - a < 0x30 || memcmp(o + a, "DBDB", 4)) { if (getenv("TT_TESTHP")) tt_dbg("[HEROES]   (testing) no record: %d %X %X\n", res_find(t, tl, 0, 910, &a, &e2, &ty), a, e2); return; }
@@ -3264,9 +3271,9 @@ static int build_file(const char *target, const Add *adds, int nadds, const char
     memcpy(o, t, n);
     char_db_patch(o, t, tl, n, s_build_skin);
     weapon_db_patch(o, t, tl, n, s_build_skin);
-    if(s_build_skin==SK_TROLL&&!troll_weapon_db_patch(o,t,tl,n))goto done;
-    if (s_build_skin == SK_TROLL || (s_coop_skin && (s_playas == SK_TROLL || s_playas == SK_TROLL2))) troll_log_patch(o, t, n);
-    if(s_build_skin==SK_TROLL&&!troll_weapon_damage_patch(o,t,tl,n))tt_dbg("[TROLL-NPC] dano del arma sin cambiar (DB inesperada)\n");
+    if(IS_TROLL(s_build_skin)&&!troll_weapon_db_patch(o,t,tl,n))goto done;
+    if (IS_TROLL(s_build_skin) || (s_coop_skin && (s_playas == SK_TROLL || s_playas == SK_TROLL2))) troll_log_patch(o, t, n);
+    if(IS_TROLL(s_build_skin)&&!troll_weapon_damage_patch(o,t,tl,n))tt_dbg("[TROLL-NPC] dano del arma sin cambiar (DB inesperada)\n");
     if (!s_coop_skin || (s_build_skin == s_guest && G8(HERO_BYTE) == 4)) hud_ammo_patch(o, t, tl, s_build_skin, target);   /* (2.1) player 1 the guest himself (hero 4): hero 4's
         * guest is kept after player 1 picks a retail hero, and a level built for player 2 as that guest (Sauron last played) put his icon on player 1's HUD, a playtest */   /* (player 1 a guest: his own icon) */   /* (co-op: the HUD's icon is player 1's; player 2's is his own texture, tt_coop_p2_ammo_pixels) */
     pos = n;
@@ -3996,9 +4003,55 @@ static void fig_turn(float *X, float *Nv, uint32_t a, uint32_t b, const float *G
 static float s_fig_hx, s_fig_hy, s_fig_hgt; static int s_fig_head_ok;
 static uint32_t *figure_render_wh(int g, int W, int H);
 static uint32_t *figure_render(int g) { return figure_render_wh(g, 128, 256); }
+static uint32_t *bust_tex(const unsigned char *T, size_t tl, int *w, int *h);   /* heroes_busts.inc, as the next: they know the retail heroes' files too */
+static int bust_find(const unsigned char *f, size_t fl, uint32_t key, int type, uint32_t *off, uint32_t *end);
+/* a mesh of several parts (the retail heroes': the arms are one of their own) made one: every part's vertices, their bones by number,
+ * and the strips joined. NULL: it has one part, or is not as expected. */
+static unsigned char *fig_one_part(const unsigned char *M, size_t ml)
+{
+    uint32_t np, at, k, i, tv = 0, ti = 0, pat[8], cnt[8], base[8], nvi = 0, vo; unsigned char *o; uint16_t *ix;
+    if (ml < 0x54 || (np = rd32(M, 0x2C)) < 2 || np > 8) return NULL;
+    for (k = 0, at = 0x30; k < np; k++) {
+        uint32_t c, ni;
+        if (at + 0x24 > ml) return NULL;
+        c = rd32(M, at + 0x20); ni = rd32(M, at + 0x18);
+        if (c > 256 || at + 0x24 + 2 * c > ml || ni > 65536u || (uint64_t)at + 0x1C + rd32(M, at + 0x1C) + (uint64_t)ni * 2 > ml) return NULL;
+        pat[k] = at; cnt[k] = rd32(M, at); base[k] = tv;
+        if (k && (at + 4 + rd32(M, at + 8) == 0x34 + rd32(M, 0x38) || (uint64_t)at + 4 + rd32(M, at + 8) + (uint64_t)cnt[k] * 48 > ml)) { cnt[k] = 0; base[k] = 0; }   /* (the first one's vertices) */
+        else { if ((uint64_t)at + 4 + rd32(M, at + 8) + (uint64_t)cnt[k] * 48 > ml) return NULL; tv += cnt[k]; }
+        if (tv > 65535u) return NULL;
+        ti += ni + 4;
+        at = (at + 0x24 + 2 * c + 3) & ~3u;
+    }
+    vo = 0x54 + 512;
+    if (!(o = (unsigned char *)calloc(1, vo + (size_t)tv * 48 + (size_t)ti * 2))) return NULL;
+    memcpy(o, M, 0x30);
+    for (i = 0; i < 256; i++) { o[0x54 + 2 * i] = (unsigned char)i; o[0x54 + 2 * i + 1] = (unsigned char)i; }
+    ix = (uint16_t *)(o + vo + (size_t)tv * 48);
+    for (k = 0; k < np; k++) {
+        const unsigned char *src = M + pat[k] + 4 + rd32(M, pat[k] + 8), *in = M + pat[k] + 0x1C + rd32(M, pat[k] + 0x1C); int s2b[256]; uint32_t c = rd32(M, pat[k] + 0x20), ni = rd32(M, pat[k] + 0x18), lim = cnt[k] ? cnt[k] : cnt[0];
+        for (i = 0; i < 256; i++) s2b[i] = -1;
+        for (i = 0; i < c; i++) s2b[M[pat[k] + 0x24 + 2 * i + 1]] = M[pat[k] + 0x24 + 2 * i];
+        for (i = 0; i < cnt[k]; i++) {
+            unsigned char *v = o + vo + (size_t)(base[k] + i) * 48; int j; float sl, w;
+            memcpy(v, src + (size_t)i * 48, 48);
+            for (j = 0; j < 2; j++) {
+                memcpy(&sl, v + 32 + 8 * j, 4); memcpy(&w, v + 36 + 8 * j, 4);
+                if (sl >= 0 && sl < 768 && s2b[(int)(sl + .5f) / 3] >= 0) sl = 3.0f * (float)s2b[(int)(sl + .5f) / 3]; else { sl = 0; w = 0; }
+                memcpy(v + 32 + 8 * j, &sl, 4); memcpy(v + 36 + 8 * j, &w, 4);
+            }
+        }
+        if (ni < 3) continue;
+        if (nvi) { uint16_t last = ix[nvi - 1], first = (uint16_t)(base[k] + (rd16(in, 0) < lim ? rd16(in, 0) : 0)); ix[nvi++] = last; if (nvi & 1) ix[nvi++] = last; ix[nvi++] = first; if (nvi & 1) ix[nvi++] = first; }
+        for (i = 0; i < ni; i++) { uint32_t q = rd16(in, 2 * i); ix[nvi++] = (uint16_t)(base[k] + (q < lim ? q : 0)); }
+    }
+    { uint32_t q[9] = { tv, 0, vo - 0x34, 0, 0, 0, nvi, vo + tv * 48 - 0x4C, 256 }; memcpy(o + 0x30, q, 36); }
+    return o;
+}
 static uint32_t *figure_render_wh(int g, int W, int H)
 {
     char hp[700];
+    unsigned char *one = NULL;
     unsigned char *f, *wf = NULL, *mov = NULL, *tov = NULL;
     const unsigned char *M, *TX, *P = NULL;
     size_t fl, wl = 0, ml, txl, movl = 0, tovl = 0;
@@ -4011,12 +4064,18 @@ static uint32_t *figure_render_wh(int g, int W, int H)
     int par[256], slot2bone[256];
     const char *ws; uint32_t wm, wt;
     if (!host_path(s_skins[g].src, hp, sizeof hp) || !(f = read_all(hp, &fl))) return NULL;
-    if (!res_find(f, fl, s_skins[g].mesh, 100, &mo, &me, &ty) || !res_find(f, fl, s_skins[g].anim, 150, &ao, &ae, &ty)
-        || !res_find(f, fl, s_skins[g].tex, 300, &to, &te, &ty)) { free(f); return NULL; }
+    if (!bust_find(f, fl, s_skins[g].mesh, 100, &mo, &me) || !bust_find(f, fl, s_skins[g].tex, 300, &to, &te)) { free(f); return NULL; }
+    if (!bust_find(f, fl, s_skins[g].anim, 150, &ao, &ae)) {   /* (Fangorn's troll moves with the cave troll's set: Balin's Tomb's, put after his own file) */
+        size_t bl = 0; unsigned char *bf = host_path(W("04BALIN1.bfa"), hp, sizeof hp) ? read_all(hp, &bl) : NULL, *nf = NULL;
+        if (bf && bust_find(bf, bl, s_skins[g].anim, 150, &ao, &ae) && (nf = (unsigned char *)realloc(f, fl + (ae - ao))) != NULL) { f = nf; memcpy(f + fl, bf + ao, ae - ao); ae = (uint32_t)fl + (ae - ao); ao = (uint32_t)fl; }
+        free(bf);
+        if (!nf) { free(f); return NULL; }
+    }
     /* his model and texture as he plays (Boromir's with his shield) */
     M = f + mo; ml = me - mo; TX = f + to; txl = te - to;
     if ((mov = res_override(f, fl, s_skins[g].mesh, &movl)) != NULL) { M = mov; ml = movl; }
     if ((tov = res_override(f, fl, s_skins[g].tex, &tovl)) != NULL) { TX = tov; txl = tovl; }
+    if ((one = fig_one_part(M, ml)) != NULL) { M = one; ml = 0x54 + 512 + (size_t)rd32(M, 0x30) * 48 + (size_t)rd32(M, 0x48) * 2; }
     /* skeleton: parents and bind positions */
     nb = rd32(f, ao + 0x48); mo2 = rd32(f, ao + 0x4C); po = rd32(f, ao + 0x50);
     if (nb > 256) goto fail;
@@ -4051,7 +4110,7 @@ static uint32_t *figure_render_wh(int g, int W, int H)
     }
     X = (float *)malloc((vc + nw + 1) * 3 * sizeof(float)); Nv = (float *)malloc((vc + nw + 1) * 3 * sizeof(float)); UV = (float *)malloc((vc + nw + 1) * 2 * sizeof(float));
     img = (uint32_t *)calloc(W * H, 4); zb = (float *)malloc(W * H * sizeof(float));
-    tex = fig_tex(TX, txl, &tw, &th);
+    tex = bust_tex(TX, txl, &tw, &th);
     if (!X || !Nv || !UV || !tex || !img || !zb) goto fail;
     for (i = 0; i < vc; i++) { memcpy(X + 3 * i, M + vo + i * 48, 12); memcpy(Nv + 3 * i, M + vo + i * 48 + 12, 12); memcpy(UV + 2 * i, M + vo + i * 48 + 24, 8); }
     if (nw) {   /* the hand's bind matrix (rows; the last its place) */
@@ -4076,7 +4135,8 @@ static uint32_t *figure_render_wh(int g, int W, int H)
          * bind pose with the arms swung down, which lost arms into the body
          * and cut off heads (TT_FIGBIND the old way) */
         const unsigned char *S = f + ao; size_t sl2 = ae - ao;
-        int pk = -1, nbp; uint32_t ns = rd16(S, 6), atab = rd32(S, 0x10);
+        int pk = !strcmp(s_skins[g].name, "saruman") ? 34 : -1, nbp;   /* (his robe's sleeves, bound wide open, made him small) */
+        uint32_t ns = rd16(S, 6), atab = rd32(S, 0x10);
         static float PP[128][3]; static Quat BW[128], BLq[128]; static int bpar[128]; float BT[128][3];
         /* (1.7.2) the bind pose with the arms lowered, for all: each one's
          * first moment of a motion of his own stood him mid-stride or
@@ -4136,6 +4196,10 @@ static uint32_t *figure_render_wh(int g, int W, int H)
             if (hand < 0) continue;
             for (b = hand; b >= 0 && fabsf(bp[b][0]) >= 0.2f; b = par[b]) sh = b;
             if (sh < 0) continue;
+            {   /* only as far as is left to go: the retail heroes are bound with theirs half down already (more, and they went into the body) */
+                float dn = atan2f(bp[sh][2] - bp[hand][2], fabsf(bp[hand][0] - bp[sh][0]));
+                if (dn > 0.0f) { ang = (dn < 1.15f ? 1.15f - dn : 0.0f) * side; cs = cosf(ang); sn = sinf(ang); }
+            }
             memset(inarm, 0, sizeof inarm);
             for (b = 0; b < (int)nb; b++) { int q = b; while (q >= 0 && q != sh) q = par[q]; if (q == sh) inarm[b] = 1; }
             for (i = 0; i < vc + (nw ? nw + 1 : 0); i++) {
@@ -4165,6 +4229,13 @@ static uint32_t *figure_render_wh(int g, int W, int H)
         }
         t[0] = (G[0] > 0 ? 1 : -1) * (beam ? 0.05f : 0.45f); t[1] = beam ? 0.0f : -0.35f; t[2] = beam ? 1.0f : -1.0f;
         l = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]); if (l > 0) for (k = 0; k < 3; k++) d[k] /= l;
+        if (!beam && l > 0) {   /* a long blade: its tip kept off the ground, held more to the front (it went under his feet, and he was drawn small to fit it) */
+            float fl = 1e9f, dn, r;
+            for (i = 1; i < vc; i++) if (X[3 * i + 2] < fl) fl = X[3 * i + 2];
+            dn = (G[2] - fl - 0.05f) / l; r = 0.869f;   /* (r: t's own share down) */
+            if (dn < 0.0f) dn = 0.0f;
+            if (dn < r) { float h = sqrtf(1.0f - dn * dn); t[0] = (G[0] > 0 ? 1 : -1) * 0.40f * h; t[1] = -0.9165f * h; t[2] = -dn; }
+        }
         l = sqrtf(t[0] * t[0] + t[1] * t[1] + t[2] * t[2]); for (k = 0; k < 3; k++) t[k] /= l;
         ax[0] = d[1] * t[2] - d[2] * t[1]; ax[1] = d[2] * t[0] - d[0] * t[2]; ax[2] = d[0] * t[1] - d[1] * t[0];
         sn = sqrtf(ax[0] * ax[0] + ax[1] * ax[1] + ax[2] * ax[2]); cs = d[0] * t[0] + d[1] * t[1] + d[2] * t[2];
@@ -4220,10 +4291,10 @@ static uint32_t *figure_render_wh(int g, int W, int H)
         if (nw) fig_strip(&v, P + pa + pioff, pinb / 2, vc, nw, X, Nv, UV, wtex, wtw, wth);
     }
     tt_dbg("[HEROES] %s: his figure for the upgrades, %u vertices of weapon on bone %d\n", s_skins[g].name, nw, hb);
-    free(X); free(Nv); free(UV); free(tex); free(wtex); free(zb); free(bp); free(wf); free(mov); free(tov); free(f);
+    free(X); free(Nv); free(UV); free(tex); free(wtex); free(zb); free(bp); free(wf); free(mov); free(tov); free(one); free(f);
     return img;
 fail:
-    free(X); free(Nv); free(UV); free(tex); free(wtex); free(zb); free(img); free(bp); free(wf); free(mov); free(tov); free(f);
+    free(one); free(X); free(Nv); free(UV); free(tex); free(wtex); free(zb); free(img); free(bp); free(wf); free(mov); free(tov); free(f);
     return NULL;
 }
 /* the figure into the file image t (keys 0x36 top, 0x37 bottom), if it has them */
@@ -4508,6 +4579,7 @@ static const char *upg_redirect(const char *xp, const char *base)
          * way). Lurtz keeps the old way: on his own he is too tall for the screen. */
         const int figremap = getenv("TT_FIGREMAP") != NULL;   /* (1.7.2: Lurtz too, on his own skeleton: re-rigged onto Isildur's his legs ran into one) */
         if (figremap) { a[0].map = s_skins[g].map; a[0].nmap = s_skins[g].nmap; }
+        else if (g == SK_TROLL2) { a[0].map = s_map_fang2cave; a[0].nmap = 56; }
         else { a[0].map = s_idmap; a[0].nmap = 256; }
         a[1].src = s_skins[g].src; a[1].src_key = s_skins[g].tex; a[1].type = 1150; a[1].key = UPG_FIG_KEY;
         if (skin_weapon(g, 1, &ws, &wm, &wt) && wm != EMPTY_PROP_KEY && !getenv("TT_NOMENUWEAPON")) {   /* his weapon in the figure's hand (Isildur's sword, key 10) */
@@ -4515,7 +4587,7 @@ static const char *upg_redirect(const char *xp, const char *base)
             a[3].src = ws; a[3].src_key = wt; a[3].type = 1250; a[3].key = UPG_FIG_KEY + 1; a[3].tint = s_skins[g].glow && !getenv("TT_NOTINT");
             na = 4;
         }
-        if (!figremap) { a[na].src = s_skins[g].src; a[na].src_key = s_skins[g].anim; a[na].type = 1100; a[na].key = UPG_FIG_KEY; a[na].compose = g + 1; na++; }
+        if (!figremap) { a[na].src = SKIN_ANIM_SRC(g); a[na].src_key = s_skins[g].anim; a[na].type = 1100; a[na].key = UPG_FIG_KEY; a[na].compose = SKIN_COMPOSE(g); na++; }
         s_remap_noshadow = 1; s_compose_menu = 1; s_compose_hkey = UPG_FIG_KEY;
         f = NULL;
         if (!build_file(tmp, a, na, out)) { s_remap_noshadow = 0; s_compose_menu = 0; s_compose_hkey = MENU_ANIM_KEY; remove(tmp); tt_dbg("[HEROES] could not build %s\n", out); return NULL; }
@@ -5680,7 +5752,8 @@ static const char *redirect(const char *xp)
                      { s_skins[sk].src, s_skins[sk].anim, 150, PLAYER_KEY(s_skins[sk].anim), NULL, 0 } };
         char sub[160]; int ymask = 0;
         int na = (s_skins[sk].map && !nat && !getenv("TT_ADDANIM")) ? 2 : 3;
-        if (nat) { a[0].map = s_idmap; a[0].nmap = 256; if (sk < N_EXTRA) a[2].compose = sk + 1; }   /* (a retail hero's set is whole: nothing composed) */
+        if (nat) { a[0].map = s_idmap; a[0].nmap = 256; if (sk < N_EXTRA) a[2].compose = SKIN_COMPOSE(sk); }   /* (a retail hero's set is whole: nothing composed) */
+        if (nat && sk == SK_TROLL2) { a[0].map = s_map_fang2cave; a[0].nmap = 56; a[2].src = SKIN_ANIM_SRC(sk); }   /* (2.0.6) player 1 as Fangorn's troll */
         if (sk == SK_TROLL && (sk == LVG ? yard_on(0) : p2only && yard_on(1))) {   /* (B18) the yard troll's look */
             a[0].src = a[1].src = YARD_SRC; a[0].src_key = YARD_MESH; a[1].src_key = YARD_TEX; ymask |= sk == LVG ? 1 : 2;
             tt_dbg("[HEROES] player %d: the yard troll's model and texture\n", sk == LVG ? 1 : 2);
@@ -5715,7 +5788,7 @@ static const char *redirect(const char *xp)
             a[na].src = s_skins[q2].src; a[na].src_key = s_skins[q2].tex; a[na].type = 300; a[na].key = PLAYER_KEY(s_skins[q2].tex); a[na].map = NULL; a[na].nmap = 0; a[na].compose = 0; a[na].empty = 0; a[na].tint = 0; na++;
             if (y2) { a[na - 2].src = a[na - 1].src = YARD_SRC; a[na - 2].src_key = YARD_MESH; a[na - 1].src_key = YARD_TEX; ymask |= 2; tt_dbg("[HEROES] co-op: player 2 the yard troll's model and texture\n"); }
             if (s_skins[q2].anim != s_skins[sk].anim) {   /* (the other troll: player 1's set, already in) */
-            a[na].src = s_skins[q2].src; a[na].src_key = s_skins[q2].anim; a[na].type = 150; a[na].key = PLAYER_KEY(s_skins[q2].anim); a[na].map = NULL; a[na].nmap = 0; a[na].compose = q2 < N_EXTRA ? q2 + 1 : 0; a[na].empty = 0; a[na].tint = 0; na++; }
+            a[na].src = SKIN_ANIM_SRC(q2); a[na].src_key = s_skins[q2].anim; a[na].type = 150; a[na].key = PLAYER_KEY(s_skins[q2].anim); a[na].map = NULL; a[na].nmap = 0; a[na].compose = q2 < N_EXTRA ? SKIN_COMPOSE(q2) : 0; a[na].empty = 0; a[na].tint = 0; na++; }
             for (sl = 0; sl < 2 && na < 22; sl++) {
                 const char *ws; uint32_t wm, wt; int q, dupm = 0, dupt = 0;
                 if (!skin_weapon(q2, sl, &ws, &wm, &wt)) continue;
@@ -5742,7 +5815,7 @@ static const char *redirect(const char *xp)
                 if (dup || na > 40) continue;
                 a[na].src = s_skins[q3].src; a[na].src_key = s_skins[q3].mesh; a[na].type = 100; a[na].key = PLAYER_KEY(s_skins[q3].mesh); a[na].map = q3 == SK_TROLL2 ? s_map_fang2cave : s_idmap; a[na].nmap = q3 == SK_TROLL2 ? 56 : 256; a[na].compose = 0; a[na].empty = 0; a[na].tint = 0; na++;
                 a[na].src = s_skins[q3].src; a[na].src_key = s_skins[q3].tex; a[na].type = 300; a[na].key = PLAYER_KEY(s_skins[q3].tex); a[na].map = NULL; a[na].nmap = 0; a[na].compose = 0; a[na].empty = 0; a[na].tint = 0; na++;
-                if (s_skins[q3].anim != s_skins[sk].anim) { a[na].src = s_skins[q3].src; a[na].src_key = s_skins[q3].anim; a[na].type = 150; a[na].key = PLAYER_KEY(s_skins[q3].anim); a[na].map = NULL; a[na].nmap = 0; a[na].compose = q3 < N_EXTRA ? q3 + 1 : 0; a[na].empty = 0; a[na].tint = 0; na++; }
+                if (s_skins[q3].anim != s_skins[sk].anim) { a[na].src = SKIN_ANIM_SRC(q3); a[na].src_key = s_skins[q3].anim; a[na].type = 150; a[na].key = PLAYER_KEY(s_skins[q3].anim); a[na].map = NULL; a[na].nmap = 0; a[na].compose = q3 < N_EXTRA ? SKIN_COMPOSE(q3) : 0; a[na].empty = 0; a[na].tint = 0; na++; }
                 for (sl = 0; sl < 3 && na < 46; sl++) { int dm = 0, dt = 0;
                     if (sl < 2) { if (!skin_weapon(q3, sl, &ws, &wm, &wt)) continue; } else if (!skin_p2_ranged(q3, &ws, &wm, &wt)) continue;
                     for (q = 3; q < na; q++) { if (a[q].type == 200 && a[q].key == wm) dm = 1; if (a[q].type == 300 && a[q].key == wt) dt = 1; }
@@ -5752,7 +5825,7 @@ static const char *redirect(const char *xp)
                 tt_dbg("[HEROES] co-op: player %d's %s added to the level (%d resources)\n", j + 3, s_skins[q3].name, na);
             }
         }
-        if ((sk == SK_TROLL || (s_coop_skin && (s_playas == SK_TROLL || s_playas == SK_TROLL2))) && na < 46 && !getenv("TT_TROLLROCK")) {   /* (1.9.9) his log's bark (troll_log_patch) */
+        if ((IS_TROLL(sk) || (s_coop_skin && (s_playas == SK_TROLL || s_playas == SK_TROLL2))) && na < 46 && !getenv("TT_TROLLROCK")) {   /* (1.9.9) his log's bark (troll_log_patch) */
             a[na].src = W("14FANG2.bfa"); a[na].src_key = a[na].key = TROLL_LOG_TEX; a[na].type = 300; a[na].map = NULL; a[na].nmap = 0; a[na].compose = 0; a[na].empty = 0; a[na].tint = 0; na++;
         }
         na = vsx_adds(a, na, 64);   /* (v2) players 3 and 4's own heroes, Versus with three or four */
@@ -7237,6 +7310,7 @@ static void extra_labels(void)
         int g, lv;
         float v[4], t[4], c[4], x, y, al;
         if (num < 4 || place_locked(p)) continue;   /* the game's own, or not unlocked */
+        if (s_lab_alpha[p] < 0.5f) continue;   /* (2.0.6) eleven round the ring: the words of the ones behind lay over each other (menus.c: the game's own four) */
         g = place_guest(p);
         if (p < 4 && p != 3) continue;
         lv = hero_level_of(g);
@@ -7280,6 +7354,7 @@ static void layout(uint32_t menu)
     /* scratch room for the calls' out-parameters: well below the stack */
     scratch = (tt_guest_esp() - 0x3000u) & ~0xFu;
     if (s_h4_pending) { s_h4_pending = 0; if (!getenv("TT_FE_H4EARLY")) hero4_actor(s_guest); }
+    if (s_actor[3]) G8(s_actor[3] + 0x1C0) = 1;   /* (2.0.6) the game leaves Isildur undrawn on a save that has not finished it: his place in the ring stood empty */
     if (s_cursor < 0 || s_cursor >= n || G32(menu + 0x18) != (uint32_t)(s_cursor < 4 ? s_cursor : 3)) {
         s_cursor = (int)G32(menu + 0x18);
         if (s_cursor == 3 && s_guest >= 0) { s_cursor = guest_place(s_guest); s_roster_g = s_guest >= N_SEL ? s_guest : -1; }
@@ -8768,7 +8843,7 @@ int tt_wvec(uint32_t out, uint32_t v, uint32_t m, uint32_t ret)
     if (ret != 0xBA2AEu && ret != 0xBA314u) return 0;   /* the sweep's two samples */
     if (off < 0) { off = getenv("TT_NOWAXIS") ? 1 : 0; reach = getenv("TT_WREACH") ? (float)atof(getenv("TT_WREACH")) : 0.0f; }
     if (off || s_guest < 0 || s_guest >= N_EXTRA || G8(HERO_BYTE) != 4) return 0;
-    if(s_guest==SK_TROLL&&!getenv("TT_LEGACYMACE")){
+    if(IS_TROLL(s_guest)&&!getenv("TT_LEGACYMACE")){
         float p[3];uint32_t w=s_sweep_weapon;
         if(getenv("TT_NOMACEVOLUME")||G8(0x43BABCu)||s_sweep_lane<1||s_sweep_lane>4
           ||w<0x80000000u||w>=0x83FFF000u||(m!=w+0x60&&m!=w+0xA0)
@@ -8787,7 +8862,7 @@ int tt_wvec(uint32_t out, uint32_t v, uint32_t m, uint32_t ret)
     }
     if (!obj) return 0;
     for (c = 0; c < 16; c++) M[c] = GF(m + 4u * (uint32_t)c);
-    if(s_guest==SK_TROLL&&s_sweep_lane>=0&&s_sweep_lane<5&&obj==s_wobj[1]){
+    if(IS_TROLL(s_guest)&&s_sweep_lane>=0&&s_sweep_lane<5&&obj==s_wobj[1]){
         static const float cross[5][2]={{0,0},{-1.5f,0},{1.5f,0},{0,-1.0f},{0,1.0f}};
         /* Los 5 puntos originales [-.5,5] cubren ahora [-2,5.5]. */
         float y=-2.0f+(GF(v+4)+.5f)*(7.5f/5.5f),sx=cross[s_sweep_lane][0],sz=cross[s_sweep_lane][1];
@@ -8817,6 +8892,8 @@ static int shot_res_is(uint32_t shooter, uint32_t res, uint32_t key)
 static int s_prologue;
 int tt_level_is_prologue(void) { return s_prologue; }
 uint32_t tt_select_obj; unsigned long tt_select_obj_t;
+/* the character select is up, for a level that is not itself the final or the secret one (their own "finished" stays true there) */
+static int select_drawn(void) { uint32_t c = G32(0x4AD050u + 8u + 0x10u); return G32(0x4AD050u) == 1u && c != 0xBu && c != 0xDu && (int32_t)((uint32_t)GetTickCount() - (uint32_t)tt_select_obj_t) < 300; }
 /* co-op (menus.c): a place player 2 may not take (player 1's hero) while he chooses, -1 none: its label reads
  * "Unavailable" (the game's word element pointed at our text, its number at an empty one, for the draw) */
 int tt_select_unavail = -1;
@@ -8968,10 +9045,10 @@ int tt_hk(int id, int phase, uint32_t *r)
     /* (132) el troll lanza las mismas rocas (sin animacion de lanzamiento
      * propia: la cadena de Moria no tiene una en sus clips NPC) */
     if (id == 22 && phase == 0 && tt_heroes_on() && G8(HERO_BYTE) == 4 && s_guest >= 0 && !s_launch_p2
-        && (!strcmp(s_skins[s_guest].name, "uruk") || !strcmp(s_skins[s_guest].name, "troll")
+        && (!strcmp(s_skins[s_guest].name, "uruk") || IS_TROLL(s_guest)
             || !strcmp(s_skins[s_guest].name, "nazgul") || !strcmp(s_skins[s_guest].name, "orc") || !strcmp(s_skins[s_guest].name, "eomer") || !strcmp(s_skins[s_guest].name, "ent") || !strcmp(s_skins[s_guest].name, "urukhai") || !strcmp(s_skins[s_guest].name, "rohanwarrior") || skin_npc1(s_skins[s_guest].name) == 1)   /* (and Versus' three: they throw as he does; 1.9.9 the Ent a log, as the troll) */
         && shot_res_is(G32(g_esp + 4), s_bow_res, EMPTY_PROP_KEY)) {
-        int pj = getenv("TT_URUKPROJ") ? atoi(getenv("TT_URUKPROJ")) : !strcmp(s_skins[s_guest].name, "troll") && !getenv("TT_TROLLROCK") ? TROLL_LOG_PROJ : 10;   /* (1.9.9) the troll: Fangorn's trolls' log */
+        int pj = getenv("TT_URUKPROJ") ? atoi(getenv("TT_URUKPROJ")) : IS_TROLL(s_guest) && !getenv("TT_TROLLROCK") ? TROLL_LOG_PROJ : 10;   /* (1.9.9) the troll: Fangorn's trolls' log */
         /* (1.9.1) at the Gates of Moria too: his rock (and its upgrades), struck
          * as the arrow he had, as Frodo's stone is -- the Watcher takes no
          * harm from a rock (he threw the bow's arrows there) */
@@ -8985,15 +9062,15 @@ int tt_hk(int id, int phase, uint32_t *r)
         if (!getenv("TT_ROCKFROMHAND")) {
             uint32_t st = G32(g_esp + 4), dv = G32(g_esp + 12);
             float fx = GF(dv), fy = GF(dv + 4), l = sqrtf(fx * fx + fy * fy);
-            float ahead = getenv("TT_ROCKAHEAD") ? (float)atof(getenv("TT_ROCKAHEAD")) : !strcmp(s_skins[s_guest].name, "troll") ? 5.0f : 3.5f;   /* (el troll, mas ancho) */
+            float ahead = getenv("TT_ROCKAHEAD") ? (float)atof(getenv("TT_ROCKAHEAD")) : IS_TROLL(s_guest) ? 5.0f : 3.5f;   /* (el troll, mas ancho) */
             if (st >= 0x80000000u && st < 0x88000000u && dv >= 0x10000u && l > 0.01f && l < 1000.0f) {
                 s_rock_start = st;
                 s_rock_start_save[0] = GF(st); s_rock_start_save[1] = GF(st + 4); s_rock_start_save[2] = GF(st + 8);
-                if (!strcmp(s_skins[s_guest].name, "troll") && !getenv("TT_TROLLROCKHAND")) troll_rock_start(st, fx / l, fy / l, ahead);
+                if (IS_TROLL(s_guest) && !getenv("TT_TROLLROCKHAND")) troll_rock_start(st, fx / l, fy / l, ahead);
                 else { GF(st) += fx / l * ahead; GF(st + 4) += fy / l * ahead; }
             }
         }
-        if (!strcmp(s_skins[s_guest].name, "troll")) clog_rock_arm(G32(g_esp + 4), G32(g_esp + 8), G32(g_esp + 12), s_rock_start ? s_rock_start_save : NULL);
+        if (IS_TROLL(s_guest)) clog_rock_arm(G32(g_esp + 4), G32(g_esp + 8), G32(g_esp + 12), s_rock_start ? s_rock_start_save : NULL);
         /* (1.7) a plain stone, as Frodo's, until his ranged weapon's last
          * upgrade (Lava Rocks): then the burning rock, and every third one
          * lands as the Orthanc archers' fire pots do (projectile 4: it
@@ -9554,7 +9631,7 @@ int tt_hk(int id, int phase, uint32_t *r)
         /* (2.0.1) "unlocked from the start" (3): the game's own Isildur test (the final and secret missions finished, 0x00073960)
          * refused the pick of place 4 and on (Isildur, the guests) on a save that has not finished them -- a playtest: Boromir
          * could not be chosen on a new save. Asked while the cursor is on those places, they count as finished; nothing is written */
-        if (id == 14 && phase == 0 && !s_test_unlock && s_heroes_mode == 3 && tt_heroes_on() && places() && (s_cursor >= 4 || (s_cursor == 3 && s_roster_g >= N_SEL)) && !getenv("TT_H3OLD")) {
+        if (id == 14 && phase == 0 && !s_test_unlock && s_heroes_mode == 3 && tt_heroes_on() && places() && (s_cursor >= 3 || select_drawn()) && !getenv("TT_H3OLD")) {   /* (2.0.6) and for Isildur himself, place 3: he was neither shown nor to be chosen; shown as a shadow in the ring from the other places too */
             uint32_t level = G32(r[3] + 4) & 0xFFu, hero = G32(r[3] + 8);
             if ((level == 0xB || level == 0xD) && hero >= 1 && hero <= 3) {
                 static int said; if (!said++) tt_dbg("[SELECT] unlocked from the start: the final and secret missions count as finished for place %d\n", s_cursor);
@@ -9728,13 +9805,13 @@ static void roster_spot(void)
     if (s_roster_g < N_SEL || !G32(0x49F444u)) return;
     view = tt_gcall(0x0004EAF0u, G32(0x49F444u), 0, NULL);
     proj = tt_gcall(0x0004EB00u, G32(0x49F444u), 0, NULL);
-    { uint32_t aa[2] = { scratch, aid(3) }; pp = tt_gcall(0x000CA670u, FE_MGR, 2, aa); }
+    { uint32_t aa[2] = { scratch, aid(3) }; pp = tt_gcall(0x000CAA50u, FE_MGR, 2, aa); }   /* (where he stands; 0x000CA670 is his label's offset) */
     if (view < 0x10000u || proj < 0x10000u || pp < 0x10000u) return;
     for (k = 0; k < 2; k++) {
         v[0] = GF(pp); v[1] = GF(pp + 4); v[2] = GF(pp + 8) + (k ? 1.95f : 0.0f); v[3] = 1.0f;
         mat_row(v, view, t); mat_row(t, proj, c);
         if (c[3] <= 0.001f) return;
-        if (!k) x = (c[0] / c[3] + GF(0x18AC38u)) * GF(0x173E5Cu) - GF(0x1705F8u);
+        if (!k) x = (c[0] / c[3] + GF(0x18AC38u)) * GF(0x173E5Cu);   /* (a label's left edge is half its width before this) */
         y[k] = GF(0x173E58u) - (c[1] / c[3]) * GF(0x173E58u) + GF(0x173E54u);
     }
     s_rs_x = (int)x; s_rs_y = (int)y[0]; s_rs_h = (int)fabsf(y[0] - y[1]); s_rs_t = GetTickCount() | 1;

@@ -1407,9 +1407,10 @@ static uint32_t vg_pcol(int k) { k &= 3; if (tt_vs_team_mode() && !getenv("TT_VS
 #define VG_Y0 64
 static int vg_compact(void);   /* (U203) 24 heroes and Random: 6 across at 56 (the 5th row ran under the players' cards) */
 static int vg_seven(void);
-#define VG_PITCH (vg_seven() ? 50 : vg_compact() ? 56 : 68)
-#define VG_CELL (vg_seven() ? 46 : vg_compact() ? 52 : 64)
-#define VG_COLS (vg_seven() ? 7 : vg_compact() ? 6 : 5)
+static int vg_eight(void);
+#define VG_PITCH (vg_eight() ? 45 : vg_seven() ? 50 : vg_compact() ? 56 : 68)
+#define VG_CELL (vg_eight() ? 41 : vg_seven() ? 46 : vg_compact() ? 52 : 64)
+#define VG_COLS (vg_eight() ? 8 : vg_seven() ? 7 : vg_compact() ? 6 : 5)
 #define VG_PX 392               /* the settings' column (the Start marker left of it, clear of the grid) */
 #define VG_PY 64
 #define VG_PSTEP 24
@@ -1459,6 +1460,7 @@ static int vg_list(int *out) { int h, n = 0; for (h = 0; h < VS_NHERO; h++) if (
 static int vg_pos(int h) { int l[VS_NHERO], n = vg_list(l), i; for (i = 0; i < n; i++) if (l[i] == h) return i; return 0; }
 static int vg_compact(void) { static int off = -1; int l[VS_NHERO]; if (off < 0) off = getenv("TT_VS_OLDGRID") != NULL; return !off && vg_list(l) + 1 > 20; }
 static int vg_seven(void) { int l[VS_NHERO]; return vg_compact() && vg_list(l) + 1 > 30; }   /* (2.0.6) a sixth row would run under the players' cards: 7 across at 48 */
+static int vg_eight(void) { return vm_on() && vg_compact(); }   /* (2.0.6) the new page has two lines of text under the grid: 8 across, five rows at most */
 static void vg_reset(void)
 {
     s_vg_turn = 0; s_vg_focus = 0; s_vg_row = 0; s_vg_help = 0; s_vg_lock = 0;

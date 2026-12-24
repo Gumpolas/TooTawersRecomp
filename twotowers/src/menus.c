@@ -224,12 +224,13 @@ static void go_done(uint32_t el)
 }
 /* (2.0.6) the roster (roster.inc) over the character select: the select's own elements are not drawn meanwhile (their words
  * would show through it: the game puts words over pictures whatever the order) */
-extern int tt_roster_open(void);
+extern int tt_roster_open(void); extern int tt_select_places(void);
 static uint32_t s_ro_hid_el; static uint8_t s_ro_hid_v;
 int tt_menu_kb(void) { return press_kb(); }
 void tt_menu_el(uint32_t el, uint32_t ret)
 {
     if (ret >= 0x00076E00u && ret < 0x00077000u && el >= 0x10000u && el < 0x04000000u && G32(FE_SCREEN) == 1 && tt_roster_open()) { s_ro_hid_el = el; s_ro_hid_v = G8(el + 0x24); G8(el + 0x24) = 0; }
+    else if (el >= 0x0042DAB8u && el < 0x0042E198u && G32(FE_SCREEN) == 1 && (tt_roster_open() || (tt_select_places() > 5 && G32(el + 0x20) >> 24 < 0x80u))) { s_ro_hid_el = el; s_ro_hid_v = G8(el + 0x24); G8(el + 0x24) = 0; }   /* the game's words under its four ("Level 3"): not over the roster, and only the front one's in a full ring */
     if ((el == 0x0042D590u || el == 0x0042D66Cu || el == 0x0042D748u || el == 0x0042D824u) && ret == 0x00076F17u && beaten_here()) {   /* (co-op: "Already Beaten" in the hero lines' place) */
         if (el == 0x0042D590u) {
             if (!s_beaten_txt) {
@@ -1423,8 +1424,11 @@ static void p2_turn_tick(void)
 extern int tt_roster_ready(void), tt_net_joiner_waiting(void);
 int tt_roster_allowed(void)
 {
-    uint32_t o = sel_obj();
-    return o && charsel_here() && tt_roster_ready() && G32(o + 0x20) == 2u && !s_phase && !tt_net_joiner_waiting() && (!tt_coop_menu_on || getenv("TT_NOP2SELECT") || s_p2t == 0 || s_p2t == 2);
+    static DWORD seen;   /* the select's words last seen: they can be missing from a frame of a slow machine, and a press must not be lost to that */
+    uint32_t o = sel_obj(); int here = charsel_here();
+    if (here) seen = GetTickCount() | 1;
+    else here = seen && G32(FE_SCREEN) == MAP_SCREEN && (int32_t)((uint32_t)GetTickCount() - (uint32_t)seen) < 500;
+    return o && here && tt_roster_ready() && G32(o + 0x20) == 2u && !s_phase && !tt_net_joiner_waiting() && (!tt_coop_menu_on || getenv("TT_NOP2SELECT") || s_p2t == 0 || s_p2t == 2);
 }
 int tt_roster_turn(void) { return !tt_coop_menu_on || getenv("TT_NOP2SELECT") ? 0 : s_p2t == 2 ? s_pk : 1; }
 /* the prompt, drawn with the select's own (heroes.c: the carousel's drawing, after it) */
@@ -1669,22 +1673,24 @@ static int mouse_log(void) { static int on = -1; if (on < 0) on = getenv("TT_MOU
 typedef struct { uint16_t wButtons; uint8_t bAnalogButtons[8]; int16_t sThumbLX, sThumbLY, sThumbRX, sThumbRY; } XPad;
 typedef struct { uint32_t dwPacketNumber; XPad Gamepad; } XState;
 extern void (*volatile xbox_pad_filter)(unsigned long port, XState *st);
+/* (test) the script's clock: TT_P1SCRIPT_SIM=1 the game's own steps (with TT_FAKE_FRAME_MS, the same frames at any speed of the machine) */
+static DWORD p1s_now(void) { extern volatile uint32_t tt_net_ms; static int sim = -1; if (sim < 0) sim = getenv("TT_P1SCRIPT_SIM") != NULL; return sim ? (DWORD)tt_net_ms + 1u : GetTickCount(); }
 /* bot test (TT_P1SCRIPT=file): player 1's pad driven by a script, lines "<from ms> <to ms> <button>" from the launch
  * (A, B, X, Y, START, BACK, UP, DOWN, LEFT, RIGHT), for the menus (co-op's TT_COOP_PAD2SCRIPT drives player 2's) */
 static void p1_script(XState *st)
 {
-    static int loaded, n; static DWORD t0; static struct { DWORD a, b; char c[12]; } ev[64];
+    static int loaded, n; static DWORD t0; static struct { DWORD a, b; char c[12]; } ev[256];
     DWORD now; int i;
     if (!loaded) {
-        const char *f = getenv("TT_P1SCRIPT"); FILE *fp; loaded = 1; t0 = GetTickCount();
-        if (f && (fp = fopen(f, "r"))) { char ln[96]; while (n < 64 && fgets(ln, sizeof ln, fp)) { unsigned long a, b; char c[12]; if (sscanf(ln, "%lu %lu %11s", &a, &b, c) == 3) { ev[n].a = a; ev[n].b = b; memcpy(ev[n].c, c, 12); n++; } } fclose(fp);
+        const char *f = getenv("TT_P1SCRIPT"); FILE *fp; loaded = 1; t0 = p1s_now();
+        if (f && (fp = fopen(f, "r"))) { char ln[96]; while (n < 256 && fgets(ln, sizeof ln, fp)) { unsigned long a, b; char c[12]; if (sscanf(ln, "%lu %lu %11s", &a, &b, c) == 3) { ev[n].a = a; ev[n].b = b; memcpy(ev[n].c, c, 12); n++; } } fclose(fp);
             tt_dbg("[P1SCRIPT] %d steps from %s\n", n, f); }
     }
     {   /* times count from the main menu's first appearance (state 0 on screen 4) when TT_P1SCRIPT_FROMMENU is set, else from the launch */
         static DWORD tm; static int title; if (getenv("TT_P1SCRIPT_FROMMENU")) { if (G32(FE_SCREEN) == 4 && G32(MM_OBJ + 0x10) == 1) title = 1;
-            if (!tm && title && G32(FE_SCREEN) == 4 && G32(MM_OBJ + 0x10) == 0) { tm = GetTickCount(); tt_dbg("[P1SCRIPT] main menu up (after the title screen): steps timed from now\n"); } if (!tm) { if (G32(FE_SCREEN) == 4 && G32(MM_OBJ + 0x10) == 1 && (GetTickCount() / 700) % 2) st->Gamepad.wButtons |= PAD_START; return; } t0 = tm; } }   /* (until then: Start pressed on the title screen, on and off) */
-    now = GetTickCount() - t0;
-    if (getenv("TT_P1SCRIPT_FROMPLAY")) { static DWORD tp; if (!tp && G32(FE_SCREEN) == 6) tp = GetTickCount(); if (!tp) return; now = GetTickCount() - tp; }   /* (test: from play) */
+            if (!tm && title && G32(FE_SCREEN) == 4 && G32(MM_OBJ + 0x10) == 0) { tm = p1s_now(); tt_dbg("[P1SCRIPT] main menu up (after the title screen): steps timed from now\n"); } if (!tm) { if (G32(FE_SCREEN) == 4 && G32(MM_OBJ + 0x10) == 1 && (p1s_now() / 700) % 2) st->Gamepad.wButtons |= PAD_START; return; } t0 = tm; } }   /* (until then: Start pressed on the title screen, on and off) */
+    now = p1s_now() - t0;
+    if (getenv("TT_P1SCRIPT_FROMPLAY")) { static DWORD tp; extern int tt_net_level_loaded(void); if (!tp && G32(FE_SCREEN) == 6 && (!getenv("TT_P1SCRIPT_SIM") || tt_net_level_loaded())) tp = p1s_now(); if (!tp) return; now = p1s_now() - tp; }   /* (test: from play) */
     if (getenv("TT_P1SCRIPT_REPEAT")) { DWORD pr = (DWORD)atoi(getenv("TT_P1SCRIPT_REPEAT")); if (pr) now %= pr; }   /* (test: the script over and over) */
     for (i = 0; i < n; i++) if (now >= ev[i].a && now < ev[i].b) {
         const char *c = ev[i].c;
