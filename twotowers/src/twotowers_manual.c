@@ -4591,6 +4591,7 @@ static const VsStyle vs_styles[] = {
     { "isildur",      1.0f,   5,   5,  0,  0.0f, 160, { "AAY", "YAAY", "AAA", "AYAA", "YY", 0 }, 100, 0, "hero" },
     { "boromir",      0.7f,   8,   5,  0,  0.0f, 175, { "YY", "AAY", "YAAY", "YY", "AAA", 0 }, 100, 0, "hero" },
     { "gandalf",      1.7f,  -5,   5, 25,  0.3f, 170, { "AAY", "YY", "AYAA", "YAAY", "AAA", 0 }, 100, 0, "hero" },
+    { "gandalfwhite", 2.0f,  -5,   5, 40,  0.3f, 170, { "AAY", "YY", "AYAA", "YAAY", "AAA", 0 }, 100, 0, "hero" },
     { "frodo",        0.9f,   0,  -5,  0, -0.4f, 140, { "AAA", "AYAA", "AAY", "AAA", "YY", 0 }, 100, 0, "hero" },
     { "lurtz",        1.5f,  10,   5, 15,  0.2f, 180, { "YY", "YAAY", "AAY", "YY", "AAA", 0 }, 90, 1, "Lurtz" },
     { "elrond",       0.7f,   0,  15,  0,  0.0f, 150, { "AAA", "AYAA", "AAY", "YAAY", "AYAA", 0 }, 100, 0, "hero" },
@@ -20918,7 +20919,7 @@ static int vs4_alive(int p) { uint32_t a = vs_actor(p); return a >= 0x10000u && 
 /* (C2j) a fighter's blows, per cent of the game's own (its weights were for a hero against hordes): set from [VSDMG] runs
  * of every fighter, so that one blow weighs about the same whoever lands it. TT_VS_HEROPCT="name=pct,..." overrides; TT_VS_OLDC2J off */
 static const struct { const char *n; int pct; } vs_hero_pct_tab[] = {
-    { "aragorn", 105 }, { "legolas", 150 }, { "gimli", 60 }, { "isildur", 45 }, { "boromir", 125 }, { "gandalf", 95 },
+    { "aragorn", 105 }, { "legolas", 150 }, { "gimli", 60 }, { "isildur", 45 }, { "boromir", 125 }, { "gandalf", 95 }, { "gandalfwhite", 95 },
     { "frodo", 130 }, { "lurtz", 85 }, { "elrond", 70 }, { "sauron", 75 }, { "uruk", 80 }, { "troll", 140 },
     { "urukcap", 80 }, { "saruman", 145 }, { "elvenwarrior", 90 }, { "nazgul", 110 }, { "orc", 120 }, { "eomer", 105 },
     { "ent", 130 }, { "urukhai", 100 }, { "urukarcher", 110 }, { "rohanwarrior", 120 }, { "rohanarcher", 110 }, { 0, 100 } };
@@ -21668,7 +21669,7 @@ void tt_texcat_note_char(uint32_t a)   /* (a character's own method ran: which d
 }
 static const struct { const char *pre, *name; } tt_tc_names[] = {
     { "aragornweathero", "Aragorn" }, { "aragornhero", "Aragorn" }, { "aragorn", "Aragorn" }, { "legolas", "Legolas" }, { "gimli", "Gimli" }, { "isildur", "Isildur" },
-    { "boromir", "Boromir" }, { "gandalf", "Gandalf" }, { "frodo", "Frodo" }, { "lurtz", "Lurtz" }, { "elrond", "Elrond" }, { "sauron", "Sauron" }, { "saruman", "Saruman" },
+    { "boromir", "Boromir" }, { "gandalfwhite", "Gandalf the White" }, { "gandalf", "Gandalf" }, { "frodo", "Frodo" }, { "lurtz", "Lurtz" }, { "elrond", "Elrond" }, { "sauron", "Sauron" }, { "saruman", "Saruman" },
     { "eomer", "Eomer" }, { "nazgul", "Ringwraith" }, { "ringwraith", "Ringwraith" }, { "treebeard", "Treebeard" }, { "ent", "Treebeard" },
     { "lesserorcmelee", "Orc (Lesser)" }, { "lesserorcshield", "Orc (Lesser, Shield)" }, { "orcshield", "Orc (Shield)" }, { "orcmelee", "Orc" }, { "orcarcher", "Orc Archer" }, { "orc", "Orc" },
     { "urukhaimelee", "Uruk-hai" }, { "urukhaiarcher", "Uruk-hai Archer" }, { "urukhaibomber", "Uruk-hai Bomber" }, { "urukhaiscout", "Uruk-hai Scout" },

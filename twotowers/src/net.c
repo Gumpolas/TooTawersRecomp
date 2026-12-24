@@ -719,7 +719,7 @@ static const struct { const char *code, *name; } s_levels[] = {
 static const struct { const char *key, *name; } s_heroes[] = {
     { "aragorn", "Aragorn" }, { "legolas", "Legolas" }, { "gimli", "Gimli" }, { "isildur", "Isildur" }, { "boromir", "Boromir" },
     { "gandalf", "Gandalf" }, { "frodo", "Frodo" }, { "lurtz", "Lurtz" }, { "elrond", "Elrond" }, { "sauron", "Sauron" },
-    { "uruk", "Berserker" }, { "urukcap", "Uruk Captain" }, { "saruman", "Saruman" } };
+    { "uruk", "Berserker" }, { "urukcap", "Uruk Captain" }, { "saruman", "Saruman" }, { "gandalfwhite", "Gandalf the White" } };
 #define NET_NHERO ((int)(sizeof s_heroes / sizeof s_heroes[0]))
 static const char *const s_diffs[4] = { "Easy", "Normal", "Expert", "Impossible" };
 static int s_lb_init;

@@ -227,6 +227,9 @@ static Skin s_skins[] = {
       NULL, NULL, 0, NULL, 0, 0, NULL, 0, 0, 0, 1, 0 },
     { "elfarcher", "Elven Archer", W("17TOP1.bfa"), 0x59B3BA22u, 0x36159E38u, 0x1783AA81u, MAP(s_map_elfarcher), W("13AMON1.bfa"), 0x77760CF4u, 0x3B6EEB8Eu, 0,
       NULL, NULL, 0, W("00ISUL1.bfa"), 0xE9C0D2FCu, 0x79C3F38Eu },
+    /* (2.0.6) Gandalf the White: Helm's Deep's, robe, staff and Glamdring from the Rohan levels; the Grey's bone map */
+    { "gandalfwhite", "Gandalf the White", W("16ROHAN2.bfa"), 0x85FCA5B6u, 0xDDAEA31Cu, 0xEC2C4C93u, MAP(s_map_gandalf), W("16ROHAN2.bfa"), 0x13F82514u, 0x29636120u, 1,
+      NULL, NULL, 0, NULL, 0, 0, NULL, 0, 0, 0, 1, 1 },
     /* co-op only (player 2, the character select): the retail heroes from their own level variants -- the hero
      * record's mesh / animation set / texture (the same keys in every level, local/re/hero_keys.py) and the weapon
      * the level script attaches to them for the sword's hand (@AttachToBone, observed in Balin's Tomb). Their
@@ -250,7 +253,7 @@ static Skin s_skins[] = {
 #define UPG_FIG_KEY 9u   /* the upgrade screen's 3D figure (upgbigi.BFF: mesh 1050 / texture 1150 key 9) */
 #define MENU_SWORD_KEY 2u      /* Aragorn's sword in the character select (types 1200/1250) */       /* the character select's Aragorn: the guests' moves there */
 #define N_SEL 7                /* in the carousel (the character select, its menus, voices there, unlocks, records): the seven guests (1.9.9: Saruman is Versus-only again, a playtest) */
-#define N_EXTRA 27             /* (1.9.9: 15 with the other troll, player 2's in Troll Battle; 16 with the Ent; B14: 17 with the Uruk-hai; B15: 18 with the archer; B17: 20 with the Rohirrim) */ /* the guests: those and Versus' own seven (1.9.9: the cave troll, the Uruk captain, Saruman, the elven warrior; the Nazgul, the shield orc, Eomer) */
+#define N_EXTRA 28             /* (1.9.9: 15 with the other troll, player 2's in Troll Battle; 16 with the Ent; B14: 17 with the Uruk-hai; B15: 18 with the archer; B17: 20 with the Rohirrim) */ /* the guests: those and Versus' own seven (1.9.9: the cave troll, the Uruk captain, Saruman, the elven warrior; the Nazgul, the shield orc, Eomer) */
 #define SK_TROLL 9             /* the cave troll's skin (heroes_weapon_profile.h and the build's troll patches name 9 too) */
 /* (1.9.9) the cave troll's shots: Fangorn's trolls' log -- projectile 8, drawn (the level's dynamicProjectileObj, entry 8)
  * with prop 899C9984, the same log in every level, which only Fangorn Forest textures as bark (545EE9C8); elsewhere it
@@ -865,6 +868,8 @@ static const AnimPools s_pools[] = {
     { "bomber", { "34,33", "9", "", "", "20", "20", "20,21", "", "24", "20" }, 1.0f, "sfkrp" },   /* (no blow of his own: 41 a stagger) */
     { "scout", { "34,33", "9", "41,91,113", "43,108", "69", "20", "20,21", "27", "24", "91" }, 1.0f, "kr" },   /* (the Uruk-hai's set: 41 slash, 91 lunge, 113 feint, 43 two-handed, 108 low sweep, 69 his guard) */
     { "elfarcher", { "34,33", "9", "66", "66", "20", "20", "20,21", "", "24", "20" }, 1.0f, "krp" },   /* (66 his double circular slash) */
+    /* (2.0.6) the White: opens with the staff thrust, not the Grey's cut; his heavy blows the leaping staff first */
+    { "gandalfwhite", { "34,33", "9", "55,41,43", "57,43", "56", "35", "20", "27", "27", "43" }, 0, "" },
 };
 static int pool_pick(const char *list, int n, const uint32_t *gtab, uint32_t gns)
 {
@@ -1020,7 +1025,7 @@ static uint32_t anims_hash(int g)
                 h = h * 31u + (uint32_t)c4;
             }
         }
-        return h;
+        return extras2_on() ? h ^ 0x2060206u : h;   /* (2.0.6) the lists differ between Versus and the campaign */
     }
     snprintf(ev, sizeof ev, "TT_ANIMS_%s", s_pools[g].name);
     for (e = getenv(ev); e && *e; e++) h = h * 31u + (unsigned char)*e;
@@ -2065,7 +2070,7 @@ static size_t compose_anims(const unsigned char *A, size_t alen, const unsigned 
                  * little more, Lurtz a little more again (1.7) */
                 const char *nm = s_pools[g].name;
                 uint32_t q2 = g2 < ad ? g2 : ad;
-                int pct = !strcmp(nm, "sauron") ? 50 : !strcmp(nm, "gandalf") ? 60 : !strcmp(nm, "lurtz") ? 52 : 0;   /* (1.7.2: Lurtz 72 -> 52) */
+                int pct = !strcmp(nm, "sauron") ? 50 : !strcmp(nm, "gandalf") ? 60 : !strcmp(nm, "gandalfwhite") ? 52 : !strcmp(nm, "lurtz") ? 52 : 0;   /* (1.7.2: Lurtz 72 -> 52) */
                 /* La caida/levantada nueva de Lurtz debe verse completa;
                  * comprimirla al 52% producia otra sacudida. */
                 if(g==3&&cls==AC_KNOCK)pct=0;
@@ -2866,6 +2871,9 @@ static void char_db_patch(unsigned char *o, const unsigned char *t, size_t tl, s
         { "uruk", 0x2DD1F42Bu, 0x451C4000u },      /* 2500.0f */
         { "elrond", 0x056A06A4u, 1150 },
         { "elrond", 0x2DD1F42Bu, 0x43960000u },    /* 300.0f */
+        { "gandalfwhite", 0x056A06A4u, 1400 },     /* the White: less life than the Grey, harder to move */
+        { "gandalfwhite", 0xF3023D1Du, 480 },
+        { "gandalfwhite", 0x2DD1F42Bu, 0x45DAC000u },   /* 7000.0f */
     };
     if (sk < 0 || sk >= N_SKINS) return;
     if (!res_find(t, tl, 0, 910, &a, &e2, &ty) || e2 > len || e2 - a < 0x30 || memcmp(o + a, "DBDB", 4)) { if (getenv("TT_TESTHP")) tt_dbg("[HEROES]   (testing) no record: %d %X %X\n", res_find(t, tl, 0, 910, &a, &e2, &ty), a, e2); return; }
@@ -4579,6 +4587,10 @@ static const Voice s_voice[N_EXTRA] = {
     { { VA("16ROHAN2", 2101, 1.08f, 1.3f), VA("16ROHAN2", 2102, 1.08f, 1.3f), VA("16ROHAN2", 2103, 1.08f, 1.3f), VA("16ROHAN2", 2101, 1.12f, 1.3f),
         VA("16ROHAN2", 2105, 1.08f, 1.0f), VA("16ROHAN2", 2106, 1.08f, 1.0f), VA("16ROHAN2", 2105, 1.12f, 1.0f), VA("16ROHAN2", 2109, 1.08f, 1.6f), VA("16ROHAN2", 2107, 1.08f, 1.6f) },
       VA("16ROHAN2", 2101, 1.08f, 2.0f), 0.0f },
+    /* gandalfwhite: the Grey's efforts, a little clearer */
+    { { VA("17TOP1", 265, 0.97f, 1.5f), VA("17TOP1", 266, 0.97f, 1.5f), VA("17TOP1", 267, 0.97f, 1.5f), VA("17TOP1", 271, 0.97f, 1.5f),
+        VA("17TOP1", 268, 0.97f, 1.5f), VA("17TOP1", 269, 0.97f, 1.5f), VA("17TOP1", 273, 0.97f, 1.5f), VA("17TOP1", 272, 0.97f, 1.5f), VA("17TOP1", 269, 0.90f, 1.5f) },
+      VA("INTRFACE", 2731, 0.97f, 4.0f), 0.0f },
 };
 #undef VA
 /* (Versus) a hero's voice for our own sounds (versus.c tt_vs_voice): slot 0-3 his efforts, 4-6 blows taken, 7 the
@@ -5796,12 +5808,23 @@ static const UpgName s_upn_nazgul[] = {
     { "Isildur's Swift Terror", "Morgul Blade Fury" }, { "Isildur's Deliverance", "Witch-king's Will" }, { "Isildur's Death Charge", "Black Rider Charge" }, { "Isildur's Gambit", "Wraith's Gambit" }, { "Isildur's War Rush", "Minas Morgul Rush" }, { "Isildur's Judgment", "Cry of the Nazgul" },
     { "Fired like the Dunedain Bow, the barbed arrows of the Rohirrim do serious damage.", "Thrown like Morgul Darts, the blades of Minas Morgul do serious damage." }, { "The iron arrows of Gondor do terrible damage.  (Requires Rohan Bow)", "Poisoned darts of Mordor do terrible damage.  (Requires Doom Dart)" }, { "Fire with the A button", "Hurl with the A button" },
     { "Isildur's", "Nazgul's" }, { "Ranger Fury", "Wraith Fury" }, { "Sword Parry", "Blade Parry" }, { "Dunedain Bow", "Morgul Darts" }, { "Rohan Bow", "Doom Dart" }, { "Gondor Bow", "Grave Dart" }, { "Strength of the Stewards", "Strength of the Nine" }, { "Strength of Isildur", "Strength of Angmar" }, { "Strength of Elendil", "Might of the Nine" }, { "Strength of the Argonath", "Strength of Minas Morgul" }, { "Wilderness Rage", "Ringwraith Rage" }, { "Master Swordsman", "Morgul Swordsman" }, { "Wrath of Numenor", "Wrath of Angmar" }, { "Bane of Saruman", "Bane of Men" }, { NULL, NULL } };
+/* (2.0.6) Gandalf the White (each no longer than the original) */
+static const UpgName s_upn_gandalfwhite[] = {
+    { "Isildur's Swift Terror", "Flame of Anor" }, { "Isildur's Deliverance", "White Wizard Guard" },
+    { "Isildur's Death Charge", "Shadowfax Charge" }, { "Isildur's Gambit", "White Gambit" },
+    { "Isildur's War Rush", "Mithrandir Rush" }, { "Isildur's Judgment", "Wrath of the Maia" },
+    { "Fired like the Dunedain Bow, the barbed arrows of the Rohirrim do serious damage.", "Cast like Wizard Light, the flame of Narya burns foes for serious damage." },
+    { "The iron arrows of Gondor do terrible damage.  (Requires Rohan Bow)", "The white fire of the Istari burns terribly. (Requires Ring Fire)" },
+    { "Fire with the A button", "Cast with the A button" },
+    { "Dunedain Bow", "Wizard Light" }, { "Rohan Bow", "Ring Fire" }, { "Gondor Bow", "White Fire" },
+    { "Sword Parry", "Staff Parry" }, { "Ranger Fury", "Maia Fury" },
+    { "Isildur's", "Gandalf's" }, { NULL, NULL } };
 static const UpgName *upn_list(int g)
 {
     static const struct { const char *n; const UpgName *l; } L[] = {
         { "boromir", s_upn_boromir }, { "gandalf", s_upn_gandalf }, { "frodo", s_upn_frodo }, { "lurtz", s_upn_lurtz },
         { "elrond", s_upn_elrond }, { "sauron", s_upn_sauron }, { "uruk", s_upn_uruk }, { "saruman", s_upn_saruman }, { "urukcap", s_upn_urukcap_nuevo }, { "urukhai", s_upn_urukhai }, { "urukarcher", s_upn_urukarcher }, { "rohanwarrior", s_upn_rohanwarrior }, { "rohanarcher", s_upn_rohanarcher }, { "troll", s_upn_troll_nuevo }, { "troll2", s_upn_troll_nuevo }, { "ent", s_upn_ent_nuevo }, { "orc", s_upn_orc_nuevo }, { "elvenwarrior", s_upn_elvenwarrior_nuevo }, { "nazgul", s_upn_nazgul },
-        { "orcmelee", s_upn_orcmelee }, { "goblin", s_upn_goblin }, { "goblinshield", s_upn_goblinshield }, { "orcarcher", s_upn_orcarcher }, { "bomber", s_upn_bomber }, { "scout", s_upn_scout }, { "elfarcher", s_upn_elfarcher } };   /* (NPC1) */
+        { "orcmelee", s_upn_orcmelee }, { "goblin", s_upn_goblin }, { "goblinshield", s_upn_goblinshield }, { "orcarcher", s_upn_orcarcher }, { "bomber", s_upn_bomber }, { "scout", s_upn_scout }, { "elfarcher", s_upn_elfarcher }, { "gandalfwhite", s_upn_gandalfwhite } };   /* (NPC1) */
     int k;
     if (g < 0 || g >= N_SKINS) return NULL;
     for (k = 0; k < (int)(sizeof L / sizeof L[0]); k++) if (!strcmp(L[k].n, s_skins[g].name)) return L[k].l;
@@ -5926,7 +5949,7 @@ static int hl_set(int g)
     extern const char *tt_lang_code(void);
     int nuevo=g>=7 && g<N_EXTRA;
     /* (1.9.9) Saruman: Gandalf's spell texts in the languages (theirs are a wizard's, the others' a bow's) */
-    if(who&&!strcmp(who,"saruman"))who="gandalf";
+    if(who&&(!strcmp(who,"saruman")||!strcmp(who,"gandalfwhite")))who="gandalf";
     if (s_hla_n < 0) hl_find();
     for (i = 0; i < s_hla_n; i++) {
         const uint16_t *ou, *tu = NULL;
@@ -7432,9 +7455,28 @@ static int troll_hit_apply(uint32_t sp)
  * vive en la pila (memoria baja), no en el monton como actores y armas */
 #define TT_ATTACK_OK(a) ((a)>=0x10000u&&(a)<0x83FFF000u)
 #include "heroes_troll_log.h"
+/* (2.0.6) Gandalf the White fights from afar: his bolts 50 % harder than the bow they stand for, his blows in reach 15 %
+ * softer (the Grey keeps the hero's own numbers in both). The same call as the troll's, by its return: 0xBECFF a blow,
+ * 0xDA95C and 0xDB102 a projectile. The campaign and co-op only; TT_NOWHITEPOWER as the Grey */
+static int white_hit_apply(uint32_t sp)
+{
+    static int seen;
+    uint32_t ret,weapon,owner,victim,damage,now; int bolt;
+    if(s_guest<0||s_guest>=N_EXTRA||G8(HERO_BYTE)!=4||G8(0x43BABCu)||strcmp(s_skins[s_guest].name,"gandalfwhite"))return 0;
+    if(!extras2_on()||sp<0x10000u||sp>=0x83FFFFC0u||getenv("TT_NOWHITEPOWER"))return 0;
+    ret=G32(sp); bolt=ret==0xDA95Cu||ret==0xDB102u;
+    if(!bolt&&ret!=0xBECFFu)return 0;
+    weapon=G32(sp+8); owner=G32(sp+12); victim=G32(sp+4); damage=G32(sp+0x30);
+    if(weapon<0x80000000u||weapon>=0x83FFF000u||owner<0x80000000u||owner>=0x83FFF000u||owner!=G32(0x43B15Cu)
+       ||victim==owner||victim<0x80000000u||victim>=0x83FFF000u||!damage||damage>0x3FFFFFFFu)return 0;
+    now=bolt?damage+damage/2u:damage>1u?(damage*17u+10u)/20u:damage;
+    G32(sp+0x30)=now;
+    if(seen<20){seen++;tt_dbg("[WHITE] %s -> %08X: %u -> %u\n",bolt?"bolt":"blow",victim,damage,now);}
+    return 1;
+}
 int tt_troll_hit(uint32_t sp)
 {
-    int applied=troll_hit_apply(sp);
+    int applied=troll_hit_apply(sp)||white_hit_apply(sp);
     if(sp>=0x10000u&&sp<0x83FFFFC0u&&G32(sp)==0xBECFFu)clog_event(sp,applied);
     else if(sp>=0x10000u&&sp<0x83FFFFC0u)clog_impact(sp);   /* (137) rocas y demas danos */
     return applied;
@@ -7796,6 +7838,7 @@ static int bolt_mode(void)
     if (s_guest < 0) return 0;
     if (!strcmp(s_skins[s_guest].name, "sauron")) return getenv("TT_NOREDBOLT") ? 0 : s_bolt_blue ? 0 : 1;
     if (!strcmp(s_skins[s_guest].name, "saruman")) return s_bolt_blue ? 4 : 3;   /* (1.9.9) green-yellow, yellow */
+    if (!strcmp(s_skins[s_guest].name, "gandalfwhite")) return getenv("TT_NOWHITEBOLT") ? 0 : 2;   /* (2.0.6) the White: always */
     if (!strcmp(s_skins[s_guest].name, "gandalf")) return ranged_top() && !getenv("TT_NOWHITEBOLT") ? 2 : 0;
     return -1;
 }
@@ -8384,14 +8427,14 @@ void tt_sweep(uint32_t a0, double res)
  * by the vector transform sub_000FF13D (out, v, m) -- the guests' swings
  * pass a little off the hero's (their arms are not his), so their blade's
  * samples reach further: {0, y * reach, 0} for the player's weapon (id 1). */
-static const float s_wreach[N_EXTRA] = { 1.35f, 1.35f, 1.0f, 1.65f, 1.35f, 1.4f, 2.25f, 1.35f, 1.5f, 1.35f, 1.35f, 1.6f, 1.35f, 1.5f, 1.35f, 2.0f, 1.5f, 1.35f, 1.5f, 1.5f, 1.35f, 1.35f, 1.35f, 1.35f, 1.35f, 1.5f, 1.5f };   /* (NPC1) the extras: an orc blade 1.35, the Uruk blades and the elves' curved sword 1.5 */   /* Frodo: DB privada ajustada a la geometria de Dardo. */   /* the Uruk's great sword long (sampled 8 along, the hero's 4: his heavy blows found
+static const float s_wreach[N_EXTRA] = { 1.35f, 1.35f, 1.0f, 1.65f, 1.35f, 1.4f, 2.25f, 1.35f, 1.5f, 1.35f, 1.35f, 1.6f, 1.35f, 1.5f, 1.35f, 2.0f, 1.5f, 1.35f, 1.5f, 1.5f, 1.35f, 1.35f, 1.35f, 1.35f, 1.35f, 1.5f, 1.5f, 1.35f };   /* (NPC1) the extras: an orc blade 1.35, the Uruk blades and the elves' curved sword 1.5 */   /* Frodo: DB privada ajustada a la geometria de Dardo. */   /* the Uruk's great sword long (sampled 8 along, the hero's 4: his heavy blows found
  * the enemies, who stand further from him, half as often as the hero's -- 9 to 13% of the hit tests at 1.65 and 1.9, Aragorn's 15 to 18%) */
 /* and lower: Gandalf's and Sauron's own swings carry their weapon high
  * (Sauron is half again as tall as the heroes), over the heads of the
  * orcs they strike at -- measured at the hit tests, their weapon's tip
  * about 2 and 2.7 higher than Aragorn's. Their samples taken that much
  * lower, so a blow that looks to land does. */
-static const float s_wdrop[N_EXTRA] = { 0, 3.2f, 0, 0, 0, 3.6f, 0, 3.2f, 0, 3.0f, 0, 0, 0, 0, 3.0f, 3.0f, 0, 0, 0, 0 };
+static const float s_wdrop[N_EXTRA] = { 0, 3.2f, 0, 0, 0, 3.6f, 0, 3.2f, 0, 3.0f, 0, 0, 0, 0, 3.0f, 3.0f, 0, 0, 0, 0, [27] = 3.2f };
 /* 128: primero la consulta nativa; solo si falla, cuatro sondas sobre
  * cinco cortes de la envolvente convexa de la cabeza 830B7594. Mango, reloj,
  * matrices, pose y lista de victimas nativos. Sin estirar/bajar el arma.
@@ -9094,7 +9137,7 @@ int tt_hk(int id, int phase, uint32_t *r)
         if (p2 && G32(g_esp + 0x18) == p2) {
             static const struct { const char *who; uint32_t pj; } own[] = { { "aragorn", 13 }, { "legolas", 19 }, { "gimli", 16 }, { "isildur", 15 },
                 { "frodo", 10 }, { "uruk", 10 }, { "gandalf", 15 }, { "sauron", 15 }, { "nazgul", 10 }, { "orc", 10 }, { "eomer", 10 },
-                { "troll", TROLL_LOG_PROJ }, { "elvenwarrior", 19 }, { "saruman", 15 }, { "urukcap", 10 }, { "ent", 10 }, { "troll2", TROLL_LOG_PROJ }, { "urukhai", 10 }, { "rohanwarrior", 10 },
+                { "troll", TROLL_LOG_PROJ }, { "elvenwarrior", 19 }, { "saruman", 15 }, { "gandalfwhite", 15 }, { "urukcap", 10 }, { "ent", 10 }, { "troll2", TROLL_LOG_PROJ }, { "urukhai", 10 }, { "rohanwarrior", 10 },
                 { "orcmelee", 10 }, { "goblin", 10 }, { "goblinshield", 10 }, { "bomber", 10 }, { "scout", 10 } };   /* (NPC1) */   /* (1.9.9) */
             const char *c = tt_coop_p2_char_now; uint32_t pj = G32(g_esp + 16), to = pj; int q;
             /* (1.9.9) a retail hero's pick kept: in his context the game picks it from his own hero's bow upgrades (17-20, asked by

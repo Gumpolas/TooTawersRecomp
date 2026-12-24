@@ -455,7 +455,7 @@ static void net_top_action(int i)   /* Host Game / Join Game, Start Game / Leave
 static const Row s_netrows[] = { { "", 0, K_NET, { 0 } }, { "", 1, K_NET, { 0 } }, { "", 2, K_NET, { 0 } }, { "", 3, K_NET, { 0 } },
     { "", 4, K_NET, { 0 } }, { "", 5, K_NET, { 0 } }, { "", 6, K_NET, { 0 } }, { "Online Options", 0, K_ONLINEPG, { 0 } } };
 extern const char *tt_vs_mode_label(int mode);
-#define VS_NHERO 31   /* (NPC1: 24 with the yard troll; 31 with the playable extras) */
+#define VS_NHERO 32   /* (NPC1: 24 with the yard troll; 31 with the playable extras; 32 with Gandalf the White) */
 static const char *const s_vs_heroes[VS_NHERO][2] = {   /* (name for heroes.c and the co-op, title) */
     { "aragorn", "Aragorn" }, { "legolas", "Legolas" }, { "gimli", "Gimli" }, { "isildur", "Isildur" },
     { "boromir", "Boromir" }, { "gandalf", "Gandalf" }, { "frodo", "Frodo" }, { "lurtz", "Lurtz" },
@@ -469,7 +469,7 @@ static const char *const s_vs_heroes[VS_NHERO][2] = {   /* (name for heroes.c an
     { "rohanwarrior", "Rohan Warrior" }, { "rohanarcher", "Rohan Archer" },   /* (B17: the Rohirrim footmen -- Versus only; TT_VS_OLD17 not in the list) */
     { "yardtroll", "Yard Troll" },   /* (B18: the Westfold yard's troll -- Troll Battle only, the cave troll with his look; TT_VS_OLD18 not in the list) */
     { "orcmelee", "Orc Warrior" }, { "goblin", "Lesser Orc" }, { "goblinshield", "Orc Shieldbearer" }, { "orcarcher", "Orc Archer" },
-    { "bomber", "Uruk Bomber" }, { "scout", "Uruk Scout" }, { "elfarcher", "Elven Archer" } };   /* (NPC1: the levels' fighting extras -- Versus only; TT_VS_OLDNPC not in the list) */
+    { "bomber", "Uruk Bomber" }, { "scout", "Uruk Scout" }, { "elfarcher", "Elven Archer" }, { "gandalfwhite", "Gandalf the White" } };   /* (NPC1: the levels' fighting extras -- Versus only; TT_VS_OLDNPC not in the list) */
 #define VS_NPC1_HERO 24   /* (NPC1) the first of them */
 #define VS_ENT_HERO 18
 #define VS_URUKHAI_HERO 19
