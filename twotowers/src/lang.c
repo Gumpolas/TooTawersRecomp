@@ -413,7 +413,8 @@ int tt_lang_on(void)
     }
     return s_on;
 }
-const char *tt_lang_code(void) { tt_lang_on(); return s_code; }
+/* (a pack made from a PAL disc is "pal-es": the language is what comes after) */
+const char *tt_lang_code(void) { tt_lang_on(); return !_strnicmp(s_code, "pal-", 4) ? s_code + 4 : s_code; }
 int tt_lang_rtl(void) { return tt_lang_on() && s_rtl; }
 
 #include "mode_i18n.h"   /* (C36L) */
