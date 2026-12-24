@@ -3223,6 +3223,10 @@ static void net_pause_note_tick(void)   /* (2.1, online) player 1 paused: the on
 }
 void tt_menus_tick(void)
 {
+    {
+        extern void tt_dlss5_notify_movie(int movie);
+        tt_dlss5_notify_movie(xbox_MoviePlaying() ? 1 : ((G32(FE_SCREEN) != 6 && G32(FE_SCREEN) != 8) || tt_opt_up()) ? 2 : 0);
+    }
     net_pause_note_tick();
     vs_pause_restart_tick();
     coop_pause_tele_tick();
