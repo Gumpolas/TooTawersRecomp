@@ -1361,6 +1361,7 @@ static int cq_player_villain(void)
 static int cq_soldier(uint32_t e, int side);
 static int cq_player_spawn(float *p);
 static int cq_merit, cq_promoted;
+static uint32_t a10as_t; static int a10as_fail;   /* (A10AS) the hero swap's retry clock and failures */
 static int cq_spawn_class, cq_archer, cq_spawn_confirmed;
 static uint32_t cq_spawn_buttons;
 static int cq_spawn_menu_on(void)
@@ -1408,6 +1409,14 @@ static void cq9p_hud(uint32_t tmpl);
 static uint32_t cq9t_epoch, cq9t_t, cq9t_last; static float cq9t_p[3];   /* (CQ9T) the rally banner */
 static int cq9t_ok(void);
 static void cq9t_draw(uint32_t tmpl);
+/* CQ19P: leave the pre-1412 archive and prologue untouched. */
+#undef CQ_MAXPTS
+#define CQ_MAXPTS 7
+static int cq19_seven(void) { return cq7h_on() && !getenv("TT_VS_OLDCQ19P"); }
+static int cq19_east(void) { return getenv("TT_VS_CQ19F") && atoi(getenv("TT_VS_CQ19F"))==1?5:6; }
+static int cq19_node(int j,uint32_t pm,float *out);
+static int cqpmx_pm_at(const float *q);
+static int cq19_classes(void);
 static void cq9r_hud(uint32_t tmpl);   /* (CQ9R) */
 static int cqs_frozen(uint32_t e, uint32_t now);   /* (C7I2) */
 /* (C7H3) the dynamic heat: +1 a kill by player 1, -1 each 10 s; its level 0-4 makes the enemy respawn sooner, hit
@@ -1419,6 +1428,8 @@ static int cq9u_point = -1; static uint32_t cq9u_until;   /* (CQ9U) player 1's a
 static int cq9u_on(void);
 static void cq9u_draw(uint32_t tmpl);
 static int cq9v_overtime(uint32_t now, int h, int v);   /* (CQ9V) */
+static int cqtw_winner(int h, int v);   /* (CQTIMEWIN) */
+static void cqmr_goal(uint32_t e, uint32_t c, const float *p, uint32_t now);   /* (CQMARCH) */
 static int cq9w_damage(uint32_t victim, uint32_t source, int damage);   /* (CQ9W) the forge */
 static void cq9w_draw(uint32_t tmpl);
 static uint32_t cq9x_until, cq9x_epoch; static int cq9x_n, cq9x_paid;   /* (CQ9X) wanted: its end */
@@ -1496,6 +1507,34 @@ static int cq13h_damage(uint32_t victim, uint32_t source, int d);   /* (CQ13H) t
 static int c35d_hero_blow(uint32_t victim, uint32_t source, int d);   /* (C35D) */
 static uint32_t cq13h_e[2];   /* (CQ13H) the AI hero of each side (cq_soldier's side) */
 static void cq13h_frame(uint32_t now); static void cq13h_draw(uint32_t tmpl);   /* (CQ13H) */
+static void cqph_frame(uint32_t now); static int cqph_act(void); static int cqph_held(uint32_t e); static int cqph_home(int sd); static int cqph_k2[2];   /* (CQPHASE) versus_cqphase.inc */
+static int cqb_damage(uint32_t victim, uint32_t attacker, uint32_t source, int damage, int enemy); static void cqb_frame(uint32_t now); static void jf_cq_frame(uint32_t now);
+static void cqdbg_hit(uint32_t victim, uint32_t source, int in, int out); static void cqdbg_draw(uint32_t tmpl);   /* (CQDBG) versus_cqboss.inc */
+static unsigned cq19u_dropped;
+static int cq19_menu,cq19_offer,cq19_warn,cq19_extended,cq19_r3;
+static uint32_t cq9p_epoch; static int cq9p_pick=-1;
+static int cq19_hero(void) { return !getenv("TT_VS_OLDCQ19H") && cq43_solo() && !tt_vs_cpu(0) &&
+    !getenv("TT_VS_OLDCQ9P") && !getenv("TT_VS_CQNOPOSTSPAWN"); }
+static int cq19_menu_on(void) { return cq_spawn_menu_on() || cq19_hero() || cq19_classes(); }
+static void cq9p_frame(uint32_t now);
+static int cq19_default_class(void);
+static int cq19_cls=-1;
+static unsigned cq19_class_level=~0u;
+static uint32_t cq19_reload;
+static int cq19_classes(void)
+{
+    return !getenv("TT_VS_OLDCQ19K") && cq43_solo() && !tt_vs_cpu(0) && !tt_vs_cq_party()
+        && !getenv("TT_VS_OLDCQ9P") && !getenv("TT_VS_CQNOPOSTSPAWN");
+}
+int tt_cq19_class_live(void)
+{
+    return cq19_cls>=0 && cq19_class_level==coop_level_n && cq19_classes()?cq19_cls:-1;
+}
+static uint32_t cq19_body(int role,const float *p);
+static int cq19_change(int role,const float *p);
+static void cq19_run(uint32_t now);
+static uint32_t cq19_stunned,cq19_guard[2],cq19_guard_until;
+static void cqb_draw(uint32_t tmpl); static const char *cqb_class_line(void); static int cqb_class_on(void); static int cq3_cls(void);   /* (CQBOSS, CQCLASS) versus_cqboss.inc */
 /* (CQ13N) fewer Conquest notices: the ones that tell nothing new or change nothing go quiet; the effects stay.
    TT_VS_OLDCQ13N=1 all as before */
 static int cq13n_quiet(void) { return !getenv("TT_VS_OLDCQ13N"); }
@@ -1522,6 +1561,7 @@ static int cq11k_damage(uint32_t victim, uint32_t source, int d);   /* (CQ11K) t
 static int cq11l_damage(uint32_t victim, uint32_t source, int d);   /* (CQ11L) the clean rhythm */
 static int cq11m_damage(uint32_t victim, uint32_t source, int d);   /* (CQ11M) the bastion */
 static int cq11n_damage(uint32_t victim, uint32_t source, int d);   /* (CQ11N) the opening blow */
+static void a9op_hit(uint32_t victim, uint32_t source, int d);   /* (A9OP, review) first exchange on Amon Hen, observer only */
 static int cq11o_damage(uint32_t victim, uint32_t source, int d);   /* (CQ11O) the pincer */
 static int cq11p_damage(uint32_t victim, uint32_t source, int d);   /* (CQ11P) in formation */
 static int cq11q_damage(uint32_t victim, uint32_t source, int d);   /* (CQ11Q) no let up */
@@ -1547,15 +1587,29 @@ static void cq9b_draw(uint32_t tmpl);
 static void cqd_kill(uint32_t now) { cq9_kill(now); if (!getenv("TT_VS_CQNODYN")) { cqd_heat += 1.0f; ++cqd_kills; } }
 static int cqd_level(void) { return getenv("TT_VS_CQNODYN") ? 0 : cqd_lvl; }
 static int cqd_edge_pct(void) { const char *s = getenv("TT_VS_CQEDGE"); return (s ? atoi(s) : 125) + 10 * cqd_level(); }
+/* (CQSHARE, jefes43) the flags snowballed: 226 to 28 with the deaths even (Q20A, Isengard), one flag more was already a drain and the
+ * side pushed back to its last one lost 2 every 10 s for the rest of the match. Now a side drains the other only for the flags it holds
+ * beyond the bigger half (7 flags: with 5 one, with 6 two), and a side left with a quarter of them or fewer gets its dead back in
+ * 60 % of the wait. Both sides alike. TT_VS_OLDCQSHARE=1: as before */
+static int cqshare_low[2];   /* 0 heroes, 1 villains: cornered (written by the drain, below) */
+static int cqshare_on(void) { static int v = -1; if (v < 0) { v = !getenv("TT_VS_OLDCQSHARE"); tt_dbg("[CQSHARE] %s\n", v ? "on: only flags past the half drain; the cornered side comes back sooner" : "off (TT_VS_OLDCQSHARE)"); } return v; }
 static uint32_t cqd_wait(int villains)   /* a dead soldier's wait before his side's wave takes him back */
-{ int enemy = villains ? !cq_player_villain() : cq_player_villain(); return enemy ? 10000u - 1500u * (uint32_t)cqd_level() : 12000u; }
+{ int enemy = villains ? !cq_player_villain() : cq_player_villain(); uint32_t w = enemy ? 10000u - 1500u * (uint32_t)cqd_level() : 12000u;
+  return cqshare_low[villains ? 1 : 0] && cqshare_on() ? w * 6u / 10u : w; }
 static int cqd_hunting(uint32_t e, uint32_t now)
 { int i; for (i = 0; i < 6; ++i) if (cqd_h_e[i] == e && (int32_t)(now - cqd_h_until[i]) < 0) return 1; return 0; }
 /* (CQX3) Amon Hen CQX: the three middle points (the old B, C, D, now A, B, C), the same walk from both bases. TT_VS_OLDCQX3: five */
 static int cqx3_on(void) { extern int tt_cqx_on(void); return tt_cqx_on() && !getenv("TT_VS_OLDCQX3"); }
+/* (CQX5, 2026-12-20) the user: "aprovecharlo todo y que hayan 5 puntos", 15 vs 15. Five flags along the whole walk between
+ * the bases (nodes 4 and 17, 727 u of chain): nodes 6, 8, 10, 12, 14 = 92, 216, 341, 478, 600 u from Rohan's base (127 u
+ * from Isengard's), 122-137 u apart. The old five (0, 7, 10, 14, 16) had A behind Rohan's base on the start hill and E 35 u
+ * from Isengard's: that is why CQX3 cut them to 3. Two each at the start, the middle one free (line "owner = i >= np").
+ * TT_VS_OLDCQX5=1: the three of CQX3 */
+static int cqx5_on(void) { return cqx3_on() && !getenv("TT_VS_OLDCQX5"); }
 static int cq45_npoints(void)
 {
-    if (cq7h_on()) return cqx3_on() ? 3 : 5;   /* (C7H) (CQX3) */
+    if (cq19_seven()) return 7;
+    if (cq7h_on()) return cqx3_on() && !cqx5_on() ? 3 : 5;   /* (C7H) (CQX3) (CQX5) */
     return cq44_simple() && MEM32(0x1BB2A4u) == 10u ? 2 : 3;
 }
 
@@ -1580,8 +1634,10 @@ static int cq_alive(uint32_t e)
 /* Side 0: villain soldiers; side 1: ally soldiers. */
 static int cq_soldier(uint32_t e, int side)
 {
+    /* (STRIPC, Claude 19) the cheap type test before the strip test (two name compares): this runs for every pair of soldiers */
     return e != coop_first_char && e != coop_p2 && cq_alive(e)
-        && (side ? (MEM32(e + 0x114u) == 2u || MEM32(e + 0x114u) == 23u) : MEM32(e + 0x114u) == 3u);
+        && (side ? (MEM32(e + 0x114u) == 2u || MEM32(e + 0x114u) == 23u) : MEM32(e + 0x114u) == 3u)
+        && (!vs_strip_on() || !vs_strip_actor(e));
 }
 
 static int cq_hole_troll(uint32_t e)
@@ -1633,9 +1689,13 @@ static void cq_hole_roster(void)
     }
 }
 
+/* (CQTHREAT, 2026-12-20) see cqth_frame below; TT_VS_OLDCQTHREAT=1: as before */
+static int cqth_on(void) { static int v = -1; if (v < 0) v = !getenv("TT_VS_OLDCQTHREAT"); return v; }
+static int cqth_diff(void) { extern int tt_vs_mode_diff42(int mode); const char *s = getenv("TT_VS_CQDIFF"); int d = s ? atoi(s) : tt_vs_mode_diff42(3); return d < 0 || d > 2 ? 1 : d; }
 static int cq_class_damage0(uint32_t victim, uint32_t source, int damage)
 {
     uint32_t attacker = source;
+    if (cq19_menu && (victim==coop_first_char || source==coop_first_char)) return 0;
     if (damage <= 0 || !cq43_solo()) return damage;
     int enemy = cq_player_villain();
     if ((source == coop_first_char || (coop_va_ok(source, 0x120u) && MEM32(source + 0x11Cu) == coop_first_char)) && getenv("TT_VS_CQLOG")) {   /* (REV3C) */
@@ -1656,8 +1716,9 @@ static int cq_class_damage0(uint32_t victim, uint32_t source, int damage)
     if ((victim == coop_first_char && cq_soldier(attacker, !enemy)) ||
         (attacker == coop_first_char && cq_soldier(victim, !enemy))) return 0;
     if (getenv("TT_VS_CQNOCLASSDMG")) return damage;
+    { int d9 = cqb_damage(victim, attacker, source, damage, enemy); if (d9 >= 0) return d9; }   /* (CQBOSS whole blows on a boss, CQCLASS) */
     if (victim == coop_first_char && cq_soldier(attacker, enemy))
-        return (int)((int64_t)damage * (getenv("TT_VS_OLDC35D") ? 35 : 60) / 100) + (damage < 3);   /* (C35D) was x0.35 */
+        return (int)((int64_t)damage * (getenv("TT_VS_OLDC35D") ? 35 : !cqth_on() ? 60 : cqth_diff() == 0 ? 55 : cqth_diff() == 2 ? 95 : 75) / 100) + (damage < 3);   /* (C35D) was x0.35; (CQTHREAT) 55/75/95 % by the menu difficulty, was 60 */
     if (attacker == coop_first_char && victim != coop_p2 && coop_va_ok(victim, 0x500u)
         && (enemy ? MEM32(victim + 0x114u) == 2u || MEM32(victim + 0x114u) == 23u
                   : MEM32(victim + 0x114u) == 3u)) {
@@ -1669,6 +1730,43 @@ static int cq_class_damage0(uint32_t victim, uint32_t source, int damage)
     return damage;
 }
 
+static void f1a_pos(uint32_t e, float *p); static float cq29_d2(const float *a, const float *b);   /* (G3R: below) */
+/* (G3A) when each soldier last landed a blow (an arrow counts for its archer): ia_cq_hold lets go of an archer that has had its
+ * rival close for 6 s and hit nothing (Amon Hen: an Isengard archer stood 5 u from a Rohan soldier the whole match, IA4 holding
+ * it "to shoot" and it never shot).
+ * (A9AR) one clock per actor, generation (+0x18, the same "name" guard used elsewhere against a recycled actor slot) and
+ * rival, Conquest-only (cq43_solo): .close counts continuous time 3-8 u from the current rival with no hit; .open, once
+ * .close reaches 6 s, marks an 8 s window where both this layer (ia_cq_hold) and the native-IA layer (ia1_keep/ia1_chase,
+ * via g3_window_open) must authorize movement instead of holding the archer in place. g3_window_open is the single
+ * point both layers read, so they can no longer disagree. TT_VS_OLDA9AR=1: g3_tab still backs the clock, but only as
+ * the original single (actor, rival-blind) .close/.hit pair and the 6-14 s window below -- byte-for-byte g8s. */
+#define G3_N 128
+static struct { uint32_t e, name, rival, hit, close, open; } g3_tab[G3_N];
+static int g3_n;
+static int g3_slot(uint32_t e)
+{
+    int i, old = 0;
+    for (i = 0; i < g3_n; ++i) if (g3_tab[i].e == e) return i;
+    if (g3_n < G3_N) i = g3_n++;
+    else { for (i = 1; i < G3_N; ++i) if (g3_tab[i].hit < g3_tab[old].hit) old = i; i = old; }
+    memset(&g3_tab[i], 0, sizeof g3_tab[i]);
+    g3_tab[i].e = e;
+    return i;
+}
+/* (A9AR) 1 while actor e may move instead of being held for shooting rival; read by ia_cq_hold (N) and
+ * ia1_keep/ia1_chase (I). Conquest-only; off under TT_VS_OLDG3A/TT_VS_OLDA9AR. Does not create the window: only
+ * ia_cq_hold opens it, from its own per-tick distance/line-of-sight reading. */
+static int g3_window_open(uint32_t e, uint32_t rival)
+{
+    int s;
+    if (!rival || getenv("TT_VS_OLDG3A") || getenv("TT_VS_OLDA9AR") || !cq43_solo()) return 0;
+    /* (review) look up only: ia1_chase calls this for every chaser, and g3_slot would hand each of them a slot and
+     * evict the real archers' clocks out of the 128-entry table */
+    for (s = 0; s < g3_n && g3_tab[s].e != e; ++s) ;
+    if (s >= g3_n) return 0;
+    return g3_tab[s].name == MEM32(e + 0x18u) && g3_tab[s].rival == rival && g3_tab[s].open
+        && coop_now() - g3_tab[s].open < 8000u;
+}
 static int cq_class_damage1(uint32_t victim, uint32_t source, int damage)   /* (C7H3) the enemy's edge: his soldiers' hits on
   * player 1's side x1.25 (+0.10 a heat level), the player's allies' on them x0.85; player 1's own blows as they were */
 {
@@ -1677,6 +1775,36 @@ static int cq_class_damage1(uint32_t victim, uint32_t source, int damage)   /* (
     if (source != coop_first_char && !cq_party_actor(source) && !cq_soldier(source, 0) && !cq_soldier(source, 1) && coop_va_ok(source, 0x120u))
         attacker = MEM32(source + 0x11Cu);
     if (!coop_va_ok(attacker, 0x500u) || !coop_va_ok(victim, 0x500u) || attacker == victim) return d;
+    if (!getenv("TT_VS_OLDG3A")) {   /* (A9AR) a real blow clears the clock before the bonus filters below can hide or zero it */
+        int s = g3_slot(attacker); uint32_t name = MEM32(attacker + 0x18u);
+        if (g3_tab[s].name != name) g3_tab[s].name = name;
+        g3_tab[s].hit = coop_now() | 1u; g3_tab[s].close = 0;
+        if (!getenv("TT_VS_OLDA9AR")) {
+            g3_tab[s].open = 0;
+            if (getenv("TT_VS_G3LOG") || getenv("TT_VS_CQLOG")) {
+                static unsigned lg;
+                if (lg++ < 40) tt_dbg("[A9AR] t %u %08X hit %08X for real: clock cleared\n", g3_tab[s].hit & ~1u, attacker, victim);
+            }
+        }
+    }
+    if (getenv("TT_VS_G3LOG")) {   /* (G3R, research) blows landed per attacker: who never hits (Amon Hen, Gumpolas) */
+        static uint32_t ga[128], gt; static int gn[128], gk; int i; uint32_t now = coop_now();
+        for (i = 0; i < gk && ga[i] != attacker; i++) ; if (i == gk && gk < 128) { ga[gk] = attacker; gn[gk++] = 0; } if (i < gk) gn[i]++;
+        if (now - gt >= 30000u) { gt = now; tt_dbg("[G3R] t %u blows landed:", now); for (i = 0; i < gk; i++) tt_dbg(" %08X(%u)=%d", ga[i], MEM32(ga[i] + 0x114u), gn[i]); tt_dbg("\n");
+            {   /* (G3R) and the villains alive that never landed one: how far from the nearest of player 1's side, their brain's state */
+                int c, j, nz = 0;
+                for (c = 0; c < coop_nchars; ++c) { uint32_t e = coop_chars[c]; float pe[3], pf[3], best = 1e12f; uint32_t near = 0;
+                    if (!cq_soldier(e, 0)) continue;
+                    for (j = 0; j < gk && ga[j] != e; j++) ; if (j < gk) continue;
+                    f1a_pos(e, pe);
+                    for (j = 0; j < coop_nchars; ++j) { uint32_t f = coop_chars[j]; float d;
+                        if (f != coop_first_char && !cq_soldier(f, 1)) continue;
+                        f1a_pos(f, pf); d = cq29_d2(pe, pf); if (d < best) { best = d; near = f; } }
+                    if (nz++ < 24) tt_dbg("[G3R]   never hit: %08X '%s' at %.1f %.1f %.1f, nearest foe %08X %.1f u, +2EC %08X +408 %08X +110 %08X\n", e, coop_nm(e),
+                        pe[0], pe[1], pe[2], near, sqrtf(best), MEM32(e + 0x2ECu), MEM32(e + 0x408u), MEM32(e + 0x110u)); }
+                tt_dbg("[G3R]   villains alive that never hit: %d\n", nz);
+            } }
+    }
     pv = cq_player_villain();
     {   uint32_t ta = MEM32(attacker + 0x114u), tv = MEM32(victim + 0x114u);
         int a_enemy = attacker != coop_first_char && (pv ? ta == 2u || ta == 23u : ta == 3u);
@@ -1689,6 +1817,15 @@ static int cq_class_damage1(uint32_t victim, uint32_t source, int damage)   /* (
          * 30-hit Rohan against 125-hit Uruk-hai); blows on player 1 keep it. TT_VS_OLDCQXE: as before */
         if (victim != coop_first_char && tt_cqx_on() && !getenv("TT_VS_OLDCQXE")) pct = 100; }
     if (c35) pct = c35;   /* (C35D) the enemy's soldiers x1.5 on ours, ours x0.6 on theirs */
+    if (victim != coop_first_char && pct != 100 && !getenv("TT_VS_OLDCQEVEN")) {   /* (CQEVEN, J35 2026-12-21) soldier against
+         * soldier at 100 % on every map, blows on player 1 keep the edge. C35D came after CQXE and stamped it out: J35 bots,
+         * hits/damage between soldiers over 25 min, player 1's side against the other: the Yard (P1 Isengard) 10/540 against
+         * 720/62216 and 243 deaths to 1; Amon Hen P1 Isengard 28/1165 against 44/6007; P1 Rohan 316/10602 against 392/57698
+         * (33 a blow against 147). Player 1's side lost 11 of 11 matches. TT_VS_OLDCQEVEN=1: as before */
+        static unsigned nev;
+        if (nev++ < 8) tt_dbg("[CQEVEN] %08X -> %08X soldier blow %d kept at 100 %% (was %d %%)\n", attacker, victim, d, pct);
+        pct = 100;
+    }
     if (pct == 100) return d;
     r = (int64_t)d * pct / 100; if (r < 1) r = 1; if (r > 2147483647) r = 2147483647;
     { static int n; if (n++ < 8) tt_dbg("[C7H3] edge %08X -> %08X%s damage %d -> %d (%d%%)\n", attacker, victim, victim == coop_first_char ? " (P1)" : "", d, (int)r, pct); }
@@ -1710,11 +1847,68 @@ static int cq_rev1_cap(uint32_t victim, uint32_t source, int in, int out)   /* (
     if (getenv("TT_VS_CQLOG")) tt_dbg("[REV1] P1 blow on %08X: %d in, %d out of the bonuses, %d kept\n", victim, in, out, (int)cap);
     return (int)cap;
 }
+/* CQ19A: soldier indices 0=Isengard, 1=Rohan. Ticket indices are reversed. */
+static int cqrf_given[2];
+static unsigned cqrf_cut[2];
+static struct { unsigned hits[4], damage[4], deaths[2], refunds[2]; uint32_t t; } cq19a;
+static void cqd25_hit(uint32_t v, uint32_t a, int d);   /* (CQHITFIX, jefes25) versus_cqduel.inc */
+static void cq19_hit(uint32_t v,uint32_t a,int d)
+{
+    int s,k;
+    if (getenv("TT_VS_OLDCQ19A") || a==coop_first_char || !coop_va_ok(a,0x120u)) return;
+    if (MEM32(a)!=0x1741C0u) a=MEM32(a+0x11cu);
+    if (a==coop_first_char || cq_party_actor(a)) return;
+    s=cq_soldier(a,0)?0:cq_soldier(a,1)?1:-1;
+    if (s<0 || (v!=coop_first_char && !cq_soldier(v,!s))) return;
+    cqd25_hit(v,a,d);
+    k=s+(v==coop_first_char?2:0);
+    ++cq19a.hits[k]; if (d>0) cq19a.damage[k]+=(unsigned)d;
+}
+static int cqm_damage(uint32_t victim, uint32_t source, int damage);   /* (CQMIND23) */
+static int cqpr_blow(int r);   /* (CQPROF) */
+/* (CQDMGS, jefes43) only a meter: who hurts whom in Conquest, so a lopsided match shows its cause. Each blow after the rules:
+ * [side of the hurt: 0 Isengard, 1 Rohan][who: 0 a soldier, 1 player 1, 2 player 2, 3 a boss, 4 other]; every 30 s, with TT_VS_CQLOG */
+static struct { unsigned n, in, out, kill; } cqdm[2][5]; static uint32_t cqdm_t, cqdm_ep;
+static int cq_soldier(uint32_t e, int side);
+/* who hits: by the attacker's name, blows and arrows apart (the first t19 match: Rohan's soldiers 175 blows, 42 of them forced by CQDUEL) */
+static struct { uint32_t name; int s; unsigned n, arr, in, out, kill; } cqdw_t[40]; static int cqdw_n;
+static void cqdw_hit(int s, uint32_t a, int arrow, int in, int out, int kill)
+{
+    int i; uint32_t nm = coop_va_ok(a, 0x120u) ? MEM32(a + 0x18u) : 0u;
+    for (i = 0; i < cqdw_n && (cqdw_t[i].name != nm || cqdw_t[i].s != s); ++i) {}
+    if (i == cqdw_n) { if (cqdw_n >= 40) return; memset(&cqdw_t[i], 0, sizeof cqdw_t[i]); cqdw_t[i].name = nm; cqdw_t[i].s = s; ++cqdw_n; }
+    if (arrow) ++cqdw_t[i].arr; else ++cqdw_t[i].n;
+    cqdw_t[i].in += (unsigned)in; cqdw_t[i].out += (unsigned)(out > 0 ? out : 0); if (kill) ++cqdw_t[i].kill;
+}
+static void cqdm_hit(uint32_t v, uint32_t a, int in, int out)
+{
+    int s, w, arrow = 0; uint32_t now = coop_now(); static int on = -1; if (on < 0) on = getenv("TT_VS_CQLOG") != NULL;
+    if (!on || in <= 0) return;
+    if (cqdm_ep != cq44_start) { cqdm_ep = cq44_start; memset(cqdm, 0, sizeof cqdm); cqdw_n = 0; cqdm_t = now; }
+    s = v == coop_first_char ? !cq_player_villain() : cq_soldier(v, 0) ? 0 : cq_soldier(v, 1) ? 1 : -1;
+    if (s >= 0) {
+        if (a != coop_first_char && a != coop_p2 && !cq_soldier(a, 0) && !cq_soldier(a, 1) && coop_va_ok(a, 0x120u)) { a = MEM32(a + 0x11Cu); arrow = 1; }   /* (an arrow: its archer) */
+        w = a == coop_first_char ? 1 : a && a == coop_p2 ? 2 : coop_va_ok(a, 0x500u) && coop_boss_kind(a) ? 3 : cq_soldier(a, 0) || cq_soldier(a, 1) ? 0 : 4;
+        ++cqdm[s][w].n; cqdm[s][w].in += (unsigned)in; cqdm[s][w].out += (unsigned)(out > 0 ? out : 0);
+        if (out > 0 && (int32_t)MEM32(v + 0x2FCu) > 0 && (int32_t)MEM32(v + 0x2FCu) <= out) ++cqdm[s][w].kill;
+        cqdw_hit(s, a, arrow, in, out, out > 0 && (int32_t)MEM32(v + 0x2FCu) > 0 && (int32_t)MEM32(v + 0x2FCu) <= out);
+    }
+    if (now - cqdm_t >= 30000u) {
+        cqdm_t = now;
+        for (s = 0; s < 2; ++s) tt_dbg("[CQDMGS] t %u %s hurt (blows raw>real kills) by soldiers %u %u>%u k%u, P1 %u %u>%u k%u, P2 %u %u>%u k%u, boss %u %u>%u k%u, other %u %u>%u k%u\n", now - cq44_start, s ? "Rohan" : "Isengard",
+            cqdm[s][0].n, cqdm[s][0].in, cqdm[s][0].out, cqdm[s][0].kill, cqdm[s][1].n, cqdm[s][1].in, cqdm[s][1].out, cqdm[s][1].kill, cqdm[s][2].n, cqdm[s][2].in, cqdm[s][2].out, cqdm[s][2].kill,
+            cqdm[s][3].n, cqdm[s][3].in, cqdm[s][3].out, cqdm[s][3].kill, cqdm[s][4].n, cqdm[s][4].in, cqdm[s][4].out, cqdm[s][4].kill);
+        for (w = 0; w < cqdw_n; ++w) tt_dbg("[CQDMGW] t %u on %s by '%s': blows %u arrows %u %u>%u k%u\n", now - cq44_start, cqdw_t[w].s ? "Rohan" : "Isengard",
+            cqdw_t[w].name > 0x10000u ? (const char *)XBOX_PTR(cqdw_t[w].name) : "?", cqdw_t[w].n, cqdw_t[w].arr, cqdw_t[w].in, cqdw_t[w].out, cqdw_t[w].kill);
+    }
+}
 static int cq_class_damage(uint32_t victim, uint32_t source, int damage)   /* (CQ9C) the spawn shield, the last stand */
 {
     int in = cq13h_damage(victim, source, cq9z_damage(victim, source, cq10n_damage(victim, source, cq10l_damage(victim, source, cq10e_damage(victim, source, cq10d_damage(victim, source, cq10b_damage(victim, source, cq10a_damage(victim, source, cq9x_damage(victim, source, cq9w_damage(victim, source, cq9c_damage(victim, source, cq_class_damage1(victim, source, damage))))))))))));   /* (CQ13H) the AI hero; (REV1) the blow as it comes to the CQ11 bonuses */
     int out = cq11u_damage(victim, source, cq11t_damage(victim, source, cq11s_damage(victim, source, cq11q_damage(victim, source, cq11p_damage(victim, source, cq11o_damage(victim, source, cq11n_damage(victim, source, cq11m_damage(victim, source, cq11l_damage(victim, source, cq11k_damage(victim, source, cq11j_damage(victim, source, cq11i_damage(victim, source, cq11h_damage(victim, source, cq11g_damage(victim, source, in))))))))))))));
-    return c35d_hero_blow(victim, source, cq_rev1_cap(victim, source, in, out));   /* (C35D) heroes: 2 blows */   /* (CQ11U) covering fire */   /* (CQ11T) grit */   /* (CQ11S) the charge */   /* (CQ11Q) no let up */   /* (CQ11P) in formation */   /* (CQ11O) the pincer */   /* (CQ11N) the opening blow */   /* (CQ11M) the bastion */   /* (CQ11L) the clean rhythm */   /* (CQ11K) the finishing blow */   /* (CQ11J) the counter */   /* (CQ11I) adrenaline */   /* (CQ11H) the sweep */   /* (CQ11G) the flank */   /* (CQ10L) the horn sounded; (CQ10N) the wounded ally */   /* (CQ9W) the forge's edge, (CQ9X) the price on his head, (CQ10A) marked, (CQ10B) the escort, (CQ10D) the pennant's bearer, (CQ10E) the messenger, (CQ9Z) noted */
+    a9op_hit(victim, source, damage);   /* (A9OP, review) logs the first exchange; the damage is not touched */
+    { int r = c35d_hero_blow(victim, source, cq_rev1_cap(victim, source, in, out)); r = cqpr_blow(cqm_damage(victim, source, r)); cqdbg_hit(victim, source, damage, r); cqdm_hit(victim, source, damage, r); cq19_hit(victim,source,r); return r; }   /* (CQDBG) counted for the test lines */
+    /* was: return c35d_hero_blow(...) */   /* (C35D) heroes: 2 blows */   /* (CQ11U) covering fire */   /* (CQ11T) grit */   /* (CQ11S) the charge */   /* (CQ11Q) no let up */   /* (CQ11P) in formation */   /* (CQ11O) the pincer */   /* (CQ11N) the opening blow */   /* (CQ11M) the bastion */   /* (CQ11L) the clean rhythm */   /* (CQ11K) the finishing blow */   /* (CQ11J) the counter */   /* (CQ11I) adrenaline */   /* (CQ11H) the sweep */   /* (CQ11G) the flank */   /* (CQ10L) the horn sounded; (CQ10N) the wounded ally */   /* (CQ9W) the forge's edge, (CQ9X) the price on his head, (CQ10A) marked, (CQ10B) the escort, (CQ10D) the pennant's bearer, (CQ10E) the messenger, (CQ9Z) noted */
 }
 
 static float cq_distance2(uint32_t e, uint32_t t)
@@ -1754,7 +1948,7 @@ static int cq_engage(uint32_t e, uint32_t t, uint32_t now)
     if (!coop_va_ok(c, 0x240u) || (MEM32(c) & 0x68000u)) return 0;
     for (i = 0; i < 256; ++i) {
         if (cq_orders[i].actor == e) {
-            if (now - cq_orders[i].time < 4000u
+            if (now - cq_orders[i].time < (!getenv("TT_VS_OLDCQ19A") && MEM32(c+0x98u)!=t ? 500u : 4000u)
                 && (cq_orders[i].target == t || MEM32(c + 0x98u) == t)) return 0;
             slot = i;
             break;
@@ -1772,10 +1966,16 @@ static int cq_engage(uint32_t e, uint32_t t, uint32_t now)
     if (slot < 0) return 0;
     if (cq_orders[slot].actor == e && ia1_keep(c, e, t)) {   /* (IA1) the 4 s re-send cancelled a live chase */
         cq_orders[slot].time = now;
+        if (!getenv("TT_VS_OLDCQAM3") && MEM32(c + 0x98u) == t && MEM32(c + 0xACu) != 3u && !(MEM32(c) & 0x68000u)) {
+            /* (CQAM3) a live chase kept in attack mode: an ally's message 0x1A (0x552D0) writes mode 1 back, and the
+             * campaign AI 0xB8000 then sends input 8 and a walk spot instead of holding input 6 */
+            static unsigned am3n; uint32_t m0 = MEM32(c + 0xACu); MEM32(c + 0xACu) = 3u; ++am3n;
+            if (am3n <= 40u || getenv("TT_VS_CQLOG")) tt_dbg("[CQAM3] t %u e %08X target %08X mode %u -> 3 state %u n %u\n", now, e, t, m0, MEM32(c + 0x58u), am3n);
+        }
         return 0;
     }
     {
-        uint32_t alert[4] = { t, 0x42C80000u, 1u, 0x41200000u };
+        uint32_t alert[4] = { t, 0x42C80000u, getenv("TT_VS_OLDCQAM3") ? 1u : 3u, 0x41200000u };   /* (CQAM3) mode 3 = attack, as the campaign's 0xC6010 */
         MEM32(c + 0x9C) = 0; tt_gcall(0x00054410u, c, 4, alert);
         ia1_chase(c, e, t, 1, 1u); tt_gcall(0x00053F20u, c, 1, &t);
     }
@@ -1798,6 +1998,18 @@ static int cq29_ready, cq29_enabled, cq29_tickets[2], cq29_winner;
 static int cq29_inside = -1, cq29_was_down, cq29_hold_side;
 static unsigned cq29_level;
 static uint32_t cq29_tick, cq29_bleed, cq29_log, cq29_hold, cq29_notice;
+/* (CQBLEED15, J38 2026-12-21) the tickets for the 15 minutes of CQLEN15: they were still the 10-minute ones, 240
+ * and the point difference (the key point counting two) every 6 s. J38 cq_r4, 2 flags to 5: 4-5 tickets every 6 s, over by
+ * tickets at 519 s of 900. Now 300 a side and the bleed every 10 s, at most 3 (6 in the last minute): 2 to 5 all match plus
+ * some 110 deaths is about 12 minutes, and an even match reaches the clock. TT_VS_OLDCQBLEED15=1 (or TT_VS_OLDCQLEN15=1, the
+ * 10-minute match): as before. Log [CQBLEED15] */
+static int cqbl_on(void)
+{
+    static int v = -1;
+    if (v < 0) { v = !getenv("TT_VS_OLDCQBLEED15") && !getenv("TT_VS_OLDCQLEN15");
+        tt_dbg("[CQBLEED15] %s\n", v ? "on: 300 tickets, the bleed every 10 s, at most 3" : "off: 240 tickets, the bleed every 6 s, no cap"); }
+    return v;
+}
 static float cq29_radius, cq29_bases[2][3];
 static uint32_t cq45_owned[CQ_MAXPTS], cq45_plan;
 static int cq_merit_last_owner[CQ_MAXPTS];
@@ -1902,6 +2114,10 @@ static int cq29_in(uint32_t e, int point)
 
 static void cq29_death(uint32_t e, int side, int alive);
 static int cq33_move(uint32_t e, const float *p);
+static int cq19_risk(const float *p);
+static int cq19_safe_spawn(float *p);
+static int cq19_idle[COOP_MAXCHARS],cq19_route[COOP_MAXCHARS];
+#include "versus_cq2.inc"   /* (CQ2) Conquest rework: spawns away from the players, the watch on appearances, the census */
 /* (CQXR) Amon Hen CQX: a soldier comes back at his own side's base, spread around it, out of sight when it can (the
  * respawns at the front, around player 1 or by the points stood in pits and on rocks: 60 % still against 20 % for
  * the first life, walked from the base). TT_VS_OLDCQXR: as before */
@@ -1910,8 +2126,10 @@ static int cqx_base_spawn(int owner, float *p)
 {
     static uint32_t kr; const float *b; int pass, j, r2 = !getenv("TT_VS_OLDCQXR2");   /* (CQXR2) Rohan's base never passed (0 of 20): a low ray, and the base itself at last */
     if (!cqx_r_on() || (owner != 1 && owner != -1)) return 0;
+    int cq2 = cq2_on() && !getenv("TT_VS_OLDCQ2R") && cq2_owner_hostile(owner); float cq2_best[3] = { 0.0f, 0.0f, 0.0f }, cq2_bd = -1.0f;   /* (CQ2R) */
     b = cq29_bases[owner > 0 ? 0 : 1];
     if (b[0] == 0.0f && b[1] == 0.0f) return 0;
+    if (cq2i_spawn(owner, p)) { cq3d_near = 0; return 1; }   /* (CQ2IR) by the flag of ours nearest the front, no foe within 40 u */
     for (pass = 0; pass < 2; ++pass) for (j = 0; j < 32; ++j) {
         float a = (float)(kr + (uint32_t)j) * 2.39996f, r = 3.0f + (float)((kr + (uint32_t)j) % 5u) * 1.5f, top = b[2] + (r2 ? 2.0f : 6.0f), bottom = b[2] - (r2 ? 4.0f : 6.0f), fr, view[3];   /* (CQXR2) under the roofs and trees */
         p[0] = b[0] + r * cosf(a); p[1] = b[1] + r * sinf(a);
@@ -1921,10 +2139,24 @@ static int cqx_base_spawn(int owner, float *p)
         if (vs_union_walk(p[0], p[1]) != 1 || fabsf(p[2] - b[2]) > 2.5f
             || vs_ray(b[0], b[1], b[2] + 1.0f, p[0], p[1], p[2] + 1.0f) < 0.97f) continue;
         memcpy(view, p, sizeof view); view[2] += 0.5f;
+        if (!rsok(1, "base spawn", p)) continue;   /* (RESPAWNOK) */
+        if (cq2) {   /* (CQ2R) never by a player */
+            float dpl = cq2_player_d(p);
+            if (dpl > cq2_bd) { cq2_bd = dpl; memcpy(cq2_best, p, sizeof cq2_best); }
+            if (dpl < CQ2_SPAWN_MIN) continue;
+        }
         if (pass == 0 && sv26_seen(view)) continue;
         kr += (uint32_t)j + 1u; cq3d_near = 0;
         if (getenv("TT_VS_CQLOG")) tt_dbg("[CQXR] spawn owner %d at its base: %.1f %.1f %.1f (pass %d)\n", owner, p[0], p[1], p[2], pass);
         return 1;
+    }
+    if (cq2) {   /* (CQ2R) the base camped: by another point of the side's, else the base's spot farthest from the players */
+        if (cq2_anchor_spawn(owner, p)) { cq3d_near = 0; return 1; }
+        if (cq2_bd > 0.0f) {
+            memcpy(p, cq2_best, sizeof cq2_best); cq3d_near = 0;
+            if (getenv("TT_VS_CQLOG")) tt_dbg("[CQ2R] spawn owner %d at its camped base, the farthest spot: %.1f %.1f %.1f (%.0f u)\n", owner, p[0], p[1], p[2], cq2_bd);
+            return 1;
+        }
     }
     if (r2) {   /* (CQXR2) the base spot itself, a little apart each time (the armies start there) */
         float a = (float)(kr++) * 2.39996f; p[0] = b[0] + 1.2f * cosf(a); p[1] = b[1] + 1.2f * sinf(a); p[2] = b[2] + 0.3f; cq3d_near = 0;
@@ -1952,6 +2184,9 @@ static int c34r_ground(float *p)
     if (nl++ < 20) tt_dbg("[C34R] site %.1f %.1f %.1f taken (sv26_ground26: %s)\n", p[0], p[1], p[2], sv26_groundwhy26 ? sv26_groundwhy26 : "?");
     return 1;
 }
+static void cqf_prepare(uint32_t now);   /* (CQFLANK) versus_cqflank.inc */
+static void cqr_prepare(uint32_t now);   /* (CQROLES) versus_cqroles.inc */
+static void cqf_pick(uint32_t e, int point, uint32_t now, const int **nx, const float **ds);
 #include "versus_conquest_b48_nav.inc"
 
 static void cq_hole_admit_troll(void)
@@ -2004,6 +2239,19 @@ static uint32_t cq_point_rival(uint32_t actor, int side, int point)
 }
 
 static struct { uint32_t e, name, dead; int32_t hp; } cq44_roster[COOP_MAXCHARS];
+/* (CQFIFO, jefes43) a wave took the first of the list who had waited enough, so those at its end were passed over: one came back 3 times
+ * in 15 minutes, 56 s of mean wait, while others came back 14 times after 17 (Q20A r4, up to 110 s). Longest dead first, both sides.
+ * TT_VS_OLDCQFIFO=1: the list's order */
+static int cqfifo_o[2][COOP_MAXCHARS];
+static void cqfifo_sort(int *o, const uint32_t *dead, int n)
+{
+    static int on = -1; int i, j;
+    if (on < 0) { on = !getenv("TT_VS_OLDCQFIFO"); tt_dbg("[CQFIFO] %s\n", on ? "on: the longest dead comes back first" : "off (TT_VS_OLDCQFIFO)"); }
+    for (i = 0; i < n; ++i) {
+        for (j = i; on && j > 0 && (dead[i] ? dead[o[j - 1]] && (int32_t)(dead[o[j - 1]] - dead[i]) > 0 : dead[o[j - 1]] != 0); --j) o[j] = o[j - 1];
+        o[j] = i;
+    }
+}
 static int cq44_nroster;
 static uint32_t cq44_recycle_at;
 /* B48 A1: observation only; identity includes placement name. */
@@ -2120,20 +2368,41 @@ static int cq14e_reinforce_route(uint32_t e, int point, uint32_t now, float *p)
     return cq7h_route(e, point, p);
 }
 
+/* (G7B) Survival's "variants" (archers, berserkers, the captain) were left out of Conquest's recycling, so a dead archer
+ * never came back: on the Breached Wall 4 of the 6 orcs kept are archers or the captain (g7a10_cqr10: 42 [G7R] "variant").
+ * Only the named leaders stay out (lurtz, ugluk, sharku, boss); TT_VS_OLDG7B=1: as before */
+static int g7b_out(uint32_t e)
+{
+    uint32_t n; char b[48]; int i;
+    if (getenv("TT_VS_OLDG7B")) return sv_variant_actor25(e) != 0;
+    n = MEM32(e + 0x18u); if (!coop_va_ok(n, 48u)) return 0;
+    for (i = 0; i < 47 && MEM8(n + (uint32_t)i); i++) b[i] = (char)(MEM8(n + (uint32_t)i) | 0x20); b[i] = 0;
+    return strstr(b, "lurtz") || strstr(b, "ugluk") || strstr(b, "sharku") || strstr(b, "boss");
+}
+#include "versus_cq10v10.inc"   /* (CQ10V10) RESTO */
+/* (A9SP) defined further below, with cq_hole_band and sv26_ground26 in scope */
+static int a9sp_place_ok(const char *site, uint32_t now, uint32_t e, int side, float above, float below, float *p);
+static void g2v_note(uint32_t e, const float *p, int side);
+static int cqsp4_was_near(uint32_t e, uint32_t now); static void cqsp4_note(uint32_t e, uint32_t now); static int cqsp4_on(void);   /* (CQSP4) below */
+static int cqsp2_spot(int owner, float *out); static int cqsp2_settle_on(void); static void cqsp2_charge(uint32_t e, const float *p, int side, uint32_t now);   /* (CQSP2) below */
 static void cq44_recycle(uint32_t now)
 {
     extern int tt_vs_spot_from(float x, float y, float lo, float want, float hi, float *p);
-    int i, j, alive = 0; const float *from;
+    int i, j, oi, alive = 0, taken = 0, capv; const float *from;
     if (!cq43_solo() || !cq29_enabled || cq29_winner) return;
     for (i = 0; i < coop_nchars; ++i) {
         uint32_t e = coop_chars[i];
         alive += cq_soldier(e, 0);
         if (!coop_va_ok(e, 0x530u) || MEM32(e) != 0x1741C0u || MEM32(e + 0x114u) != 3u
             || e == coop_first_char || e == coop_p2 || coop_is_lurtz(e) || coop_boss_kind(e)
-            || sv_variant_actor25(e)) continue;
+            || g7b_out(e)) continue;
         for (j = 0; j < cq44_nroster && cq44_roster[j].e != e; ++j) {}
         if (j == cq44_nroster) {
-            if (cq44_nroster >= COOP_MAXCHARS || !cq_soldier(e, 0)) continue;
+            if (cq44_nroster >= COOP_MAXCHARS) continue;
+            if (!cq_soldier(e, 0)) {   /* (G7R) one already dead when first seen (the Breached Wall with P1 of Isengard: the opening blast kills 5 before the battle starts, cqi10) was never on the roster, so never came back */
+                if (getenv("TT_VS_OLDG7R") || (int32_t)MEM32(e + 0x300u) <= 0 || (MEM32(e + 0x110u) & 0x200000u)) continue;
+                tt_dbg("[G7R] t %u Isengard soldier %08X \"%.20s\" dead when first seen: on the roster\n", now, e, coop_nm(e));
+            }
             cq44_roster[j].e = e; cq44_roster[j].name = MEM32(e + 0x18u);
             cq44_roster[j].hp = (int32_t)MEM32(e + 0x300u); ++cq44_nroster;
         }
@@ -2141,11 +2410,46 @@ static void cq44_recycle(uint32_t now)
         if (cq_alive(e)) cq44_roster[j].dead = 0;
         else if (!cq44_roster[j].dead) cq44_roster[j].dead = now | 1u;
     }
+    if (getenv("TT_VS_CQLOG")) {   /* (G7R, research) why a dead Isengard soldier is not brought back: every 10 s, each dead one's first failing check */
+        static uint32_t g7r_t; static unsigned g7r_n;
+        if (now - g7r_t >= 10000u && g7r_n < 60u) {
+            g7r_t = now;
+            for (i = 0; i < coop_nchars; ++i) {
+                uint32_t e = coop_chars[i], c; const char *why = NULL;
+                if (!coop_va_ok(e, 0x530u) || MEM32(e + 0x114u) != 3u || e == coop_first_char || e == coop_p2 || cq_alive(e)) continue;
+                for (j = 0; j < cq44_nroster && cq44_roster[j].e != e; ++j) {}
+                c = MEM32(e + 0x494u);
+                if (MEM32(e) != 0x1741C0u) why = "class";
+                else if (coop_is_lurtz(e) || coop_boss_kind(e) || g7b_out(e)) why = "lurtz/boss/variant";
+                else if (j == cq44_nroster) why = "not on the roster";
+                else if (!cq44_roster[j].dead) why = "death not seen";
+                else if (now - cq44_roster[j].dead < cqd_wait(1)) why = "waiting";
+                else if (MEM32(e + 0x18u) != cq44_roster[j].name) why = "name changed";
+                else if (MEM32(e + 0x110u) & 0x200000u) why = "+110 ready list";
+                else if (sv_owner(e)) why = "owned";
+                else if (cq44_roster[j].hp <= 0) why = "max hp 0";
+                else if (!coop_va_ok(c, 0x240u) || MEM32(c + 4u) != e) why = "no brain";
+                else if (MEM32(c) & 0x68000u) why = "brain flags";
+                else if (cq29_tickets[1] <= 0) why = "no tickets";
+                else if (alive >= 24) why = "24 alive";
+                else why = "ready (spot or timer)";
+                ++g7r_n;
+                tt_dbg("[G7R] t %u dead Isengard %08X \"%.20s\" vt %08X: %s (alive %d, roster %d, P1 %s, 110 %08X brain %08X)\n", now, e,
+                    coop_nm(e), MEM32(e), why, alive, cq44_nroster, cq_player_villain() ? "Isengard" : "Rohan", MEM32(e + 0x110u),
+                    coop_va_ok(c, 0x240u) ? MEM32(c) : 0u);
+            }
+        }
+    }
+    capv = cq44_nroster < 24 ? cq44_nroster : 24;
+    cq10v10_census(0, alive, capv, now);   /* (CQ10V10) */
     if (alive >= 24 || cq29_tickets[1] <= 0 || (cqw_on() ? !cqw_open(0, now) || now - cq44_recycle_at < 200u :   /* (C7W) by waves */
-        now - cq44_recycle_at < (!getenv("TT_VS_CQNOREPLENISH") && alive < 8 ? 1000u : 8000u))) return;
+        now - cq44_recycle_at < (!getenv("TT_VS_CQNOREPLENISH") && alive < 8 ? 1000u : 8000u))
+        || !cq10v10_open(0, now)) return;   /* (CQ10V10) the wave's quota */
     from = cq29_bases[1];
-    for (i = 0; i < cq44_nroster; ++i) {
-        uint32_t e = cq44_roster[i].e, c, vt, one = 1, zero = 0; float p[3], view[3]; int k, found = 0;
+    { uint32_t dt[COOP_MAXCHARS]; for (i = 0; i < cq44_nroster; ++i) dt[i] = cq44_roster[i].dead; cqfifo_sort(cqfifo_o[0], dt, cq44_nroster); }
+    for (oi = 0; oi < cq44_nroster; ++oi) {
+        i = cqfifo_o[0][oi];
+        uint32_t e = cq44_roster[i].e, c, vt, one = 1, zero = 0; float p[3], view[3], p0[3], site[3]; int k, found = 0, near2 = 0;
         for (j = 0; j < coop_nchars && coop_chars[j] != e; ++j) {}
         if (j == coop_nchars || !cq44_roster[i].dead || now - cq44_roster[i].dead < cqd_wait(1)   /* (C7H3) */
             || ((int32_t)(now - cq44_roster[i].dead) < 0)
@@ -2155,7 +2459,8 @@ static void cq44_recycle(uint32_t now)
         c = MEM32(e + 0x494u); vt = MEM32(e);
         if (!coop_va_ok(c, 0x240u) || MEM32(c + 4u) != e || (MEM32(c) & 0x68000u)
             || !coop_va_ok(vt, 0x34u) || !MEM32(vt + 0x30u)) continue;
-        if (!getenv("TT_VS_CQNOPOSTSPAWN")) {
+        if (cqsp2_spot(-1, p)) found = near2 = 1;   /* (CQSP2) 50-85 u from the players, unseen, on their pathmap */
+        else if (!getenv("TT_VS_CQNOPOSTSPAWN")) {
             if (!cq48_spawn(-1, p)) continue; found = 1;
         }
         for (k = 0; !found && k < 8; ++k) {
@@ -2169,25 +2474,36 @@ static void cq44_recycle(uint32_t now)
             if (!sv26_seen(view) && sv26_distance(view, 0) >= 30.0f) { found = 1; break; }
         }
         if (!found) continue;
-        if (cqw_on()) cqw_spread(0, now, p);   /* (C7W) */
+        memcpy(p0, p, sizeof p0);   /* (A9SP) the already-validated candidate, kept in case cqw_spread invalidates it */
+        if (cqw_on() && !near2) cqw_spread(0, now, p);   /* (C7W) (CQSP2: not a near spot) */
+        if (!a9sp_place_ok("cq44_recycle", now, e, 0, 6.0f, 18.0f, p)) {
+            if (getenv("TT_VS_CQLOG")) tt_dbg("[A9SP] t %u side 0 cq44_recycle spread invalid, back to %.1f %.1f %.1f\n",
+                now, p0[0], p0[1], p0[2]);
+            memcpy(p, p0, sizeof p0);
+        }
         if (cqx_r_on() && !c34r_ground(p)) continue;
         memcpy(view, p, sizeof view); view[2] += 0.5f;   /* (F1Y) the site really used, for the [CQ44] log */
-        sv_put(e, p);
+        sv_put(e, p); memcpy(site, p, sizeof site);
         if (cqx_r_on()) MEMF(e + 0x2B0u) = MEMF(e + 0x2B4u) = 0.0f;
         if (!(MEM32(e + 0x110u) & 0x1000u)) tt_gcall(MEM32(vt + 0x30u), e, 1, &one);
         tt_foe_revive(e, cq44_roster[i].hp); tt_gcall(0x00053000u, e + 0x3D8u, 1, &zero);
+        if (cqsp2_settle_on()) { cqgnd_put(e, p); }   /* (CQSP2) the body too, not only the copies */
         cq48_wake(e); ia2_note(e, 0u);   /* (IA2) arrows */
         MEM8(e + 0x3B8u) = 0; MEM32(e + 0x110u) |= 0x9000u;
         cq29_death(e, 1, cq_alive(e)); cq44_recycle_at = now;
         { int point = (cq_player_villain() ? (++cq45_rotation[0] & 1) : (++cq45_rotation[0] % 3u) != 0) ? cq45_attack[0] : cq45_defend[0];   /* (C7H3) the enemy: two of three attack */
           if (point < 0) point = cq45_attack[0] >= 0 ? cq45_attack[0] : cq45_defend[0];
           if (cq14e_reinforce_route(e, point, now, p)) cq33_move(e, p);
-          if (cq33_nmarch[0] < COOP_MAXCHARS) cq33_march[0][cq33_nmarch[0]++] = e; }
+          if (!near2 && cq33_nmarch[0] < COOP_MAXCHARS) cq33_march[0][cq33_nmarch[0]++] = e; }   /* (CQSP2: a near one hunts, no march) */
         if (cq3d_near && cq_alive(coop_first_char)) cq_engage(e, coop_first_char, now);   /* (REV3D) */
+        if (near2) { cqsp2_charge(e, site, 0, now); cqsp4_note(e, now); }   /* (CQSP2) runs at the nearest player */
+        g2v_note(e, site, 0);   /* (A9SP) was only called on the heroes' side (cq33_frame): Isengard's recycle never reported to G2V */
         if (getenv("TT_VS_CQLOG")) tt_dbg("[CQ44] reinforcement t %u e %08X alive %d counter %d d1 %.2f d2 %.2f screen %d charge 0 age_ms %u\n",
             now, e, alive + 1, 0, sv26_distance(view, 0), sv26_distance(view, 1), sv26_seen(view), now - cq44_roster[i].dead);
         cq44_roster[i].dead = 0;
-        break;
+        ++taken;   /* (CQ10V10) a wave by pressure: another in this call? */
+        if (near2 && taken >= (cqsp4_on() ? 3 : 2)) break;   /* (CQSP2) at most 2 by the players at a time: never the whole wave on one spot */
+        if (!cq10v10_more(0, alive + taken, capv, taken, now)) break;
     }
 }
 
@@ -2254,6 +2570,7 @@ static int fin11s_demote;   /* (FIN11S) a new round with P1 still the hero: the 
 static unsigned cq12a_lv;   /* (CQ12A) coop_level_n + 1 of the last promotion: FIN11S only on that same level load */
 static uint32_t cq_asc_since, cq_asc_t0;
 static int c7k_on(void);
+static int cq19_default_class(void) {return cq3_cls()==1?1:cq19_classes() && cq3_cls()==2?3:0;}
 static int cq_asc_on(void)
 {
     const char *s = getenv("TT_VS_CQASCEND"); extern int tt_vs_cq_side_menu(void);
@@ -2274,6 +2591,44 @@ static void cq_asc_log(uint32_t now, const char *what, uint32_t soldier, uint32_
         coop_va_ok(h, 0x500u) ? (int32_t)MEM32(h+0x300u) : -1, cq_merit, cq29_tickets[0], cq29_tickets[1]);
 }
 /* P1 <-> hidden twin. tag: the log prefix. Returns 0 (nothing changed) when an actor is missing. */
+/* SetPosition directly: vs_set_position would snap an underground bench
+ * back above the floor. Match the native copies used by cqgnd_settle. */
+static uint32_t cq19_hold_e; static float cq19_hold_p[3];   /* (CQ19H2) the last actor parked and his bench */
+static void cq19_park(uint32_t h)
+{
+    float p[3],g; uint32_t a[3],b=MEM32(h+0x494u); int k;
+    memcpy(p,cq29_bases[cq_player_villain()],sizeof p);
+    g=tt_vs_ground_below(p[0],p[1],p[2]+4,18);
+    if (g!=g) { sv26_xyz26(h,p); g=tt_vs_ground_below(p[0],p[1],p[2]+4,18); }
+    if (g!=g) return;
+    p[2]=g-5; memcpy(a,p,sizeof a); tt_gcall(0x865D0u,h,3,a);
+    for (k=0;k<3;++k) {
+        MEM32(h+0x90+4*k)=MEM32(h+0x130+4*k)=MEM32(h+0x140+4*k)=MEM32(h+0x628+4*k)=a[k];
+        if (coop_va_ok(b,0x100u)) MEM32(b+0xE8+4*k)=a[k];
+    }
+    MEMF(h+0x2B0)=MEMF(h+0x2B4)=0;
+    cq19_hold_e=h; memcpy(cq19_hold_p,p,sizeof cq19_hold_p);
+    tt_dbg("[CQ19H] park %08X base %.1f %.1f floor %.1f z %.1f\n",h,p[0],p[1],g,p[2]);
+}
+/* (CQ19H2, Claude 19) the soldier who accepted the hero menu is parked under the base with his body still simulated: with no
+ * floor under him he may fall, be taken for "fell off the map" and be set back, unseen, in the fight. While the voluntary
+ * menu is open, and only then, he is set back on his bench when he drifts. Nothing here touches the player in play: he
+ * takes damage, falls and costs a reinforcement as any soldier. TT_VS_OLDCQ19H2=1: parked once, as Codex 19 wrote it. */
+static void cq19_hold(uint32_t now)
+{
+    static uint32_t lg; uint32_t h=coop_first_char,a[3],b; float dx,dy,dz; int k;
+    if (!cq19_menu || !cq19_hold_e || cq19_hold_e!=h || !coop_va_ok(h,0x640u) || getenv("TT_VS_OLDCQ19H2")) return;
+    dx=MEMF(h+0xF0u)-cq19_hold_p[0]; dy=MEMF(h+0xF4u)-cq19_hold_p[1]; dz=MEMF(h+0xF8u)-cq19_hold_p[2];
+    if (dx*dx+dy*dy+dz*dz<0.0025f) return;
+    memcpy(a,cq19_hold_p,sizeof a); tt_gcall(0x865D0u,h,3,a); b=MEM32(h+0x494u);
+    for (k=0;k<3;++k) {
+        MEM32(h+0x90+4*k)=MEM32(h+0x130+4*k)=MEM32(h+0x140+4*k)=MEM32(h+0x628+4*k)=a[k];
+        if (coop_va_ok(b,0x100u)) MEM32(b+0xE8+4*k)=a[k];
+    }
+    MEMF(h+0x2B0)=MEMF(h+0x2B4)=0;
+    memcpy(vs_safe[0],cq19_hold_p,sizeof cq19_hold_p); vs_safe_ok[0]=1;
+    if (now-lg>=2000u) { lg=now; tt_dbg("[CQ19H2] hold %08X menu %d drift %.2f %.2f %.2f: back on the bench\n",h,cq19_menu,dx,dy,dz); }
+}
 static int cq_swap_roles(uint32_t now, const char *tag, const char *p1_skin, const char *p2_skin)
 {
     uint32_t h = coop_first_char, t = coop_twin, component;
@@ -2338,7 +2693,7 @@ static int cq_swap_roles(uint32_t now, const char *tag, const char *p1_skin, con
         tt_dbg("%s control_ports t %u player %08X p1_port %u hidden %08X p2_port %u\n",
             tag, now-c7k_start, t, MEM32(0x1CB8B4u), h, coop_blk_val(1, 0x1CB8B4u));
     }
-    vs_show(t, 1); vs_show(h, 0); vs_set_position(h, away);
+    vs_show(t, 1); vs_show(h, 0); if (cq19_hero()) cq19_park(h); else vs_set_position(h, away);
     memcpy(vs_safe[0], p, sizeof p); vs_safe_ok[0] = 1;
     c7k_old = h; c7k_new = t;   /* the player lookup's redirect pair (twotowers_manual.c) */
     return 1;
@@ -2362,6 +2717,7 @@ static void cq_asc_promote(uint32_t now)
     uint32_t soldier = coop_first_char, hero = coop_twin;
     if (!cq_swap_roles(now, "[C7ASC]", cq_asc_skin(1), cq_asc_skin(0))) return;
     cq_asc_swapped = 1; cq_asc_hero = 1; cq_asc_pending = 0; cq_asc_since = now; cq12a_lv = coop_level_n + 1u;
+    if (cq19_hero()) { cq19_warn=cq19_extended=cq19_offer=0; }
     cq_asc_log(now, "promote", soldier, hero);
 }
 static int cq_asc_demote(uint32_t now, const char *why)
@@ -2372,6 +2728,40 @@ static int cq_asc_demote(uint32_t now, const char *why)
     cq_merit = cq_promoted = 0;
     cq_asc_log(now, why, soldier, hero);
     return 1;
+}
+static void cq19_open(uint32_t now,int hero)
+{
+    cq19_menu=hero?1:2; cq19_offer=0;
+    cq_spawn_class=hero?2:cq19_default_class(); cq_spawn_buttons=~0u; cq_spawn_confirmed=0;
+    cq9p_epoch=cq44_start; cq9p_pick=-2;
+    cq19_hold_e=0;   /* (CQ19H2) no bench kept when the park below finds no floor */
+    vs_show(coop_first_char,0); cq19_park(coop_first_char);
+    tt_dbg("[CQHERO] %s t %u merit %d tickets %d %d\n",hero?"accept":"end",now,cq_merit,cq29_tickets[0],cq29_tickets[1]);
+}
+static void cq19_choice(uint32_t now,uint32_t limit)
+{
+    XBOX_INPUT_STATE st={0}; uint32_t port=MEM32(0x1CB8B4u),h=coop_first_char;
+    int r3=0,edge;
+    if (xbox_InputGetState(port<4u?port:0,&st)==0) r3=(st.Gamepad.wButtons&128u)!=0;
+    edge=r3 && !cq19_r3 && st.Gamepad.bAnalogButtons[6]<=30; cq19_r3=r3;
+    if (cq19_menu || !cq29_up(h,0) || vs_state!=0) return;
+    if (!cq_asc_hero && !cq_promoted && cq_merit>=5) {
+        if (!cq19_offer) {cq19_offer=1;tt_dbg("[CQHERO] offer merit %d R3 without aim\n",cq_merit);}
+        else if (edge) cq19_open(now,1);
+    }
+    if (cq_asc_hero && !cq_asc_pending) {
+        uint32_t age=now-cq_asc_since; int i,nearby=0;
+        if (!cq19_warn && age+10000u>=limit) {
+            cq19_warn=1; tt_dbg("[CQHERO] expire-warn t %u\n",now);
+            vs_notice_post(tt_mode_text("HERO: 10 S LEFT","HEROE: QUEDAN 10 S"),2200u,1,0xFFFFC060u,1);
+        }
+        if (age<limit) return;
+        for (i=0;i<coop_nchars;++i) if (cq_soldier(coop_chars[i],cq_player_villain()) &&
+            cq_distance2(h,coop_chars[i])<100 && fabsf(MEMF(h+0xF8)-MEMF(coop_chars[i]+0xF8))<4) {nearby=1;break;}
+        if (nearby && age-limit<30000u) {
+            if (!cq19_extended) {cq19_extended=1;tt_dbg("[CQHERO] extend combat max 30 s\n");}
+        } else if (cq_asc_demote(now,"expire-menu")) cq19_open(now,0);
+    }
 }
 static void cq_asc_frame(uint32_t now)
 {
@@ -2387,6 +2777,7 @@ static void cq_asc_frame(uint32_t now)
         cq_asc_forced = 1; cq_merit = 5;
         tt_dbg("[C7ASC] forced_merit t %u\n", now-cq_asc_t0);
     }
+    if (cq19_hero()) { cq19_choice(now,limit); return; }
     if (cq_asc_hero && !cq_asc_pending && cq29_up(coop_first_char, 0) && now-cq_asc_since >= limit)
         cq_asc_demote(now, "expire");
 }
@@ -2560,7 +2951,7 @@ static void c7k_frame(uint32_t now)
 
 /* (C7H) Amon Hen: its walk from the heroes' end to the villains' (Survival's zones 1-4), the points on it */
 #define CQ7H_N 18   /* (C7H3) from the playtest's walk: the north hill (A), the heroes' base (4), the river path, the villains' base (17) */
-#define CQ7H_HB 4
+#define CQ7H_HB (cq19_seven()?1:4)
 static const float cq7h_chain[CQ7H_N][3] = {
     { 16.0f, 63.0f, 35.5f }, { -18.0f, 31.0f, 21.5f }, { 34.0f, 15.0f, 17.5f }, { 82.0f, -28.0f, 4.5f },
     { 69.0f, -71.0f, 4.5f }, { 100.0f, -76.0f, 1.5f }, { 111.0f, -136.0f, 1.5f }, { 171.0f, -156.0f, -3.5f },
@@ -2569,6 +2960,9 @@ static const float cq7h_chain[CQ7H_N][3] = {
     { 551.0f, -295.0f, -48.5f }, { 559.0f, -330.0f, -52.5f } };
 static int cq7h_at[CQ_MAXPTS] = { 0, 7, 10, 14, 16 };   /* (CQX3) not const: CQX uses { 7, 10, 14 } */
 static float cq7h_node[CQ7H_N][3];
+#define CQ2Z_N 24
+static struct { float p[3]; uint32_t t; int from; unsigned n; } cq2z_trap[CQ2Z_N];   /* (CQ2Z) */
+static uint32_t cq2z_ep;
 static void cq7h_snap(float *p)
 {
     float top = p[2] + 2.5f, bottom = p[2] - 24.0f, f = vs_ray(p[0], p[1], top, p[0], p[1], bottom);   /* (C7H2) from just over the seed */
@@ -2608,6 +3002,7 @@ static float cq_respawn_threat(const float *p, int *visible);   /* (C33E4) */
 /* (C33E) Amon Hen CQX: P1's Rohan base respawn by the campaign start, where its camera frames him */
 static int c33e_start_spot(float *p)
 {
+    if (cq19_seven()) return 0;
     static const float c33e_from[3] = { 94.9f, -102.5f, 12.3f };
     if (cq_player_villain() || !cqx_r_on() || !cq7h_on() || getenv("TT_VS_OLDC33E")) return 0;
     int i2, vis2; float th2;
@@ -2630,7 +3025,8 @@ static int cq7h_spawn(int owner, float *p)
 {
     int front = cq29_front(owner), pass, i;
     cq3d_near = 0;
-    if (owner < 0 && cq43_solo() && !cq_player_villain() && !getenv("TT_VS_OLDREV3D") && cq_alive(coop_first_char)) {   /* (REV3D) */
+    int cq2r = cq2_on() && !getenv("TT_VS_OLDCQ2R") && cq2_owner_hostile(owner);   /* (CQ2R) no foe dropped round the player any more */
+    if (!cq2r && owner < 0 && cq43_solo() && !cq_player_villain() && !getenv("TT_VS_OLDREV3D") && cq_alive(coop_first_char)) {   /* (REV3D) */
         static uint32_t k3d; float here[3]; const float *fr = front >= 0 ? cq29_points[front].p : cq29_bases[1]; int i3;
         sv26_xyz26(coop_first_char, here);
         if (cq29_d2(here, fr) > 90.0f * 90.0f && (k3d++ % 3u) != 2u)
@@ -2643,7 +3039,7 @@ static int cq7h_spawn(int owner, float *p)
                 p[2] = top + (bottom - top) * f + 0.05f;
                 if (fabsf(p[2] - here[2]) > 6.0f || vs_union_walk(p[0], p[1]) != 1) continue;
                 memcpy(view, p, sizeof view); view[2] += 0.5f;
-                if (sv26_seen(view) || sv26_distance(view, 0) < 30.0f) continue;
+                if (sv26_seen(view) || sv26_distance(view, 0) < 30.0f || !rsok(1, "near P1", p)) continue;   /* (RESPAWNOK) */
                 cq3d_near = 1;
                 if (getenv("TT_VS_CQLOG")) tt_dbg("[REV3D] spawn near P1: %.1f u off, front %c %.0f u away, at %.1f %.1f %.1f\n",
                     sv26_distance(view, 0), front < 0 ? '-' : 'A' + front, sqrtf(cq29_d2(here, fr)), p[0], p[1], p[2]);
@@ -2665,6 +3061,8 @@ static int cq7h_spawn(int owner, float *p)
             memcpy(view, p, sizeof view); view[2] += 0.5f;
             if (pass < 2 && sv26_seen(view)) continue;
             if (pass < 2 && !getenv("TT_VS_OLDF1Y") && (sv26_distance(view, 0) < 15.0f || sv26_distance(view, 1) < 15.0f)) continue;   /* (F1Y) */
+            if (cq2r && cq2_player_d(p) < CQ2_SPAWN_MIN) continue;   /* (CQ2R) */
+            if (!rsok(1, "front spawn", p)) continue;   /* (RESPAWNOK) */
             if (getenv("TT_VS_CQLOG")) tt_dbg("[C7H3] spawn owner %d front %c pass %d at %.1f %.1f %.1f\n", owner, front < 0 ? '-' : 'A' + front, pass, p[0], p[1], p[2]);
             return 1;
         }
@@ -2770,8 +3168,63 @@ static void cq14ab_party_start(uint32_t now)
     }
 }
 
+/* (A9OP) state for the Amon Hen opening; a9op_open (defined below a9sp_place_ok) does the work.
+ * TT_VS_OLDA9OP=1: skip it entirely, same as not having this task at all. */
+static int a9op_old(void) { static int v = -1; if (v < 0) v = getenv("TT_VS_OLDA9OP") != NULL; return v; }
+static float a9op_mine[3], a9op_rival[3]; static int a9op_done = 1;
+static uint32_t a9op_epoch, a9op_placed_t; static int a9op_placed;   /* (A9OP, review) for the first-exchange log */
+static void a9op_open(uint32_t now);
+
+static uint32_t cq_match_ms(void);   /* (CQLEN15: defined below) */
+/* (CQPROF, 2026-12-22) the prophecy: a rule for both sides alike, drawn at the start and changed for another half way
+ * (30 pairs). The key point and the supplies already moved about, but the shape of a match (captures, bleed, losses) was
+ * always one. No clock of the game is random at the start (the simulation's repeats), so it takes the PC's own (sv_rand).
+ * TT_VS_OLDCQPROF=1: off; TT_VS_CQPROF=1..6 forces one, all match. Log [CQPROF] */
+enum { CQPR_NONE, CQPR_FAST, CQPR_BLEED, CQPR_STEEL, CQPR_TOLL, CQPR_CRATES, CQPR_KEY, CQPR_N };
+static const char *const cqpr_en[CQPR_N] = { "", "LIGHTNING WAR: POINTS FALL TWICE AS FAST", "THE FLAGS WEIGH: THEY DRAIN TWICE AS FAST",
+    "SHARP STEEL: EVERY BLOW HURTS MORE", "WAR OF ATTRITION: EACH FALLEN COUNTS TWO", "SPOILS OF WAR: SUPPLIES EVERY MINUTE",
+    "NO REST: THERE IS ALWAYS A KEY POINT" };
+static const char *const cqpr_es[CQPR_N] = { "", "GUERRA RAPIDA: LOS PUNTOS CAEN EL DOBLE", "BANDERAS PESADAS: DESGASTAN EL DOBLE",
+    "ACERO AFILADO: TODO GOLPE DUELE MAS", "DESGASTE: CADA CAIDO CUENTA DOBLE", "BOTIN: SUMINISTROS CADA MINUTO",
+    "SIN TREGUA: SIEMPRE HAY UN PUNTO CLAVE" };
+static int cqpr_now, cqpr_half; static uint32_t cqpr_epoch, cqpr_due;
+static int cqpr_is(int k) { return cqpr_now == k && cqpr_epoch == cq44_start && !cq29_winner; }
+static void cqpr_draw(uint32_t now, const char *why)
+{
+    const char *f = getenv("TT_VS_CQPROF"); int prev = cqpr_now, k = 0;
+    if (f) { k = atoi(f); if (k < 1 || k >= CQPR_N) k = 0; }
+    if (!k) {
+        k = 1 + (int)(sv_rand() % (unsigned)(CQPR_N - 1)); if (k == prev) k = 1 + k % (CQPR_N - 1);
+    }
+    cqpr_now = k; cqpr_due = now | 1u;
+    tt_dbg("[CQPROF] t %u %s: %s (was %s)\n", now - cq44_start, why, cqpr_en[k], prev ? cqpr_en[prev] : "none");
+}
+static void cqpr_update(uint32_t now)   /* once a second */
+{
+    if (getenv("TT_VS_OLDCQPROF") || !cq43_solo() || !cq44_simple() || !cq29_enabled) { cqpr_now = CQPR_NONE; return; }
+    if (cqpr_epoch != cq44_start) { cqpr_epoch = cq44_start; cqpr_half = 0; cqpr_draw(now, "start"); }
+    if (cq29_winner || vs_state != 0) return;
+    if (!cqpr_half && now - cq44_start >= cq_match_ms() / 2u) { cqpr_half = 1; cqpr_draw(now, "half way"); }
+    if (cqpr_due && now - cq44_start >= 7000u) {   /* after "CAPTURE A, B AND C" */
+        cqpr_due = 0;
+        vs_notice_post(tt_mode_text(cqpr_en[cqpr_now], cqpr_es[cqpr_now]), 3400u, 1, 0xFFFFB0E0u, 1);
+    }
+}
+static int cqpr_blow(int r) { return cqpr_is(CQPR_STEEL) && r > 0 && r < 1000000 ? r + (r * 3 + 9) / 10 : r; }   /* x1.3, both sides */
+static int cqpr_bar(int j, int bar)   /* the bar's step doubled, whoever takes it (cq29_points[j].bar: where it was) */
+{
+    int d = bar - cq29_points[j].bar;
+    return cqpr_is(CQPR_FAST) ? cq29_points[j].bar + 2 * d : bar;
+}
+static uint32_t cqpr_gap(int kind, uint32_t ms)   /* the wait to the next crate (CRATES) or key point (KEY) */
+{
+    if (!cqpr_is(kind)) return ms;
+    return kind == CQPR_CRATES ? 45000u : 4000u;
+}
 static void cq29_reset(uint32_t now)
 {
+    { extern void tt_cq19u_loaded(void); tt_cq19u_loaded(); cq19u_dropped=0; }
+    vs_strip_level(now,1);
     /* (B38) per map: [0] the Deeping Wall (17TOP1, B29); [1] the culvert (18HOLE1) and [2] the Hornburg
      * Courtyard (20YARD1), from Survival's tried ground seeds (heroes' end first). TT_VS_CQONLYTOP=1: the Wall only */
     static const float maps[3][3][3] = {
@@ -2800,9 +3253,20 @@ static void cq29_reset(uint32_t now)
     }
     if (cq7h_on()) {   /* (C7H) the chain on the ground, the five points on it */
         for (i = 0; i < CQ7H_N; ++i) { memcpy(cq7h_node[i], cq7h_chain[i], sizeof cq7h_node[i]); cq7h_snap(cq7h_node[i]); }
-        {   static const int x3[CQ_MAXPTS] = { 7, 10, 14, 14, 14 }, x5[CQ_MAXPTS] = { 0, 7, 10, 14, 16 };   /* (CQX3) */
-            memcpy(cq7h_at, cqx3_on() ? x3 : x5, sizeof cq7h_at); }
+        {   static const int x3[CQ_MAXPTS] = { 7, 10, 14, 14, 14 }, x5[CQ_MAXPTS] = { 0, 7, 10, 14, 16 }, xx5[CQ_MAXPTS] = { 6, 8, 10, 12, 14 };   /* (CQX3) (CQX5) */
+            memcpy(cq7h_at, cqx5_on() ? xx5 : cqx3_on() ? x3 : x5, sizeof cq7h_at); }
+        if (cq19_seven()) {
+            static const int at[CQ_MAXPTS]={2,4,6,8,10,12,14};
+            memcpy(cq7h_at,at,sizeof at);
+            for (i=0;i<CQ7H_N;++i) {
+                float q[3]; int ok=cq19_node(i,256u,q);
+                if (ok) memcpy(cq7h_node[i],q,sizeof q);
+                tt_dbg("[CQ19P] node %d floor %d pm %d xyz %.1f %.1f %.1f\n",i,ok,cqpmx_pm_at(cq7h_node[i]),
+                    cq7h_node[i][0],cq7h_node[i][1],cq7h_node[i][2]);
+            }
+        }
         for (i = 0; i < CQ_MAXPTS; ++i) memcpy(custom[i], cq7h_node[cq7h_at[i]], sizeof custom[i]);
+        if (!cq19_seven())
         tt_dbg("[C7H] Amon Hen points A %.1f %.1f %.1f B %.1f %.1f %.1f C %.1f %.1f %.1f D %.1f %.1f %.1f E %.1f %.1f %.1f\n",
             custom[0][0], custom[0][1], custom[0][2], custom[1][0], custom[1][1], custom[1][2], custom[2][0], custom[2][1], custom[2][2],
             custom[3][0], custom[3][1], custom[3][2], custom[4][0], custom[4][1], custom[4][2]);
@@ -2820,14 +3284,18 @@ static void cq29_reset(uint32_t now)
     }
     s = getenv("TT_VS_CQRADIUS"); cq29_radius = s ? (float)atof(s) : 8.0f;
     if (!(cq29_radius >= 1.0f && cq29_radius <= 100.0f)) cq29_radius = 8.0f;
-    s = getenv("TT_VS_CQTICKETS"); tickets = s ? atoi(s) : (cq44_simple() ? 240 : 150);
+    s = getenv("TT_VS_CQTICKETS"); tickets = s ? atoi(s) : (cq44_simple() ? (cqbl_on() ? 300 : 240) : 150);   /* (CQBLEED15) */
     if (tickets < 1) tickets = 1;
     if (tickets > 1000000) tickets = 1000000;
     cq29_tickets[0] = cq29_tickets[1] = tickets;
     for (i = 0; i < CQ_MAXPTS; ++i) {   /* (C7H) the first half the heroes', the middle nobody's, the rest the villains' */
-        int np = cq45_npoints() == 5 ? 5 : 3;
+        int np = cq19_seven()?7:cq45_npoints() == 5 ? 5 : 3;
         memcpy(cq29_points[i].p, custom[i], sizeof custom[i]);
         cq29_points[i].owner = i >= np ? 0 : 2 * i < np - 1 ? 1 : 2 * i > np - 1 ? -1 : 0; cq29_points[i].bar = cq29_points[i].owner * 100;
+        if (cq19_seven()) {
+            cq29_points[i].owner=i==0?1:i==cq19_east()?-1:0;
+            cq29_points[i].bar=100*cq29_points[i].owner;
+        }
         cq29_points[i].h = cq29_points[i].v = 0;
     }
     if (cq45_npoints() == 2) {
@@ -2835,23 +3303,77 @@ static void cq29_reset(uint32_t now)
         memset(&cq29_points[2], 0, sizeof cq29_points[2]);
     }
     memcpy(cq29_bases, bases, sizeof cq29_bases);
+    if (li == 10u && !getenv("TT_VS_OLDG2A") && !getenv("TT_VS_OLDHOLESPAWN")) {   /* (G2A) the Breached Wall's bases inside the play (Gumpolas, 2.0.4):
+         * Rohan's at y -113 was the stair behind the great door, Isengard's at y 55 the ground behind the catapult, both shut off, and the
+         * soldiers, their reinforcements and player 1's first place (C7L3) came out there. Now Rohan's just behind A (y -96), Isengard's
+         * between B and C (y 0), the bands P1's own spawns already keep to (cq_hole_band). TT_VS_OLDG2A=1: as before */
+        static const float g2a[2][3] = { { 8.0f, -96.0f, -3.0f }, { 8.0f, 0.0f, 0.1f } };
+        tt_dbg("[G2A] Breached Wall bases: Rohan %.1f %.1f -> %.1f %.1f, Isengard %.1f %.1f -> %.1f %.1f\n", cq29_bases[0][0], cq29_bases[0][1],
+            g2a[0][0], g2a[0][1], cq29_bases[1][0], cq29_bases[1][1], g2a[1][0], g2a[1][1]);
+        memcpy(cq29_bases, g2a, sizeof g2a);
+    }
+    /* (A9OP) trial only, off by default: Isengard closer in than G2A1 (y 0), still behind cq_hole_band
+     * (checked here through the shared A9SP gate, side 0 = villain). Two candidates (puntos.tsv
+     * testA/testB near the stair), first one that passes wins; if neither does, G2A's base stands.
+     * Rohan's own G2A0 opening is left exactly as is. TT_VS_A9OPCQI=1 to try this. */
+    if (li == 10u && getenv("TT_VS_A9OPCQI")) {
+        static const float a9opi[2][3] = { { 8.0f, -64.0f, -6.70f }, { 8.0f, -34.0f, -4.49f } };
+        float cand[3]; int kk, okk = 0;
+        for (kk = 0; kk < 2 && !okk; ++kk) {
+            memcpy(cand, a9opi[kk], sizeof cand);
+            okk = a9sp_place_ok("a9op_cqi", now, 0u, 0, 6.0f, 18.0f, cand);
+        }
+        if (okk) {
+            tt_dbg("[A9OP] Breach Isengard base trial %.1f %.1f -> %.1f %.1f\n", cq29_bases[1][0], cq29_bases[1][1], cand[0], cand[1]);
+            memcpy(cq29_bases[1], cand, sizeof cand);
+        } else tt_dbg("[A9OP] Breach Isengard base trial: both candidates failed validation, kept %.1f %.1f\n", cq29_bases[1][0], cq29_bases[1][1]);
+    }
     if (cq7h_on()) { memcpy(cq29_bases[0], cq7h_node[CQ7H_HB], sizeof cq29_bases[0]); memcpy(cq29_bases[1], cq7h_node[CQ7H_N - 1], sizeof cq29_bases[1]); }   /* (C7H) (C7H3) */
     if (!getenv("TT_VS_OLDF1W")) cq_f1w_fix();   /* (F1W) points and bases on walkable ground */
+    /* (A9OP) Amon Hen opening: one shot, armed again on every reset. The two candidates straddle
+     * N10 (puntos.tsv testA/testB); whichever is nearer to P1's own side is "mine" so he ends up
+     * on his own side of the point, the other becomes where the already-alive rival(s) are put.
+     * a9op_open (called once cq33_ready, from cq_frame) does the actual moving and validation. */
+    if (cq7h_on() && !cq19_seven() && !a9op_old()) {
+        static const float a9op_A[3] = { 327.0f, -100.0f, -14.13f }, a9op_B[3] = { 357.0f, -105.0f, -15.86f };
+        int villain = cq_player_villain();
+        memcpy(a9op_mine, villain ? a9op_B : a9op_A, sizeof a9op_mine);
+        memcpy(a9op_rival, villain ? a9op_A : a9op_B, sizeof a9op_rival);
+        a9op_done = 0; a9op_placed = 0;
+    } else a9op_done = 1;   /* not Amon Hen, or TT_VS_OLDA9OP=1: a9op_open never fires */
+    cq19_offer=cq19_menu=cq19_warn=cq19_extended=0; cq19_r3=1;
     cq_archer = cq_spawn_class = cq_spawn_confirmed = 0;
+    cq19_cls=-1; cq19_reload=0; cq19_class_level=coop_level_n;
+    if (cq19_classes()) {
+        cq19_cls=cq3_cls();
+        if (cq19_cls<0) cq19_cls=0;
+        cq_spawn_class=cq19_default_class();
+        tt_dbg("[CQ19K] active class %d (0 sword, 1 bow, 2 pike)\n",cq19_cls);
+        {   extern volatile int tt_vs_menu_on;   /* (CQ19K2) which way the match began: options.c tt_vs_cq_class follows the class picked on death in both */
+            tt_dbg("[CQ19K2] match by %s: class picked on death %s\n", tt_vs_menu_on ? "menu" : getenv("TT_VS_CONQUEST") ? "TT_VS_CONQUEST" : "other",
+                getenv("TT_VS_OLDCQ19K") ? "off (TT_VS_OLDCQ19K)" : !tt_vs_menu_on && getenv("TT_VS_OLDCQ19K2") ? "off (TT_VS_OLDCQ19K2)" : "followed"); }
+    }
+    if (cq3_cls() == 1) cq_archer = cq_spawn_class = 1;   /* (CQ3) the archer's body */
     cq_spawn_buttons = ~0u;
     memset(cq29_deaths, 0, sizeof cq29_deaths);
+    cq19_guard[0]=cq19_guard[1]=cq19_guard_until=cq19_stunned=0;
     cq33_ready = cq33_nallies = 0;
     cq33_reinf = cq33_push = cq33_census = now; cq33_turn = 0;
     cq33_nmarch[0] = cq33_nmarch[1] = 0;
     memset(cq33_allies, 0, sizeof cq33_allies);
     cq29_winner = 0; cq29_inside = -1; cq29_was_down = 0; cq29_hold_side = 0;
     cq_merit = cq_promoted = 0;
+    a10as_t = 0; a10as_fail = 0;   /* (A10AS) */
     for (i = 0; i < CQ_MAXPTS; ++i) cq_merit_last_owner[i] = cq29_points[i].owner;
     cq29_tick = cq29_bleed = cq29_log = cq29_hold = cq29_notice = now;
     cq40_hero_bleed = now;
     cqd_heat = 0.0f; cqd_lvl = cqd_kills = 0; cqd_t = cqd_hunt = now; memset(cqd_h_e, 0, sizeof cqd_h_e);   /* (C7H3) */
     cqs_surge_until = now;   /* (C7H4) */
     cq44_start = now; cq45_plan = now - 20000u; cq33_push = now - 4000u;
+    if (!getenv("TT_VS_OLDCQ19A")) {
+        memset(&cq19a,0,sizeof cq19a); cq19a.t=now;
+        tt_dbg("[CQ19A] NPC contact 12 u, ticket ledger R/I\n");
+    }
     if (!getenv("TT_VS_OLDCQ14I")) {
         memset(cq32_t, 0, sizeof cq32_t);
         if (getenv("TT_VS_CQLOG")) tt_dbg("[CQ14I] t %u point attack notice timers reset\n", now);
@@ -2873,7 +3395,19 @@ static void cq29_reset(uint32_t now)
             }
         }
     }
+    if (cq48_graph && getenv("TT_VS_G2DUMP")) { int q; for (q = 0; q < cq48_graph->n; ++q) tt_dbg("[G2DUMP] node %d comp %d %.1f %.1f %.1f\n", q, cq48_graph->nodes[q].component, cq48_graph->nodes[q].p[0], cq48_graph->nodes[q].p[1], cq48_graph->nodes[q].p[2]); }   /* (research) */
     ia3_bases(now);   /* (IA3) Amon Hen base 0, Deeping Wall west: a walk back from the flags */
+    if (cq19_seven()) {
+        char list[320]; int w=0;
+        for (i=0;i<7;++i) {
+            float *p=cq29_points[i].p;
+            w+=snprintf(list+w,sizeof list-(size_t)w,"%c %.1f %.1f %.1f ",'A'+i,p[0],p[1],p[2]);
+        }
+        tt_dbg("[C7H] Amon Hen points %s\n",list);
+        tt_dbg("[CQ19P] start owners Rohan A Isengard %c neutral 5 bases %.1f %.1f %.1f / %.1f %.1f %.1f\n",
+               'A'+cq19_east(),cq29_bases[0][0],cq29_bases[0][1],cq29_bases[0][2],
+               cq29_bases[1][0],cq29_bases[1][1],cq29_bases[1][2]);
+    }
     cq_hole_roster();
     {   /* (CQ12E01) a Rohan P1 off the walk (the Breached Wall's stair): moved as an Isengard one */
         int e01 = 0;
@@ -2901,24 +3435,30 @@ static void cq29_reset(uint32_t now)
             vs_safe_ok[0] = 1;
         }
     }
+    if (cq19_seven() && coop_va_ok(coop_first_char,0x500u)) {
+        int pt=cq_player_villain()?cq19_east():0;
+        float *p=cq29_points[pt].p;
+        if (cqpmx_pm_at(p)>=0) { vs_set_position(coop_first_char,p); memcpy(vs_safe[0],p,3*sizeof(float)); vs_safe_ok[0]=1; }
+    }
     cq14ab_party_start(now);
     cq48_sample_at = 0; memset(cq48_previous, 0, sizeof cq48_previous);
     cq46_log = now - 10000u; cq46_step = now;
     memset(cq46_duty, 0, sizeof cq46_duty);
     if (!getenv("TT_VS_OLDFIN11R")) fin11r_round_reset(now);   /* (FIN11R) */
-    if (getenv("TT_VS_CQLOG")) tt_dbg("[CQ44] start t %u arena %u tickets h %d v %d mode %s limit_ms 600000\n",
-        now, li, cq29_tickets[0], cq29_tickets[1], cq44_simple() ? "simple" : "classic");
+    if (getenv("TT_VS_CQLOG")) tt_dbg("[CQ44] start t %u arena %u tickets h %d v %d mode %s limit_ms %u\n",
+        now, li, cq29_tickets[0], cq29_tickets[1], cq44_simple() ? "simple" : "classic", cq_match_ms());   /* (CQLEN15: the real limit) */
     if (cq44_simple()) {
         cq44_results_sent = 0; cq44_wait_live = 0;
         cq44_nroster = 0; cq44_recycle_at = now; memset(cq44_roster, 0, sizeof cq44_roster);
         if (cq29_enabled && !getenv("TT_VS_NOINTRO"))
             vs_notice_post(cq45_npoints() == 2
                 ? tt_mode_text("CAPTURE A AND B", "CAPTURA A Y B")
+                : cq19_seven()?tt_mode_text("CAPTURE A THROUGH G","CAPTURA DE A A G")
                 : cq45_npoints() >= 5 && !getenv("TT_VS_OLDCQ12E9") ? tt_mode_text("CAPTURE A, B, C, D AND E", "CAPTURA A, B, C, D Y E")   /* (CQ12E9) */
                 : tt_mode_text("CAPTURE A, B AND C", "CAPTURA A, B Y C"),
                 3000u, 1, 0xFFFFB050u, 1);
         cq6s_t0 = cq29_tickets[0]; cq6s_low[0] = cq6s_low[1] = 0;
-        if (cq29_enabled) c6v_event(C6V_START, cq_player_villain());   /* (C6V) */
+        if (!vs_strip_on() && cq29_enabled) c6v_event(C6V_START, cq_player_villain());   /* (C6V) */
         if (cq29_enabled && cq6s_on() && !getenv("TT_VS_NOINTRO")) {   /* (C6S) "ROHAN CONTRA ISENGARD", his side first */
             char t[64]; int me = cq_player_villain();
             snprintf(t, sizeof t, tt_mode_text("%s AGAINST %s", "%s CONTRA %s"), cq_fac(me), cq_fac(!me));
@@ -2984,11 +3524,23 @@ static void cq29_death(uint32_t e, int side, int alive)
         if (getenv("TT_VS_CQLOG")) tt_dbg("[CQ45] death t %u e %08X side %d at %.2f %.2f %.2f state %u hp %d\n",
             coop_now(), e, oldside, MEMF(e + 0xF0u), MEMF(e + 0xF4u), MEMF(e + 0xF8u),
             MEM32(e + 0x408u), (int32_t)MEM32(e + 0x2FCu));
+        if (getenv("TT_VS_CQLOG")) {   /* (CQDEATHWHY) who he was after, who killed him, from where */
+            uint32_t c = MEM32(e + 0x494u), t = 0, k = MEM32(e + 0x4BCu), md = 0; float dt = -1.0f, dk = -1.0f, dp = -1.0f;
+            if (coop_va_ok(c, 0x240u) && MEM32(c + 4u) == e) { t = MEM32(c + 0x98u); md = MEM32(c + 0xACu); }
+            if (coop_va_ok(t, 0x500u)) dt = sqrtf(cq_distance2(e, t));
+            if (coop_va_ok(k, 0x500u)) dk = sqrtf(cq_distance2(e, k));
+            if (coop_va_ok(coop_first_char, 0x500u)) dp = sqrtf(cq_distance2(e, coop_first_char));
+            tt_dbg("[CQDEATHWHY] side %d %08X after %s %.1f u mode %u, killed by %s %.1f u, P1 at %.1f u, near spawn %d\n", oldside, e,
+                t == 0 ? "nobody" : t == coop_first_char ? "P1" : t == k ? "his killer" : "another", dt, md,
+                k == coop_first_char ? "P1" : k == 0 ? "?" : "a soldier", dk, dp, cqsp4_was_near(e, coop_now()));
+        }
         if (getenv("TT_VS_CQLOG")) tt_dbg("[CQ46] death t %u e %08X side %d flags %08X bits %08X down %d fell %d\n",
             coop_now(), e, oldside, MEM32(e + 0x49Cu), MEM32(e + 0x110u),
             e == coop_first_char ? coop_down[0] : 0, e == coop_first_char ? vs_fell[0] : 0);
         if ((!cq44_simple() || !getenv("TT_VS_OLDCQ13T")) && cq29_tickets[oldside] > 0) {   /* (CQ13T) simple Conquest too: every death costs its side a ticket */
             --cq29_tickets[oldside];
+            if (cqpr_is(CQPR_TOLL) && cq29_tickets[oldside] > 0) --cq29_tickets[oldside];   /* (CQPROF) */
+            if (!getenv("TT_VS_OLDCQ19A")) ++cq19a.deaths[oldside];
             if (cq44_simple() && getenv("TT_VS_CQLOG")) tt_dbg("[CQ13T] death costs side %d a ticket: %d left\n", oldside, cq29_tickets[oldside]);
         }
         cq11e_first(e, oldside);   /* (CQ11E) first blood */
@@ -3046,7 +3598,19 @@ static int cq_player_spawn(float *p)
     const float *from;
     if (pk9 == -2) front = -1; else if (pk9 >= 0) front = pk9;   /* (CQ9P) the chosen spawn */
     from = front < 0 ? cq29_bases[villain] : cq29_points[front].p;
-    if (front < 0 && !villain && cqx_r_on() && cq7h_on() && !getenv("TT_VS_OLDC33E")) {   /* (C33E) the campaign's start */
+    if (cq19_hero() && (cq19_menu || coop_down[0]) && (pk9==-2 || pk9>=0)) {
+        int n;
+        for (n=0;n<25;++n) {
+            float a=n*2.399963f,r=n?2.0f+(n%5):0.0f;
+            p[0]=from[0]+r*cosf(a); p[1]=from[1]+r*sinf(a); p[2]=from[2];
+            if (!cq19_risk(p) && vs_union_walk(p[0],p[1])==1) {
+                float g=tt_vs_ground_below(p[0],p[1],p[2]+3,8);
+                if (g==g && fabsf(g-from[2])<4) {p[2]=g;return 1;}
+            }
+        }
+        return 0;
+    }
+    if (!cq19_seven() && front < 0 && !villain && cqx_r_on() && cq7h_on() && !getenv("TT_VS_OLDC33E")) {   /* (C33E) the campaign's start */
         static const float c33e_start[3] = { 94.9f, -102.5f, 12.3f }; from = c33e_start; }
     if (pk9 == -3) from = cq9t_p;   /* (CQ9T) the rally banner */
     if (!cq48_graph && front < 0 && pk9 != -3 && !villain && c33e_start_spot(p)) return 1;   /* (C33E2) */
@@ -3063,6 +3627,7 @@ static int cq_player_spawn(float *p)
             fabsf(q[2] - cq48_graph->nodes[i].p[2]) > 2.0f) continue;
         threat = cq_respawn_threat(q, &visible);
         if (!pass && (visible || (threat >= 0.0f && threat < 24.0f))) continue;
+        if (!rsok(1, "P1 node", q)) continue;   /* (RESPAWNOK) */
         best = i;
         score = distance;
         memcpy(p, q, sizeof q);
@@ -3107,6 +3672,9 @@ static void cq29_respawn(void)
             if (cq29_d2(p, q) < (cq44_simple() ? 576.0f : 225.0f)) safe = 0;
         }
         if (!safe) continue;
+        /* (A9SP) the legacy (non-simple) branch above had no ground/band check at all beyond the
+         * loose F1X union_walk!=0 test; this is the same final gate the other five sites share. */
+        if (!a9sp_place_ok("cq29_respawn", coop_now(), coop_first_char, cq_player_villain() ? 0 : 1, 2.0f, 6.0f, p)) continue;
         /* Survival sv_rise: hero placement and the edge guard's safe spot. */
         vs_safe[0][0] = p[0]; vs_safe[0][1] = p[1]; vs_safe[0][2] = p[2]; vs_safe_ok[0] = 1;
         p[2] += vs_lift() * 0.5f; vs_set_position(coop_first_char, p);
@@ -3128,7 +3696,7 @@ static void cq29_end(int winner, const char *reason, uint32_t now)
         cq7h_owned(1), cq7h_owned(-1));
     vs_say_big(cq_outcome_text(winner), 2000u);
     cq11d_end(winner);   /* (CQ11D) the records that last */
-    if (winner != 2) { int me6 = cq_player_villain(); c6v_event((winner < 0) == (me6 != 0) ? C6V_WIN : C6V_LOSE, me6); }   /* (C6V) */
+    if (!vs_strip_on() && winner != 2) { int me6 = cq_player_villain(); c6v_event((winner < 0) == (me6 != 0) ? C6V_WIN : C6V_LOSE, me6); }   /* (C6V) */
     if (cq6s_on() && cq44_simple() && winner != 2) {   /* (C6S) */
         char t[64];
         snprintf(t, sizeof t, tt_mode_text("%s WINS", "%s GANA"), cq_fac(winner < 0));
@@ -3139,8 +3707,14 @@ static void cq29_end(int winner, const char *reason, uint32_t now)
 static uint32_t cq_match_ms(void)
 {
     const char *pilot = getenv("TT_VS_CQTESTSECONDS");
-    int seconds = pilot ? atoi(pilot) : 600;
-    return (uint32_t)(seconds >= 20 && seconds <= 600 ? seconds : 600) * 1000u;
+    /* (CQLEN15, jefes38) 15 minutes a match, not 10: "partidas en plan de 15 minutos" (the user, 2026-12-21); bots J36 had
+     * every match over by the clock or before it (Patio 135 s, the Breached Wall a draw at 600 s), a fight hardly started.
+     * TT_VS_CQTESTSECONDS still sets it (20..1800 s). TT_VS_OLDCQLEN15=1: 600 s as before. Log [CQLEN15] */
+    static int old = -1; int def, seconds;
+    if (old < 0) { old = getenv("TT_VS_OLDCQLEN15") != NULL; tt_dbg("[CQLEN15] %s\n", old ? "off: 600 s a match" : "on: 900 s a match"); }
+    def = old ? 600 : 900;
+    seconds = pilot ? atoi(pilot) : def;
+    return (uint32_t)(seconds >= 20 && seconds <= (old ? 600 : 1800) ? seconds : def) * 1000u;
 }
 static void cq38_results(uint32_t now)
 {
@@ -3174,11 +3748,84 @@ static struct {
 } cq14d_pending[12];
 static unsigned cq14d_count;
 
+/* CQ19U: use the native slot and its existing pending array, including G8.
+ * One transient headline, one contextual line. Never build a second backlog. */
+static int cq19u_on(void)
+{
+    static int enabled=-1;
+    if (enabled<0) enabled=!getenv("TT_VS_OLDCQ19U") && !getenv("TT_VS_CQOLDHUD");
+    return enabled && cq43_solo() && vs_state==0 && !cq29_winner;
+}
+static int cq19u_menu(void) { return cq19_menu || coop_down[0] || vs_fell[0]; }
+static int cq19u_loading_bow(void)
+{
+    return cq19_classes() && cq19_reload && (int32_t)(cq19_reload-coop_now())>0 && !cq19u_menu();
+}
+static int cq19u_rank(const char *text)
+{
+    if (strstr(text,"ESQUIVA") || strstr(text,"DODGE") || strstr(text,"10 S LEFT") || strstr(text,"QUEDAN 10 S")) return 6;
+    if (strstr(text,"CAPTUR") || strstr(text,"REFUERZ") || strstr(text,"TICKETS")) return 5;
+    if (strstr(text,"JEFE") || strstr(text,"BOSS") || strstr(text,"CAPIT")) return 4;
+    if (strstr(text,"OBJETIV") || strstr(text,"OBJECTIV") || strstr(text,"RECUPERA") || strstr(text,"RETAKE")) return 3;
+    if (strstr(text,"COMBO") || strstr(text,"FORJA") || strstr(text,"FORGE")) return 1;
+    return 2;
+}
+static uint32_t cq19_marked;
+/* Only one secondary line survives a frame. The highest priority wins. */
+static struct { int rank; uint32_t color; char text[96]; } cq19u_line;
+static void cq19u_hint(int rank,uint32_t color,const char *text)
+{
+    if (cq19u_menu() || rank<=cq19u_line.rank) return;
+    cq19u_line.rank=rank; cq19u_line.color=color;
+    snprintf(cq19u_line.text,sizeof cq19u_line.text,"%s",text);
+}
+static void cq19u_select(uint32_t now)
+{
+    unsigned i; int pick=-1, rank;
+    if (!cq19u_on()) return;
+    if (!vs_notice_count) { vs_text_big=0; return; }
+    rank=vs_text[0] && (int32_t)(vs_banner_until-now)>0 ? cq19u_rank(vs_text):0;
+    for (i=0;i<vs_notice_count;i++) {
+        int p=cq19u_rank(vs_notices[i].text);
+        if (p>rank && (int32_t)(now-vs_notices[i].posted)<(int32_t)vs_notices[i].duration) { rank=p; pick=(int)i; }
+    }
+    cq19u_dropped+=vs_notice_count;
+    if (pick>=0) {
+        struct vs_notice item=vs_notices[pick];
+        vs_notice_end(now,"CQ19U"); item.big=0;
+        vs_notice_live=1; vs_notice_start(&item,now);
+    }
+    vs_notice_count=0; vs_text_big=0;
+}
+static void cq19u_push(const char *text,uint32_t ms,int big,uint32_t color,int force)
+{
+    uint32_t now=coop_now();
+    if (!cq19u_on()) { vs_notice_post(text,ms,big,color,force); return; }
+    cq19u_select(now);
+    if (vs_text[0] && (int32_t)(vs_banner_until-now)>0 && cq19u_rank(text)<=cq19u_rank(vs_text)) {
+        ++cq19u_dropped; return;
+    }
+    if (vs_notice_live) { ++cq19u_dropped; vs_notice_reset(); }
+    vs_notice_post(text,ms,0,color,force);
+}
+static int cq19u_y(void) { return cq19u_menu()?112:248; }
+static void cq19u_log(int second)
+{
+    static unsigned dropped; static uint32_t epoch,stamp;
+    static int previous=-1;
+    uint32_t now=coop_now();
+    int shown=second+(vs_text[0] && (int32_t)(vs_banner_until-now)>0);
+    if (epoch!=cq44_start || now-stamp>=2000u || shown!=previous || dropped!=cq19u_dropped) {
+        epoch=cq44_start; stamp=now; previous=shown; dropped=cq19u_dropped;
+        tt_dbg("[CQ19U] shown %d dropped %u y %d menu %d\n",shown,dropped,cq19u_y(),cq19u_menu());
+    }
+}
 static void cq14d_post(const char *text, uint32_t ms, int big, uint32_t color, int priority)
 {
     unsigned i, slot = cq14d_count;
     uint32_t now = coop_now();
     struct vs_notice *notice;
+    if (cq19u_on()) { cq19u_push(text,ms,big,color,1); return; }
     if (getenv("TT_VS_OLDCQ14D") || getenv("TT_VS_NOMSGQUEUE") || !cq43_solo()) {
         vs_notice_post(text, ms, big, color, 1);
         return;
@@ -3216,6 +3863,7 @@ static void cq14d_tick(uint32_t now)
 {
     unsigned i, best = 0;
     struct vs_notice notice;
+    if (cq19u_on()) { cq19u_dropped+=cq14d_count; cq14d_count=0; cq19u_select(now); return; }
     if (!cq14d_count || vs_state != 0 || cq29_winner) return;
     vs_notice_tick(now);
     if (vs_notice_live || vs_notice_count) return;
@@ -3242,7 +3890,7 @@ static void cq29_frame(uint32_t now)
         if (c7c0_stage == 1 && now-c7c0_start >= 150000u) { c7c0_stage = 2; c7c0_dump(now, 150); }
     }
     if (!cq29_enabled) return;
-    c6v_tick(now);   /* (C6V) */
+    if (vs_strip_on()) vs_strip_level(now,0); else c6v_tick(now);
     if (cq29_winner) {
         if (!cq44_simple() && vs_state != 2 && now - cq29_notice >= 1000u) {
             cq29_notice = now; vs_say_big(cq29_winner > 0 ? "VICTORIA" : "DERROTA", 2000u);
@@ -3251,15 +3899,32 @@ static void cq29_frame(uint32_t now)
         goto report;
     }
     if (cq_merit_enabled() && cq_merit >= 5 && !cq_promoted && cq29_up(coop_first_char, 0)
-        && (!cq_spawn_menu_on() || !cq_asc_on() || !getenv("TT_VS_OLDC34A"))) {   /* (C34A) also with the spawn menu */
-        cq_promoted = 1;
-        tt_dbg("[C34A] merit 5: promote now (spawn menu %d, ascend %d)\n", cq_spawn_menu_on(), cq_asc_on());
-        if (cq_asc_on()) cq_asc_promote(now);   /* (C7C3) */
-        MEM32(coop_first_char + 0x2FCu) = MEM32(coop_first_char + 0x300u);
-        vs_notice_post(tt_mode_text("PROMOTED TO HERO", "ASCENDIDO A HEROE"), 2200u, 1, 0xFF80D080u, 1);
+        && !cq19_hero() && (!cq_spawn_menu_on() || !cq_asc_on() || !getenv("TT_VS_OLDC34A"))   /* (C34A) also with the spawn menu */
+        && (getenv("TT_VS_OLDA10AS") || !a10as_t || now - a10as_t >= 3000u)) {
+        /* (A10AS) cq_asc_promote returns quietly when cq_swap_roles fails (twin missing or without its component), and
+         * cq_promoted was already 1: the notice, full health, the hero's weight and ticket cost, but the soldier's body,
+         * and no new try until death ("en Amon Hen no te sale Aragorn"). Now a failed swap leaves merit at 5 and is
+         * tried again every 3 s; after 5 failures it is promoted as before, without the model. TT_VS_OLDA10AS=1: g8s */
+        int asc = cq_asc_on(), a10as = !getenv("TT_VS_OLDA10AS"); uint32_t before = coop_first_char;
+        if (!a10as) cq_promoted = 1;
+        tt_dbg("[C34A] merit 5: promote now (spawn menu %d, ascend %d)\n", cq_spawn_menu_on(), asc);
+        if (asc) cq_asc_promote(now);   /* (C7C3) */
+        if (a10as && asc && coop_first_char == before && ++a10as_fail < 5) {
+            a10as_t = now | 1u;
+            tt_dbg("[A10AS] t %u the hero swap failed (try %d of 5, twin %08X): merit kept, again in 3 s\n", now, a10as_fail, coop_twin);
+        } else {
+            if (a10as) {
+                if (asc && coop_first_char == before) tt_dbg("[A10AS] t %u the hero swap failed 5 times: promoted without the hero model\n", now);
+                cq_promoted = 1; a10as_fail = 0; a10as_t = 0;
+            }
+            MEM32(coop_first_char + 0x2FCu) = MEM32(coop_first_char + 0x300u);
+            vs_notice_post(tt_mode_text("PROMOTED TO HERO", "ASCENDIDO A HEROE"), 2200u, 1, 0xFF80D080u, 1);
+        }
     }
     cq_asc_frame(now);   /* (C7C3) */
-    if (cq_merit_enabled() && !cq_promoted && cq29_up(coop_first_char, 0)) {
+    if (cq19_menu) { vs_show(coop_first_char,0); coop_down[0]=vs_fell[0]=0; cq19_hold(now); }
+    if (cq19_menu_on()) cq9p_frame(now);
+    if (!cq19_classes() && cq_merit_enabled() && !cq_promoted && cq29_up(coop_first_char, 0)) {
         int32_t cap = (int32_t)MEM32(coop_first_char + 0x300u) / 2;
         int32_t hp = (int32_t)MEM32(coop_first_char + 0x2FCu);
         if (cap > 0 && hp > cap && hp < 50000) MEM32(coop_first_char + 0x2FCu) = (uint32_t)cap;
@@ -3274,6 +3939,7 @@ static void cq29_frame(uint32_t now)
         if (i == -1 && cq44_simple()) continue;
         if (e < 0x10000u || !coop_va_ok(e, 0x500u)) continue;
         if (i >= 0 && (e == coop_first_char || e == coop_p2)) continue;
+        if (i==-2 && cq19_menu) continue;
         if (i < 0) {
             int slot = i + 2;
             side = cq44_simple() ? cq_player_villain() : slot;
@@ -3343,6 +4009,8 @@ static void cq29_frame(uint32_t now)
         }
     }
     down = coop_down[0] || vs_fell[0] || !cq_alive(coop_first_char);
+    if (cq19_menu) down=0;
+    if (down && cq19_offer) { cq19_offer=0; tt_dbg("[CQHERO] decline merit kept %d on death\n",cq_merit); }
     if (down) {
         if (!cq29_was_down && cq_merit_enabled()) {
             int *tickets = &cq29_tickets[cq_player_villain()];
@@ -3352,8 +4020,11 @@ static void cq29_frame(uint32_t now)
                 if (getenv("TT_VS_CQLOG")) tt_dbg("[CQ49] hero_debit t %u side %d amount %d tickets h %d v %d\n",
                     now, cq_player_villain(), cost, cq29_tickets[0], cq29_tickets[1]);
             }
-            if (!cq_spawn_menu_on() || cq_promoted) cq_merit = 0;
+            if (!cq19_menu_on() || cq_promoted) cq_merit = 0;
             cq_promoted = cq_archer = cq_spawn_class = cq_spawn_confirmed = 0;
+            cq_spawn_class=cq19_default_class();   /* (CQ3) back to the archer's body */
+            if (cq19_hero()) {cq9p_epoch=cq44_start;cq9p_pick=-2;}
+            a10as_t = 0; a10as_fail = 0;   /* (A10AS) */
             cq_spawn_buttons = ~0u;
             if (cq_asc_on() && cq_asc_hero && !cq_asc_pending) {   /* (C7C3) */
                 cq_asc_pending = 1; cq_asc_log(now, "death", coop_twin, coop_first_char);
@@ -3413,6 +4084,7 @@ static void cq29_frame(uint32_t now)
                 } else if (cq29_points[j].h) bar = cq29_points[j].bar + (cq45_npoints() == 2 && cq29_points[j].h >= 2 ? 40 : cq9s_rate(cq29_points[j].h));   /* (CQ9S) */
                 else if (cq29_points[j].v) bar = cq29_points[j].bar - cq9s_rate(cq29_points[j].v);   /* (CQ9S) */
                 else bar = cq29_points[j].bar;
+                bar = cqpr_bar(j, bar);   /* (CQPROF) */
                 bar = cq9i_bar(j, bar, now);   /* (CQ9I) a fortified point's capture at half speed */
                 if (bar > 100) bar = 100;
                 if (bar < -100) bar = -100;
@@ -3430,7 +4102,7 @@ static void cq29_frame(uint32_t now)
                 }
                 if (previous_owner != cq29_points[j].owner && cq6s_on()) cq6s_capture(j, previous_owner, cq29_points[j].owner);   /* (C6S) */
                 if (previous_owner != cq29_points[j].owner && cq29_points[j].owner) cq9_capture(j, cq29_points[j].owner, now);   /* (CQ9A) */
-                if (previous_owner != cq29_points[j].owner) {   /* (C6V) his side took it, or lost it */
+                if (!vs_strip_on() && previous_owner != cq29_points[j].owner) {   /* (C6V) his side took it, or lost it */
                     int me6 = cq_player_villain(), ps6 = me6 ? -1 : 1;
                     if (cq29_points[j].owner == ps6) c6v_event(C6V_TAKE, me6); else if (previous_owner == ps6) c6v_event(C6V_LOST, me6);
                 }
@@ -3460,13 +4132,24 @@ static void cq29_frame(uint32_t now)
         if (cq29_points[j].owner > 0) ++h;
         if (cq29_points[j].owner < 0) ++v;
     }
+    { int q4 = cq45_npoints() / 4; if (q4 < 1) q4 = 1; cqshare_low[0] = h <= q4 && v > h + 1; cqshare_low[1] = v <= q4 && h > v + 1; }   /* (CQSHARE) */
     if (cq44_simple()) {
-        if (now - cq29_bleed >= 6000u) {
+        uint32_t bl_ms = cqbl_on() ? 10000u : 6000u;   /* (CQBLEED15) */
+        cqpr_update(now);   /* (CQPROF) */
+        if (cqpr_is(CQPR_BLEED)) bl_ms /= 2u;
+        if (now - cq29_bleed >= bl_ms) {
             int hk = h + cq9j_extra(1), vk = v + cq9j_extra(-1);   /* (CQ9J) the key point counts two */
             int dh = vk > hk ? vk - hk : 0, dv = hk > vk ? hk - vk : 0;
+            if (cqshare_on()) { int nk = cq45_npoints(), hf = nk / 2 + 1; if (dh > vk - hf) dh = vk > hf ? vk - hf : 0; if (dv > hk - hf) dv = hk > hf ? hk - hf : 0; }   /* (CQSHARE) */
+            if (cqbl_on()) {   /* (CQBLEED15) (CQBLEED2, 2026-12-22) at most 2, was 3: the drain took 228 tickets where the fights took 70. TT_VS_OLDCQBLEED2=1: 3 */
+                static int top = 0;
+                if (!top) top = getenv("TT_VS_OLDCQBLEED2") ? 3 : 2;
+                if (dh > top) dh = top;
+                if (dv > top) dv = top;
+            }
             if (cq9b_last_min(now)) { dh *= 2; dv *= 2; }   /* (CQ9B) the last minute bleeds double */
-            uint32_t tick = cq29_bleed + 6000u;
-            cq29_bleed = !getenv("TT_VS_CQOLDBLEED") && now - tick < 6000u ? tick : now;
+            uint32_t tick = cq29_bleed + bl_ms;
+            cq29_bleed = !getenv("TT_VS_CQOLDBLEED") && now - tick < bl_ms ? tick : now;
             if (dh > cq29_tickets[0]) dh = cq29_tickets[0];
             if (dv > cq29_tickets[1]) dv = cq29_tickets[1];
             cq29_tickets[0] -= dh; cq29_tickets[1] -= dv;
@@ -3480,9 +4163,7 @@ static void cq29_frame(uint32_t now)
         else if (!cq29_tickets[1]) cq29_end(1, "tickets", now);
         else if (!cq29_tickets[0]) cq29_end(-1, "tickets", now);
         else if (now - cq44_start >= cq_match_ms() && !cq9v_overtime(now, h, v)) {   /* (CQ9V) not while overtime runs */
-            int winner = h != v ? (h > v ? 1 : -1)
-                : cq29_tickets[0] != cq29_tickets[1] ? (cq29_tickets[0] > cq29_tickets[1] ? 1 : -1) : 2;
-            cq29_end(winner, "time", now);
+            cq29_end(cqtw_winner(h, v), "time", now);   /* (CQTIMEWIN) */
         }
     } else {
     if (now - cq29_bleed >= 5000u) {
@@ -3573,6 +4254,7 @@ static int cq29_round(uint32_t now)
         uint32_t e = w ? coop_p2 : coop_first_char;
         if (w && cq44_simple()) continue;
         if (e < 0x10000u || !coop_va_ok(e, 0x500u)) continue;
+        if (!w && cq19_menu && !cq_spawn_confirmed) continue;
         if (vs_fell[w] && !coop_down[w]) { coop_down[w] = 1; coop_down_t[w] = now; }
         if (coop_down[w] && (int32_t)(now - coop_down_t[w]) < 0) {   /* (C7C3b) stamped later in this frame */
             static uint32_t ahead_t;
@@ -3583,36 +4265,61 @@ static int cq29_round(uint32_t now)
             }
             continue;
         }
-        if (coop_down[w] && (now - coop_down_t[w] >= (!w && cq_spawn_menu_on() ? 9000u : 5000u)
-            || (!w && cq_spawn_menu_on() && cq_spawn_confirmed && now - coop_down_t[w] >= 2000u))) {
+        if ((!w && cq19_menu && cq_spawn_confirmed) || (coop_down[w] && (now - coop_down_t[w] >= (!w && cq19_menu_on() ? 9000u : 5000u)
+            || (!w && cq19_menu_on() && cq_spawn_confirmed && now - coop_down_t[w] >= 2000u)))) {
             if (!w && cq44_simple() && !getenv("TT_VS_CQNOPOSTSPAWN")) {
                 static uint32_t last_try;
                 float p[3];
                 if (last_try && now - last_try < 500u) continue;
                 last_try = now;
                 if (!cq_player_spawn(p)) {
+                    if (cq19_menu) { cq_spawn_confirmed=0; cq9p_pick=-2; continue; }
                     if (!cq7h_on() || now - coop_down_t[w] < 9000u) continue;
                     memcpy(p, cq29_bases[cq_player_villain()], sizeof p);
                     if (!sv26_ground26(p, 1.0f, 4.0f) && !cqx_lane_spot(cq29_bases[cq_player_villain()], p)) continue;
                 }
-                if (cq_asc_pending && cq_asc_demote(now, "respawn")) e = coop_first_char;
-                if (cq_spawn_menu_on() && cq_spawn_class == 2 && cq_merit >= 5 && cq_asc_on()) {
+                if (cq_asc_pending) {
+                    if (cq_asc_demote(now,"respawn")) e=coop_first_char;
+                    else if (cq19_menu_on()) continue;
+                }
+                if (cq19_classes() && cq_spawn_class!=2) {
+                    if (!cq19_change(cq_spawn_class,p)) {
+                        cq_spawn_confirmed=0;
+                        if (!cq19_menu && now-coop_down_t[w]>=9000u) cq_spawn_class=cq19_default_class();
+                        continue;
+                    }
+                    e=coop_first_char;
+                }
+                if (cq19_menu_on() && cq_spawn_class == 2 && cq_merit >= 5 && cq_asc_on()) {
                     cq_asc_promote(now);
                     if (cq_asc_hero) {
                         cq_promoted = 1;
                         cq_merit = 0;
                         e = coop_first_char;
                     }
+                    else if (cq19_hero()) {   /* (CQ19H2) the swap failed: five tries, then out of the menu as the soldier he was */
+                        static int fails; static uint32_t fails_m;
+                        if (fails_m!=cq44_start) { fails_m=cq44_start; fails=0; }
+                        if (!cq19_menu || getenv("TT_VS_OLDCQ19H2") || ++fails<5) { cq_spawn_confirmed=0; continue; }
+                        fails=0; cq_spawn_class=cq19_default_class();
+                        tt_dbg("[CQ19H2] hero swap failed 5 times: back as a soldier at the spawn chosen, merit %d kept\n",cq_merit);
+                    }
                 }
                 vs_set_position(e, p);
                 memcpy(vs_safe[0], p, sizeof p);
                 vs_safe_ok[0] = 1;
-                coop_respawn(w);
-                if (cq_spawn_menu_on()) {
+                if (!cq19_menu) coop_respawn(w); else vs_show(e,1);
+                if (cq19_menu_on()) {
                     cq_archer = cq_spawn_class == 1;
-                    if (cq_archer) sv_ammo(0, 40);
+                    if (cq_archer) sv_ammo(0, cqb_class_on() ? 60 : 40);   /* (CQCLASS) */
                     tt_dbg("[CQRESPAWN] class %d merit %d tickets %d\n", cq_promoted ? 2 : cq_archer,
                         cq_merit, cq29_tickets[cq_player_villain()]);
+                }
+                if (cq19_hero()) {
+                    int pk=cq9p_get(); char point[8]="BASE";
+                    if (pk>=0) {point[0]=(char)('A'+pk); point[1]=0;}
+                    tt_dbg("[CQHERO] spawn point %s class %d merit %d voluntary %d tickets %d %d\n",point,cq_spawn_class,cq_merit,cq19_menu,cq29_tickets[0],cq29_tickets[1]);
+                    cq19_menu=0; cq_spawn_confirmed=0; cq9p_pick=-2;
                 }
                 vs_fell[w] = cq29_was_down = 0;
                 cq_respawn_log("graph");
@@ -3648,6 +4355,15 @@ static void cq_hud_text(uint32_t el, uint32_t tmpl, int x, int y, int w, int h,
 }
 /* (REV4A) the Versus banner's text box (HUD units, set where it is drawn, w 0: none) and the labels under it not drawn */
 static int rev4a_box[4];
+/* (CQLAYOUT2, 2026-12-20) the capture panel (bar 371-416, "CAPTURING A" at 375) was drawn this frame: BANLOW's low notice
+ * (y 400, twotowers_manual.c) would sit on it; cqlay_notice_y() gives the y under it (424) while it shows, else 0 (BANLOW's own) */
+static uint32_t cqlay_cap_t;
+static int cqlay_notice_y(void)
+{
+    if (cq19u_on()) { cq19u_select(coop_now()); return cq19u_y(); }
+    if (getenv("TT_VS_OLDCQLAYOUT") || !cq_on() || !cqlay_cap_t || coop_now() - cqlay_cap_t > 300u) return 0;
+    return 424;
+}
 static int rev4a_cq_low(void) { extern const char *tt_vs_banner(void); return !getenv("TT_VS_OLDREV4A") && cq_on() && tt_vs_banner() != NULL; }
 static int rev4a_hide(int x, int y, int w, int h)
 {
@@ -3656,6 +4372,65 @@ static int rev4a_hide(int x, int y, int w, int h)
     if (h < 24) h = 24;
     return x < rev4a_box[0] + rev4a_box[2] && x + w > rev4a_box[0] && y < rev4a_box[1] + rev4a_box[3] && y + h > rev4a_box[1];
 }
+/* (CQHL) the simple Conquest HUD's labels drawn in one frame do not land on each other: a label that would
+ * cover the score box, a fixed banner (PENDON, MENSAJERO, BUSCADO, the objective's countdown: last frame's) or a
+ * label already drawn this frame moves down below it; no room left above the bottom, it is not drawn */
+#define CQHL_MAX 40
+static int cqhl_on, cqhl_n, cqhl_fn, cqhl_fixing;
+static short cqhl_r[CQHL_MAX][4], cqhl_f[12][4];
+static int rev4l_bw(int points);
+static int cqhl_enabled(void) { static int v = -1; if (v < 0) v = !getenv("TT_VS_OLDCQHL"); return v; }
+static void cqhl_glyphs(int x, int y, int w, int h, const char *text, short r[4])
+{
+    int tw = (int)strlen(text) * 10 + 6, th = h < 18 ? h : 18;
+    if (tw > w) tw = w;
+    r[0] = (short)(x + (w - tw) / 2); r[1] = (short)(y + (h - th) / 2); r[2] = (short)tw; r[3] = (short)th;
+}
+static void cqhl_add(const short r[4]) { if (cqhl_n < CQHL_MAX) { memcpy(cqhl_r[cqhl_n], r, sizeof cqhl_r[0]); ++cqhl_n; } }
+static int cqhl_place(int *x, int *y, int w, int h, const char *text)
+{
+    short g[4];
+    int tries, i, hit;
+    for (tries = 0; tries < 10; ++tries) {
+        if (*y + h > 300 && w <= 200 && !getenv("TT_VS_OLDFIN8")) { if (*x < 160) *x = 160; else if (*x + w > 480) *x = 480 - w; }   /* (FIN8) the corners' gauges, also when moved down */
+        cqhl_glyphs(*x, *y, w, h, text, g);
+        for (hit = -1, i = 0; i < cqhl_n; ++i)
+            if (g[0] < cqhl_r[i][0] + cqhl_r[i][2] && g[0] + g[2] > cqhl_r[i][0]
+                && g[1] < cqhl_r[i][1] + cqhl_r[i][3] && g[1] + g[3] > cqhl_r[i][1]) { hit = i; break; }
+        if (hit < 0) { cqhl_add(g); return 1; }
+        *y += cqhl_r[hit][1] + cqhl_r[hit][3] + (getenv("TT_VS_OLDCQLAYOUT") ? 2 : 10) - g[1];   /* (CQLAYOUT) 10 apart, not glued: a playtest */
+        if (*y + h > 470) return 0;
+    }
+    return 0;
+}
+/* (CQHUD3, jefes25) the score as one framed strip, top right where the box was (the native health bar is top left):
+ * the two sides' names over their tickets, the clock always between them (red, blinking, the last minute), the
+ * bleeding side's -N beside its tickets, and the flags as boxes filled with their owner's colour, the one P1 stands in
+ * outlined yellow, a two-colour bar under one being taken. The playtest: "la interfaz que sea mas bonita y comoda de
+ * ver y leer... los puntos" (letters coloured over a 2 px line before). TT_VS_OLDCQHUD3=1: the old box. Log [CQHUD3] */
+static int cqhud3_on(void) { static int v = -1; if (v < 0) { v = getenv("TT_VS_OLDCQHUD3") == NULL; tt_dbg("[CQHUD3] Conquest score strip: %s\n", v ? "framed strip, flag boxes" : "TT_VS_OLDCQHUD3=1, the old box"); } return v; }
+static void cqhl_begin(int points)
+{
+    short hdr[4];
+    int i;
+    cqhl_on = cqhl_enabled(); cqhl_n = 0; cqhl_fixing = 0;
+    if (!cqhl_on) return;
+    hdr[0] = 282; hdr[1] = 10; hdr[2] = (short)rev4l_bw(points); hdr[3] = (short)(cq6s_on() ? 100 : 72);   /* the score box */
+    if (cqhud3_on()) { hdr[0] = 282; hdr[1] = 2; hdr[2] = 352; hdr[3] = 100; }   /* (CQHUD3) the strip */
+    cqhl_add(hdr);
+    if (cq19u_on()) {
+        short cap[4]={0,350,640,91}, fixed[4]={0,194,640,36}, menu[4]={48,226,544,110};
+        cqhl_add(cap);
+        if (cq19u_menu()) cqhl_add(menu);
+        else cqhl_add(fixed);
+        if (vs_text[0] && (int32_t)(vs_banner_until-coop_now())>0) {
+            short notice[4]={48,(short)(cq19u_y()-12),544,54};
+            cqhl_add(notice);
+        }
+    }
+    for (i = 0; i < cqhl_fn; ++i) cqhl_add(cqhl_f[i]);
+    cqhl_fn = 0;
+}
 static void cq_hud_wtext(uint32_t el, uint32_t tmpl, int x, int y, int w, int h, uint32_t color, const char *text)
 {
     if (rev4a_hide(x, y, w, h)) return;
@@ -3663,6 +4438,18 @@ static void cq_hud_wtext(uint32_t el, uint32_t tmpl, int x, int y, int w, int h,
         if (x < 4) x = 4; if (x + w > 636) x = 636 - w;
         if (y + h > 300) { if (x < 160) x = 160; else if (x + w > 480) x = 480 - w; }
     }
+    if (cqhl_on && cqhl_fixing) {   /* (CQHL) a fixed banner: drawn where it is, the others keep off it */
+        if (cqhl_fn < 12) { cqhl_glyphs(x, y, w, h, text, cqhl_f[cqhl_fn]); ++cqhl_fn; }
+    } else if (cqhl_on) {
+        int y0 = y;
+        if (!cqhl_place(&x, &y, w, h, text)) {
+            static int logged;
+            if (logged++ < 8) tt_dbg("[CQHL] no room for '%s' (from %d,%d): not drawn\n", text, x, y0);
+            return;
+        }
+        if (y != y0) { static int logged; if (logged++ < 8) tt_dbg("[CQHL] '%s' moved down %d to %d,%d: it covered another label\n", text, y - y0, x, y); }
+    }
+    if (cq19u_on() && (rev4a_hide(x,y,w,h<32?32:h) || (y<441 && y+32>350))) return;
     cq_hud_text(el, tmpl, x, y, w, h, color, text);
 }
 
@@ -3686,6 +4473,57 @@ static int rev4l_bw(int points)   /* (REV4L) the score box's width: room for bot
     if (w < 300 && cq6s_on() && !getenv("TT_VS_OLDREV4L") && (strlen(cq_fac(0)) > 8 || strlen(cq_fac(1)) > 8)) w = 300;
     return w;
 }
+static void cqhud3_strip(uint32_t tmpl, int points)
+{
+    extern uint32_t xbox_ContiguousAlloc(uint32_t size, uint32_t alignment);
+    static uint32_t el, logt;
+    const uint32_t heroes = 0xFFFFB050u, villains = 0xFF6060FFu;
+    unsigned age = coop_now() - cq44_start, limit = cq_match_ms();
+    unsigned left = age < limit ? (limit - age + 999u) / 1000u : 0u;
+    int x0 = 286, w0 = 346, y0 = 6, h0 = 92, n = 0, i, bw = 30, gap = 8, tot, bx, h28 = 0, v28 = 0;
+    char t[48];
+    if (!el) el = xbox_ContiguousAlloc(60u * 0xDCu, 16u);
+    if (!el) return;
+    if (points > CQ_MAXPTS) points = CQ_MAXPTS;
+    cq_hud_bar(el + 0xDCu * (uint32_t)n++, x0 - 2, y0 - 2, w0 + 4, h0 + 4, 0xE0406080u);   /* bronze frame (ABGR) */
+    cq_hud_bar(el + 0xDCu * (uint32_t)n++, x0, y0, w0, h0, 0xE00C0A08u);
+    cq_hud_bar(el + 0xDCu * (uint32_t)n++, x0, y0, w0 / 2, 56, 0x38FFB050u);   /* each side's half faintly its colour */
+    cq_hud_bar(el + 0xDCu * (uint32_t)n++, x0 + w0 / 2, y0, w0 - w0 / 2, 56, 0x386060FFu);
+    cq_hud_text(el + 0xDCu * (uint32_t)n++, tmpl, x0 + 4, y0 - 2, w0 / 2 - 8, 32, heroes, cq_fac(0));
+    cq_hud_text(el + 0xDCu * (uint32_t)n++, tmpl, x0 + w0 / 2 + 4, y0 - 2, w0 / 2 - 8, 32, villains, cq_fac(1));
+    snprintf(t, sizeof t, "%d", cq29_tickets[0]);
+    cq_hud_text(el + 0xDCu * (uint32_t)n++, tmpl, x0 + 8, y0 + 24, 80, 32, heroes, t);
+    snprintf(t, sizeof t, "%d", cq29_tickets[1]);
+    cq_hud_text(el + 0xDCu * (uint32_t)n++, tmpl, x0 + w0 - 88, y0 + 24, 80, 32, villains, t);
+    snprintf(t, sizeof t, "%u:%02u", left / 60u, left % 60u);
+    cq_hud_text(el + 0xDCu * (uint32_t)n++, tmpl, x0 + w0 / 2 - 36, y0 + 24, 72, 32,
+        left <= 60u && ((coop_now() / 500u) & 1u) ? 0xFF4848FFu : 0xFFE8E8E8u, t);
+    for (i = 0; i < points; ++i) { if (cq29_points[i].owner > 0) ++h28; if (cq29_points[i].owner < 0) ++v28; }
+    h28 += cq9j_extra(1); v28 += cq9j_extra(-1);   /* (CQ9J) */
+    if (!getenv("TT_VS_OLDCQ28") && h28 != v28 && cq29_tickets[h28 < v28 ? 0 : 1] > 0 && ((coop_now() / 400u) & 1u)) {   /* (CQ28) who bleeds */
+        snprintf(t, sizeof t, "-%d", h28 < v28 ? v28 - h28 : h28 - v28);
+        if (h28 < v28) cq_hud_text(el + 0xDCu * (uint32_t)n++, tmpl, x0 + 84, y0 + 24, 50, 32, heroes, t);
+        else cq_hud_text(el + 0xDCu * (uint32_t)n++, tmpl, x0 + w0 - 134, y0 + 24, 50, 32, villains, t);
+    }
+    cq_hud_bar(el + 0xDCu * (uint32_t)n++, x0 + 8, y0 + 57, w0 - 16, 1, 0xA0406080u);
+    tot = points * bw + (points - 1) * gap; bx = x0 + w0 / 2 - tot / 2;
+    for (i = 0; i < points; ++i) {
+        int x = bx + i * (bw + gap), y = y0 + 62, owner = cq29_points[i].owner, bar = cq29_points[i].bar;
+        uint32_t col = owner > 0 ? heroes : owner < 0 ? villains : 0xFF707070u;
+        char l[2] = { (char)('A' + i), 0 };
+        if (i == cq29_inside) cq_hud_bar(el + 0xDCu * (uint32_t)n++, x - 2, y - 2, bw + 4, 28, 0xFF40E0FFu);   /* P1 is in it: yellow */
+        cq_hud_bar(el + 0xDCu * (uint32_t)n++, x, y, bw, 24, (col & 0x00FFFFFFu) | 0xD8000000u);
+        cq_hud_text(el + 0xDCu * (uint32_t)n++, tmpl, x - 6, y - 5, bw + 12, 32,
+            cq29_points[i].h && cq29_points[i].v && ((coop_now() / 300u) & 1u) ? 0xFF40E0FFu : 0xFFFFFFFFu, l);   /* (contested: blinking) */
+        if (bar > -100 && bar < 100 && (bar != 0 || cq29_points[i].h || cq29_points[i].v)) {   /* being taken: the heroes' share */
+            int hw = (100 + bar) * bw / 200;
+            cq_hud_bar(el + 0xDCu * (uint32_t)n++, x, y + 25, bw, 3, villains);
+            if (hw > 0) cq_hud_bar(el + 0xDCu * (uint32_t)n++, x, y + 25, hw, 3, heroes);
+        }
+    }
+    if (!logt || coop_now() - logt >= 30000u) { logt = coop_now() | 1u; tt_dbg("[CQHUD3] strip: tickets %d-%d left %u s points %d inside %d elements %d\n",
+        cq29_tickets[0], cq29_tickets[1], left, points, cq29_inside, n); }
+}
 static void cq_hud_live(uint32_t elements, uint32_t tmpl)
 {
     const uint32_t heroes = 0xFFFFB050u, villains = 0xFF6060FFu, neutral = 0xFFE8E8E8u;
@@ -3693,6 +4531,7 @@ static void cq_hud_live(uint32_t elements, uint32_t tmpl)
     unsigned left = age < limit ? (limit - age + 999u) / 1000u : 0u;
     int i, points = cq45_npoints(), own_side = cq_player_villain() ? -1 : 1;
     char text[40];
+    if (cqhud3_on()) cqhud3_strip(tmpl, points); else {   /* (CQHUD3) */
     cq_hud_bar(elements + 6u * 0xDCu, 282, 10, rev4l_bw(points), cq6s_on() ? 100 : 72, 0xD0080A10u);   /* (C6S: room for the names) */   /* (C7H3) five letters: a wider box */
     snprintf(text, sizeof text, "%d", cq29_tickets[0]);
     cq_hud_text(elements, tmpl, 290, 15, 75, 32, heroes, text);
@@ -3728,12 +4567,13 @@ static void cq_hud_live(uint32_t elements, uint32_t tmpl)
         cq_hud_text(elements + 0xDCu, tmpl, 360, 15, 60, 32, neutral, text);
     }
     for (i = 0; i < points; ++i) {
-        int x = (points > 3 ? 300 : 388 - points * 28) + 56 * i, owner = cq29_points[i].owner;   /* (C7H3) A was under the health bar */
+        int x = points==7?288+41*i:(points > 3 ? 300 : 388 - points * 28) + 56 * i, owner = cq29_points[i].owner;   /* (C7H3) A was under the health bar */
         uint32_t color = owner > 0 ? heroes : owner < 0 ? villains : 0xFF909090u;
         snprintf(text, sizeof text, "%c", 'A' + i);
-        cq_hud_bar(elements + (i < 3 ? 7u + (uint32_t)i : 21u + (uint32_t)(i - 3)) * 0xDCu, x + 9, 74, 26, i == cq29_inside ? 4 : 2, color);
+        cq_hud_bar(elements + (i < 3 ? 7u + (uint32_t)i : (19u + CQ_MAXPTS - 3u) + (uint32_t)(i - 3)) * 0xDCu, x + 9, 74, 26, i == cq29_inside ? 4 : 2, color);
         cq_hud_text(elements + (i < 3 ? 3u + (uint32_t)i : 19u + (uint32_t)(i - 3)) * 0xDCu, tmpl, x, 44, 44, 32, color, text);   /* (C7H) */
     }
+    }   /* (CQHUD3) */
     if (cq_merit_enabled() && cq_merit > 0 && !cq_promoted) {
         uint32_t color = own_side > 0 ? heroes : villains;
         cq_hud_text(elements + 14u * 0xDCu, tmpl, 50, 83, 103, 32, neutral,
@@ -3747,6 +4587,7 @@ static void cq_hud_live(uint32_t elements, uint32_t tmpl)
         int progress = (100 + own_side * cq29_points[i].bar) / 2;
         if (contested || progress < 100) {
             int own = cq29_points[i].owner == own_side;
+            cqlay_cap_t = coop_now() | 1u;   /* (CQLAYOUT2) */
             const char *label = contested ? tt_mode_text("CONTESTED", "EN DISPUTA")
                 : own ? tt_mode_text("DEFENDING", "DEFENDIENDO") : tt_mode_text("CAPTURING", "CAPTURANDO");
             int u9s = snprintf(text, sizeof text, "%s %c", label, 'A' + i), n9s = own_side > 0 ? cq29_points[i].h : cq29_points[i].v;
@@ -3849,6 +4690,14 @@ static void cq9q_edge(uint32_t tmpl)
         if (!(n > 1e-3f)) continue;
         a /= n; r /= n;
         hx = 320.0f + r * 260.0f; hy = 295.0f - a * 145.0f;   /* (ahead 150: under the objective's line; behind 440: under the capture's bar) */
+        if (!getenv("TT_VS_OLDCQLAYOUT")) {   /* (CQLAYOUT, 2026-12-20) on the screen's edge, not on an oval round P1: a playtest, "the
+                                               * gameplay labels further away"; the oval put the ones half behind at (200, 396), at his feet.
+                                               * The box's edge: x 50-590, y 150 (under the objective) to 450; at the sides kept at y 280,
+                                               * over the arrows' gauge (left) and the test lines (right), where FIN8 does not pull them in */
+            float m = fabsf(r) > fabsf(a) ? fabsf(r) : fabsf(a);
+            hx = 320.0f + r / m * 270.0f; hy = 300.0f - a / m * 150.0f;
+            if (hy > 280.0f && (hx < 200.0f || hx > 440.0f)) hy = 280.0f;
+        }
         if (hx < 220.0f && hy > 300.0f && !getenv("TT_VS_OLDREV4L")) hy = 300.0f;   /* (REV4L) not under the arrows' counter, bottom left */
         if (hy > 284.0f && !getenv("TT_VS_OLDFIN8")) { if (hx < 200.0f) hx = 200.0f; if (hx > 440.0f) hx = 440.0f; }   /* (FIN8) off the corner gauges before the stacking, not after it */
         hy0 = hy;
@@ -3873,13 +4722,18 @@ static void cq29_draw(uint32_t tmpl)
     const char *status;
     if (!cq_on() || !cq29_ready || cq29_level != coop_level_n || !cq29_enabled || tmpl < 0x10000u) return;
     if (cq44_simple() && (!coop_va_ok(tmpl, 0xDCu) || vs_state != 0 || cq29_winner)) return;
-    if (!elements) elements = xbox_ContiguousAlloc(23u * 0xDCu, 16u);   /* (C7H: 19-22 D and E) */   /* (C6S: 17 and 18 the factions) */
+    if (!elements) elements = xbox_ContiguousAlloc((19u+2u*(CQ_MAXPTS-3u)) * 0xDCu, 16u);   /* (C7H: 19-22 D and E) */   /* (C6S: 17 and 18 the factions) */
     if (!elements) return;
     if (cq44_simple() && !getenv("TT_VS_CQOLDHUD")) {
+        cq19_marked=0;
+        if (cq19u_on()) { cq19u_line.rank=0; cq19u_select(coop_now()); }
+        cqhl_begin(cq45_npoints());   /* (CQHL) labels off each other from here */
         cq7f_flags(tmpl);   /* (C7F) under the HUD */
         cq9q_edge(tmpl);   /* (CQ9Q) the points out of sight */
-        cq9b_draw(tmpl);   /* (CQ9B) the captain's mark */
-        cq13h_draw(tmpl);   /* (CQ13H) the AI hero's name */
+        if (!getenv("TT_VS_OLDSVMARK2")) cqb_draw(tmpl);
+        cq9b_draw(tmpl);
+        cq13h_draw(tmpl);
+        if (getenv("TT_VS_OLDSVMARK2")) cqb_draw(tmpl);
         cq9d_hud(tmpl);   /* (CQ9D) the objective's countdown */
         cq9h_draw(tmpl);   /* (CQ9H) its mark over the point */
         cq9i_draw(tmpl);   /* (CQ9I) the fortified points */
@@ -3902,14 +4756,29 @@ static void cq29_draw(uint32_t tmpl)
         cq10f_draw(tmpl);   /* (CQ10F) the catapults */
         cq10i_draw(tmpl);   /* (CQ10I) to the fight */
         cq9z_draw(tmpl);   /* (CQ9Z) where the blow came from */
+        cqhl_on = 0;   /* (CQHL) to here */
+        if (!cq19u_on() && cq19_classes() && cq19_reload && (int32_t)(cq19_reload-coop_now())>0 && !coop_down[0] && !cq19_menu) {
+            static uint32_t reload_el;
+            if (!reload_el) reload_el=xbox_ContiguousAlloc(0xDCu,16u);
+            if (reload_el) cq_hud_text(reload_el,tmpl,220,218,200,24,0xFF80FFFFu,tt_mode_text("RELOADING","RECARGANDO"));
+        }
+        /* Collect the remaining prompts before drawing either of them. */
         cq9p_hud(tmpl);   /* (CQ9P) the spawn screen */
         cq9r_hud(tmpl);   /* (CQ9R) low health */
+        if (cq19u_on()) {
+            static uint32_t aux;
+            if (cq19u_line.rank && !aux) aux=xbox_ContiguousAlloc(0xDCu,16u);
+            if (cq19u_line.rank && aux)
+                cq_hud_text(aux,tmpl,64,196,512,32,cq19u_line.color,cq19u_line.text);
+            cq19u_log(cq19u_line.rank && aux);
+        }
         cq_hud_live(elements, tmpl);
+        cqdbg_draw(tmpl);   /* (CQDBG) TT_VS_CQDEBUG=1: the test lines */
         return;
     }
     for (row = 0; row < 2; ++row) {
         if (cq44_simple()) {
-            unsigned age = coop_now() - cq44_start, left = age < 600000u ? (600000u - age) / 1000u : 0u;
+            unsigned age = coop_now() - cq44_start, lim15 = cq_match_ms(), left = age < lim15 ? (lim15 - age) / 1000u : 0u;   /* (CQLEN15) */
             if (row) continue;
             if (cq45_npoints() == 2) snprintf(text, sizeof text, "H %d V %d | A:%c B:%c | %u:%02u",
                 cq29_tickets[0], cq29_tickets[1],
@@ -3931,6 +4800,11 @@ static void cq29_draw(uint32_t tmpl)
                 : cq29_points[p].v > cq29_points[p].h ? "PERDIENDO"
                 : cq29_points[p].bar < 100 ? "CAPTURANDO" : "DEFENDIENDO";
             snprintf(text, sizeof text, "PUNTO %c: %s", 'A' + p, status);
+        }
+        if (!row && cq19_seven()) {
+            int k; char owners[8];
+            for (k=0;k<7;++k) owners[k]=cq29_points[k].owner>0?'R':cq29_points[k].owner<0?'I':'-';
+            owners[7]=0; snprintf(text,sizeof text,"R %d  A-G [ %s ]  I %d",cq29_tickets[0],owners,cq29_tickets[1]);
         }
         el = elements + (uint32_t)row * 0xDCu;
         coop_el_copy(el, tmpl);
@@ -4161,6 +5035,13 @@ static void cqx_jit(uint32_t e, float *p)
     if (vs_union_walk(h[0], h[1]) != 1 || fabsf(h[2] - p[2]) > 1.6f || vs_ray(p[0], p[1], p[2] + 1.0f, h[0], h[1], h[2] + 1.0f) < 0.97f) return;
     memcpy(p, h, sizeof h);
 }
+static int cq19_risk(const float *p)
+{
+    return cq7h_on() && !getenv("TT_VS_OLDCQ19B") &&
+        ((p[0]>=285 && p[0]<=325 && p[1]>=-121 && p[1]<=-102) ||
+         (p[0]>=337 && p[0]<=341 && p[1]>=-112 && p[1]<=-106) ||
+         (p[0]>=353 && p[0]<=361 && p[1]>=-117 && p[1]<=-111));
+}
 static int cqx_ground_near(float *p)
 {
     float seed[3];
@@ -4171,7 +5052,7 @@ static int cqx_ground_near(float *p)
         p[0] = seed[0] + r * cosf(a);
         p[1] = seed[1] + r * sinf(a);
         p[2] = seed[2];
-        if (sv26_ground26(p, 1.8f, 4.0f) && fabsf(p[2] - seed[2]) < 3.0f) return 1;
+        if (!cq19_risk(p) && sv26_ground26(p, 1.8f, 4.0f) && fabsf(p[2] - seed[2]) < 3.0f) return 1;
     }
     return 0;
 }
@@ -4191,6 +5072,136 @@ static int cqx_pm_any(float x, float y, float z, int dump)
         if ((v == 0 || v == 2) && z >= MEMF(q + 0x50) - 6.0f && z <= MEMF(q + 0x60) + 6.0f) ok = 1; }
     return ok;
 }
+/* (G2V, research) every Conquest reinforcement's spot checked against the level's pathmaps: the count, and each one off them */
+static unsigned g2v_ok, g2v_bad;
+static void g2v_note(uint32_t e, const float *p, int side)
+{
+    if (cqx_pm_any(p[0], p[1], p[2], 0)) ++g2v_ok;
+    else { ++g2v_bad; if (g2v_bad <= 16u) tt_dbg("[G2V] level %u side %d reinforcement %08X at %.1f %.1f %.1f: off the pathmaps (%u ok, %u off)\n",
+        MEM32(0x1BB2A4u), side, e, p[0], p[1], p[2], g2v_ok, g2v_bad); }
+    if (((g2v_ok + g2v_bad) & 31u) == 0) tt_dbg("[G2V] level %u reinforcements on the pathmaps %u, off %u\n", MEM32(0x1BB2A4u), g2v_ok, g2v_bad);
+}
+/* (A9SP) One final check shared by every site that moves, revives, or recycles a Conquest death
+ * (cql2_spot, cql2_place, cq44_recycle, cq33_frame, cq29_respawn, cq_frame): strict walkable ground
+ * (U==1, not -1 "unknown/transient"; ray; zone; vs_spot_ok via sv26_ground26, which already requires
+ * U==1) plus the Breached Wall's side band (cq_hole_band) when it applies. p is adjusted in place to
+ * the ray's actual height (as sv_put's own +0.5 vertical offset expects). side follows this file's
+ * convention: 0 villains (Isengard), 1 heroes (Rohan), -1 skip the band check (e.g. P1 before a side
+ * is known). Does not re-apply hidden/distance/occupancy filters: callers that need those (reinforcement
+ * and respawn spots) keep their own, since only they know which set of rivals/allies matters.
+ * TT_VS_OLDA9SP=1: always accept, as before this task. */
+static int a9sp_old(void) { static int v = -1; if (v < 0) v = getenv("TT_VS_OLDA9SP") != NULL; return v; }
+static unsigned a9sp_ok_n, a9sp_bad_n;
+static int a9sp_place_ok(const char *site, uint32_t now, uint32_t e, int side, float above, float below, float *p)
+{
+    float before[3]; int u; const char *why;
+    if (a9sp_old()) return 1;
+    memcpy(before, p, sizeof before);
+    u = vs_union_walk(p[0], p[1]);
+    if (u != 1) why = "union_walk";
+    else if (!sv26_ground26(p, above, below)) why = sv26_groundwhy26 ? sv26_groundwhy26 : "ground";
+    else if (side >= 0 && !cq_hole_band(p, side == 0)) why = "hole_band";
+    else if (!rsok(1, site, p)) why = "respawn_ok";   /* (RESPAWNOK) */
+    else why = NULL;
+    if (why) {
+        ++a9sp_bad_n;
+        if (getenv("TT_VS_CQLOG") && (a9sp_bad_n <= 32u || (a9sp_bad_n & 63u) == 0u))
+            tt_dbg("[A9SP] t %u level %u side %d site %s actor %08X reject from %.1f %.1f %.1f U %d why %s (ok %u bad %u)\n",
+                now, MEM32(0x1BB2A4u), side, site, e, before[0], before[1], before[2], u, why, a9sp_ok_n, a9sp_bad_n);
+        return 0;
+    }
+    ++a9sp_ok_n;
+    if (getenv("TT_VS_CQLOG") && (a9sp_ok_n <= 32u || (a9sp_ok_n & 63u) == 0u))
+        tt_dbg("[A9SP] t %u level %u side %d site %s actor %08X accept %.1f %.1f %.1f -> %.1f %.1f %.1f U %d dz %.2f (ok %u bad %u)\n",
+            now, MEM32(0x1BB2A4u), side, site, e, before[0], before[1], before[2], p[0], p[1], p[2], u, p[2] - before[2], a9sp_ok_n, a9sp_bad_n);
+    return 1;
+}
+/* (A9OP) Amon Hen opening: once cq33_ready, put P1 (+ his companion, if he has one on his own side)
+ * and one or two already-alive rivals close enough around N10 to trade a blow in well under 20 s,
+ * instead of the native march across most of the map (puntos.tsv testA/testB, both already union=1
+ * with a short dz there). Both centers are re-validated here through the very same gate the other
+ * six A9SP sites use (ground + union + hole_band): if either fails, nothing moves and the native/
+ * front spawn from cq29_reset or cq_player_spawn stands untouched. Runs once per level (a9op_done),
+ * and never when the player already has an explicit spawn pick (cq9p_get()). No new ground/ray/
+ * union primitive: this is a9sp_place_ok with two fixed points instead of a search.
+ * TT_VS_OLDA9OP=1: a9op_done is forced to 1 in cq29_reset, so this never runs. */
+static void a9op_open(uint32_t now)
+{
+    float mine[3], rival[3], lifted[3]; int side, i, nrivals = 0; uint32_t rivals[2], e;
+    if (a9op_done) return;
+    if (a9op_old() || !cq7h_on()) { a9op_done = 1; return; }
+    side = cq_player_villain() ? 0 : 1;
+    /* (A9OP, review) P1 may still be spawning on the first ready tick: wait (cq_frame ticks at 1 Hz) up to 10 s
+     * of battle time instead of burning the level's only try silently. */
+    if (!cq29_enabled || !cq33_ready || !cq_alive(coop_first_char) || !cq29_up(coop_first_char, 0)) {
+        if (now - cq44_start < 10000u) return;
+        a9op_done = 1;
+        tt_dbg("[A9OP] level %u side %d opening discard reason p1_not_ready t %u\n", MEM32(0x1BB2A4u), side, now - cq44_start);
+        return;
+    }
+    a9op_done = 1;   /* one try per level from here on, pass or fail */
+    if (cq9p_get() != -1) {
+        tt_dbg("[A9OP] level %u side %d opening discard reason player_pick %d\n", MEM32(0x1BB2A4u), side, cq9p_get());
+        return;
+    }
+    memcpy(mine, a9op_mine, sizeof mine); memcpy(rival, a9op_rival, sizeof rival);
+    if (!a9sp_place_ok("a9op_mine", now, coop_first_char, side, 6.0f, 18.0f, mine)
+        || !a9sp_place_ok("a9op_rival", now, coop_first_char, 1 - side, 6.0f, 18.0f, rival)) {
+        tt_dbg("[A9OP] level %u side %d opening discard reason center_invalid\n", MEM32(0x1BB2A4u), side);
+        return;
+    }
+    for (i = 0; i < coop_nchars && nrivals < 2; ++i) {
+        e = coop_chars[i];
+        if (e == coop_first_char || e == coop_p2 || cq_party_actor(e) || !cq_alive(e) || !cq_soldier(e, 1 - side)) continue;
+        rivals[nrivals++] = e;
+    }
+    if (!nrivals) {
+        tt_dbg("[A9OP] level %u side %d opening discard reason no_rival\n", MEM32(0x1BB2A4u), side);
+        return;
+    }
+    /* P1: safe spot = the validated ground, the body put half a lift above it, exactly as cq29_reset/cq42 do */
+    memcpy(vs_safe[0], mine, sizeof vs_safe[0]); vs_safe_ok[0] = 1;
+    memcpy(lifted, mine, sizeof lifted); lifted[2] += vs_lift() * 0.5f;
+    vs_set_position(coop_first_char, lifted);
+    /* (A9OP, review) the second player, if up: cq_soldier() always refuses coop_p2, so it is not used here.
+     * His offset is validated on its own; if it fails he stands on P1's validated spot. */
+    if (coop_p2 && coop_p2 != coop_first_char && cq29_up(coop_p2, 1)) {
+        float q[3]; memcpy(q, mine, sizeof q); q[0] += 2.0f;
+        if (!a9sp_place_ok("a9op_p2", now, coop_p2, side, 6.0f, 18.0f, q)) memcpy(q, mine, sizeof q);
+        memcpy(vs_safe[1], q, sizeof vs_safe[1]); vs_safe_ok[1] = 1;
+        sv_put(coop_p2, q);
+        tt_dbg("[A9OP] level %u p2 at %.1f %.1f %.1f\n", MEM32(0x1BB2A4u), q[0], q[1], q[2]);
+    }
+    for (i = 0; i < nrivals; ++i) {
+        float q[3]; memcpy(q, rival, sizeof q); q[0] += (float)i * 2.0f;
+        if (i && !a9sp_place_ok("a9op_rival2", now, rivals[i], 1 - side, 6.0f, 18.0f, q)) memcpy(q, rival, sizeof q);
+        sv_put(rivals[i], q); cq48_wake(rivals[i]);
+        cq33_move(rivals[i], mine);   /* head straight for P1 instead of the far objective cql2_place already gave them */
+        tt_dbg("[A9OP] level %u rival %08X at %.1f %.1f %.1f\n", MEM32(0x1BB2A4u), rivals[i], q[0], q[1], q[2]);
+    }
+    a9op_epoch = cq44_start; a9op_placed_t = now - cq44_start; a9op_placed = 1;
+    tt_dbg("[A9OP] level %u side %d opening t0 %u mine %.1f %.1f %.1f rival %.1f %.1f %.1f rivals %d d %.1f\n",
+        MEM32(0x1BB2A4u), side, now - cq44_start, mine[0], mine[1], mine[2],
+        rival[0], rival[1], rival[2], nrivals, sqrtf(cq29_d2(mine, rival)));
+}
+/* (A9OP, review) the first exchange, as the task measures it: battle time of P1's first blow on an enemy soldier
+ * and of the first enemy blow on P1, once per battle on Amon Hen. Observer only: never changes the damage.
+ * Logged also when the opening did not fire (or TT_VS_OLDA9OP=1) so the old start can be timed the same way. */
+static uint32_t a9op_hit_epoch; static int a9op_hit_mask;
+static void a9op_hit(uint32_t victim, uint32_t source, int d)
+{
+    uint32_t p1 = coop_first_char, t; int bit;
+    if (d <= 0 || !cq7h_on() || p1 < 0x10000u || victim == source) return;
+    if (source == p1 && victim >= 0x10000u && cq_soldier(victim, cq_player_villain() ? 1 : 0)) bit = 1;
+    else if (victim == p1 && source >= 0x10000u && cq_soldier(source, cq_player_villain() ? 1 : 0)) bit = 2;
+    else return;
+    if (a9op_hit_epoch != cq44_start) { a9op_hit_epoch = cq44_start; a9op_hit_mask = 0; }
+    if (a9op_hit_mask & bit) return;
+    a9op_hit_mask |= bit; t = coop_now() - cq44_start;
+    tt_dbg("[A9OP] level %u first %s t %u opening %s (placed at %u)\n", MEM32(0x1BB2A4u),
+        bit == 1 ? "p1_hit" : "p1_hurt", t, a9op_placed && a9op_epoch == cq44_start ? "a9op" : "old",
+        a9op_placed && a9op_epoch == cq44_start ? a9op_placed_t : 0u);
+}
 static int cqx_rescue_ground(float *p, float above, float below)
 {
     float top, bottom, f;
@@ -4205,13 +5216,67 @@ static int cqx_rescue_ground(float *p, float above, float below)
     if (vs_arena.kill_ok && !(p[2] > vs_arena.kill_z + 2.0f)) { sv26_groundwhy26 = "kill_z"; return 0; }
     return 1;
 }
+/* C33A already probes three nodes. Probe the actual walk grid first,
+ * then a legal transfer to a different grid, with a ray in both cases. */
+static int cq19_node(int j,uint32_t pm,float *out)
+{
+    int i;
+    for (i=0;i<=32;++i) {
+        float a=i*2.399963f,r=i?1.95f*((i+7)/8):0;
+        float p[3]={cq7h_node[j][0]+r*cosf(a),cq7h_node[j][1]+r*sinf(a),cq7h_node[j][2]};
+        if (cq19_risk(p) || (pm<256u && !sv_pm_walk25(pm,p[0],p[1]))) continue;
+        if (!cqx_rescue_ground(p,5,8) || fabsf(p[2]-cq7h_node[j][2])>5 ||
+            (pm<256u && !svpmx_zok(pm,p[2]))) continue;
+        memcpy(out,p,sizeof p); return 1;
+    }
+    return 0;
+}
+static int cq19_safe_spawn(float *p)
+{
+    int j=p[0]<310?9:10;
+    if (cq19_node(j,256u,p)) return 1;
+    return cq19_node(j==9?10:9,256u,p);
+}
+static int cq19_detour(uint32_t e,const float *p,float *out)
+{
+    float h[3]; int i;
+    if (!cq7h_on() || getenv("TT_VS_OLDCQ19B")) return 0;
+    sv26_xyz26(e,h);
+    for (i=1;i<=32;++i) {
+        float q[3]={h[0]+(p[0]-h[0])*i/32,h[1]+(p[1]-h[1])*i/32,0};
+        if (cq19_risk(q)) {
+            int j;
+            for (j=0;j<8;++j) {
+                q[0]=h[0]+(p[0]>h[0]?9:-9);
+                q[1]=-99.0f+j; q[2]=h[2];
+                if (cqx_rescue_ground(q,5,8) && fabsf(q[2]-h[2])<4 &&
+                    sv_pm_walk25(MEM32(e+0x2ECu),q[0],q[1])) {
+                    memcpy(out,q,sizeof q); return 1;
+                }
+            }
+            return -1;
+        }
+    }
+    return 0;
+}
 /* (C33A) the node rescue's spot: the next node toward the goal, else the ones past it (never past the goal), each first with the
  * tight search, then a wider one (ground up to 8 over / 12 under the node). The CQX32 rescue tried one spot only: a Rohan soldier
  * stuck at the base exit (pm 9 to 10) and an Isengard archer by C sat 60 s+ with no line in the log */
-static int cqx_rescue_spot(int near, int goal, float *out, const char **why)
+static int cqx_rescue_spot(uint32_t actor, int near, int goal, float *out, const char **why)
 {
     int dir = goal > near ? 1 : -1, j, pass;
     *why = "no node";
+    if (!getenv("TT_VS_OLDCQ19B") && cq7h_on()) {
+        for (pass=0;pass<2;++pass)
+            for (j=near+dir;j>=0 && j<CQ7H_N && (j-goal)*dir<=0 && (j-near)*dir<=3;j+=dir) {
+                uint32_t pm=MEM32(actor+0x2ECu);
+                if ((!pass && pm>=256u) || !cq19_node(j,pass?256u:pm,out)) continue;
+                if (cq2_actor_hostile(actor) && cq2_player_d(out)<CQ2_RESEAT_MIN) continue;
+                tt_dbg("[CQ19B] rescue %08X node %d pm %u transfer %d at %.1f %.1f %.1f\n",actor,j,pm,pass,out[0],out[1],out[2]);
+                return j;
+            }
+        *why="no safe walk cell"; return -1;
+    }
     for (j = near + dir; j >= 0 && j < CQ7H_N && (j - goal) * dir <= 0 && (j - near) * dir <= 3; j += dir)   /* (C33D) nearest first */
         for (pass = 0; pass < 2; ++pass) {
             float p[3]; int i;
@@ -4242,14 +5307,444 @@ static int cqx_lane_spot(const float *here, float *ground)
     }
     return found;
 }
+/* (CQOV, 2026-12-20) soldiers inside one another (jefes15, a playtest video). The rescues put a soldier on a route node itself
+ * when cqx_jit found no spot round it: 81F60E00, 81F60680 and 81F7EC40 all at 477.0 -116.0 (node 12, 0.00 u, CQ2U/CQ2F), two at
+ * 551.0 -295.0, and A10CM swings "from 0.01 u" -- a blow at a body inside yours misses. Now a reseat onto a spot another soldier
+ * stands on (1.2 u, 2 u of height) takes the first free one 2, 3.5 or 5 u round it (8 ways, on walkable ground at that height,
+ * in sight of it); none: as before. TT_VS_OLDCQOV=1: as before */
+static int cqov_on(void) { static int v = -1; if (v < 0) v = !getenv("TT_VS_OLDCQOV"); return v; }
+static int cqov_busy(uint32_t e, const float *p)
+{
+    int k;
+    for (k = 0; k < coop_nchars; ++k) {
+        uint32_t a = coop_chars[k]; float dx, dy, dz;
+        if (a == e || !coop_va_ok(a, 0x500u) || (int32_t)MEM32(a + 0x2FCu) <= 0) continue;
+        dx = MEMF(a + 0xF0u) - p[0]; dy = MEMF(a + 0xF4u) - p[1]; dz = MEMF(a + 0xF8u) - p[2];
+        if (dx * dx + dy * dy < 1.44f && dz > -2.0f && dz < 2.0f) return 1;
+    }
+    return 0;
+}
+static void cqov_spread(uint32_t e, float *p)
+{
+    static int lg; static uint32_t moved, none; int ri, di; static const float rr[3] = { 2.0f, 3.5f, 5.0f };
+    if (!cqov_on() || !cqov_busy(e, p)) return;
+    for (ri = 0; ri < 3; ++ri) for (di = 0; di < 8; ++di) {
+        float a = (float)di * 0.785398f + (float)((e >> 4) % 8u) * 0.392699f, h[3], top = p[2] + 3.0f, bottom = p[2] - 6.0f, fr;
+        h[0] = p[0] + rr[ri] * cosf(a); h[1] = p[1] + rr[ri] * sinf(a);
+        fr = vs_ray(h[0], h[1], top, h[0], h[1], bottom);
+        if (!(fr >= 0.0f && fr < 1.0f)) continue;
+        h[2] = top + (bottom - top) * fr + 0.05f;
+        if (fabsf(h[2] - p[2]) > 1.6f || vs_union_walk(h[0], h[1]) != 1 || cqov_busy(e, h)
+            || vs_ray(p[0], p[1], p[2] + 1.0f, h[0], h[1], h[2] + 1.0f) < 0.97f) continue;
+        ++moved;
+        if (lg++ < 40 || getenv("TT_VS_CQLOG")) tt_dbg("[CQOV] %08X '%s' to %.1f %.1f, a soldier there: %.1f %.1f instead (%.1f u; %u so far, %u none)\n",
+            e, coop_nm(e), p[0], p[1], h[0], h[1], rr[ri], moved, none);
+        memcpy(p, h, sizeof h);
+        return;
+    }
+    ++none;
+}
 static void cqx_reseat(uint32_t actor, const float *ground)
 {
     /* Move the collision body as well as the render position. */
-    vs_set_position(actor, ground);
-    MEMF(actor + 0x2B0u) = MEMF(actor + 0x2B4u) = 0.0f;
+    if (!cq2_reseat_ok(actor, ground)) return;   /* (CQ2G) */
+    cqgnd_put(actor, ground);   /* (CQGND; CQOV inside: not on top of another soldier) */
     cq48_wake(actor);
 }
-static int cqx_dir_on(void) { extern int tt_cqx_on(void); return tt_cqx_on() && !getenv("TT_VS_OLDCQXD"); }
+/* (CQSP2, 2026-12-20) the foes "all at once, right where you are" (jefes15, a playtest video: "aparecen TODOS DE GOLPE en el
+ * mismo sitio y justo DONDE TU ESTAS ... el respawn a 50 metros del jugador y que vaya el orco corriendo hacia ti"). The log:
+ * a revived Isengard soldier was put at his base 100-160 u off (sv_put: the place and its copies), and 4-10 s later he stood
+ * again EXACTLY where he had died (Uruk10 died at 349.8 -86.5, revived t 50016 at 509.6 -217.9, back at 349.8 -86.5 at t 54016;
+ * Uruk11, 09, 08, 05, 02 alike): 48 of 123 [CQ2SP] lines were such jumps -- the body (the game's SetPosition) was never moved.
+ * Now (1) after the revive the body is set too (vs_set_position, as every rescue does); (2) on Amon Hen a revived foe comes at
+ * 50-85 u from the nearest player (unseen; else 70-95 u in view), on a route node of the player's pathmap, never by the
+ * players' base, a node used in the last 2.5 s skipped, at most 2 per call -- and runs at that player; (3) cq2_watch puts
+ * back a revived foe who still jumps onto his death spot within 30 s ([CQSP2] snap). TT_VS_OLDCQSP2=1: (2) off;
+ * TT_VS_OLDCQSP2S=1: (1) off; TT_VS_OLDCQSP2G=1: (3) off */
+/* (CQHOP, 2026-12-22) J41I_cq_r4 (jefes40, 17 min): Uruk12 stood 236 s at 515.1 -181.0 with the order to march, 43 of the 150 reports of a
+ * soldier over 20 s in place, 115 refusals for 16 soldiers: CQ2A holds the jump to the next node while a player is within 40 u of it
+ * ("he waits stuck"), and a player fighting there keeps him so for minutes. Now, that jump refused, a short one: 4-18 u toward the node,
+ * on a walkable cell with a floor within 3 u of his height, out of sight (stuck 25 s: in sight too, 7 u at most), never nearer than
+ * 15 u to a player. A few of them carry him out of the hole and he walks. TT_VS_OLDCQHOP=1: off. Log [CQHOP] */
+static int cqhop_on(void) { static int v = -1; if (v < 0) { v = !getenv("TT_VS_OLDCQHOP"); if (v) tt_dbg("[CQHOP] on: a stuck soldier whose node a player holds takes short steps out\n"); } return v; }
+static int cqhop_spot(const float *here, const float *to, uint32_t stuck, float *out)
+{
+    static const float rr[5] = { 4.0f, 7.0f, 10.0f, 14.0f, 18.0f };
+    float v[3], bc = 1e18f, dp = cq2_player_d(here); int a, r, ok = 0, lit;
+    memcpy(v, here, sizeof v); v[2] += 1.0f; lit = sv26_seen(v);
+    if (lit && stuck < 25000u) return 0;
+    for (r = 0; r < (lit ? 2 : 5); r++) for (a = 0; a < 12; a++) {
+        float an = (float)a * 0.5236f, q[3], pd, c;
+        q[0] = here[0] + rr[r] * cosf(an); q[1] = here[1] + rr[r] * sinf(an); q[2] = here[2];
+        c = cq29_d2(q, to); if (c >= bc || c >= cq29_d2(here, to)) continue;   /* toward the node, always */
+        pd = cq2_player_d(q); if (pd < 15.0f && pd < dp) continue;
+        if (cq19_risk(q) || vs_union_walk(q[0], q[1]) != 1 || !sv26_ground26(q, 1.8f, 4.0f) || fabsf(q[2] - here[2]) >= 3.0f) continue;
+        memcpy(v, q, sizeof v); v[2] += 1.0f; if (!lit && sv26_seen(v)) continue;
+        memcpy(out, q, sizeof q); bc = c; ok = 1;
+    }
+    return ok;
+}
+static int cqpmx_pm_at(const float *q);   /* (below) */
+static int cqsp2_on(void) { static int v = -1; if (v < 0) v = !getenv("TT_VS_OLDCQSP2"); return v && cq7h_on(); }
+static int cqsp2_settle_on(void) { static int v = -1; if (v < 0) v = !getenv("TT_VS_OLDCQSP2S"); return v; }
+static uint32_t cqsp2_used[CQ7H_N], cqsp2_k, cqsp2_n, cqsp2_none;
+static uint32_t cqsp2_near_player(const float *p)
+{
+    uint32_t best = 0; float bd = 1e18f; int w;
+    for (w = 0; w < (cq43_solo() ? 1 : 2); ++w) {
+        uint32_t h = w ? coop_p2 : coop_first_char; float dx, dy, d;
+        if (!coop_va_ok(h, 0x500u) || (int32_t)MEM32(h + 0x2FCu) <= 0) continue;
+        dx = p[0] - MEMF(h + 0xF0u); dy = p[1] - MEMF(h + 0xF4u); d = dx * dx + dy * dy;
+        if (d < bd) { bd = d; best = h; }
+    }
+    return best;
+}
+/* (CQSP3, jefes43) which of the nodes that fit. They were taken in turn and one refusal sent the soldier to his far base. Now each
+ * is weighed and the best four are tried, each at the node and at five places round it:
+ *   - squads: the next two come up by the first (within 26 u, 7 s), then another side is due;
+ *   - minus: a side that has just given a squad, a place of the last 15 s, a death of theirs within 14 u in the last 12 s,
+ *     player's men within 16 u (nobody comes up inside a fight); no body stands within 2.2 u of the place;
+ *   - and up to 14 of chance. TT_VS_OLDCQSP3=1: as before. Log [CQSP3] */
+#define CQSP3_N 16
+static struct { float p[2]; uint32_t t; int squad; } cqsp3_a[CQSP3_N]; static unsigned cqsp3_an;
+static int cqsp3_squad, cqsp3_left; static uint32_t cqsp3_last;
+static int cqsp3_on(void) { static int v = -1; if (v < 0) { v = !getenv("TT_VS_OLDCQSP3"); tt_dbg("[CQSP3] %s\n", v ? "on: reinforcements by squads, sides weighed" : "off (TT_VS_OLDCQSP3)"); } return v; }
+static float cqsp3_score(const float *q, uint32_t now, int squad)
+{
+    float s = (float)(sv_rand() % 15u), h[3], ax, ay, al; int k; uint32_t hp = coop_first_char;
+    sv26_xyz26(hp, h); ax = q[0] - h[0]; ay = q[1] - h[1]; al = sqrtf(ax * ax + ay * ay); if (al < 1.0f) al = 1.0f;
+    for (k = 0; k < CQSP3_N; ++k) { float bx, by, bl, d2; uint32_t age;
+        if (!cqsp3_a[k].t) continue;
+        age = now - cqsp3_a[k].t; if (age > 15000u) continue;
+        d2 = cq29_d2(q, cqsp3_a[k].p);
+        if (squad && cqsp3_a[k].squad == cqsp3_squad) { if (d2 < 26.0f * 26.0f) s += 30.0f; continue; }   /* by his squad */
+        if (d2 < 12.0f * 12.0f) s -= 25.0f;
+        bx = cqsp3_a[k].p[0] - h[0]; by = cqsp3_a[k].p[1] - h[1]; bl = sqrtf(bx * bx + by * by); if (bl < 1.0f) bl = 1.0f;
+        if ((ax * bx + ay * by) / (al * bl) > 0.7f) s -= 9.0f; }
+    for (k = 0; k < cq44_nroster; ++k) if (cq44_roster[k].dead && now - cq44_roster[k].dead < 12000u) {
+        uint32_t e = cq44_roster[k].e; if (coop_va_ok(e, 0x500u)) { float d[3]; sv26_xyz26(e, d); if (cq29_d2(q, d) < 196.0f) s -= 15.0f; } }
+    for (k = 0; k < coop_nchars; ++k) { uint32_t e = coop_chars[k]; float d[3];
+        if (!coop_va_ok(e, 0x500u) || MEM32(e + 0x114u) != (cq_player_villain() ? 3u : 2u) || (int32_t)MEM32(e + 0x2FCu) <= 0) continue;
+        sv26_xyz26(e, d); if (cq29_d2(q, d) < 256.0f) { s -= 12.0f; if (s < -150.0f) break; } }
+    return s;
+}
+static int cqsp3_free(const float *q)   /* nobody standing there */
+{
+    int k;
+    for (k = 0; k < coop_nchars; ++k) { uint32_t e = coop_chars[k]; float d[3];
+        if (!coop_va_ok(e, 0x500u) || (int32_t)MEM32(e + 0x2FCu) <= 0) continue;
+        sv26_xyz26(e, d); if (cq29_d2(q, d) < 4.84f && fabsf(d[2] - q[2]) < 5.0f) return 0; }
+    return 1;
+}
+static int cqsp3_pick(const int *cand, int n, uint32_t now, float *out)   /* the node taken, -1 none */
+{
+    float sc[CQ7H_N]; int k, t, squad = cqsp3_left > 0 && now - cqsp3_last < 7000u;
+    if (!squad) { ++cqsp3_squad; cqsp3_left = 3; }
+    for (k = 0; k < n; ++k) sc[k] = cqsp3_score(cq7h_node[cand[k]], now, squad);
+    for (t = 0; t < 4 && t < n; ++t) { int b = -1, a; float q[3];
+        for (k = 0; k < n; ++k) if (sc[k] > -1e8f && (b < 0 || sc[k] > sc[b])) b = k;
+        if (b < 0) break;
+        for (a = 0; a < 6; ++a) { float an = (float)(cqsp2_k++) * 2.39996f, rr = a == 5 ? 0.0f : 3.0f + 0.8f * (float)a; const float *nd = cq7h_node[cand[b]];
+            q[0] = nd[0] + rr * cosf(an); q[1] = nd[1] + rr * sinf(an); q[2] = nd[2] + 0.3f;
+            if (!c34r_ground(q) || fabsf(q[2] - nd[2]) > 4.0f || cq2_player_d(q) < 45.0f || !cqsp3_free(q) || !rsok(1, "near spawn", q)) continue;
+            memcpy(out, q, sizeof q);
+            cqsp3_a[cqsp3_an % CQSP3_N].p[0] = q[0]; cqsp3_a[cqsp3_an % CQSP3_N].p[1] = q[1]; cqsp3_a[cqsp3_an % CQSP3_N].t = now | 1u; cqsp3_a[cqsp3_an++ % CQSP3_N].squad = cqsp3_squad;
+            cqsp3_last = now; --cqsp3_left;
+            if (cqsp3_an < 200u || getenv("TT_VS_CQLOG")) tt_dbg("[CQSP3] t %u squad %d man %d: node %d of %d, try %d.%d, score %.0f\n", now - cq44_start, cqsp3_squad, 3 - cqsp3_left, cand[b], n, t, a, sc[b]);
+            return cand[b]; }
+        sc[b] = -1e9f; }
+    return -1;
+}
+/* (CQSP4, jefes43 t27) more places. The 18 route nodes gave the same one 64 times in a match (Q25A). Now up to 26 points of the ring
+ * 52-84 u round player 1 are drawn as well (ten of them round the squad's own site when its next man is due) and stand beside the
+ * nodes that fit, weighed alike. A point must be on the player's own pathmap and be reached from him by walking (F4H's flood, at most
+ * 150 u of path), on the floor near the height of the closest node with no step round it, out of sight, 30 u from his side's base,
+ * 20 u from a flag of his side, free, and pass rsok. TT_VS_OLDCQSP4=1: the nodes only. Log [CQSP4] */
+static int cqsp4_on(void) { static int v = -1; if (v < 0) { v = !getenv("TT_VS_OLDCQSP4"); tt_dbg("[CQSP4] %s\n", v ? "on: near spawns anywhere round the player" : "off (TT_VS_OLDCQSP4)"); } return v && cqsp3_on(); }
+static struct { uint32_t e, t; } cqsp4_e[64]; static unsigned cqsp4_en;
+static void cqsp4_note(uint32_t e, uint32_t now) { unsigned k; for (k = 0; k < 64u && cqsp4_e[k].e != e; ++k) {} if (k == 64u) k = cqsp4_en++ & 63u; cqsp4_e[k].e = e; cqsp4_e[k].t = now; }
+static int cqsp4_was_near(uint32_t e, uint32_t now) { unsigned k; for (k = 0; k < 64u; ++k) if (cqsp4_e[k].e == e) return (int)((now - cqsp4_e[k].t) / 1000u); return -1; }
+#define CQSP4_N 40
+static int cqsp4_spot(const int *cand, int n, int owner, int pmp, const float *hb, uint32_t now, float *out)
+{
+    extern float tt_vs_ground_below(float x, float y, float z, float depth);
+    static unsigned done, none, pts, tw, tpm, treach, tz, tseen, tflag; static uint32_t lt;
+    float it[CQSP4_N][3], sc[CQSP4_N], pp[3], sq[2] = { 0, 0 }, sz = 1.0f; int node[CQSP4_N], m = 0, k, t, i, squad = cqsp3_left > 0 && now - cqsp3_last < 7000u, own = cq_player_villain() ? -1 : 1, have = 0;
+    uint32_t h = coop_first_char;
+    if (!squad) { ++cqsp3_squad; cqsp3_left = 3; }
+    else if (cqsp3_an) { unsigned a = (cqsp3_an - 1u) % CQSP3_N; sq[0] = cqsp3_a[a].p[0]; sq[1] = cqsp3_a[a].p[1]; have = 1; }
+    for (k = 0; k < n && m < CQSP4_N; ++k) { memcpy(it[m], cq7h_node[cand[k]], sizeof it[m]); node[m++] = cand[k]; }
+    sv26_xyz26(h, pp);
+    { uint32_t q = pmp >= 0 ? MEM32(0x41F428u + 0x1088u + 4u * (uint32_t)pmp) : 0u; if (vs_pm_ok(q)) sz = (float)(int32_t)MEM32(q + 0x68u); else pmp = -1; }
+    for (t = 0; pmp >= 0 && t < 26 && m < CQSP4_N; ++t) {
+        float a = (float)(sv_rand() % 6283u) * 0.001f, r, q[3], v[3], bd = 1e18f, g; int nj = -1, bad = 0;
+        if (have && t < 10) { r = 3.0f + (float)(sv_rand() % 90u) * 0.1f; q[0] = sq[0] + r * cosf(a); q[1] = sq[1] + r * sinf(a); }
+        else { r = 52.0f + (float)(sv_rand() % 320u) * 0.1f; q[0] = pp[0] + r * cosf(a); q[1] = pp[1] + r * sinf(a); }
+        if (!sv_pm_walk25((uint32_t)pmp, q[0], q[1])) { ++tw; continue; }
+        for (i = 0; i < CQ7H_N; ++i) { float d = cq29_d2(q, cq7h_node[i]); if (d < bd) { bd = d; nj = i; } }
+        if (nj < 0 || bd > 70.0f * 70.0f || ((hb[0] != 0.0f || hb[1] != 0.0f) && cq29_d2(q, hb) < 900.0f)) { ++tpm; continue; }
+        for (i = 0; i < cq45_npoints(); ++i) if (cq29_points[i].owner == own && cq29_d2(q, cq29_points[i].p) < 400.0f) bad = 1;
+        if (bad) { ++tflag; continue; }
+        g = tt_vs_ground_below(q[0], q[1], cq7h_node[nj][2] + 6.0f, 14.0f);
+        if (!(g == g)) { ++tz; continue; }
+        q[2] = g + 0.3f;
+        for (i = 0; i < 4 && !bad; ++i) { float g2 = tt_vs_ground_below(q[0] + (i < 2 ? (i ? 1.5f : -1.5f) : 0.0f), q[1] + (i >= 2 ? (i > 2 ? 1.5f : -1.5f) : 0.0f), g + 2.0f, 4.0f); if (!(g2 == g2) || fabsf(g2 - g) > 1.3f) bad = 1; }
+        if (bad) { ++tz; continue; }
+        if (sv_f4h_reach(q, 0) != 1 || !sv_f4h[0].d) { ++treach; continue; }
+        { uint32_t pq = sv_f4h[0].q; float s4 = (float)(int32_t)MEM32(pq + 0x68u); int W = (int)MEM32(pq + 0x70u), c = (int)floorf((q[0] - MEMF(pq + 0x48u)) / s4), rr = (int)floorf((q[1] - MEMF(pq + 0x4Cu)) / s4);
+          if ((float)sv_f4h[0].d[rr * W + c] * s4 > 150.0f * 1.27f) { ++treach; continue; } }   /* (4-way steps: 1.27 of the true length on average) */
+        if (cq2_player_d(q) < 48.0f) { ++tpm; continue; }
+        memcpy(v, q, sizeof v); v[2] += 1.0f; if (sv26_seen(v)) { ++tseen; continue; }
+        memcpy(it[m], q, sizeof q); node[m++] = -1; ++pts;
+    }
+    for (k = 0; k < m; ++k) { sc[k] = cqsp3_score(it[k], now, squad); if ((hb[0] != 0.0f || hb[1] != 0.0f) && cq29_d2(it[k], hb) < 48.0f * 48.0f) sc[k] -= 12.0f; }
+    for (t = 0; t < 7 && t < m; ++t) { int b = -1, a; float q[3];
+        for (k = 0; k < m; ++k) if (sc[k] > -1e8f && (b < 0 || sc[k] > sc[b])) b = k;
+        if (b < 0) break;
+        for (a = 0; a < (node[b] >= 0 ? 4 : 1); ++a) {
+            if (node[b] >= 0) { float an = (float)(cqsp2_k++) * 2.39996f, rr = a == 3 ? 0.0f : 3.0f + 0.9f * (float)a; q[0] = it[b][0] + rr * cosf(an); q[1] = it[b][1] + rr * sinf(an); q[2] = it[b][2] + 0.3f; }
+            else memcpy(q, it[b], sizeof q);
+            if (!c34r_ground(q) || fabsf(q[2] - it[b][2]) > (node[b] >= 0 ? 4.0f : 1.5f) || cq2_player_d(q) < 45.0f || !cqsp3_free(q) || !rsok(1, "near spawn", q)) continue;
+            memcpy(out, q, sizeof q);
+            cqsp3_a[cqsp3_an % CQSP3_N].p[0] = q[0]; cqsp3_a[cqsp3_an % CQSP3_N].p[1] = q[1]; cqsp3_a[cqsp3_an % CQSP3_N].t = now | 1u; cqsp3_a[cqsp3_an++ % CQSP3_N].squad = cqsp3_squad;
+            cqsp3_last = now; --cqsp3_left; ++done; ++cqsp2_n;
+            if (node[b] >= 0) cqsp2_used[node[b]] = now | 1u;
+            if (done < 300u || getenv("TT_VS_CQLOG")) tt_dbg("[CQSP4] t %u side %d squad %d man %d: %s %d at %.1f %.1f %.1f, %.1f u from a player (%d nodes, %d places, score %.0f, try %d)\n", now - cq44_start, owner, cqsp3_squad, 3 - cqsp3_left,
+                node[b] >= 0 ? "node" : "place", node[b], q[0], q[1], q[2], cq2_player_d(q), n, m - n, sc[b], t);
+            return 1; }
+        sc[b] = -1e9f; }
+    ++none; ++cqsp2_none;
+    if (now - lt >= 10000u) { lt = now; tt_dbg("[CQSP4] t %u none: P1 %.1f %.1f %.1f pathmap %d cell %.0f, %d nodes %d places; so far done %u none %u places %u, refused: not walked %u, base/far %u, flag %u, floor %u, path %u, seen %u\n",
+        now - cq44_start, pp[0], pp[1], pp[2], pmp, sz, n, m - n, done, none, pts, tw, tpm, tflag, tz, treach, tseen); }
+    return 0;
+}
+static int cqsp2_spot(int owner, float *out)
+{
+    static int lg; int j, tier, n, cand[CQ7H_N], pmp; float pp[3]; uint32_t now = coop_now(), h = coop_first_char;
+    const float *hb;
+    if (!cqsp2_on() || !cq2_owner_hostile(owner) || !coop_va_ok(h, 0x500u) || (int32_t)MEM32(h + 0x2FCu) <= 0) return 0;
+    sv26_xyz26(h, pp); pmp = cqpmx_pm_at(pp);
+    hb = cq29_bases[cq_player_villain() ? 1 : 0];
+    for (tier = 0; tier < 2; ++tier) {
+        n = 0;
+        for (j = 0; j < CQ7H_N; ++j) {
+            float v[3], d = cq2_player_d(cq7h_node[j]);
+            if (tier == 0 ? (d < 50.0f || d > 85.0f) : (d < 70.0f || d > 95.0f)) continue;
+            if ((hb[0] != 0.0f || hb[1] != 0.0f) && cq29_d2(cq7h_node[j], hb) < 900.0f) continue;
+            if (!cqsp3_on() && cqsp2_used[j] && now - cqsp2_used[j] < 2500u) continue;
+            if (pmp >= 0 && cqpmx_pm_at(cq7h_node[j]) != pmp) continue;
+            memcpy(v, cq7h_node[j], sizeof v); v[2] += 1.0f;
+            if (tier == 0 && sv26_seen(v)) continue;
+            cand[n++] = j;
+        }
+        if (n) break;
+    }
+    if (cqsp4_on()) return cqsp4_spot(cand, n, owner, pmp, hb, now, out);   /* (CQSP4) */
+    if (!n) { ++cqsp2_none; return 0; }
+    if (cqsp3_on()) { j = cqsp3_pick(cand, n, now, out); if (j < 0) { ++cqsp2_none; return 0; } }   /* (CQSP3) */
+    else {
+    j = cand[cqsp2_k % (uint32_t)n];
+    {   float a = (float)(cqsp2_k++) * 2.39996f, q[3];
+        q[0] = cq7h_node[j][0] + 3.0f * cosf(a); q[1] = cq7h_node[j][1] + 3.0f * sinf(a); q[2] = cq7h_node[j][2] + 0.3f;
+        if (!c34r_ground(q) || fabsf(q[2] - cq7h_node[j][2]) > 4.0f || cq2_player_d(q) < 45.0f || !rsok(1, "near spawn", q)) {   /* (RESPAWNOK) */
+            memcpy(q, cq7h_node[j], sizeof q); q[2] += 0.3f;
+            if (!c34r_ground(q) || !rsok(1, "node", q)) { cqsp2_used[j] = now | 1u; ++cqsp2_none; return 0; }
+        }
+        memcpy(out, q, sizeof q);
+    } }
+    cqsp2_used[j] = now | 1u; ++cqsp2_n;
+    if (lg++ < 80 || getenv("TT_VS_CQLOG")) tt_dbg("[CQSP2] t %u spot for side %d: node %d at %.1f %.1f %.1f, %.1f u from a player (%s, %d nodes fit)\n",
+        now - cq44_start, owner, j, out[0], out[1], out[2], cq2_player_d(out), tier ? "in view, far" : "unseen", n);
+    return 1;
+}
+static void cqsp2_charge(uint32_t e, const float *p, int side, uint32_t now)
+{
+    static int lg; uint32_t h = cqsp2_near_player(p); float q[3];
+    if (!h) return;
+    q[0] = MEMF(h + 0xF0u); q[1] = MEMF(h + 0xF4u); q[2] = MEMF(h + 0xF8u);
+    cq33_move(e, q);
+    cq_engage(e, h, now);
+    if (lg++ < 60 || getenv("TT_VS_CQLOG")) tt_dbg("[CQSP2] t %u %08X '%s' side %d up at %.1f %.1f %.1f: runs at %s %.1f u off (%u near spawns, %u without a spot)\n",
+        now - cq44_start, e, coop_nm(e), side, p[0], p[1], p[2], h == coop_p2 ? "P2" : "P1", sqrtf(cq29_d2(p, q)), cqsp2_n, cqsp2_none);
+}
+/* (CQFLOAT, 2026-12-20) soldiers in the air (jefes7, a playtest: "enemigos y aliados que estan en el aire"). A soldier put on a
+ * node by a jump (C33A: 81F57800 and 81F55A00 at node 11, 411 -118, z -17) walked on at that height: 490 -122 and 517 -131 at
+ * -15.8 for minutes, the floor there -26 to -30 (SVGR's own snaps of others at 491 -113 and 512 -129); SVGR looks only 8 u down,
+ * so SVGRZ "no floor seen, height steady: kept" 77 times. A soldier off the floor 1.2 s, on a walkable cell, with a floor up to
+ * 30 u below that lies within 8 u of the nearest route node's height (so never a floor under a bridge he stands on): set on it.
+ * Every time it happens (no count): the glide comes back after each move. TT_VS_OLDCQFLOAT=1: as before */
+static int cqfl_on(void) { static int v = -1; if (v < 0) v = !getenv("TT_VS_OLDCQFLOAT"); return v; }
+static int cqfl_drop(uint32_t e, const float *here, int sd, uint32_t now)
+{
+    static int lg; int j, nj = -1; float bd = 1e9f, f, g[3], top, bottom;
+    if (!cq7h_on()) return 0;   /* (the route nodes are Amon Hen's) */
+    for (j = 0; j < CQ7H_N; ++j) { float dx = here[0] - cq7h_node[j][0], dy = here[1] - cq7h_node[j][1], d = dx * dx + dy * dy; if (d < bd) { bd = d; nj = j; } }
+    if (nj < 0 || bd > 3600.0f || vs_union_walk(here[0], here[1]) != 1) return 0;
+    top = here[2] + 1.0f; bottom = here[2] - 30.0f;
+    f = vs_ray(here[0], here[1], top, here[0], here[1], bottom);
+    if (!(f >= 0.0f && f < 1.0f)) return 0;
+    g[0] = here[0]; g[1] = here[1]; g[2] = top + (bottom - top) * f + 0.05f;
+    if (here[2] - g[2] < 2.5f || fabsf(g[2] - cq7h_node[nj][2]) > 8.0f) return 0;
+    cqgnd_put(e, g);
+    if (lg++ < 60 || getenv("TT_VS_CQLOG")) tt_dbg("[CQFLOAT] t %u side %d %08X at %.1f %.1f: z %.2f -> floor %.2f (%.1f u up), node %d z %.1f\n",
+        now, sd, e, here[0], here[1], here[2], g[2], here[2] - g[2], nj, cq7h_node[nj][2]);
+    return 1;
+}
+/* (CQXDV, 2026-12-22) the director only ran when player 1 was of Rohan (tt_cqx_on). As Isengard, on the same map with the same
+ * flags and squads, the soldiers were walked by the older marches: Q19A i4 had 777 idle samples against 198 in r4, three
+ * quarters of them attackers standing far from their flag with an order. Now it walks them there too.
+ * TT_VS_OLDCQXDV=1: as before. Log [CQXDV] once a level */
+static int cqx_dir_on(void)
+{
+    extern int tt_cqx_on(void); static int v = -1; static unsigned lv = ~0u;
+    if (tt_cqx_on()) return !getenv("TT_VS_OLDCQXD");
+    if (v < 0) v = !getenv("TT_VS_OLDCQXDV") && !getenv("TT_VS_OLDCQXD");
+    if (!v || !cq_player_villain() || !cq44_simple() || !cq7h_on()) return 0;
+    if (lv != coop_level_n) { lv = coop_level_n; tt_dbg("[CQXDV] on: Isengard's match on Amon Hen gets the soldiers' director\n"); }
+    return 1;
+}
+/* (CQ2U) the stacked soldiers: L8_L_cq_r4 (Amon Hen, jf3x) had 2445 of its 4657 "[CQXD] fights" samples at 0.0-0.5 u, and
+ * a blob of 6 (4 uruks, 2 Rohan men) stood inside one another at 520.6 -205.7 by C for 500 s, nobody hurt (a soldier has
+ * ~150 hp): no blow lands on a foe at the same spot. Two soldiers under 0.8 u apart for 2 s: the later one steps 2 u away
+ * (away from the other, else round), on walkable ground at his height, and is sent at his foe again.
+ * TT_VS_OLDCQ2U=1: as before.
+ * (CQ2F) foes too close to hit: L7_L_cq_r4 had 12 soldiers in 6 pairs 0.2-1.9 u apart at 385-428 -112..-123 from minute
+ * 6 to 22, 0 deaths in those 16 minutes, while A10CM pushed ~2200 swings at 0.6-1.9 u: a blow at a body inside yours
+ * misses. Two foes under 2 u apart for 2 s: the later one steps back to ~3 u (a blow's reach is 3.6 u) and is sent at
+ * him again. TT_VS_OLDCQ2F=1: only the 0.8 u stacks, as CQ2U */
+static void cq2u_frame(uint32_t now)
+{
+    static uint32_t since[COOP_MAXCHARS], tick, lv = ~0u; static int lg, moved;
+    float p[COOP_MAXCHARS][3]; int sd[COOP_MAXCHARS], i, j, n;
+    if (!cq2w_on() || vs_state != 0 || getenv("TT_VS_OLDCQ2U")) return;
+    if (lv != coop_level_n) { lv = coop_level_n; memset(since, 0, sizeof since); }
+    if (now - tick < 500u) return;
+    tick = now;
+    n = coop_nchars < COOP_MAXCHARS ? coop_nchars : COOP_MAXCHARS;
+    for (i = 0; i < n; ++i) {
+        uint32_t e = coop_chars[i];
+        sd[i] = !coop_va_ok(e, 0x500u) || cq_party_actor(e) ? -1 : cq_soldier(e, 0) ? 0 : cq_soldier(e, 1) ? 1 : -1;
+        if (sd[i] >= 0) sv26_xyz26(e, p[i]);
+    }
+    for (i = 0; i < n; ++i) {
+        uint32_t e = coop_chars[i], foe; int other = -1; float dx = 0.0f, dy = 0.0f, d2f, step = 2.0f;
+        int close_foes = !getenv("TT_VS_OLDCQ2F");
+        if (sd[i] < 0) { since[i] = 0; continue; }
+        for (j = 0; j < i; ++j) {   /* the earlier one keeps his place */
+            float ex, ey, lim;
+            if (sd[j] < 0 || fabsf(p[j][2] - p[i][2]) > 2.0f) continue;
+            ex = p[i][0] - p[j][0]; ey = p[i][1] - p[j][1];
+            if (sd[j]!=sd[i] && !getenv("TT_VS_OLDCQ19C")) {
+                if (ex*ex+ey*ey<4.0f) {
+                    static uint32_t said;
+                    if (now-said>=5000u) { said=now; tt_dbg("[CQ19C] melee %08X vs %08X, no step back\n",e,coop_chars[j]); }
+                    cq_engage(e,coop_chars[j],now);
+                }
+                continue;
+            }
+            lim = close_foes && sd[j] != sd[i] ? 4.0f : 0.64f;   /* (CQ2F) a foe: under 2 u */
+            if (ex * ex + ey * ey < lim) { other = j; dx = ex; dy = ey; break; }
+        }
+        if (other >= 0 && sd[other] != sd[i] && close_foes) { float l0 = sqrtf(dx * dx + dy * dy); step = 3.0f - l0; if (step < 1.2f) step = 1.2f; }
+        if (other < 0) { since[i] = 0; continue; }
+        if (!since[i]) { since[i] = now | 1u; continue; }
+        if (now - since[i] < 2000u) continue;
+        {
+            float l = sqrtf(dx * dx + dy * dy), a0 = l > 0.05f ? atan2f(dy, dx) : (float)i * 2.39996f, h[3];
+            int k, ok = 0;
+            for (k = 0; k < 8 && !ok; ++k) {
+                float a = a0 + (float)((k + 1) / 2) * ((k & 1) ? 0.785398f : -0.785398f), top, bottom, fr;
+                h[0] = p[i][0] + step * cosf(a); h[1] = p[i][1] + step * sinf(a);
+                top = p[i][2] + 3.0f; bottom = p[i][2] - 5.0f;
+                fr = vs_ray(h[0], h[1], top, h[0], h[1], bottom);
+                if (fr < 0.0f || fr >= 1.0f) continue;
+                h[2] = top + (bottom - top) * fr + 0.05f;
+                if (fabsf(h[2] - p[i][2]) > 1.8f || vs_union_walk(h[0], h[1]) != 1) continue;
+                if (vs_ray(p[i][0], p[i][1], p[i][2] + 1.0f, h[0], h[1], p[i][2] + 1.0f) < 0.97f) continue;
+                ok = 1;
+            }
+            since[i] = 0;
+            if (!ok) continue;
+            cqx_reseat(e, h); memcpy(p[i], h, sizeof h); ++moved;
+            foe = cq_nearest(e, sd[i], &d2f);
+            if (sd[other] != sd[i] && close_foes) foe = coop_chars[other], d2f = 0.0f;   /* (CQ2F) back at the same foe */
+            if (foe && d2f < 400.0f) cq_engage(e, foe, now);
+            if (lg++ < 60 || getenv("TT_VS_CQLOG")) tt_dbg(sd[other] != sd[i] && close_foes ? "[CQ2F] t %u side %d %08X too close to foe %08X (side %d, %.2f u) at %.1f %.1f: stepped back to %.1f %.1f (%d so far)\n"
+                : "[CQ2U] t %u side %d %08X stacked on %08X (side %d, %.2f u) at %.1f %.1f: stepped to %.1f %.1f (%d so far)\n",
+                now, sd[i], e, coop_chars[other], sd[other], sqrtf(dx * dx + dy * dy), p[other][0], p[other][1], h[0], h[1], moved);
+        }
+    }
+}
+/* (CQPMX, 2026-12-20) the soldiers who never got to the flags (jefes7, a playtest: "no atacan los puntos A B o C"). Amon Hen
+ * has 19 pathmaps and the game walks a soldier only inside his own (+0x2EC): the men out of Rohan's base on pathmap 3, the
+ * stretch past B on 5 (P2 put back at 409 -115 "pathmap 5"), C on 6. An order to a node on another map walks nowhere, so the
+ * allies sent to C at t 16 s stood at 324-440 until the stuck rescue jumped them a node on (C33A 30+ times "stuck ... next
+ * node", 13-15 of 17 "elsewhere" for 85 s, C never touched till t 100 s), the villains the same way from C (node 13, 12).
+ * Survival found it too (SVPMX). Now every march order (cq33_move) looks at the goal's pathmap first: on his own, as before;
+ * he stands on a cell of the goal's map as well, his pathmap becomes that one; else he walks first to the nearest cell on
+ * both maps (within 64 u, on the way to the goal). TT_VS_OLDCQPMX=1: as before; TT_VS_CQPMXALL=1: on every Conquest map,
+ * not only Amon Hen. Log [CQPMX] (each change with TT_VS_CQLOG, a summary every 15 s) */
+static unsigned cqpmx_joins, cqpmx_walks, cqpmx_noseam; static uint32_t cqpmx_log_t; static int cqpmx_lg;
+static int cqpmx_on(void) { static int v = -1; if (v < 0) v = !getenv("TT_VS_OLDCQPMX"); return v && (cq7h_on() || getenv("TT_VS_CQPMXALL")); }
+static int cqpmx_pm_at(const float *q)   /* the pathmap with an open cell at q, the nearest to its height (4 u slack; -1 none) */
+{
+    uint32_t i; int best = -1; float bd = 1e9f;
+    for (i = 0; i < 256u; ++i) {
+        uint32_t m = MEM32(0x41F428u + 0x1088u + 4u * i); float d;
+        if (!vs_pm_ok(m) || !sv_pm_walk25(i, q[0], q[1])) continue;
+        d = q[2] < MEMF(m + 0x50) ? MEMF(m + 0x50) - q[2] : q[2] > MEMF(m + 0x60) ? q[2] - MEMF(m + 0x60) : 0.0f;
+        if (d < bd) { bd = d; best = (int)i; }
+    }
+    return bd <= 4.0f ? best : -1;
+}
+/* the cell open on both maps (and a step inside the goal's) within 64 u of him that makes the shortest way him -> cell -> goal */
+static int cqpmx_seam(uint32_t pe, uint32_t pg, float ex, float ey, const float *q, float *out)
+{
+    uint32_t m = pe < 256u ? MEM32(0x41F428u + 0x1088u + 4u * pe) : 0u; float sz, ox, oy, best = 1e30f; int c0, r0, R, st, r, c, W, H, got = 0;
+    if (!vs_pm_ok(m)) return 0;
+    sz = (float)(int32_t)MEM32(m + 0x68); if (!(sz > 0.0f)) return 0;
+    W = (int)MEM32(m + 0x70); H = (int)MEM32(m + 0x74); ox = MEMF(m + 0x48); oy = MEMF(m + 0x4C);
+    c0 = (int)floorf((ex - ox) / sz); r0 = (int)floorf((ey - oy) / sz);
+    R = (int)(64.0f / sz); if (R < 2) R = 2; st = R > 40 ? R / 40 : 1;
+    for (r = r0 - R; r <= r0 + R; r += st) {
+        if (r < 0 || r >= H) continue;
+        for (c = c0 - R; c <= c0 + R; c += st) {
+            float x, y, d1, d2;
+            if (c < 0 || c >= W) continue;
+            x = ox + ((float)c + 0.5f) * sz; y = oy + ((float)r + 0.5f) * sz;
+            d1 = (x - ex) * (x - ex) + (y - ey) * (y - ey);
+            if (d1 > 4096.0f || !sv_pm_walk25(pe, x, y) || !sv_pm_walk25(pg, x, y)) continue;
+            if (!sv_pm_walk25(pg, x + sz, y) || !sv_pm_walk25(pg, x - sz, y) || !sv_pm_walk25(pg, x, y + sz) || !sv_pm_walk25(pg, x, y - sz)) continue;
+            d1 = sqrtf(d1); d2 = sqrtf((x - q[0]) * (x - q[0]) + (y - q[1]) * (y - q[1]));
+            if (d1 + d2 < best) { best = d1 + d2; out[0] = x; out[1] = y; got = 1; }
+        }
+    }
+    return got;
+}
+static int cqpmx_fix(uint32_t e, const float *p, float *out)   /* 1: walk to out (a seam) instead of p; 2: now on the goal's map */
+{
+    uint32_t pe = MEM32(e + 0x2ECu), now = coop_now(); int pg, lg; float ex = MEMF(e + 0xF0u), ey = MEMF(e + 0xF4u), ez = MEMF(e + 0xF8u);
+    if (!cqpmx_on() || pe >= 256u || !(ex == ex && ey == ey && ez == ez) || !(p[0] == p[0] && p[1] == p[1] && p[2] == p[2])) return 0;
+    if (now - cqpmx_log_t >= 15000u && cqpmx_joins + cqpmx_walks + cqpmx_noseam) { cqpmx_log_t = now;
+        tt_dbg("[CQPMX] t %u onto the goal's pathmap %u, walks to a seam %u, no seam %u\n", now, cqpmx_joins, cqpmx_walks, cqpmx_noseam); }
+    if (sv_pm_walk25(pe, p[0], p[1]) && svpmx_zok(pe, p[2])) return 0;   /* the goal on his own map */
+    pg = cqpmx_pm_at(p);
+    if (pg < 0 || (uint32_t)pg == pe) return 0;
+    lg = cqpmx_lg < 60 || getenv("TT_VS_CQLOG");
+    if (sv_pm_walk25((uint32_t)pg, ex, ey) && svpmx_zok((uint32_t)pg, ez)) {   /* he stands on the goal's map too: onto it */
+        MEM32(e + 0x2ECu) = (uint32_t)pg; ++cqpmx_joins;
+        if (lg) { ++cqpmx_lg; tt_dbg("[CQPMX] t %u %08X at %.1f %.1f: pathmap %u -> %u (the goal's, %.1f %.1f)\n", now, e, ex, ey, pe, pg, p[0], p[1]); }
+        return 2;
+    }
+    if (!cqpmx_seam(pe, (uint32_t)pg, ex, ey, p, out)) {
+        ++cqpmx_noseam;
+        if (lg) { ++cqpmx_lg; tt_dbg("[CQPMX] t %u %08X at %.1f %.1f pathmap %u: no cell on %d within 64 u (goal %.1f %.1f)\n", now, e, ex, ey, pe, pg, p[0], p[1]); }
+        return 0;
+    }
+    out[2] = ez; ++cqpmx_walks;
+    if (lg) { ++cqpmx_lg; tt_dbg("[CQPMX] t %u %08X at %.1f %.1f pathmap %u: walks to the seam with %d at %.1f %.1f (goal %.1f %.1f)\n", now, e, ex, ey, pe, pg, out[0], out[1], p[0], p[1]); }
+    return 1;
+}
 static int cq33_move(uint32_t e, const float *p)
 {
     if (!cqx_dir_calling && cqx_dir_on() && !cq_party_actor(e) && e != coop_first_char && e != coop_p2) return 1;   /* (CQXD) */
@@ -4262,16 +5757,38 @@ static int cq33_move(uint32_t e, const float *p)
     if (ia_cq_hold(e)) return 1;   /* (IA4) an archer shooting, (IA7) a bomber on its job */
     if (!cq_alive(e) || !coop_va_ok(c, 0x240u)
         || MEM32(c + 4u) != e || (MEM32(c) & 0x68000u)) { cq48_move_record(e, 0); return 0; }
-    if (keep && !ia2_recent(e, coop_now()) && cq14o_same_move(e, c, p, coop_now())) {
+    {   /* (CQPMX) the goal on another pathmap: onto it (and a fresh order), or first to the seam */
+        static float cqpmx_p[3]; int f = cqpmx_fix(e, p, cqpmx_p);
+        if (f == 1) p = cqpmx_p; else if (f == 2) keep = keep ? 2 : 0;
+    }
+    float detour[3]; int det=cq19_detour(e,p,detour);
+    if (det<0) return 0;
+    if (det>0) p=detour;
+    /* (W10HUB) a man stuck in state 10 of the Uruk graph is not "already on that move": the wake below must run */
+    if (keep == 1 && !ia2_recent(e, coop_now()) && !(w10h_on() && (MEM32(c + 0x58u) == 10u || MEM32(c + 0x58u) == 9u) && w10h_uruk(c)) && cq14o_same_move(e, c, p, coop_now())) {
         static uint32_t lt14o;
+        cqmr_goal(e, c, p, coop_now());   /* (CQMARCH) */
         if (getenv("TT_VS_CQLOG") && coop_now() - lt14o >= 1000u) { lt14o = coop_now(); tt_dbg("[CQ14O] t %u actor %08X keeps move to %.2f %.2f %.2f\n",
             coop_now(), e, p[0], p[1], p[2]); }
         return 1;
+    }
+    /* (CQW10ALL, J35 2026-12-21) CQXW10's wake on every Conquest map, not only inside Amon Hen's director: on the Breached
+     * Wall (j35_cq_r10) the marches to A were accepted (CQ46 assign A 6-7) but the Uruk-hai stood 100-200 s around B, and
+     * 182 of the 295 "still 8 s" CQVIA samples were brain state 10 (r4 229/324, i4 408/566). State 10 of the Uruk graph
+     * (28 states) has no way back to a march; input 5 takes it to the hub, 6 keeps it there. TT_VS_OLDCQW10ALL=1: as before */
+    if (!getenv("TT_VS_OLDCQW10ALL") && (MEM32(c + 0x58u) == 10u || MEM32(c + 0x58u) == 9u)
+        && coop_va_ok(MEM32(c + 0x50u), 0x180u) && MEM32(MEM32(c + 0x50u) + 0x170u) == 28u) {
+        static unsigned w10n; static uint32_t w10t; uint32_t in5 = 5u, in6 = 6u, s0 = MEM32(c + 0x58u);
+        tt_gcall(0x00055C70u, c + 0x20u, 1, &in5); tt_gcall(0x00055C70u, c + 0x20u, 1, &in6); ++w10n;
+        w10h_note(e, c, p, 0u, coop_now());   /* (W10HUB) held on the hub and marched from it, versus_aim.inc */
+        if (w10n <= 40u || coop_now() - w10t >= 10000u) { w10t = coop_now();
+            tt_dbg("[CQW10ALL] t %u %08X state %u -> %u before the march to %.1f %.1f (n %u)\n", coop_now(), e, s0, MEM32(c + 0x58u), p[0], p[1], w10n); }
     }
     memcpy(mv, p, 3u * sizeof(float));
     tt_gcall(0x00055C70u, c + 0x20u, 1, &in8);
     tt_gcall(0x00053CC0u, c, 9, mv);
     if (getenv("TT_VS_CQLOG") && cq7h_on()) f1a_order(e, p, c);
+    cqmr_goal(e, c, p, coop_now());   /* (CQMARCH) */
     if (keep) {
         uint32_t order = MEM32(c + 8u);
         int queued = cq14o_native_move(e, c, order);
@@ -4296,6 +5813,248 @@ static int cq33_pushing(uint32_t e, uint32_t now)
     return 0;
 }
 
+/* (A10CM) Conquest melee stand-off: CQ14N hands a soldier its rival within 6.5 u with a clear line and cq_engage
+ * re-sends the chase, but nothing ever asks it to swing (Survival has F4C/G7S for that, Conquest had nothing).
+ * The shield orcs stop at 4.5-4.7 u and wait (bots g7s_cqi10: [CQ14N] melee at 4.55-4.69 u, player 1 hit 0
+ * times; cqr10 0/0/2/3/8). After 1.5 s in contact without swinging, push the graph's attack edge (0x14, the
+ * same input F4C/G7S/G8R use) with the rival as attack target. At most 2 swing at one soldier; at player 1,
+ * 1/2/3 by the menu difficulty, one push every 1000/700/500 ms. Archers are left to IA4.
+ * TT_VS_OLDA10CM=1: no push, as g8s. */
+static struct { uint32_t e, rival, t0, push, seen; } a10cm_tab[COOP_MAXCHARS];
+static uint32_t a10cm_p1_t;
+static int a10cm_busy(uint32_t rival, int side)
+{
+    int i, n = 0;
+    for (i = 0; i < coop_nchars; ++i) {
+        uint32_t f = coop_chars[i], c;
+        if (!cq_soldier(f, side)) continue;
+        c = MEM32(f + 0x494u);
+        if (!coop_va_ok(c, 0x240u) || (MEM32(c + 0x98u) != rival && MEM32(c + 0xA0u) != rival)) continue;
+        if (MEM32(c + 0x108u) == 0u && MEM32(c + 0x58u) != 4u) continue;   /* (F4E) state 4: attacking */
+        if (cq_distance2(f, rival) < 49.0f) ++n;
+    }
+    return n;
+}
+static void a10cm_swing(uint32_t e, uint32_t rival, int i, int side, uint32_t now)
+{
+    extern int tt_vs_mode_diff42(int mode);
+    uint32_t c, gap; int cap, diff, p1 = rival == coop_first_char; const char *s;
+    if (getenv("TT_VS_OLDA10CM") || !cq43_solo() || i < 0 || i >= COOP_MAXCHARS || ia4_archer(e)) return;
+    if (p1 && cqth_on()) return;   /* (CQTHREAT) the blows at player 1 are cqth_frame's, every frame */
+    c = MEM32(e + 0x494u);
+    if (!coop_va_ok(c, 0x240u) || MEM32(c + 4u) != e || (MEM32(c) & (0x60000u | 0x8000u))) return;
+    if (a10cm_tab[i].e != e || a10cm_tab[i].rival != rival || now - a10cm_tab[i].seen > 1000u) {   /* new pair, or contact lost a while */
+        a10cm_tab[i].e = e; a10cm_tab[i].rival = rival; a10cm_tab[i].t0 = a10cm_tab[i].seen = now | 1u; a10cm_tab[i].push = 0;
+        return;
+    }
+    a10cm_tab[i].seen = now | 1u;
+    if (ords_blow(e, c, 1, now)) { a10cm_tab[i].t0 = now | 1u; return; }   /* swinging: the clock starts again */
+    if (now - a10cm_tab[i].t0 < 1500u || (a10cm_tab[i].push && now - a10cm_tab[i].push < 1800u)) return;
+    if (MEM32(c + 0x98u) != rival) return;   /* cq_engage's 0x53F20 has not taken yet */
+    s = getenv("TT_VS_CQDIFF"); diff = s ? atoi(s) : tt_vs_mode_diff42(3);
+    if (diff < 0 || diff > 2) diff = 1;
+    cap = p1 ? 1 + diff : 2;
+    gap = diff == 0 ? 1000u : diff == 2 ? 500u : 700u;
+    if (p1 && a10cm_p1_t && now - a10cm_p1_t < gap) return;
+    if (a10cm_busy(rival, side) >= cap) return;
+    { uint32_t in = 0x14u; MEM32(c + 0xA0u) = rival; tt_gcall(0x00055C70u, c + 0x20u, 1, &in); }
+    a10cm_tab[i].push = a10cm_tab[i].t0 = now | 1u;
+    if (p1) a10cm_p1_t = now | 1u;
+    { static unsigned n; if (n++ < 40u || !(n % 200u)) tt_dbg("[A10CM] t %u side %d %08X swings at %08X%s from %.2f u (cap %d, n %u)\n",
+        now, side, e, rival, p1 ? " (player 1)" : "", sqrtf(cq_distance2(e, rival)), cap, n); }
+}
+
+/* (CQTHREAT, 2026-12-20) the enemies were no threat (jefes7, a playtest: "los enemigos no representan NINGUNA AMENAZA").
+ * The log of that Conquest match: the nearest enemy stood 4.4-4.6 u from player 1 for minutes ([COOPNEAR] 4.5 again and
+ * again), 2-5 of them aiming at him, and he was hit 8 times in the whole match ([COOPEAGGRO] hits 28 -> 36). A blow
+ * reaches 3.6 u; the chase stops the shield orcs at 4.5. The only push to swing (A10CM) ran in cq_frame's once-a-second
+ * pass, after 1.5 s of contact and 1.8 s between pushes, from where it stood: one swing every 4 s per orc, at the air.
+ * Now, every frame, for player 1's foes within 9 u, on his height (3 u), aiming at him, not swinging:
+ *   - 3.3-6 u off and standing there 0.6 s: they step in at 3 u/s (on the floor, no wall between, at most 2.5 u a go);
+ *   - within 3.6 u: the one who waited longest swings (the graph's attack edge and the forced blow, as Survival's SVDIR),
+ *     past his patience (2.6/1.9/1.3 s), one turn every 900/600/380 ms, under 2/3/4 swinging at once (menu difficulty).
+ * His blows on player 1 count 55/75/95 % (was 60, cq_class_damage0). [CQTHREAT] in the log every 10 s.
+ * TT_VS_OLDCQTHREAT=1: as before (A10CM's push at him) */
+static struct { uint32_t e, act, near_t; float moved; } cqth_tab[COOP_MAXCHARS];
+static uint32_t cqth_turn, cqth_prev, cqth_log_t; static unsigned cqth_swings, cqth_steps, cqth_blocked; static float cqth_near = 99.0f;
+static void cqth_step(uint32_t e, const float *pp, float d, uint32_t dt, int i)
+{
+    float h[3], n[3], st = 3.0f * (float)dt / 1000.0f, f0, f1, g0, g1;
+    h[0] = MEMF(e + 0xF0u); h[1] = MEMF(e + 0xF4u); h[2] = MEMF(e + 0xF8u);
+    if (st > d - 3.2f) st = d - 3.2f;
+    if (st <= 0.0f) return;
+    n[0] = h[0] + (pp[0] - h[0]) / d * st; n[1] = h[1] + (pp[1] - h[1]) / d * st;
+    if (vs_union_walk(n[0], n[1]) != 1 || zona_reject(n[0], n[1], h[2])) { ++cqth_blocked; cqth_tab[i].moved = 9.0f; return; }   /* (ZONA) */
+    f0 = vs_ray(h[0], h[1], h[2] + 1.5f, h[0], h[1], h[2] - 2.5f);
+    f1 = vs_ray(n[0], n[1], h[2] + 1.5f, n[0], n[1], h[2] - 2.5f);
+    if (!(f0 >= 0.0f && f0 < 1.0f && f1 >= 0.0f && f1 < 1.0f)) { ++cqth_blocked; cqth_tab[i].moved = 9.0f; return; }
+    g0 = h[2] + 1.5f - 4.0f * f0; g1 = h[2] + 1.5f - 4.0f * f1;
+    if (fabsf(g1 - g0) > 0.6f || vs_ray(h[0], h[1], h[2] + 1.0f, n[0], n[1], h[2] + 1.0f) < 0.97f) { ++cqth_blocked; cqth_tab[i].moved = 9.0f; return; }
+    n[2] = h[2] + (g1 - g0);
+    MEMF(e + 0xF0u) = n[0]; MEMF(e + 0xF4u) = n[1]; MEMF(e + 0xF8u) = n[2];
+    MEMF(e + 0x90u) = n[0]; MEMF(e + 0x94u) = n[1];   /* (as vs_push) */
+    cqth_tab[i].moved += st;
+    if (cqth_tab[i].moved >= 0.75f && cqth_tab[i].moved - st < 0.75f) ++cqth_steps;
+}
+static void cqth_frame(uint32_t now)
+{
+    uint32_t p1 = coop_first_char, dt, pat, gap, bw = 0, bc = 0, kc = 0; int i, side, diff, cap, busy = 0, best = -1, bk = -1; float pp[3], reach2 = 12.96f; static uint32_t cqbk_t, far_t; static unsigned cqbk_n;
+    if (!cqth_on() || !cq43_solo()) return;
+    dt = now - cqth_prev; cqth_prev = now; if (dt > 100u) dt = 100u;
+    if (coop_down[0] || vs_fell[0] || !cq_alive(p1)) return;
+    side = cq_player_villain(); diff = cqth_diff();
+    cap = 2 + diff; pat = diff == 0 ? 2600u : diff == 2 ? 1300u : 1900u; gap = diff == 0 ? 900u : diff == 2 ? 380u : 600u;
+    pp[0] = MEMF(p1 + 0xF0u); pp[1] = MEMF(p1 + 0xF4u); pp[2] = MEMF(p1 + 0xF8u);
+    if (ct_on(1) && now - far_t >= 1200u) reach2 = CT_REACH * CT_REACH;   /* (CQCONTACT) he closes in during the blow */
+    for (i = 0; i < coop_nchars && i < COOP_MAXCHARS; ++i) {
+        uint32_t e = coop_chars[i], c; float d2;
+        if (!cq_soldier(e, side) || ia4_archer(e)) continue;
+        c = MEM32(e + 0x494u);
+        if (!coop_va_ok(c, 0x240u) || MEM32(c + 4u) != e) continue;
+        if (cqth_tab[i].e != e) { cqth_tab[i].e = e; cqth_tab[i].act = now; cqth_tab[i].near_t = 0; cqth_tab[i].moved = 0.0f; }
+        d2 = cq_distance2(e, p1);
+        if (d2 < cqth_near * cqth_near) cqth_near = sqrtf(d2);
+        if (d2 >= 81.0f || fabsf(MEMF(e + 0xF8u) - pp[2]) > 3.0f || MEM32(c + 0x98u) != p1) { cqth_tab[i].near_t = 0; cqth_tab[i].moved = 0.0f; continue; }
+        if (ords_blow(e, c, 1, now)) { cqth_tab[i].act = now; ++busy; continue; }   /* swinging now (ORDSTALE) */
+        if (MEM32(c) & 0x68000u) continue;
+        if (!getenv("TT_VS_OLDCQBSWING") && !jf_boss_can_swing(e)) { cqth_tab[i].act = now; continue; }   /* (CQBSWING, 2026-12-20) the boss in
+            * his roar, stun or one of his own clips (anim_jefes): no step in and no forced blow, as Survival's SVBOSSATK; anyone else: 1 */
+        if (!cqth_tab[i].near_t) cqth_tab[i].near_t = now | 1u;
+        if (d2 > 10.9f && d2 < 36.0f && now - cqth_tab[i].near_t >= 600u && cqth_tab[i].moved < 2.5f) cqth_step(e, pp, sqrtf(d2), dt, i);
+        else if (d2 <= 12.96f && (best < 0 || now - cqth_tab[i].act > bw)) { best = i; bw = now - cqth_tab[i].act; bc = c; }
+        if (d2 > 12.96f && d2 <= reach2 && cqth_tab[i].moved < 9.0f && (best < 0 || now - cqth_tab[i].act > bw)) { best = i; bw = now - cqth_tab[i].act; bc = c; }
+        if (d2 <= 12.96f && bk < 0 && now - cqth_tab[i].act >= 700u && aim_on() && !getenv("TT_VS_OLDCQBACK") && aim_behind(p1, e)) { bk = i; kc = c; }
+    }
+    /* (CQBACK, 2026-12-21) a foe in player 1's back arc within 3.6 u swings past the turn-taking (once every 2 s, cap + 1 at most):
+     * "esta el enemigo detras tuyo y no se entera". TT_VS_OLDCQBACK=1: off */
+    if (bk >= 0 && now - cqbk_t >= 2000u && busy <= cap) {
+        cqbk_t = now; best = bk; bc = kc; bw = pat; cqth_turn = now - gap; busy = 0; ++aim_backs;
+        if (cqbk_n++ < 40u || getenv("TT_VS_CQLOG")) tt_dbg("[CQBACK] t %u %08X behind player 1 at %.1f u: swings\n", now, coop_chars[bk], sqrtf(cq_distance2(coop_chars[bk], p1)));
+    }
+    if (best >= 0 && bw >= pat && now - cqth_turn >= gap && busy < cap) {
+        uint32_t e = coop_chars[best], in = 0x14u, ty = cqth_swings & 1u;
+        MEM32(bc + 0xA0u) = p1; if (aim_on()) { aim_turn(e, p1, 1000u, 1000.0f); ++aim_snaps; }   /* (AIM) faces him as the blow starts */
+        ct_blow(e, p1, now, 1); if (cq_distance2(e, p1) > 12.96f) { far_t = now; ++ct_far[1]; }   /* (CQCONTACT) */
+        tt_gcall(0x00055C70u, bc + 0x20u, 1, &in);
+        tt_gcall(0x00080410u, e, 1, &ty);
+        cqth_turn = now | 1u; cqth_tab[best].act = now; ++cqth_swings;
+        if (getenv("TT_VS_CQLOG")) tt_dbg("[CQTHREAT] t %u %08X swings at player 1 from %.2f u (waited %u ms, %d swinging)\n", now, e, sqrtf(cq_distance2(e, p1)), bw, busy);
+    }
+    if (now - cqth_log_t >= 10000u) {
+        cqth_log_t = now;
+        tt_dbg("[CQTHREAT] t %u swings %u, steps in %u, steps blocked %u, nearest foe %.1f u, diff %d, hp %d/%d\n",
+            now, cqth_swings, cqth_steps, cqth_blocked, cqth_near, diff, (int32_t)MEM32(p1 + 0x2FCu), (int32_t)MEM32(p1 + 0x300u));
+        cqth_near = 99.0f;
+    }
+}
+
+/* (CQAIM, 2026-12-21) every frame, a soldier whose target (a soldier or player 1) is within 5.5 u (archers 25 u) turns to him at
+ * about 400 deg/s, 520 in the first quarter second of a swing. (CQSENSE) four times a second, a foe of player 1 within 4.5 u
+ * of him, not swinging, busy with someone 2 u farther (or nobody), turns on player 1 -- he no longer fights a soldier while
+ * the player stands at his back. TT_VS_OLDAIM=1 / TT_VS_OLDCQSENSE=1: off */
+static int cq14n_clear_melee(uint32_t actor, uint32_t rival);
+static void cqaim_frame(uint32_t now)
+{
+    static uint32_t prev, st_t, sw_e[COOP_MAXCHARS], sw_t[COOP_MAXCHARS], pm[3]; static signed char sdv[COOP_MAXCHARS]; static unsigned cqfoe_n, cqansw_n;
+    uint32_t dt, p1 = coop_first_char; int i, j, k, sense, pside, tick, s2, foe, np = 0, pon[3] = { 0, 0, 0 }, cap;
+    w10h_frame(now);   /* (W10HUB) the woken Uruk held on the hub, versus_aim.inc */
+    if (!aim_on()) return;
+    dt = now - prev; prev = now; if (dt > 100u) dt = 100u;
+    if (!dt) return;
+    aim_log(now);
+    tick = !getenv("TT_VS_OLDCQSENSE") && now - st_t >= 250u;
+    if (tick) st_t = now;
+    sense = tick && cq_alive(p1) && !coop_down[0] && !vs_fell[0];
+    pside = cq_player_villain();
+    /* (CQSENSE2) CQSENSE knew only player 1: the bots of the party (vs_twin_of 2/3) were hit from behind by foes
+     * busy elsewhere just the same, and every foe within 4.5 u of player 1 dropped his fight to go at him (eight round him while
+     * his soldiers stood idle). Now each of the party (player 1 too, while up) draws the foes at hand, each foe the nearest of
+     * them, and no more than 3 + the difficulty go at one of them at once (the turn-taking cap + 1); one already on him stays.
+     * (CQFOE) four times a second a soldier of either side whose foe within 3.2 u has him as target (hitting him
+     * from behind, say) while he is busy with someone 2 u farther (or nobody; not while on one of the party) turns on that foe.
+     * TT_VS_OLDCQSENSE2=1 / TT_VS_OLDCQFOE=1: as jefes33. Log [CQSENSE2] [CQFOE] */
+    s2 = tick && !getenv("TT_VS_OLDCQSENSE2");
+    foe = tick && !getenv("TT_VS_OLDCQFOE");
+    cap = 3 + cqth_diff();
+    if (s2) for (k = 0; k < 3; ++k) { uint32_t m = k == 0 ? p1 : vs_twin_of(k + 1);
+        if (m < 0x10000u || !cq_alive(m)) continue;
+        if (k == 0 ? (coop_down[0] || vs_fell[0]) : !cq_party_actor(m)) continue;
+        for (j = 0; j < np && pm[j] != m; ++j) {}
+        if (j < np) continue;
+        pm[np++] = m; }
+    if (s2 || foe) for (i = 0; i < coop_nchars && i < COOP_MAXCHARS; ++i) {   /* the sides once; who goes at each of the party now */
+        uint32_t e = coop_chars[i], c; int sd = cq_soldier(e, 0) ? 0 : cq_soldier(e, 1) ? 1 : -1;
+        sdv[i] = (signed char)sd;
+        if (sd != pside || !np) continue;
+        c = MEM32(e + 0x494u);
+        if (!coop_va_ok(c, 0x240u) || MEM32(c + 4u) != e) continue;
+        for (j = 0; j < np; ++j) if (MEM32(c + 0x98u) == pm[j] && cq_distance2(e, pm[j]) < 36.0f) ++pon[j]; }
+    for (i = 0; i < coop_nchars && i < COOP_MAXCHARS; ++i) {
+        uint32_t e = coop_chars[i], c, t, st; float dx, dy, d2, lim; int sd = cq_soldier(e, 0) ? 0 : cq_soldier(e, 1) ? 1 : -1, turned = 0;
+        if (sd < 0 || cq_party_actor(e) || !cq_alive(e) || coop_is_lurtz(e) || coop_boss_kind(e)) { sw_e[i] = 0; continue; }
+        c = MEM32(e + 0x494u);
+        if (!coop_va_ok(c, 0x240u) || MEM32(c + 4u) != e || (MEM32(c) & 0x68000u)) continue;
+        st = MEM32(e + 0x408u); if (st >= 0xDu && st <= 0x14u) continue;
+        t = MEM32(c + 0x98u);
+        if (s2) {   /* (CQSENSE2) */
+            if (np > 0 && sd == pside && !ords_blow(e, c, 0, now)) {
+                int bj = -1; float bdp = 20.25f;
+                for (j = 0; j < np; ++j) { float dp;
+                    if (pon[j] >= cap && t != pm[j]) continue;
+                    dp = cq_distance2(e, pm[j]);
+                    if (dp < bdp && fabsf(MEMF(e + 0xF8u) - MEMF(pm[j] + 0xF8u)) < 2.5f) { bdp = dp; bj = j; } }
+                if (bj >= 0 && t != pm[bj]) {
+                    uint32_t m = pm[bj]; float dpp = sqrtf(bdp) + 2.0f;
+                    if ((t < 0x10000u || t == e || !cq_alive(t) || cq_distance2(e, t) > dpp * dpp) && cq14n_clear_melee(e, m) && cq_engage(e, m, now)) {
+                        for (j = 0; j < np; ++j) if (pm[j] == t && pon[j] > 0) --pon[j];
+                        ++pon[bj]; t = m; turned = 1;
+                        if (aim_senses++ < 40u || getenv("TT_VS_CQLOG")) tt_dbg("[CQSENSE2] t %u %08X %.1f u from %s%s: turns on him (%d on him, cap %d)\n", now, e, sqrtf(bdp),
+                            m == p1 ? "player 1" : "a party bot", aim_behind(m, e) ? " (at his back)" : "", pon[bj], cap);
+                    }
+                }
+            }
+        }
+        else if (sense && sd == pside && !ords_blow(e, c, 0, now) && t != p1) {
+            float dp = cq_distance2(e, p1);
+            if (dp < 20.25f && fabsf(MEMF(e + 0xF8u) - MEMF(p1 + 0xF8u)) < 2.5f) {
+                float dpp = sqrtf(dp) + 2.0f;
+                if ((t < 0x10000u || t == e || !cq_alive(t) || cq_distance2(e, t) > dpp * dpp) && cq14n_clear_melee(e, p1) && cq_engage(e, p1, now)) {
+                    t = p1; turned = 1;
+                    if (aim_senses++ < 40u || getenv("TT_VS_CQLOG")) tt_dbg("[CQSENSE] t %u %08X %.1f u from player 1%s: turns on him\n", now, e, sqrtf(dp), aim_behind(p1, e) ? " (at his back)" : "");
+                }
+            }
+        }
+        /* (CQANSWER, jefes43 t27) those sent at player 1 (all the near spawns) never answered a soldier hitting them: the rule
+         * above left them out. Now they do while the player is over 5 u away, from 3.8 u. TT_VS_OLDCQANSWER=1 */
+        int ans = (t == p1 || cq_party_actor(t)); static int answ = -1;
+        if (answ < 0) { answ = !getenv("TT_VS_OLDCQANSWER"); tt_dbg("[CQANSWER] %s\n", answ ? "on: men on their way to the player answer who hits them" : "off (TT_VS_OLDCQANSWER)"); }
+        if (foe && !turned && !ords_blow(e, c, 0, now) && (!ans || (answ && coop_va_ok(t, 0x500u) && cq_distance2(e, t) > 25.0f))) {   /* (CQFOE) */
+            int bf = -1; float bfd = ans ? 14.44f : 10.24f;
+            for (j = 0; j < coop_nchars && j < COOP_MAXCHARS; ++j) { uint32_t f = coop_chars[j], cf; float df;
+                if (f == e || sdv[j] < 0 || sdv[j] == sd) continue;
+                cf = MEM32(f + 0x494u);
+                if (!coop_va_ok(cf, 0x240u) || MEM32(cf + 4u) != f || MEM32(cf + 0x98u) != e) continue;
+                df = cq_distance2(e, f);
+                if (df < bfd && fabsf(MEMF(e + 0xF8u) - MEMF(f + 0xF8u)) < 2.5f) { bfd = df; bf = j; } }
+            if (bf >= 0 && coop_chars[bf] != t) {
+                uint32_t f = coop_chars[bf]; float dff = sqrtf(bfd) + 2.0f;
+                if ((t < 0x10000u || t == e || !cq_alive(t) || cq_distance2(e, t) > dff * dff) && cq14n_clear_melee(e, f) && cq_engage(e, f, now)) {
+                    t = f; if (ans) ++cqansw_n;
+                    if (cqfoe_n++ < 40u || getenv("TT_VS_CQLOG")) tt_dbg("[CQFOE] t %u %08X (side %d) hit at by %08X %.1f u off%s: turns on him (n %u, answers %u)\n", now, e, sd, f, sqrtf(bfd),
+                        aim_behind(e, f) ? " from behind" : "", cqfoe_n, cqansw_n);
+                }
+            }
+        }
+        if (t < 0x10000u || t == e || !cq_alive(t)) { sw_e[i] = 0; continue; }
+        dx = MEMF(t + 0xF0u) - MEMF(e + 0xF0u); dy = MEMF(t + 0xF4u) - MEMF(e + 0xF4u); d2 = dx * dx + dy * dy;
+        lim = ia4_archer(e) ? 625.0f : 30.25f;
+        if (d2 > lim || fabsf(MEMF(t + 0xF8u) - MEMF(e + 0xF8u)) > 2.5f) { sw_e[i] = 0; continue; }
+        if (MEM8(e + 0x466u)) { if (sw_e[i] != e) { sw_e[i] = e; sw_t[i] = now; } if (now - sw_t[i] > 250u) continue; aim_turn(e, t, dt, 9.0f); }
+        else { sw_e[i] = 0; aim_turn(e, t, dt, 7.0f); }
+        ++aim_turns;
+    }
+}
+
 /* CQ14N: a reachable rival in melee range takes priority over march orders. */
 static int cq14n_clear_melee(uint32_t actor, uint32_t rival)
 {
@@ -4311,6 +6070,16 @@ static uint32_t cq14n_contact(uint32_t actor, int side)
     uint32_t best = 0;
     float nearest = 42.25f;
     int i;
+    if (!getenv("TT_VS_OLDCQ19A") && !coop_boss_kind(actor) && !coop_is_lurtz(actor)) {
+        float limit=144.001f;
+        for (i=0;i<coop_nchars;++i) {
+            uint32_t r=coop_chars[i]; float d;
+            if (r==actor || !cq_soldier(r,!side) || cq_party_actor(r)) continue;
+            d=cq_distance2(actor,r);
+            if (d<limit && cq14n_clear_melee(actor,r)) { best=r; limit=d; }
+        }
+        if (best) return best;
+    }
     if (!cq44_simple() || getenv("TT_VS_OLDCQ14N")) return 0;
     for (i = -1; i < coop_nchars; ++i) {
         uint32_t rival = i < 0 ? coop_first_char : coop_chars[i];
@@ -4327,19 +6096,24 @@ static uint32_t cq14n_contact(uint32_t actor, int side)
     return best;
 }
 
+#include "versus_cqflank.inc"   /* (CQFLANK) second routes and flag defenders on the walked graphs */
+#include "versus_cqroles.inc"   /* (CQROLES) archer posts, retreat of the wounded, the captain's group */
 /* CQ14AE: the periodic march refresh respects a later assignment
  * from the hunter, escort, counterattack or held-reinforcement logic. */
 static int cq14ae_other_order(uint32_t actor, uint32_t now)
 {
     return cq_party_actor(actor) || cqw_held(actor, now) || cqd_hunting(actor, now) ||
-        cq10b_follows(actor, now) || cq10e_is(actor, now);
+        cq10b_follows(actor, now) || cq10e_is(actor, now) || cqf_defending(actor, now) || cqr_busy(actor, now);
 }
+#include "versus_cqmind.inc"   /* (CQMIND23) individual minds, unstacking and tough soldiers */
+#include "versus_cqduel.inc"   /* (CQDUEL/CQHITFIX/CQPERSON, jefes25) soldier against soldier, every frame */
+#include "versus_cqmarch.inc"   /* (CQMARCH, jefes43) a stuck march goes round the obstacle, every frame */
 
 static void cq33_frame(uint32_t now, int reinf_ms)
 {
     extern int tt_vs_spot_from(float x, float y, float lo, float want, float hi, float *p);
     const char *s;
-    int i, side, alive = 0;
+    int i, side, alive = 0, taken = 0;
     ia2_tick(now); ia_cq_tick(now);   /* (IA2) (IA6) (IA7) (IA8) */
     {   /* (CQX) Amon Hen's Rohan soldiers (Uruk-hai copies): kept on Rohan's side, role 2 and the allies' mask */
         extern int tt_cqx_soldier(uint32_t e); static int lg;
@@ -4365,7 +6139,18 @@ static void cq33_frame(uint32_t now, int reinf_ms)
             alive += cq_soldier(e, 1);
         }
         s = getenv("TT_VS_CQACAP"); cq33_acap = s ? atoi(s) : alive;
+        if (!s && cq_hole_on() && !getenv("TT_VS_OLDG5B")) {   /* (G5B) the Breached Wall's G5 men: copies of a level orc that
+             * starts out of play, so only one counted alive and the cap stayed 1 (one ally on the field, the rest never came);
+             * the cap is the men made, and the reinforcements bring the others in; TT_VS_OLDG5B=1: as before */
+            extern int tt_cqx_soldier(uint32_t e); int made = 0;
+            for (i = 0; i < cq33_nallies; ++i) { uint32_t e = cq33_allies[i].actor;
+                if (!tt_cqx_soldier(e)) continue; ++made;
+                if (!cq_alive(e)) tt_dbg("[G5B] man %08X out at start: hp %d/%d +49C %08X +110 %08X\n", e,
+                    (int32_t)MEM32(e + 0x2FCu), (int32_t)MEM32(e + 0x300u), MEM32(e + 0x49Cu), MEM32(e + 0x110u)); }
+            if (made > cq33_acap) { tt_dbg("[G5B] ally cap %d -> %d (the men made)\n", cq33_acap, made); cq33_acap = made; }
+        }
         if (cq33_acap < 0) cq33_acap = 0;
+        cq33_acap = cq10v10_ally_cap(cq33_acap, cq33_nallies);   /* (CQ10V10) */
         if (cq33_acap > COOP_MAXCHARS) cq33_acap = COOP_MAXCHARS;
         cq33_ready = 1;
         tt_dbg("[CQ] allies start %d roster %d cap %d\n", alive, cq33_nallies, cq33_acap);
@@ -4373,11 +6158,14 @@ static void cq33_frame(uint32_t now, int reinf_ms)
     alive = 0;
     for (i = 0; i < coop_nchars; ++i)
         if (!cq_party_actor(coop_chars[i])) alive += cq_soldier(coop_chars[i], 1);
-    for (i = 0; i < cq33_nallies; ++i) {
+    cq10v10_census(1, alive, cq33_acap, now);   /* (CQ10V10) */
+    { uint32_t dt[COOP_MAXCHARS]; for (i = 0; i < cq33_nallies; ++i) dt[i] = cq33_allies[i].dead; cqfifo_sort(cqfifo_o[1], dt, cq33_nallies); }   /* (CQFIFO) */
+    for (int oi = 0; oi < cq33_nallies; ++oi) {
+        i = cqfifo_o[1][oi];
         uint32_t e = cq33_allies[i].actor, c, vt, one = 1, zero = 0;
-        float p[3], source[3];
-        int k, front, dead, present = 0, found = 0;
-        const float *from;
+        float p[3], source[3], p0[3];
+        int k, front, dead, present = 0, found = 0, near2 = 0;
+        const float *from; float site[3]; uint32_t age;
         for (k = 0; k < coop_nchars; ++k) if (coop_chars[k] == e) { present = 1; break; }
         if (!present || e == coop_first_char || e == coop_p2 || !coop_va_ok(e, 0x500u)
             || MEM32(e + 0x18u) != cq33_allies[i].name
@@ -4390,7 +6178,8 @@ static void cq33_frame(uint32_t now, int reinf_ms)
                 || (cq44_simple() && (int32_t)(now - cq33_allies[i].dead) < 0)))
             || (!dead && (MEM32(e + 0x110u) & 0x9000u) == 0x9000u)
             || (!dead && cqw_held(e, now))   /* (C7W) */
-            || (cqw_on() ? !cqw_open(1, now) || now - cq33_reinf < 200u : now - cq33_reinf < (uint32_t)reinf_ms)) continue;
+            || (cqw_on() ? !cqw_open(1, now) || (now - cq33_reinf < 200u && !taken) : now - cq33_reinf < (uint32_t)reinf_ms && !taken)
+            || (!taken && !cq10v10_open(1, now))) continue;   /* (CQ10V10) a burst passes the cadence; the wave's quota */
         /* Do not revive an identity still owned by a native ready list. */
         if ((MEM32(e + 0x110u) & 0x200000u) || sv_owner(e) || cq33_allies[i].hp <= 0) continue;
         c = MEM32(e + 0x494u); vt = MEM32(e);
@@ -4400,7 +6189,8 @@ static void cq33_frame(uint32_t now, int reinf_ms)
         if (!dead && sv26_seen(source)) continue;
         front = cq29_front(1);
         from = cq44_simple() ? cq29_bases[0] : front >= 0 ? cq29_points[front].p : cq29_bases[0];
-        if ((cq44_simple() || cqx_r_on()) && !getenv("TT_VS_CQNOPOSTSPAWN")) {   /* (CQXR) */
+        if (dead && cqsp2_spot(1, p)) found = near2 = 1;   /* (CQSP2) P1 of Isengard: Rohan's men 50-85 u off */
+        else if ((cq44_simple() || cqx_r_on()) && !getenv("TT_VS_CQNOPOSTSPAWN")) {   /* (CQXR) */
             if (!cq48_spawn(1, p)) continue; found = 1;
         }
         for (k = 0; !found && k < 8; ++k) {
@@ -4418,15 +6208,22 @@ static void cq33_frame(uint32_t now, int reinf_ms)
         }
         /* B29 has already observed/debited this death before this helper.
          * Re-arm its ledger now: the reinforcement never charges again. */
-        if (cqw_on()) cqw_spread(1, now, p);   /* (C7W) */
+        memcpy(p0, p, sizeof p0);   /* (A9SP) the already-validated candidate, kept in case cqw_spread invalidates it */
+        if (cqw_on() && !near2) cqw_spread(1, now, p);   /* (C7W) (CQSP2: not a near spot) */
+        if (!a9sp_place_ok("cq33_frame", now, e, 1, 6.0f, 18.0f, p)) {
+            if (getenv("TT_VS_CQLOG")) tt_dbg("[A9SP] t %u side 1 cq33_frame spread invalid, back to %.1f %.1f %.1f\n",
+                now, p0[0], p0[1], p0[2]);
+            memcpy(p, p0, sizeof p0);
+        }
         if (cqx_r_on() && !c34r_ground(p)) continue;
-        sv_put(e, p);
+        sv_put(e, p); memcpy(site, p, sizeof site); age = cq33_allies[i].dead ? now - cq33_allies[i].dead : 0u;
         if (cqx_r_on()) MEMF(e + 0x2B0u) = MEMF(e + 0x2B4u) = 0.0f;
         if (!(MEM32(e + 0x110u) & 0x1000u)) tt_gcall(MEM32(vt + 0x30u), e, 1, &one);
         if (dead) {
             tt_foe_revive(e, cq33_allies[i].hp);
             tt_gcall(0x00053000u, e + 0x3D8u, 1, &zero);
             ia2_note(e, 0u);   /* (IA2) arrows */
+            if (cqsp2_settle_on()) { cqgnd_put(e, p); }   /* (CQSP2) */
         }
         MEM8(e + 0x3B8u) = 0; MEM32(e + 0x110u) |= 0x9000u;
         cq29_death(e, 0, cq_alive(e));
@@ -4437,10 +6234,14 @@ static void cq33_frame(uint32_t now, int reinf_ms)
             if (cq14e_reinforce_route(e, goal45, now, p)) cq33_move(e, p);
             if (cq33_nmarch[1] < COOP_MAXCHARS) cq33_march[1][cq33_nmarch[1]++] = e;
         } else cq33_move(e, from);
-        tt_dbg("[CQ] ally reinforcement e %08X dead %d alive %d cap %d front %c hidden 1 charge 0 tickets h %d to %.1f %.1f %.1f\n",
+        if (near2) { cqsp2_charge(e, site, 1, now); cqsp4_note(e, now); }   /* (CQSP2) */
+        g2v_note(e, site, 1);
+        tt_dbg("[CQ] ally reinforcement e %08X dead %d alive %d cap %d front %c hidden 1 charge 0 tickets h %d at %.1f %.1f %.1f near %d age_ms %u\n",
             e, dead, alive, cq33_acap, front < 0 ? '-' : 'A' + front,
-            cq29_tickets[0], p[0], p[1], p[2] + 0.5f);
-        break; /* at most one per cadence */
+            cq29_tickets[0], site[0], site[1], site[2] + 0.5f, near2, age);
+        ++taken;   /* (CQ10V10) at most one per cadence, or a burst by pressure */
+        if (near2 && taken >= 3 && cqsp4_on()) break;   /* (CQSP4) one squad at a time */
+        if (!cq10v10_more(1, alive, cq33_acap, taken, now)) break;
     }
     if (cq44_simple()) {
         int replan = now - cq45_plan >= 20000u;
@@ -4456,7 +6257,9 @@ static void cq33_frame(uint32_t now, int reinf_ms)
             }
             if (cq48_route(e, point, now, p, 0)) cq33_move(e, p);
         }
-        if (now - cq33_push < 4000u) return;
+        cqf_frame(now);   /* (CQFLANK) defenders for a threatened flag, stats */
+        cqr_frame(now);   /* (CQROLES) posts, retreats, the captain's group */
+        if (now - cq33_push < 4000u) { cqm_frame(now); return; }
         cq33_push = now;
         if (replan) cq45_plan = now;
         for (side = 0; side < 2; ++side) {
@@ -4483,6 +6286,8 @@ static void cq33_frame(uint32_t now, int reinf_ms)
                 if (cqw_on() && defend < 0 && cqw_attack2[side] >= 0 && n % 3 == 2) target = cqw_attack2[side];   /* (C7W) nothing held yet: a third to the second point */
                 if ((side == (cq_player_villain() ? 1 : 0) || !getenv("TT_VS_OLDCQ12E03")) && defend >= 0) target = n % 3 == 2 ? defend : n % 3 == 1 && cqw_attack2[side] >= 0 ? cqw_attack2[side] : attack;   /* (C7H3) the enemy: two of three attack */   /* (CQ12E03) both sides */
                 if (!getenv("TT_VS_OLDCQ12E03") && attack >= 0 && now - cq44_start < 30000u) target = attack;   /* (CQ12E03) the opening: all to the front */
+                if (cq2i_on()) { float h2i[3]; int d2i, f2i, p2i; sv26_xyz26(e, h2i); p2i = cq2i_pick(e, side, now, h2i, &d2i, &f2i);
+                    if (p2i >= 0) target = p2i; else if (p2i == -1) target = attack >= 0 ? attack : defend; }   /* (CQ2I) the squads */
                 if (side == (cq_player_villain() ? 1 : 0) && attack >= 0 && (int32_t)(now - cqs_surge_until) < 0) target = attack;   /* (C7H4) the surge */
                 if (side == (cq_player_villain() ? 0 : 1) && cq9u_point >= 0 && cq9u_point < cq45_npoints() && n % 3 != 2
                     && (int32_t)(now - cq9u_until) < 0 && cq9u_on()) target = cq9u_point;   /* (CQ9U) player 1's order: two of three */
@@ -4516,9 +6321,10 @@ static void cq33_frame(uint32_t now, int reinf_ms)
             if (replan && getenv("TT_VS_CQLOG")) tt_dbg("[CQ46] assign t %u side %d attempted %d accepted %d A %d B %d C %d\n",
                 now, side, attempted, cq33_nmarch[side], assigned[0], assigned[1], assigned[2]);
         }
+        cqm_frame(now);
         return;
     }
-    if (now - cq33_push < 4000u) return;
+    if (now - cq33_push < 4000u) { cqm_frame(now); return; }
     cq33_push = now;
     s = getenv("TT_VS_CQPUSH");
     {
@@ -4555,6 +6361,7 @@ static void cq33_frame(uint32_t now, int reinf_ms)
         }
     }
     ++cq33_turn;
+    cqm_frame(now);
 }
 
 /* (C7L2) Conquest's armies in their bases: once a level, every soldier of each side on the wall at its base, spread
@@ -4563,32 +6370,45 @@ static unsigned cql2_level = ~0u;
 static int cql2_spot(int side, int k, float *p)
 {
     const float *base = cq29_bases[side ? 0 : 1];
-    int i, n = 0, pick;
+    int i, n = 0, pick, g2a = cq_hole_on() && !getenv("TT_VS_OLDG2A");   /* (G2A) the Breached Wall: only nodes in the side's band */
+    float far2 = 400.0f;
     if (cq48_graph) {
-        for (i = 0; i < cq48_graph->n; ++i) {
-            float d = cq29_d2(base, cq48_graph->nodes[i].p);
-            if (cq48_graph->nodes[i].component == cq48_component && d >= 9.0f && d <= 400.0f
-                && fabsf(cq48_graph->nodes[i].p[2] - base[2]) < 4.0f) ++n;
+        for (;;) {   /* (G2B) too few nodes near the base in its band (the Breached Wall's Rohan base: P1 "no place at his base", left at the duel's spawn): wider, 40 then 60 u */
+            for (n = 0, i = 0; i < cq48_graph->n; ++i) {
+                float d = cq29_d2(base, cq48_graph->nodes[i].p);
+                if (cq48_graph->nodes[i].component == cq48_component && d >= 9.0f && d <= far2
+                    && fabsf(cq48_graph->nodes[i].p[2] - base[2]) < 4.0f && (!g2a || cq_hole_band(cq48_graph->nodes[i].p, !side))) ++n;
+            }
+            if (n >= 4 || !g2a || getenv("TT_VS_OLDG2B") || far2 >= 3600.0f) break;
+            far2 = far2 < 1600.0f ? 1600.0f : 3600.0f;
+            { static int lg; if (lg++ < 4) tt_dbg("[G2B] side %d: %d nodes near its base, looking to %.0f u\n", side, n, sqrtf(far2)); }
         }
     }
     if (n >= 4) {
+        int pass, tries = 0;   /* (G2C) a node the ground refuses: the next ones in the band, 8 at most (it gave up: the men left where the duel put them) */
         pick = k % n;
+        for (pass = 0; pass < 2; ++pass)
         for (i = 0; i < cq48_graph->n; ++i) {
             float d = cq29_d2(base, cq48_graph->nodes[i].p);
-            if (cq48_graph->nodes[i].component != cq48_component || d < 9.0f || d > 400.0f
-                || !(fabsf(cq48_graph->nodes[i].p[2] - base[2]) < 4.0f)) continue;
+            if (cq48_graph->nodes[i].component != cq48_component || d < 9.0f || d > far2
+                || !(fabsf(cq48_graph->nodes[i].p[2] - base[2]) < 4.0f) || (g2a && !cq_hole_band(cq48_graph->nodes[i].p, !side))) continue;
             if (pick-- == 0) {
                 memcpy(p, cq48_graph->nodes[i].p, 3 * sizeof(float));
                 p[0] += (float)(k / n % 3) * 0.9f; p[1] += (float)(k / n / 3 % 3) * 0.9f;
                 if (sv26_ground26(p, 2.0f, 4.0f)) return 1;
                 memcpy(p, cq48_graph->nodes[i].p, 3 * sizeof(float));
-                return sv26_ground26(p, 2.0f, 4.0f);
+                if (sv26_ground26(p, 2.0f, 4.0f)) return 1;
+                { static int lg; if (lg++ < 8) tt_dbg("[G2C] side %d node %d (%.1f %.1f %.1f) of %d: ground refused (%s)\n", side, i,
+                    cq48_graph->nodes[i].p[0], cq48_graph->nodes[i].p[1], cq48_graph->nodes[i].p[2], n, sv26_groundwhy26 ? sv26_groundwhy26 : "?"); }
+                if (getenv("TT_VS_OLDG2C") || ++tries >= 8) return 0;
+                pick = 0;   /* (the next node in the band) */
             }
         }
     }
     if (cq7h_on()) {   /* (C7H2) Amon Hen: a short ray around the spawn center */
         if (!getenv("TT_VS_OLDF1A")) {
             int f = cq29_front(side ? 1 : -1);
+            if (cq19_seven() && coop_now()-cq44_start<10000u) f=side?0:cq19_east();
             if (f >= 0) base = cq29_points[f].p;
             if (getenv("TT_VS_CQLOG")) {
                 static uint32_t spawn_start;
@@ -4608,12 +6428,21 @@ static int cql2_spot(int side, int k, float *p)
             p[0] = base[0] + (float)(j % 7 - 3) * 1.4f; p[1] = base[1] + (float)(j / 7 - 3) * 1.4f;
             top = base[2] + 2.5f; bottom = base[2] - 6.0f;
             f = vs_ray(p[0], p[1], top, p[0], p[1], bottom);
-            if (!(f >= 0.0f && f < 1.0f) || vs_union_walk(p[0], p[1]) == 0) continue;
+            if (!(f >= 0.0f && f < 1.0f) || vs_union_walk(p[0], p[1]) != 1) continue;   /* (A9SP) U==1 strictly: -1 (unknown/transient) no longer passes */
             p[2] = top + (bottom - top) * f + 0.05f;
             return 1;
         }
-        memcpy(p, base, 3 * sizeof(float)); p[0] += (float)(k % 4) * 0.6f; p[1] += (float)(k / 4 % 4) * 0.6f; p[2] += 0.3f;
-        return 1;
+        /* (A9SP) 49 tries around the spawn center failed: do not invent a spot by copying the base's
+         * raw position with an offset (it was never checked against ray or union_walk at all). Fail,
+         * so the caller (cql2_place/cq_frame) waits and retries with a bounded delay instead of
+         * placing on possibly unwalkable ground. TT_VS_OLDA9SP=1: the old unconditional success. */
+        if (a9sp_old()) {
+            memcpy(p, base, 3 * sizeof(float)); p[0] += (float)(k % 4) * 0.6f; p[1] += (float)(k / 4 % 4) * 0.6f; p[2] += 0.3f;
+            return 1;
+        }
+        if (getenv("TT_VS_CQLOG")) tt_dbg("[A9SP] level %u side %d cql2_spot: 49 tries around %.1f %.1f %.1f failed, no invented spot\n",
+            MEM32(0x1BB2A4u), side, base[0], base[1], base[2]);
+        return 0;
     }
     for (i = 0; i < 49; ++i) {
         int j = (k + i) % 49;
@@ -4622,15 +6451,26 @@ static int cql2_spot(int side, int k, float *p)
     }
     return 0;
 }
+/* (A9SP) Actors cql2_place could not seat when the level started: queued here and retried at the
+ * frame's own 1 Hz cadence (cql2_retry, called from cq_frame), never re-teleporting an actor that
+ * is already placed or already fighting. Capped at 20 tries (~20 s of game time); past that the
+ * actor just keeps its native position -- never pulled from its side, never charged a life. */
+static uint32_t cql2_pending[2][COOP_MAXCHARS];
+static int cql2_npending[2], cql2_rk[2], cql2_rtries[2];
 static void cql2_place(uint32_t now)
 {
     int side, i, k[2] = { 0, 0 }, placed[2] = { 0, 0 }, failed[2] = { 0, 0 };
     cqw_t0 = now; cqw_nhold = 0; cqw_wave[0] = cqw_wave[1] = ~0u; cqw_attack2[0] = cqw_attack2[1] = -1;   /* (C7W) */
+    cql2_npending[0] = cql2_npending[1] = cql2_rk[0] = cql2_rk[1] = cql2_rtries[0] = cql2_rtries[1] = 0;   /* (A9SP) */
     for (i = 0; i < coop_nchars; ++i) {
         uint32_t e = coop_chars[i]; float p[3]; int point;
         side = cq_soldier(e, 0) ? 0 : cq_soldier(e, 1) ? 1 : -1;
         if (side < 0 || cq_party_actor(e) || e == coop_first_char || e == coop_p2 || !cq_alive(e)) continue;
-        if (!cql2_spot(side, k[side]++, p)) { ++failed[side]; continue; }
+        if (!cql2_spot(side, k[side]++, p)) {
+            ++failed[side];   /* (A9SP) no invented spot: wait for cql2_retry instead */
+            if (cql2_npending[side] < COOP_MAXCHARS) cql2_pending[side][cql2_npending[side]++] = e;
+            continue;
+        }
         sv_put(e, p); cq48_wake(e);
         if (cqw_on()) {   /* (C7W) by squads: the first goes at once, the others wait at the base */
             const char *sq = getenv("TT_VS_CQSQUAD"); int size = 5, gap = 7000, squad;
@@ -4644,6 +6484,7 @@ static void cql2_place(uint32_t now)
             }
         }
         point = cq45_attack[side ? 1 : 0] >= 0 ? cq45_attack[side ? 1 : 0] : cq29_front(side ? 1 : -1);
+        if (cq19_seven()) point=side?0:cq19_east();
         if (point >= 0 && !cq48_graph && cq7h_on() && !getenv("TT_VS_OLDF1A"))
             memcpy(p, cq29_points[point].p, sizeof p);
         if (point >= 0 && (cq48_graph ? cq48_route(e, point, now, p, 0) : cq7h_on() && cq7h_route(e, point, p))) cq33_move(e, p);   /* (C7H2) */
@@ -4661,6 +6502,35 @@ static void cql2_place(uint32_t now)
     tt_dbg("[C7L2] armies in their bases t %u villains %d (failed %d) at %.1f %.1f %.1f allies %d (failed %d) at %.1f %.1f %.1f graph %d\n",
         now, placed[0], failed[0], cq29_bases[1][0], cq29_bases[1][1], cq29_bases[1][2],
         placed[1], failed[1], cq29_bases[0][0], cq29_bases[0][1], cq29_bases[0][2], cq48_graph ? cq48_graph->n : 0);
+}
+/* (A9SP) cql2_place's leftovers, one bounded try per side per call (this file's own 1 Hz cadence
+ * in cq_frame already paces it -- never a blocking loop here). */
+static void cql2_retry(uint32_t now)
+{
+    int side;
+    if (a9sp_old()) return;
+    for (side = 0; side < 2; ++side) {
+        int i, kept = 0, point;
+        if (!cql2_npending[side]) continue;
+        if (++cql2_rtries[side] > 20) {
+            if (getenv("TT_VS_CQLOG")) tt_dbg("[A9SP] level %u side %d cql2_retry gave up on %d actor(s) after 20 tries: native position kept\n",
+                MEM32(0x1BB2A4u), side, cql2_npending[side]);
+            cql2_npending[side] = 0; continue;
+        }
+        for (i = 0; i < cql2_npending[side]; ++i) {
+            uint32_t e = cql2_pending[side][i]; float p[3]; int j;
+            for (j = 0; j < coop_nchars && coop_chars[j] != e; ++j) {}
+            if (j == coop_nchars || !cq_alive(e)) continue;   /* gone or dead meanwhile: drop it, no retry needed */
+            if (!cql2_spot(side, cql2_rk[side]++, p)) { cql2_pending[side][kept++] = e; continue; }
+            sv_put(e, p); cq48_wake(e);
+            point = cq45_attack[side ? 1 : 0] >= 0 ? cq45_attack[side ? 1 : 0] : cq29_front(side ? 1 : -1);
+            if (point >= 0 && (cq48_graph ? cq48_route(e, point, now, p, 0) : cq7h_on() && cq7h_route(e, point, p))) cq33_move(e, p);
+            if (!side && cq33_nmarch[0] < COOP_MAXCHARS) cq33_march[0][cq33_nmarch[0]++] = e;
+            if (getenv("TT_VS_CQLOG")) tt_dbg("[A9SP] level %u side %d cql2_retry placed %08X at %.1f %.1f %.1f (try %d)\n",
+                MEM32(0x1BB2A4u), side, e, p[0], p[1], p[2], cql2_rtries[side]);
+        }
+        cql2_npending[side] = kept;
+    }
 }
 /* (C7W) the soldier's blows (player 1 not yet a hero): at most 3 in a row (A or Y), then a breath of 1 s; a press in
  * the breath is held off till let go. TT_VS_CQSOLDIERHITS: how many; TT_VS_CQFREECOMBO: off */
@@ -4690,7 +6560,11 @@ static void cq_soldier_pad(int who, uint32_t st)
 {
     static uint8_t was, block; static int chain, logs; static uint32_t last, rest;
     uint32_t now; uint8_t raw = 0, fresh; int max; const char *s;
+    if (!who && cq_on() && !getenv("TT_VS_OLDCQ19J") && cq19_stunned && (int32_t)(cq19_stunned-coop_now())>0) {
+        memset(XBOX_PTR(st+6),0,16); return;
+    }
     cq_rev3c_masks(who);   /* (REV3C) */
+    if (!who && cq_on() && cq19_menu) { memset(XBOX_PTR(st+6),0,16); return; }
     if (who != 0 || !cq_on() || !cq_asc_on() || cq_promoted || getenv("TT_VS_CQFREECOMBO")) { was = block = 0; chain = 0; rest = 0; return; }
     now = coop_now() | 1u;
     s = getenv("TT_VS_CQSOLDIERHITS"); max = s ? atoi(s) : 3;
@@ -4941,6 +6815,104 @@ static void fin10j_hop(uint32_t e, int pt, uint32_t now)   /* (FIN10J) Breached 
     if (getenv("TT_VS_CQLOG") && lg++ < 30) tt_dbg("[FIN10J] hunter %08X hops %.1f %.1f %.1f -> node %d %.1f %.1f %.1f t %u\n",
         e, here[0], here[1], here[2], next, q[0], q[1], q[2], now - cq44_start);
 }
+/* (CQ10P2) Breached Wall, bots L_cq_r10: "[CQ14AA] hunter keeps walking the route at 14.7 u" hundreds of times; CQ14AA keeps a
+ * FIN10K walker on the walk while 10 u or more of it is left and never asks whether it shrinks; three hunters stood 10-15 u
+ * from player 1 for minutes and never swung (FIN10J's hop waits for nobody to see him, and player 1 sees him). Now: no 2 u off
+ * the walk left in 4 s (and |dz| < 4) -> the chase straight at player 1, the order forced through, and no walk again for 8 s;
+ * still stuck at the end of the straight step (FIN10I gives up) inside those 8 s -> let go, and not picked for 10 s, so
+ * another orc comes. TT_VS_OLDCQ10P2=1: as jf3n. */
+static struct { uint32_t e, t, noroute, banned; float best; } cq10p2_tab[8];
+static int cq10p2_slot(uint32_t e, uint32_t now, int add)
+{
+    static uint32_t gen11; int s, free_s = -1, old = 0;
+    if (gen11 != fin11r_gen) { gen11 = fin11r_gen; memset(cq10p2_tab, 0, sizeof cq10p2_tab); }
+    for (s = 0; s < 8; ++s) {
+        if (cq10p2_tab[s].e == e) return s;
+        if (free_s < 0 && (!cq10p2_tab[s].e || (now - cq10p2_tab[s].t > 20000u && (int32_t)(now - cq10p2_tab[s].banned) >= 0))) free_s = s;
+        if (cq10p2_tab[s].t < cq10p2_tab[old].t) old = s;
+    }
+    if (!add) return -1;
+    s = free_s >= 0 ? free_s : old;
+    memset(&cq10p2_tab[s], 0, sizeof cq10p2_tab[s]); cq10p2_tab[s].e = e; cq10p2_tab[s].t = now; cq10p2_tab[s].best = 1e30f;
+    cq10p2_tab[s].noroute = cq10p2_tab[s].banned = now;
+    return s;
+}
+static int cq10p2_on(void) { static int v = -1; if (v < 0) v = !getenv("TT_VS_OLDCQ10P2"); return v; }
+static int cq10p2_noroute(uint32_t e, uint32_t now)   /* 1: no FIN10K walk for this hunter now */
+{
+    int s = cq10p2_on() ? cq10p2_slot(e, now, 0) : -1;
+    return s >= 0 && (int32_t)(now - cq10p2_tab[s].noroute) < 0;
+}
+static int cq10p2_banned(uint32_t e, uint32_t now)   /* 1: not to be picked as a hunter now */
+{
+    int s = cq10p2_on() ? cq10p2_slot(e, now, 0) : -1;
+    return s >= 0 && (int32_t)(now - cq10p2_tab[s].banned) < 0;
+}
+static int cq10p2_stalled(uint32_t e, float left, float dz, uint32_t now)   /* the FIN10K walk gains nothing */
+{
+    int s;
+    if (!cq10p2_on() || left >= 1e29f) return 0;
+    s = cq10p2_slot(e, now, 1);
+    if (cq10p2_tab[s].best >= 1e29f || left < cq10p2_tab[s].best - 2.0f) { cq10p2_tab[s].best = left; cq10p2_tab[s].t = now; return 0; }
+    if (left < cq10p2_tab[s].best) cq10p2_tab[s].best = left;
+    if (now - cq10p2_tab[s].t < 4000u || dz >= 4.0f) return 0;
+    {
+        int i; static int lg;
+        for (i = 0; i < 256; ++i) if (cq_orders[i].actor == e) cq_orders[i].time = now - 5000u;
+        cq10p2_tab[s].noroute = now + 8000u; cq10p2_tab[s].best = 1e30f; cq10p2_tab[s].t = now;
+        if (getenv("TT_VS_CQLOG") && lg++ < 40) tt_dbg("[CQ10P2] t %u hunter %08X walk stalled at %.1f u left: straight at P1\n",
+            now - cq44_start, e, left);
+    }
+    return 1;
+}
+static void cq10p2_release(uint32_t e, uint32_t now)   /* the straight step failed too, inside the no-walk time */
+{
+    int s = cq10p2_on() ? cq10p2_slot(e, now, 0) : -1; static int lg;
+    if (s < 0 || (int32_t)(now - cq10p2_tab[s].noroute) >= 0) return;
+    cq10p2_tab[s].banned = now + 10000u;
+    if (getenv("TT_VS_CQLOG") && lg++ < 40) tt_dbg("[CQ10P2] t %u hunter %08X let go (no way to P1), not picked for 10 s\n",
+        now - cq44_start, e);
+}
+/* (CQ10P3) Breached Wall, bots L_cq_r10: two Isengard soldiers stood the whole match at (-4.6, 7.0) / (-2, 3), 15 u short of B.
+ * The walking graph has them on component 2, three cells (152, 153, 192 at x -6..-3, y 2..7) with no walk out to the main
+ * component 1, where every route (flags, FIN10K to player 1) runs; their next node (191 at -1.22 3.74) was 3.6 u off and never
+ * reached. Any Conquest soldier on such a small pocket (nearest cell of another component within 3.5 u, a main-component cell
+ * within 8 u) for 3 s, with player 1 not within 6 u, is put on that main cell (ground checked), once per 5 s each. Seen or not:
+ * the step is a few units. TT_VS_OLDCQ10P3=1: as jf3n. */
+static void cq10p3_frame(uint32_t now)
+{
+    static struct { uint32_t e, t0, put; } tab[COOP_MAXCHARS];
+    static uint32_t tick, gen11; static int lg;
+    int i, s;
+    if (getenv("TT_VS_OLDCQ10P3") || !cq44_simple() || !cq48_graph || !cq29_enabled || cq29_winner || cq48_component < 0) return;
+    if (gen11 != fin11r_gen) { gen11 = fin11r_gen; memset(tab, 0, sizeof tab); }
+    if (now - tick < 500u) return;
+    tick = now;
+    for (i = 0; i < coop_nchars; ++i) {
+        uint32_t e = coop_chars[i]; float here[3], q[3]; int na, nm, free_s = -1;
+        if (e == coop_first_char || e == coop_p2 || cq_party_actor(e) || (!cq_soldier(e, 0) && !cq_soldier(e, 1)) || !cq_alive(e)) continue;
+        for (s = 0; s < COOP_MAXCHARS; ++s) { if (tab[s].e == e) break;
+            if (free_s < 0 && (!tab[s].e || (!tab[s].t0 && now - tab[s].put > 30000u))) free_s = s; }
+        here[0] = MEMF(e + 0xF0u); here[1] = MEMF(e + 0xF4u); here[2] = MEMF(e + 0xF8u);
+        na = cq48_nearest(here, -1);
+        if (na < 0 || (int)cq48_graph->nodes[na].component == cq48_component || cq29_d2(here, cq48_graph->nodes[na].p) > 3.5f * 3.5f
+            || fabsf(here[2] - cq48_graph->nodes[na].p[2]) > 3.0f || (nm = cq48_nearest(here, cq48_component)) < 0
+            || cq29_d2(here, cq48_graph->nodes[nm].p) > 8.0f * 8.0f
+            || (coop_va_ok(coop_first_char, 0x100u) && cq_distance2(e, coop_first_char) < 6.0f * 6.0f)) {
+            if (s < COOP_MAXCHARS) tab[s].t0 = 0;
+            continue;
+        }
+        if (s == COOP_MAXCHARS) { if (free_s < 0) continue; s = free_s; tab[s].e = e; tab[s].t0 = 0; tab[s].put = now - 5000u; }
+        if (!tab[s].t0) { tab[s].t0 = now | 1u; continue; }
+        if (now - tab[s].t0 < 3000u || now - tab[s].put < 5000u) continue;
+        memcpy(q, cq48_graph->nodes[nm].p, sizeof q);
+        if (!sv26_ground26(q, 2.0f, 4.0f) || fabsf(q[2] - cq48_graph->nodes[nm].p[2]) > 2.0f) continue;
+        sv_put(e, q); cq48_wake(e);
+        tab[s].put = now; tab[s].t0 = 0;
+        if (getenv("TT_VS_CQLOG") && lg++ < 40) tt_dbg("[CQ10P3] t %u soldier %08X on pocket component %d node %d (%.1f %.1f %.1f) -> node %d %.1f %.1f %.1f\n",
+            now - cq44_start, e, (int)cq48_graph->nodes[na].component, na, here[0], here[1], here[2], nm, q[0], q[1], q[2]);
+    }
+}
 static void cqd_frame(uint32_t now)   /* (C7H3) */
 {
     static const float up[5] = { 0.0f, 4.0f, 8.0f, 12.0f, 16.0f };
@@ -4975,6 +6947,10 @@ static void cqd_frame(uint32_t now)   /* (C7H3) */
                     if (!getenv("TT_VS_OLDFIN10I") && d < 30.0f * 30.0f && dz < 4.0f && fin10i_close(e, d, now)
                         && cq48_graph && !getenv("TT_VS_OLDFIN10J")) {   /* (FIN10J) a wall between: the route again, to 10 u */
                         int j, best_pt = -1; float bd = 1e30f, here[3];
+                        if (cq10p2_noroute(e, now)) {   /* (CQ10P2) the walk stalled before and now the straight step too: let go */
+                            cq10p2_release(e, now); cqd_h_e[k] = 0; cqd_h_until[k] = now;
+                            continue;
+                        }
                         if (fin10k_field(now) && fin10k_left(e) >= 10.0f && fin10k_left(e) < 1e29f) {   /* (FIN10K) round to him */
                             static int lk; cqd_h_walk[k] = FIN10K_P1; cqd_h_deep[k] = 0;
                             if (getenv("TT_VS_CQLOG") && lk++ < 20) tt_dbg("[FIN10K] hunter %08X %.1f u off, a wall between: %.1f u round to P1\n", e, sqrtf(d), fin10k_left(e));
@@ -4990,6 +6966,7 @@ static void cqd_frame(uint32_t now)   /* (C7H3) */
                 if (pt == FIN10K_P1) {   /* (FIN10K) on the graph to player 1: the chase once the walk left is short */
                     float left = fin10k_field(now) ? fin10k_left(e) : 1e30f;
                     if (left < 10.0f || left >= 1e29f) { cqd_h_walk[k] = -1; cq_engage(e, coop_first_char, now); continue; }
+                    if (cq10p2_stalled(e, left, dz, now)) { cqd_h_walk[k] = -1; cq_engage(e, coop_first_char, now); continue; }   /* (CQ10P2) */
                     if (fin10k_step(e, p)) cq33_move(e, p);
                     fin10j_hop(e, pt, now);
                     continue;
@@ -5017,22 +6994,31 @@ static void cqd_frame(uint32_t now)   /* (C7H3) */
             int army = 0;
             for (i = 0; i < coop_nchars; ++i) if (cq_soldier(coop_chars[i], enemy) && !cq_party_actor(coop_chars[i])) ++army;
             m = 2 + cqd_lvl + (army >= 10); reach = 90.0f;
+            if (cq2_on() && !getenv("TT_VS_OLDCQ2H")) {   /* (CQ2H) Amon Hen: 3-6 of 10 hunted player 1 all match, from 90 u (and the
+                * two nearest from 200 u when none was near), and the war for A, B and C was never seen; now one or two from 60 u,
+                * a third when they are furious, and the rest keep to the points */
+                m = 1 + (cqd_lvl >= 2) + (cqd_lvl >= 4 && army >= 10); reach = 60.0f;
+            }
         }
         if (m > 6) m = 6;
     for (i = 0; i < coop_nchars; ++i) {
         uint32_t e = coop_chars[i]; float d;
-        if (!cq_soldier(e, enemy) || cq_party_actor(e) || cqw_held(e, now)) continue;
+        if (!cq_soldier(e, enemy) || cq_party_actor(e) || cqw_held(e, now) || cq10p2_banned(e, now)) continue;   /* (CQ10P2) */
         d = cq_distance2(e, coop_first_char);
         if (!(d < reach * reach) || fabsf(MEMF(e + 0xF8u) - MEMF(coop_first_char + 0xF8u)) > 8.0f) continue;
+        if (cq2_on() && !getenv("TT_VS_OLDCQ2H") && d > 25.0f * 25.0f) {   /* (CQ2H) one holding or taking a flag stays on it */
+            int j, on = 0; for (j = 0; j < cq45_npoints(); ++j) if (cq29_in(e, j)) { on = 1; break; }
+            if (on) continue;
+        }
         for (k = n < m ? n : m - 1; k > 0 && pd[k - 1] > d; --k) { pick[k] = pick[k - 1]; pd[k] = pd[k - 1]; }
         if (n < m || d < pd[k]) { pick[k] = e; pd[k] = d; if (n < m) ++n; }
     }
-    if (!n && !getenv("TT_VS_OLDFIN10G")) {   /* (FIN10G) Amon Hen is wide: nobody of theirs within reach and he walked alone the
+    if (!n && !getenv("TT_VS_OLDFIN10G") && (!cq2_on() || getenv("TT_VS_OLDCQ2H"))) {   /* (FIN10G) Amon Hen is wide: nobody of theirs within reach and he walked alone the
          * whole round; then the two nearest out to 200 u, whatever the height, come for him; TT_VS_OLDFIN10G=1 */
         int m2 = m < 2 ? m : 2;
         for (i = 0; i < coop_nchars; ++i) {
             uint32_t e = coop_chars[i]; float d;
-            if (!cq_soldier(e, enemy) || cq_party_actor(e) || cqw_held(e, now)) continue;
+            if (!cq_soldier(e, enemy) || cq_party_actor(e) || cqw_held(e, now) || cq10p2_banned(e, now)) continue;   /* (CQ10P2) */
             d = cq_distance2(e, coop_first_char);
             if (!(d < 200.0f * 200.0f)) continue;
             for (k = n < m2 ? n : m2 - 1; k > 0 && pd[k - 1] > d; --k) { pick[k] = pick[k - 1]; pd[k] = pd[k - 1]; }
@@ -5064,7 +7050,7 @@ static void cqd_frame(uint32_t now)   /* (C7H3) */
                     int attacking = prior_walk[old] < 0 && pd[k] < 64.0f &&
                         coop_va_ok(c, 0x240u) && MEM32(c + 4u) == pick[k] && MEM32(c + 0x98u) == coop_first_char &&
                         MEM32(c + 0x108u) && cq14n_clear_melee(pick[k], coop_first_char);
-                    if (prior_walk[old] == FIN10K_P1 && fin10k_field(now)) {
+                    if (prior_walk[old] == FIN10K_P1 && !cq10p2_noroute(pick[k], now) && fin10k_field(now)) {   /* (CQ10P2: not after a stall) */
                         float left = fin10k_left(pick[k]);
                         if (left >= 10.0f && left < 1e29f) cqd_h_walk[k] = FIN10K_P1;
                     }
@@ -5075,7 +7061,7 @@ static void cqd_frame(uint32_t now)   /* (C7H3) */
                     }
                 }
             }
-            if (fin10k_field(now)) {   /* (FIN10K) far, or near with a much longer walk (a wall between): the graph to him */
+            if (!cq10p2_noroute(pick[k], now) && fin10k_field(now)) {   /* (FIN10K) far, or near with a much longer walk (a wall between): the graph to him; (CQ10P2) not after a stall */
                 float left = fin10k_left(pick[k]), eu = sqrtf(pd[k]);
                 if (left < 1e29f && left >= 10.0f && (eu > 30.0f || left > eu * 1.5f + 8.0f) && fin10k_step(pick[k], p)
                     && cq33_move(pick[k], p)) {
@@ -5174,6 +7160,22 @@ static void cqs_frame(uint32_t now)   /* (C7H4) Amon Hen: the stuck, the fallen,
         }
         cqs_tab[slot].last = now;
         if (here[2] < cq7h_node[near][2] - 25.0f) {   /* fallen through the world */
+            /* (CQ2E) a foe that fell put back on the nearest node out of the players' reach and sight: as Isengard the
+             * Rohan men falling through by B (335,-110) were put on B's own node, 3-8 u from the player, seen.
+             * TT_VS_OLDCQ2E=1: the nearest node. */
+            if (!getenv("TT_VS_OLDCQ2E") && cq2_actor_hostile(e)) {
+                int z, pick = -1; float bd2 = 1e30f, v[3];
+                for (z = 0; z < CQ7H_N; ++z) {
+                    float d = cq29_d2(here, cq7h_node[z]);
+                    memcpy(v, cq7h_node[z], sizeof v); v[2] += 1.0f;
+                    if (d < bd2 && cq2_player_d(cq7h_node[z]) >= CQ2_RESEAT_MIN && !sv26_seen(v)) { bd2 = d; pick = z; }
+                }
+                if (pick >= 0 && pick != near) {
+                    static int cq2e_lg;
+                    if (cq2e_lg++ < 40) tt_dbg("[CQ2E] fallen %08X put on node %d, not %d (%.1f u from a player)\n", e, pick, near, cq2_player_d(cq7h_node[near]));
+                    near = pick;
+                }
+            }
             memcpy(q, cq7h_node[near], sizeof q); q[2] += 0.3f;
             sv_put(e, q);
             tt_dbg("[C7H4] fallen %08X side %d at %.1f %.1f %.1f -> node %d\n", e, side, here[0], here[1], here[2], near);
@@ -5314,6 +7316,186 @@ static void cq12_lean_init(void)
     }
     tt_dbg("[CQ12L] lean Conquest: %d specials off (TT_VS_OLDCQ12L=1 to keep them)\n", n);
 }
+/* (CQRISKWALK, 2026-12-21) jefes34's playtest: "reaparecen fuera del mapa y tardan en venir". CQ19B's fall box on the
+ * river path between B and C (285-325, -121..-102, and two small ones by 339 -109 / 357 -114) set every soldier who stepped in onto
+ * node 9 (280 -95) or 10 (342 -102), unlogged: 30 such puts in jefes34's log (28 in the one before), on the main road, often
+ * before P1's eyes. And cq2_watch, run next, took each put for a native jump (over 15 u in a frame): within 40 u of a player
+ * and in view, CQ2J sent him back to his base -- 3 times in jefes34's log, 11 in the one before (10 of them over 200 u off:
+ * Uruk12 running at P1 at 294 -102, 26 u, put on node 9 at 10 u, then home 289 u off). Now (1) a soldier in the box who
+ * stands on the floor (walkable, floor within 2.5 u under him) in view of a player within 40 u walks out to that node
+ * (an order every 1.5 s, at most 5 s; still in the box after that: the put as before); (2) every put of CQ19B's is told to
+ * cq2_watch (as CQ2A does for the node rescue), so it is never taken for a jump. TT_VS_OLDCQRISKWALK=1: as before. Log [CQRISKWALK] */
+static int cqrw_on(void) { static int v = -1; if (v < 0) { v = !getenv("TT_VS_OLDCQRISKWALK"); if (v) tt_dbg("[CQRISKWALK] on: the river box walks a soldier out in view, its puts are no jump\n"); } return v; }
+static unsigned cqrw_walks, cqrw_puts, cqrw_late;
+static void cqrw_mark(uint32_t e, const float *from)
+{
+    static int lg; int z; float now_p[3];
+    ++cqrw_puts; sv26_xyz26(e, now_p);
+    if (!getenv("TT_VS_OLDCQ2A")) for (z = 0; z < cq2_ntr; ++z) if (cq2_tr[z].e == e) { memcpy(cq2_tr[z].p, now_p, sizeof now_p); break; }
+    if (lg++ < 40 || getenv("TT_VS_CQLOG")) tt_dbg("[CQRISKWALK] %08X '%s' in the river box at %.1f %.1f: put on %.1f %.1f (no jump for CQ2J; %u puts, %u walks, %u late)\n",
+        e, coop_nm(e), from[0], from[1], now_p[0], now_p[1], cqrw_puts, cqrw_walks, cqrw_late);
+}
+static int cqrw_walk(uint32_t e, int i, const float *p, const float *safe, uint32_t now)
+{
+    static uint32_t ent[COOP_MAXCHARS], since[COOP_MAXCHARS], ord[COOP_MAXCHARS]; static int lg;
+    float view[3], f;
+    if (i < 0 || i >= COOP_MAXCHARS) return 0;
+    if (ent[i] != e || now - ord[i] > 3000u) { ent[i] = e; since[i] = now; ord[i] = 0; }
+    memcpy(view, p, sizeof view); view[2] += 0.5f;
+    if (cq2_player_d(p) >= CQ2_RESEAT_MIN || !sv26_seen(view)) return 0;   /* unseen or far: the put, nobody sees it */
+    if (vs_union_walk(p[0], p[1]) != 1) return 0;
+    f = vs_ray(p[0], p[1], p[2] + 1.0f, p[0], p[1], p[2] - 2.5f);
+    if (!(f >= 0.0f && f < 1.0f)) return 0;   /* no floor under him: falling, the put */
+    if (now - since[i] >= 5000u) { ++cqrw_late; ent[i] = 0; return 0; }
+    if (!ord[i] || now - ord[i] >= 1500u) {
+        int old = cqx_dir_calling; float q[3]; memcpy(q, safe, sizeof q);
+        cqx_dir_calling = 1; cq33_move(e, q); cqx_dir_calling = old;
+        ord[i] = now | 1u; ++cqrw_walks;
+        if (lg++ < 40 || getenv("TT_VS_CQLOG")) tt_dbg("[CQRISKWALK] %08X '%s' in the river box at %.1f %.1f, %.1f u from a player in view: walks to %.1f %.1f (%u walks, %u puts, %u late)\n",
+            e, coop_nm(e), p[0], p[1], cq2_player_d(p), safe[0], safe[1], cqrw_walks, cqrw_puts, cqrw_late);
+    }
+    return 1;
+}
+/* (CQRISKDIR, 2026-12-21) jefes35's bots: CQ19B's exit node goes by where the soldier is, not where he walks.
+ * The big box (285-325) lies across the road between B and C: an Isengard soldier walking west who stepped in at 322 was set
+ * back on node 10 (342 -102), east, walked in again and again -- Uruk04 9 times in 3 minutes, 23 puts in all, never across
+ * (and Rohan walking east the same, onto node 9). Now each soldier's last x outside the boxes is kept: coming from the east
+ * (over 325) he leaves on node 9 (280 -95), from the west (under 285) on node 10, so the put (or CQRISKWALK's walk, which
+ * cq19_detour sends round by the north) carries him across. TT_VS_OLDCQRISKDIR=1: as before. Log [CQRISKDIR] */
+static int cqrd_on(void) { static int v = -1; if (v < 0) { v = !getenv("TT_VS_OLDCQRISKDIR"); if (v) tt_dbg("[CQRISKDIR] on: the river box sends a soldier on the way he walks\n"); } return v; }
+static uint32_t cqrd_e[COOP_MAXCHARS]; static float cqrd_x[COOP_MAXCHARS]; static unsigned cqrd_n;
+static void cqrd_seen_out(int i, uint32_t e, const float *p) { if (i >= 0 && i < COOP_MAXCHARS && (cqrd_e[i] != e || p[0] > 325.0f || p[0] < 285.0f)) { cqrd_e[i] = e; cqrd_x[i] = p[0]; } }   /* the side of the crossing he came from: kept while he walks the north strip over the box */
+static void cqrd_pick(int i, uint32_t e, const float *p, float *safe)
+{
+    static int lg; float q[3]; int want;
+    if (i < 0 || i >= COOP_MAXCHARS || cqrd_e[i] != e || p[0] < 285.0f || p[0] > 325.0f) return;   /* the big box only */
+    want = cqrd_x[i] > 325.0f ? 9 : cqrd_x[i] < 285.0f ? 10 : 0;
+    if (!want || (want == 9) == (safe[0] < 310.0f)) return;   /* nothing known, or the node is already on his way */
+    if (!cq19_node(want, 256u, q)) return;
+    if (lg++ < 40 || getenv("TT_VS_CQLOG")) tt_dbg("[CQRISKDIR] %08X '%s' in the river box at %.1f %.1f from x %.1f: node %d %.1f %.1f, not %.1f %.1f (%u)\n",
+        e, coop_nm(e), p[0], p[1], cqrd_x[i], want, q[0], q[1], safe[0], safe[1], ++cqrd_n);
+    memcpy(safe, q, sizeof q);
+}
+/* (CQWAKE, 2026-12-22) most of the soldiers standing still 5 s (Q20A: 554 lines as Rohan, 272 as Isengard) had a flag or a foe to go to
+ * and a sleeping brain: idle 0/1/2 (or 8/9/10 of the Uruk graph), or a foe within 28 u behind a corner, which the reorder below left
+ * out. Every 3 s such a man is woken (input 21 cleared, then 22 and 6, as CQXW) and sent: at the foe if he can see him, else on the
+ * march to where the foe stands (CQMARCH takes him round the wall), else to his flag, else to the nearest flag not his side's. A man
+ * standing on his flag with nobody near is left alone. Log [CQWAKE]; TT_VS_OLDCQWAKE=1: off */
+static int cqwk_on(void) { static int v = -1; if (v < 0) v = !getenv("TT_VS_OLDCQWAKE"); return v; }
+static int cqwk_go(uint32_t e, uint32_t c, int i, int sd, int pt, uint32_t foe, float d2, const float *p, uint32_t now)
+{
+    static uint32_t who[COOP_MAXCHARS], at[COOP_MAXCHARS]; static unsigned n, seen, hunt, flag, woke; static uint32_t lt;
+    uint32_t s0 = MEM32(c + 0x58u), st = MEM32(e + 0x408u); float q[3]; int was, ok = 0, j; const char *what;
+    if (i < 0 || i >= COOP_MAXCHARS || (MEM32(c) & 0x68000u) || (int32_t)MEM32(e + 0x2FCu) <= 0) return 0;
+    if (who[i] == e && now - at[i] < 3000u) return 1;
+    if (st >= 12u && st != 62u && st != 63u) return 0;   /* hurt, down or in a blow: not asleep */
+    if (pt >= 0 && pt < cq45_npoints() && cq29_d2(p, cq29_points[pt].p) < 64.0f && (!foe || d2 >= 784.0f)) return 0;
+    if (pt >= cq45_npoints()) pt = -1;
+    if (pt < 0) { float best = 1e20f; for (j = 0; j < cq45_npoints(); ++j) { float f = cq29_d2(p, cq29_points[j].p);
+        if (cq29_points[j].owner != (sd ? 1 : -1) && f < best) { best = f; pt = j; } } }
+    if ((!foe || d2 >= 3600.0f) && pt < 0) return 0;
+    who[i] = e; at[i] = now;
+    if (getenv("TT_VS_CQLOG") && coop_va_ok(MEM32(c + 0x50u), 0x180u) && MEM32(MEM32(c + 0x50u) + 0x170u) != 28u) sv_gdump25(c);   /* (research) a companion's body: its graph, once */
+    if (s0 <= 2u && coop_va_ok(MEM32(c + 0x50u), 0x180u) && MEM32(MEM32(c + 0x50u) + 0x170u) == 28u) {
+        uint32_t in22 = 22u, in6 = 6u;
+        MEM32(c + 0x30u) &= ~0x00200000u; MEM32(c + 0x38u) &= ~0x00200000u;
+        tt_gcall(0x00055C70u, c + 0x20u, 1, &in22); tt_gcall(0x00055C70u, c + 0x20u, 1, &in6); ++woke;
+    }
+    if (foe && d2 < 784.0f && cq14n_clear_melee(e, foe) && cq_engage(e, foe, now)) { what = "at the foe in sight"; ++seen; ok = 1; }
+    else {
+        if (foe && d2 < 3600.0f) { sv26_xyz26(foe, q); what = "to the foe behind the wall"; ++hunt; }
+        else { memcpy(q, cq29_points[pt].p, sizeof q); cq7h_route(e, pt, q); what = "to a flag"; ++flag; }
+        was = cqx_dir_calling; cqx_dir_calling = 1; ok = cq33_move(e, q); cqx_dir_calling = was;
+    }
+    if (++n <= 60u) tt_dbg("[CQWAKE] t %u side %d %08X at %.1f %.1f brain %u -> %u %s (foe %.1f, plan %d) ok %d\n", now, sd, e, p[0], p[1], s0, MEM32(c + 0x58u), what, foe ? sqrtf(d2) : -1.0f, pt, ok);
+    if (now - lt >= 30000u) { lt = now; tt_dbg("[CQWAKE] t %u sent %u: foe in sight %u, foe behind a wall %u, flag %u; brains woken %u\n", now, n, seen, hunt, flag, woke); }
+    return 1;
+}
+static void cq19_watch(uint32_t now)
+{
+    static struct {uint32_t e,t,retry; float p[3];} hist[COOP_MAXCHARS];
+    static uint32_t last,log,epoch;
+    int i,j,n=0,report;
+    if (!cq7h_on() || getenv("TT_VS_OLDCQ19B") || !cq29_enabled || vs_state!=0 || now-last<250u) return;
+    if (epoch!=cq44_start) {
+        epoch=cq44_start; memset(hist,0,sizeof hist); log=now;
+        tt_dbg("[CQ19B] Amon Hen route watch, excluded fall sites near 320 -103\n");
+    }
+    last=now; report=now-log>=5000u;
+    for (i=0;i<coop_nchars && i<COOP_MAXCHARS;++i) {
+        uint32_t e=coop_chars[i],c,foe; float p[3],d=1e20f; int sd,def,fl,pt;
+        cq19_idle[i]=cq19_route[i]=0;
+        sd=cq_soldier(e,0)?0:cq_soldier(e,1)?1:-1;
+        if (sd<0 || cq_party_actor(e) || coop_boss_kind(e)) {hist[i].e=0;continue;}
+        sv26_xyz26(e,p); c=MEM32(e+0x494u);
+        if (!coop_va_ok(c,0x240u)) continue;
+        if (cq19_risk(p)) {
+            float safe[3]; memcpy(safe,p,sizeof safe);
+            if (cq19_safe_spawn(safe)) {
+                if (cqrd_on()) cqrd_pick(i,e,p,safe);   /* (CQRISKDIR) out on the side he walks to */
+                if (cqrw_on() && cqrw_walk(e,i,p,safe,now)) { hist[i].e=0; continue; }   /* (CQRISKWALK) in the player's view: walks out */
+                cqgnd_put(e,safe); if (cqrw_on()) cqrw_mark(e,p); hist[i].e=0; continue; }
+        } else if (cqrd_on()) cqrd_seen_out(i,e,p);   /* (CQRISKDIR) */
+        foe=cq_nearest(e,sd,&d);
+        if (hist[i].e!=e || cq29_d2(hist[i].p,p)>=1 || (foe && d<100 && cq14n_clear_melee(e,foe))) {
+            memcpy(hist[i].p,p,sizeof p); hist[i].e=e; hist[i].t=now; hist[i].retry=now;
+        }
+        for (j=1;j<CQ7H_N;++j) {
+            const float *a=cq7h_node[j-1],*b=cq7h_node[j];
+            float dx=b[0]-a[0],dy=b[1]-a[1],x=p[0]-a[0],y=p[1]-a[1];
+            float u=(x*dx+y*dy)/(dx*dx+dy*dy+0.001f);
+            u=u<0?0:u>1?1:u; x-=u*dx;y-=u*dy;
+            if (x*x+y*y<625) {cq19_route[i]=1;break;}
+        }
+        if (now-hist[i].t<5000u) continue;
+        cq19_idle[i]=1; ++n; pt=cq2i_pick(e,sd,now,p,&def,&fl);
+        if (report) tt_dbg("[CQIDLE] e %08X side %d xyz %.1f %.1f %.1f order %08X target %08X plan %d ms %u st %u brain %u mode %u foe %.1f clear %d pm %d\n",e,sd,p[0],p[1],p[2],MEM32(c+8u),MEM32(c+0x98u),pt,now-hist[i].t,
+            MEM32(e+0x408u),MEM32(c+0x58u),MEM32(c+0xACu),foe?sqrtf(d):-1.0f,foe?cq14n_clear_melee(e,foe):0,(int)MEM32(e+0x2ECu));
+        if (cqwk_on() && cqwk_go(e,c,i,sd,pt,foe,d,p,now)) continue;   /* (CQWAKE) */
+        if (now-hist[i].retry>=6000u && (!foe || d>=100) && pt>=0 && pt<cq45_npoints()) {
+            float q[3]; int was=cqx_dir_calling,ok;
+            memcpy(q,cq29_points[pt].p,sizeof q); cq7h_route(e,pt,q);
+            cqx_dir_calling=1; ok=cq33_move(e,q); cqx_dir_calling=was; hist[i].retry=now;
+            tt_dbg("[CQ19B] reorder %08X point %c accepted %d\n",e,'A'+pt,ok);
+        }
+    }
+    if (report) { log=now; tt_dbg("[CQIDLE] total %d\n",n); }
+}
+/* (CQPATROL, 2026-12-21) "que no esten quietos cuando esten en el punto que vayan paseando sabes? y buscando enemigos": a soldier on
+ * his flag (the director's "on the flag, taking it") stood still up to 15 s. Now every 3.5-6.5 s he walks to another spot of the
+ * ring (2.5-6.5 u from the flag, inside its 8 u, on the floor, in sight, on the heroes' floor -- ZONA), and when the flag is his
+ * side's and a foe is within 30 u of the flag he goes at him (the director brings him back to the flag after). Log [CQPATROL]
+ * (first 60); TT_VS_OLDCQPATROL=1: off */
+static unsigned cqpat_walks, cqpat_hunts;
+static void cqpat_walk(uint32_t e, int k, int point, int sd, uint32_t now, const float *here, uint32_t *ord)
+{
+    static uint32_t pt[96], seed = 0x9E3779B9u; float r, a, h[3], top, bottom, fr, *fp = cq29_points[point].p; int tries;
+    uint32_t foe; float fd2;
+    if (k < 0 || k >= 96 || now - pt[k] < 3500u + (uint32_t)((e >> 4) % 4u) * 1000u) return;
+    pt[k] = now;
+    if (cq29_points[point].owner == (sd ? 1 : -1) && (foe = cq_nearest(e, sd, &fd2)) && fd2 < 900.0f) {
+        float q[3]; sv26_xyz26(foe, q);
+        if (cq29_d2(q, fp) < 900.0f && cq_engage(e, foe, now)) {
+            ++cqpat_hunts; *ord = now;
+            if (cqpat_hunts <= 60u || getenv("TT_VS_CQLOG")) tt_dbg("[CQPATROL] t %u side %d %08X on %c: goes at %08X %.1f u off (hunts %u)\n", now, sd, e, 'A' + point, foe, sqrtf(fd2), cqpat_hunts);
+            return;
+        }
+    }
+    for (tries = 0; tries < 4; ++tries) {
+        seed = seed * 1664525u + 1013904223u + e; a = (float)(seed >> 8) * (6.2831853f / 16777216.0f);
+        seed = seed * 1664525u + 1013904223u; r = 2.5f + (float)(seed >> 8) * (4.0f / 16777216.0f);
+        if (r > cq29_radius - 1.5f) r = cq29_radius - 1.5f;
+        h[0] = fp[0] + r * cosf(a); h[1] = fp[1] + r * sinf(a); top = fp[2] + 3.0f; bottom = fp[2] - 6.0f;
+        fr = vs_ray(h[0], h[1], top, h[0], h[1], bottom);
+        if (!(fr >= 0.0f && fr < 1.0f)) continue;
+        h[2] = top + (bottom - top) * fr + 0.05f;
+        if (vs_union_walk(h[0], h[1]) != 1 || fabsf(h[2] - fp[2]) > 1.6f || zona_reject(h[0], h[1], h[2])) continue;
+        if (vs_ray(here[0], here[1], here[2] + 1.0f, h[0], h[1], h[2] + 1.0f) < 0.97f) continue;
+        cqx_dir_calling = 1; cq33_move(e, h); cqx_dir_calling = 0; *ord = now; ++cqpat_walks;
+        if (cqpat_walks <= 60u || getenv("TT_VS_CQLOG")) tt_dbg("[CQPATROL] t %u side %d %08X on %c: walks to %.1f %.1f (walks %u)\n", now, sd, e, 'A' + point, h[0], h[1], cqpat_walks);
+        return;
+    }
+}
 static void cq_frame(uint32_t now)
 {
     cq12_lean_init();   /* (CQ12L) */
@@ -5327,6 +7509,7 @@ static void cq_frame(uint32_t now)
     float range, base[3];
     const char *s;
     if (!cq_on()) { cq29_ready = 0; initialized = 0; return; }
+    if (cq19u_on()) cq19u_select(now);
     if (getenv("TT_VS_CQFOEKILL") && cq29_ready && vs_state == 0) {   /* (C34T) test: fell an enemy every N s */
         static uint32_t c34_last, c34_t0; uint32_t every = (uint32_t)atoi(getenv("TT_VS_CQFOEKILL")) * 1000u;
         if (!c34_t0) c34_t0 = now;
@@ -5359,6 +7542,7 @@ static void cq_frame(uint32_t now)
     }
     cq48_safety(now);
     cq29_frame(now);   /* (B29) per-frame deaths, hold, respawn; capture at 1 Hz */
+    if (cq19_classes()) cq19_run(now);
     c7k_frame(now);   /* (C7C1) opt-in probe, before any 1 Hz early return */
     cq_unstick(now);   /* (C7T6) */
     {   /* (CQX)(CQXF) Amon Hen's soldiers start in the level's holding place under the map (z -212) and fall: every frame,
@@ -5372,18 +7556,76 @@ static void cq_frame(uint32_t now)
                 if (!(MEMF(e + 0xF8u) < -100.0f) || (int32_t)MEM32(e + 0x2FCu) <= 0) continue;
                 r = MEM32(e + 0x114u); sd = r == 3u ? 0 : (r == 2u || r == 23u) ? 1 : -1;
                 if (sd < 0 || !cql2_spot(sd, kf[sd]++, p)) continue;
+                if (!getenv("TT_VS_OLDCQ2B") && cq7h_on() && now - cq44_start > 15000u && MEMF(e + 0xF8u) > -150.0f) {   /* (CQ2B) a fall
+                    * in the match (the holding place is at z -212): 16-25+ a match (the log stops at 40) off the river path between B
+                    * and C (270-430, -100..-130, no pathmap there), standing or fighting, and every one went back to his base, 200 u
+                    * behind: the fight by the river lost its men. Now onto the path's nearest node (80 u at most), on ground; CQ2R's
+                    * base for a foe by a player stays. TT_VS_OLDCQ2B=1: the base */
+                    static int lgb; int j2, bj = -1; float bd = 6400.0f, fx = MEMF(e + 0xF0u), fy = MEMF(e + 0xF4u), g[3];
+                    for (j2 = 0; j2 < CQ7H_N; ++j2) { float dx = cq7h_node[j2][0] - fx, dy = cq7h_node[j2][1] - fy, dd = dx * dx + dy * dy; if (dd < bd && (cq7h_node[j2][0] != 0.0f || cq7h_node[j2][1] != 0.0f)) { bd = dd; bj = j2; } }
+                    if (bj >= 0) {
+                        memcpy(g, cq7h_node[bj], sizeof g); cqx_jit(e, g);
+                        if (cqx_ground_near(g)) {
+                            if (lgb++ < 80) tt_dbg("[CQ2B] t %u %08X side %d fell at %.1f %.1f %.1f -> node %d %.1f %.1f %.1f (%.0f u), not the base\n",
+                                now, e, sd, fx, fy, MEMF(e + 0xF8u), bj, g[0], g[1], g[2], sqrtf(bd));
+                            memcpy(p, g, sizeof g);
+                        }
+                    }
+                }
+                if (cq2_on() && !getenv("TT_VS_OLDCQ2R") && now - cq44_start > 5000u && cq2_actor_hostile(e) && cq2_player_d(p) < CQ2_SPAWN_MIN) {   /* (CQ2R) */
+                    float q2[3]; if (cqx_base_spawn(sd ? 1 : -1, q2)) memcpy(p, q2, sizeof q2); }
                 if (lgf++ < 40) tt_dbg("[CQXF] t %u %08X side %d under the map at %.1f %.1f %.1f -> its base %.1f %.1f %.1f\n",
                     now, e, sd, MEMF(e + 0xF0u), MEMF(e + 0xF4u), MEMF(e + 0xF8u), p[0], p[1], p[2]);
                 if (!getenv("TT_VS_OLDCQXF2")) {   /* (CQXF2) set as a hero is set (SetPosition and every copy) and his fall stopped:
                     * a Rohan soldier caught from z -212 by sv_put walked on at z -8.24 for two minutes, over ground down to -14,
                     * and went back onto that height after every put (+0x2B4 his fall speed, +0x2B0 what adds to it) */
-                    vs_set_position(e, p); MEMF(e + 0x2B0u) = 0.0f; MEMF(e + 0x2B4u) = 0.0f;
+                    cqgnd_put(e, p);
                 } else sv_put(e, p);
                 cq48_wake(e);
             }
         }
     }
+    cq19_watch(now);
+    cq2_watch(now); cq2m_frame(now); cq2u_frame(now); cq2_census(now);   /* (CQ2SP) (CQ2M) (CQ2U) (CQ2C) */
+    if (!getenv("TT_VS_OLDCQ19A") && now-cq19a.t>=10000u && cq29_enabled) {
+        tt_dbg("[CQNPCHIT] dt %u hits/damage I>R %u/%u R>I %u/%u I>P1 %u/%u R>P1 %u/%u deaths R/I %u/%u refunds %u/%u\n",
+            now-cq19a.t,cq19a.hits[0],cq19a.damage[0],cq19a.hits[1],cq19a.damage[1],
+            cq19a.hits[2],cq19a.damage[2],cq19a.hits[3],cq19a.damage[3],
+            cq19a.deaths[0],cq19a.deaths[1],cq19a.refunds[0],cq19a.refunds[1]);
+        tt_dbg("[CQREFUND] back R/I %d/%d, not given %u/%u\n", cqrf_given[0], cqrf_given[1], cqrf_cut[0], cqrf_cut[1]);
+        memset(&cq19a,0,sizeof cq19a); cq19a.t=now;
+    }
     if (cq29_enabled && cq29_winner) return;
+    ct_frame(now, 1);   /* (CQCONTACT) the blows under way */
+    cqth_frame(now);   /* (CQTHREAT) the foes at player 1 step in and swing, every frame */
+    cqaim_frame(now);   /* (CQAIM/CQSENSE, 2026-12-21) face the foe; turn on player 1 at hand */
+    cqd25_frame(now);   /* (CQDUEL, jefes25) and soldier at soldier, with attack tokens */
+    cqsi_frame(now);   /* (CQSTEPIN, jefes43) a soldier's own blow takes the missing step */
+    cqmr_frame(now);   /* (CQMARCH, jefes43) round the rock they run against */
+    cqv25_frame(now);   /* (CQVIA, jefes25) the stuck ones on their way again */
+    if (initialized && level == coop_level_n && cqx_dir_on() && !getenv("TT_VS_OLDCQFAST")) {
+        /* (CQFAST, 2026-12-21) "tienen muy poco tiempo de reaccion ... estan un poco atontados": the director (CQXD) thinks once a
+         * second, so a foe who walked up got an answer 0-1 s later, and a soldier whose foe died stood till the next second. Four
+         * times a second now: a soldier with no live foe within 12 u (or none at all), not swinging, turns on the nearest foe
+         * within 12 u he can see (cq14n_contact: soldiers, player 1 for the villains). cq_engage keeps its 0.5 s per soldier.
+         * Log [CQFAST] (first 60); TT_VS_OLDCQFAST=1: off */
+        static uint32_t cqf_t; static unsigned cqf_n;
+        if (now - cqf_t >= 250u) {
+            cqf_t = now;
+            for (i = 0; i < coop_nchars; ++i) {
+                uint32_t e = coop_chars[i], c, tg, foe; int sd = cq_soldier(e, 0) ? 0 : cq_soldier(e, 1) ? 1 : -1;
+                if (sd < 0 || cq_party_actor(e) || !cq_alive(e) || coop_is_lurtz(e) || coop_boss_kind(e) || e == cq13h_e[0] || e == cq13h_e[1]) continue;
+                c = MEM32(e + 0x494u);
+                if (!coop_va_ok(c, 0x240u) || MEM32(c + 4u) != e || (MEM32(c) & 0x68000u) || ords_blow(e, c, 0, now)) continue;
+                tg = MEM32(c + 0x98u);
+                if (tg >= 0x10000u && tg != e && cq_alive(tg) && cq_distance2(e, tg) < 144.0f) continue;   /* a fight at hand */
+                foe = cq14n_contact(e, sd);
+                if (!foe || foe == tg) continue;
+                if (cq_engage(e, foe, now) && (cqf_n++ < 60u || getenv("TT_VS_CQLOG")))
+                    tt_dbg("[CQFAST] t %u side %d %08X turns on %08X at %.1f u (was %08X; n %u)\n", now, sd, e, foe, sqrtf(cq_distance2(e, foe)), tg, cqf_n);
+            }
+        }
+    }
 
     if (!initialized || level != coop_level_n) {
         initialized = 1;
@@ -5412,9 +7654,17 @@ static void cq_frame(uint32_t now)
         }
     }
 
+    if (zona_on() && !cqx_dir_on()) {   /* (ZONA, 2026-12-21) the other maps' soldiers out of the heroes' floor: back (Amon Hen's in the director below) */
+        static uint32_t zt;
+        if (now - zt >= 100u) { zt = now; zona_learn_heroes();
+            for (i = 0; i < coop_nchars; ++i) { uint32_t e = coop_chars[i]; float zp[3];
+                if ((!cq_soldier(e, 0) && !cq_soldier(e, 1)) || cq_party_actor(e) || !cq_alive(e)) continue;
+                sv26_xyz26(e, zp); zona_guard(e, zp, now, "CQ"); } }
+    }
     if (cqx_dir_on()) {   /* (CQXD) Amon Hen CQX: the one director of the soldiers' marches (cq33_move ignores the others) */
         static struct { uint32_t e, t, ord, bad_since; float p[3]; int n; } st[96]; static int nst, lg; static unsigned lv = ~0u;
         int k, np = cq45_npoints();
+        zona_learn_heroes();   /* (ZONA) */
         if (np > CQ_MAXPTS) np = CQ_MAXPTS;
         if (lv != coop_level_n) { lv = coop_level_n; nst = 0; }
         for (i = 0; i < coop_nchars; ++i) {
@@ -5435,10 +7685,17 @@ static void cq_frame(uint32_t now)
             if (cq29_d2(here, st[k].p) > 2.25f || now - st[k].t > 60000u) { st[k].t = now; st[k].n = 0; memcpy(st[k].p, here, sizeof here); }
             c = MEM32(e + 0x494u);
             if (!coop_va_ok(c, 0x240u) || MEM32(c + 4u) != e) continue;
+            if (cq_alive(e)) {   /* (ZONA) out of the heroes' floor, under or over it: back where he stood; the third time, on his lane */
+                int zg = zona_guard(e, here, now, "CQ"); float zl[3];
+                if (zg == 2 && cqx_lane_spot(here, zl)) { tt_gcall(0x00053B30u, c, 0, NULL); cqx_reseat(e, zl); }
+                if (zg) { sv26_xyz26(e, here); memcpy(st[k].p, here, sizeof here); st[k].t = now; st[k].bad_since = 0; }
+            }
             if (cq7h_on()) {
                 float ground[3];
                 if (!vs_bad_npc_ground(here, (int32_t)(now - st[k].t) >= 3500)) st[k].bad_since = 0;
                 else if (!st[k].bad_since) st[k].bad_since = now | 1u;
+                else if (cqfl_on() && (int32_t)(now - st[k].bad_since) >= 1200 && cqfl_drop(e, here, sd, now)) { st[k].bad_since = 0; sv26_xyz26(e, here); }   /* (CQFLOAT) */
+                else if ((int32_t)(now - st[k].bad_since) >= 1800 && vs_ground_rescue(e, here)) { st[k].bad_since = 0; cqgnd_settle(e); sv26_xyz26(e, here); }   /* (SVGR; CQGND: its vs_set_position left him 1.2 u up) */
                 else if ((int32_t)(now - st[k].bad_since) >= 1800 && cqx_lane_spot(here, ground)) {
                     tt_gcall(0x00053B30u, c, 0, NULL);
                     cqx_reseat(e, ground);
@@ -5449,16 +7706,22 @@ static void cq_frame(uint32_t now)
                     st[k].t = now; st[k].ord = st[k].bad_since = 0; st[k].n = 0;
                 }
             }
+            int cq2i_p, cq2i_def = 0, cq2i_flank = 0;   /* (CQ2I) his squad's flag (-1 the hunt, -3 none: the old choice) */
+            cq2i_p = cq2i_pick(e, sd, now, here, &cq2i_def, &cq2i_flank);
+                if (!getenv("TT_VS_OLDCQ19A")) {
+                    uint32_t close=cq14n_contact(e,sd);
+                    if (close && close!=coop_first_char) { cq_engage(e,close,now); continue; }
+                }
             tg = MEM32(c + 0x98u);
-            if (tg >= 0x10000u && cq_alive(tg) && cq_distance2(e, tg) < 625.0f) { if (now - st[k].t < 6000u) continue; }   /* a fight on */
+            if (tg >= 0x10000u && cq_alive(tg) && cq_distance2(e, tg) < (cq2i_flank ? 64.0f : 625.0f)) { if (now - st[k].t < 6000u) continue; }   /* a fight on (CQ2I: one bound for another flag passes a fight 8 u off) */
             foe = cq_nearest(e, sd, &d2);
-            if (foe && d2 < 400.0f && cq14n_clear_melee(e, foe)) {
+            if (foe && d2 < (cq2i_flank ? 64.0f : getenv("TT_VS_OLDCQHUNT") ? 400.0f : 784.0f) && cq14n_clear_melee(e, foe)) {   /* (CQHUNT) 28 u, was 20 */
                 if (cq_engage(e, foe, now) && (lg++ < 80 || getenv("TT_VS_CQLOG")))
                     tt_dbg("[CQXD] t %u side %d %08X at %.1f %.1f fights %08X at %.1f u\n", now, sd, e, here[0], here[1], foe, sqrtf(d2));
                 if (now - st[k].t < 6000u) continue;
                 if (!getenv("TT_VS_OLDCQXK")) {   /* (CQXK) a foe at hand: never a march to the flag over the chase (it cancelled it in the
                      * same second); the chase stops 3-8 u short, so stuck 6 s: walk at him; stuck 14 s: a 2 u step at him */
-                    if (d2 > 9.0f && now - st[k].ord >= 2000u) {
+                    if (d2 > (getenv("TT_VS_OLDCQ2U") ? 9.0f : 20.25f) && now - st[k].ord >= 2000u) {   /* (CQ2U) 3-4.5 u is a blow's reach: no walk then */
                         float fp[3]; sv26_xyz26(foe, fp);
                         if (now - st[k].t >= 14000u) {
                             float dx = fp[0] - here[0], dy = fp[1] - here[1], l = sqrtf(dx * dx + dy * dy), h[3], top, bottom, fr;
@@ -5471,6 +7734,7 @@ static void cq_frame(uint32_t now)
                                 if (lg++ < 80 || getenv("TT_VS_CQLOG")) tt_dbg("[CQXK] t %u side %d %08X stuck at %.1f %.1f: step at %08X (%.1f u)\n", now, sd, e, here[0], here[1], foe, sqrtf(d2));
                             }
                         } else {
+                            if (!getenv("TT_VS_OLDCQ2U")) { float wx = fp[0] - here[0], wy = fp[1] - here[1], wl = sqrtf(wx * wx + wy * wy); if (wl > 2.5f) { fp[0] -= wx / wl * 2.0f; fp[1] -= wy / wl * 2.0f; } }   /* (CQ2U) to 2 u short of him, not into him */
                             cqx_dir_calling = 1; cq33_move(e, fp); cqx_dir_calling = 0;
                             if (lg++ < 80 || getenv("TT_VS_CQLOG")) tt_dbg("[CQXK] t %u side %d %08X stuck at %.1f %.1f: walks at %08X (%.1f u)\n", now, sd, e, here[0], here[1], foe, sqrtf(d2));
                         }
@@ -5479,8 +7743,15 @@ static void cq_frame(uint32_t now)
                     continue;
                 }
             }
+            if (cq2i_p > -3) point = cq2i_p;   /* (CQ2I) the squads: no CQ2S third, no CQXDEF half (the share-out holds the flags) */
+            else {
             if (sd) { for (j = 0; j < np; ++j) if (cq29_points[j].owner != 1) { point = j; break; } }
             else { for (j = np - 1; j >= 0; --j) if (cq29_points[j].owner != -1) { point = j; break; } }
+            if (point >= 0 && cq2_on() && !getenv("TT_VS_OLDCQ2S") && k % 3 == 2) {   /* (CQ2S) the whole army on the one next flag:
+                * a third goes on to the flag after it, so two fights for two flags and the map's three flags all seen to change */
+                int nx = point + (sd ? 1 : -1);
+                if (nx >= 0 && nx < np && cq29_points[nx].owner != (sd ? 1 : -1)) point = nx;
+            }
             if (!getenv("TT_VS_OLDCQXDEF")) {   /* (CQXDEF) nobody defended: a point of ours with foes on it still counted as ours, so all
                 * went on to the next one and met the whole enemy army on the way (11-14 uruks on A against 6-8); now half the
                 * army (and anyone within 120 u) turns back to the nearest point of ours under attack */
@@ -5491,17 +7762,30 @@ static void cq_frame(uint32_t now)
                     dd = cq29_d2(here, cq29_points[j].p);
                     if (dd < bd) { bd = dd; dp = j; }
                 }
-                if (dp >= 0 && dp != point && ((k & 1) || bd < 14400.0f
+                static uint32_t cq2q_held[96]; int cq2q_keep = 0;
+                if (dp < 0 && dkeep[k] > 0 && dkeep[k] - 1 < np && !getenv("TT_VS_OLDCQ2Q")) {   /* (CQ2Q) the foes on the point he
+                    * goes to defend come and go out of its ring, so the call went on and off: L6_L_cq_r4 had 382 changes of point in
+                    * 22 min, 41 there and back inside 20 s, one uruk ordered B, A, B, A every 2-3 s from 180 u off and never at
+                    * either. Now he keeps on to it 8 s after the last foe was seen there, while it is still ours */
+                    int kp = dkeep[k] - 1;
+                    if (cq29_points[kp].owner == own && kp != point && now - cq2q_held[k] < 8000u) { dp = kp; bd = cq29_d2(here, cq29_points[kp].p); cq2q_keep = 1; }
+                }
+                if (dp >= 0 && dp != point && (cq2q_keep || (k & 1) || bd < 14400.0f
                     || (dkeep[k] == dp + 1 && bd < 25600.0f && !getenv("TT_VS_OLDCQXDEF2")))) {   /* (CQXDEF2) one at 119-121 u went A, B, A, B
                     * every second: once on his way back, he keeps on to 160 u */
                     dkeep[k] = (signed char)(dp + 1);
+                    if (!cq2q_keep) cq2q_held[k] = now;   /* (CQ2Q) */
                     static int lgd;
                     if (lgd++ < 60 || getenv("TT_VS_CQLOG")) tt_dbg("[CQXDEF] t %u side %d %08X at %.1f %.1f: defends %c (%.0f u) instead of %c\n",
                         now, sd, e, here[0], here[1], 'A' + dp, sqrtf(bd), point < 0 ? '-' : 'A' + point);
                     point = dp;
                 } else dkeep[k] = 0;
             }
-            if (point >= 0 && cq29_in(e, point) && now - st[k].t < 15000u) continue;   /* on the flag, taking it */
+            }   /* (CQ2I) */
+            if (point >= 0 && cq29_in(e, point) && now - st[k].t < 15000u) {   /* on the flag, taking it */
+                if (!getenv("TT_VS_OLDCQPATROL")) cqpat_walk(e, k, point, sd, now, here, &st[k].ord);   /* (CQPATROL) */
+                continue;
+            }
             if (now - st[k].ord < 3000u && now - st[k].t < 4000u) continue;   /* ordered, and walking */
             if (getenv("TT_VS_CQXSLOW") && now - st[k].ord < (uint32_t)atoi(getenv("TT_VS_CQXSLOW"))) continue;   /* (test) fewer re-orders */
             if (point >= 0) {
@@ -5546,18 +7830,57 @@ static void cq_frame(uint32_t now)
                     tt_dbg("[CQXD2] t %u side %d %08X stuck at %.1f %.1f: hunts %08X %.1f u off\n", now, sd, e, here[0], here[1], foe, sqrtf(d2));
                 continue;
             }
-            if (now - st[k].t >= 4000u && ++st[k].n >= 3 && cq7h_on() && point >= 0) {   /* stuck 3 orders running: one node on, unseen */
+            int cq2z_need = 3;   /* (CQ2Z) a known trap: the same spot (8 u) put on toward the same node twice this match already. The logs:
+                * one soldier jumped 12 times from 225,-120 (L7_L_cq_r4), 22 of 24 men 5+ times (L6), the base pit at 557,-332 every match;
+                * the game walks them back onto the same spot, so they stood 12-30 s there each time. There: one stuck order is enough
+                * (still unseen, or the CQ2V wait in sight). TT_VS_OLDCQ2Z=1: 3 orders always */
+            if (point >= 0 && cq7h_on() && !getenv("TT_VS_OLDCQ2Z")) {
+                int z, zn = 0; for (j = 0; j < CQ7H_N; ++j) { float dd = cq29_d2(here, cq7h_node[j]); if (dd < cq29_d2(here, cq7h_node[zn])) zn = j; }
+                if (cq2z_ep == cq44_start) for (z = 0; z < CQ2Z_N; ++z)
+                    if (cq2z_trap[z].n >= 2 && cq2z_trap[z].from == zn && cq29_d2(here, cq2z_trap[z].p) < 64.0f) { cq2z_need = 1; break; }
+            }
+            if (now - st[k].t >= 4000u && ++st[k].n >= cq2z_need && cq7h_on() && point >= 0) {   /* stuck 3 orders running: one node on, unseen */
                 for (j = 0; j < CQ7H_N; ++j) { float dd = cq29_d2(here, cq7h_node[j]); if (dd < bn) { bn = dd; near = j; } }
                 if (near != cq7h_at[point]) {
                     float r2[3]; memcpy(r2, cq7h_node[near + (cq7h_at[point] > near ? 1 : -1)], sizeof r2);
                     memcpy(view, here, sizeof view); view[2] += 1.0f;
                     if (!sv26_seen(view)) { memcpy(view, r2, sizeof view); view[2] += 1.0f; }
-                    if (!sv26_seen(view) || (now - st[k].t >= (getenv("TT_VS_OLDCQXZ2") ? 40000u : getenv("TT_CQXZS") ? (uint32_t)atoi(getenv("TT_CQXZS")) : 12000u) && !getenv("TT_VS_OLDCQXZ"))) {   /* (CQXZ) 40 s stuck: even in sight. (CQXZ2) 12 s: there every order dies at once (no path from that spot), it never walks out */
+                    uint32_t zs = getenv("TT_VS_OLDCQXZ2") ? 40000u : getenv("TT_CQXZS") ? (uint32_t)atoi(getenv("TT_CQXZS")) : 12000u;
+                    if (!getenv("TT_VS_OLDCQ2V") && zs < 30000u && coop_va_ok(coop_first_char, 0x500u)) {   /* (CQ2V) a jump in sight by player 1:
+                        * 107-289 "put a node on" a match (L6_L_cq_r4 289), 12 s stuck in sight was enough, so men vanished and came out
+                        * 20 u on before his eyes. Within 35 u of him (here or the node): 30 s first. TT_VS_OLDCQ2V=1: 12 s */
+                        float px = MEMF(coop_first_char + 0xF0), py = MEMF(coop_first_char + 0xF4), ax = here[0] - px, ay = here[1] - py, bx = r2[0] - px, by = r2[1] - py;
+                        if (ax * ax + ay * ay < 1225.0f || bx * bx + by * by < 1225.0f) zs = 30000u;
+                    }
+                    int cq2a_near = cq2_on() && !getenv("TT_VS_OLDCQ2A") && cq2_actor_hostile(e) && cq2_player_d(r2) < CQ2_RESEAT_MIN;
+                    if (cq2a_near) {   /* (CQ2A) the jump landed a foe 15-27 u from a player, unseen (node 12 -> 11, 66 u, at 411,-118:
+                        * L4/L7/L8_L_cq_r4 each), so he turned round and an uruk stood there; and CQ2X now sends any such jump back to
+                        * the base. Not while the node is within 40 u of a player: he waits stuck (TT_VS_OLDCQ2A=1: as before) */
+                        static uint32_t cq2a_t[96]; static int cq2a_lg;
+                        if (now - cq2a_t[k] > 10000u && (cq2a_lg++ < 40 || getenv("TT_VS_CQLOG"))) { cq2a_t[k] = now;
+                            tt_dbg("[CQ2A] t %u side %d %08X stuck at %.1f %.1f: no jump to %.1f %.1f, %.1f u from a player\n", now, sd, e, here[0], here[1], r2[0], r2[1], cq2_player_d(r2)); }
+                        float hp[3]; static uint32_t hop_t[96]; static unsigned hop_n, hop_no;
+                        if (cqhop_on() && now - hop_t[k] >= 4000u) {   /* (CQHOP) not left there */
+                            hop_t[k] = now;
+                            if (!cqhop_spot(here, r2, now - st[k].t, hp)) ++hop_no;
+                            else {
+                                tt_gcall(0x00053B30u, c, 0, NULL);
+                                cqx_reseat(e, hp);
+                                if (!getenv("TT_VS_OLDCQ2A")) { int z; for (z = 0; z < cq2_ntr; ++z) if (cq2_tr[z].e == e) { memcpy(cq2_tr[z].p, hp, sizeof hp); break; } }
+                                if (++hop_n <= 60u || hop_n % 20u == 0) tt_dbg("[CQHOP] t %u side %d %08X stuck %u ms at %.1f %.1f %.1f, node held by a player: %.1f u on to %.1f %.1f %.1f (n %u, no spot %u)\n",
+                                    now, sd, e, now - st[k].t, here[0], here[1], here[2], sqrtf(cq29_d2(here, hp)), hp[0], hp[1], hp[2], hop_n, hop_no);
+                                st[k].n = 0; st[k].t = now; memcpy(st[k].p, hp, sizeof hp); memcpy(here, hp, sizeof hp);
+                                memcpy(q, cq29_points[point].p, sizeof q); cq7h_route(e, point, q);
+                            }
+                        }
+                    }
+                    if (!cq2a_near && (!sv26_seen(view) || (now - st[k].t >= zs && !getenv("TT_VS_OLDCQXZ")))) {   /* (CQXZ) 40 s stuck: even in sight. (CQXZ2) 12 s: there every order dies at once (no path from that spot), it never walks out */
                         const char *why = ""; int got = -1;
                         cqx_jit(e, r2);
                         int ok = cqx_ground_near(r2);
+                            if (ok && !getenv("TT_VS_OLDCQ19B") && !sv_pm_walk25(MEM32(e+0x2ECu),r2[0],r2[1])) ok=0;
                         if (!ok && !getenv("TT_VS_OLDC33A")) {   /* (C33A) */
-                            got = cqx_rescue_spot(near, cq7h_at[point], r2, &why);
+                            got = cqx_rescue_spot(e,near, cq7h_at[point], r2, &why);
                             if (got < 0) { static uint32_t fl[96]; if (now - fl[k] > 10000u) { fl[k] = now;
                                 tt_dbg("[C33A] t %u side %d %08X stuck at %.1f %.1f (near %d goal %d): no ground for a rescue (%s)\n", now, sd, e, here[0], here[1], near, cq7h_at[point], why);
                                 { static int dumped; int nj = near + (cq7h_at[point] > near ? 1 : -1); if (dumped < 6 && nj >= 0 && nj < CQ7H_N) { ++dumped;
@@ -5567,8 +7890,22 @@ static void cq_frame(uint32_t now)
                         if (got >= 0) {
                             tt_gcall(0x00053B30u, c, 0, NULL);
                             cqx_reseat(e, r2);   /* (CQXJ) */
+                            if (!getenv("TT_VS_OLDCQ2A")) { int z; for (z = 0; z < cq2_ntr; ++z) if (cq2_tr[z].e == e) { memcpy(cq2_tr[z].p, r2, sizeof r2); break; } }   /* (CQ2A) our own jump: not one for CQ2X to send back to the base */
                             if (lg++ < 80 || getenv("TT_VS_CQLOG")) tt_dbg("[CQXD] t %u side %d %08X stuck at %.1f %.1f: put a node on to %.1f %.1f (point %c)\n",
                                 now, sd, e, here[0], here[1], r2[0], r2[1], 'A' + point);
+                            if (!getenv("TT_VS_OLDCQ2Z")) {   /* (CQ2Z) remember the spot */
+                                int z, slot = -1, old = 0;
+                                if (cq2z_ep != cq44_start) { memset(cq2z_trap, 0, sizeof cq2z_trap); cq2z_ep = cq44_start; }
+                                for (z = 0; z < CQ2Z_N; ++z) {
+                                    if (cq2z_trap[z].n && cq2z_trap[z].from == near && cq29_d2(here, cq2z_trap[z].p) < 64.0f) { slot = z; break; }
+                                    if (!cq2z_trap[z].n || cq2z_trap[z].t < cq2z_trap[old].t) old = z;
+                                }
+                                if (slot < 0) { slot = old; memcpy(cq2z_trap[slot].p, here, sizeof cq2z_trap[slot].p); cq2z_trap[slot].from = near; cq2z_trap[slot].n = 0; }
+                                if (cq2z_trap[slot].n < 255) ++cq2z_trap[slot].n;
+                                cq2z_trap[slot].t = now;
+                                if (cq2z_trap[slot].n == 2) tt_dbg("[CQ2Z] t %u trap at %.1f %.1f (node %d): next one stuck there goes on at the first stuck order\n",
+                                    now, here[0], here[1], near);
+                            }
                             st[k].n = 0; st[k].t = now; memcpy(st[k].p, r2, sizeof r2); memcpy(here, r2, sizeof r2);
                             memcpy(q, cq29_points[point].p, sizeof q); cq7h_route(e, point, q);
                         }
@@ -5666,13 +8003,18 @@ static void cq_frame(uint32_t now)
     ticked = 1;
 
     cq44_recycle(now);
+    g8_frame(now);   /* (G8C, G8R) versus_g8.inc */
     cq_hole_admit_troll();
     cq33_frame(now, reinf_ms);   /* B33, after B29 death ledger, before battle orders */
     cqd_frame(now);   /* (C7H3) */
+    cq10p3_frame(now);   /* (CQ10P3) soldiers shut in a pocket of the walking graph */
     cqs_frame(now);   /* (C7H4) */
     if (cq29_enabled && cq33_ready && cql2_level != coop_level_n && !getenv("TT_VS_CQNOARMYBASE")) {   /* (C7L2) */
         cql2_level = coop_level_n; cql2_place(now);
+    } else if (cq29_enabled && cq33_ready && !getenv("TT_VS_CQNOARMYBASE")) {
+        cql2_retry(now);   /* (A9SP) the same level's leftovers, bounded */
     }
+    if (cq29_enabled && cq33_ready) a9op_open(now);   /* (A9OP) Amon Hen opening, once per level, after the army/roster are placed */
 
     /* Optional (TT_VS_CQKEEPOBJ=1): keep the elves (side 23, 'ElvenWarriorObj*') topped up.
      * Off by default: the Eye came from a Fellowship companion of type 2
@@ -5697,12 +8039,14 @@ static void cq_frame(uint32_t now)
             if (cq_party_actor(e)) continue;
             ++standing[side];
             if (!cqw_held(e, now)) {
-                uint32_t rival = cq14n_contact(e, side);
+                uint32_t rival = cqd25_rival(e);   /* (CQDUEL) the duel's rival first, so the two never pull him two ways */
+                if (!rival) rival = cq14n_contact(e, side);
                 if (rival) {
                     int accepted = cq_engage(e, rival, now);
                     ordered[side] += accepted;
                     if (accepted && getenv("TT_VS_CQLOG")) tt_dbg("[CQ14N] t %u side %d actor %08X melee %08X distance %.2f\n",
                         now, side, e, rival, sqrtf(cq_distance2(e, rival)));
+                    if ((getenv("TT_VS_OLDCQ19A") || cq_distance2(e,rival)<42.25f) && !cqd25_owns(e)) a10cm_swing(e, rival, i, side, now);   /* (A10CM) in contact but not swinging */
                     continue;
                 }
             }
@@ -5757,6 +8101,10 @@ static void cq_frame(uint32_t now)
                     if (sv26_seen(from) || !sv26_ground26(p, 6.0f, 18.0f)) { ++reinf_k; continue; }
                     memcpy(view, p, sizeof view); view[2] += 0.5f;
                     if (!(sv26_distance(view, 0) >= 30.0f) || sv26_seen(view)) { ++reinf_k; continue; }
+                } else if (!a9sp_place_ok("cq_frame", now, e, side, 6.0f, 18.0f, p)) {
+                    /* (A9SP) legacy (non-simple) CQ: this grid point around the base was never
+                     * checked at all before; same final gate as the other five sites. */
+                    ++reinf_k; continue;
                 }
                 sv_put(e, p);
                 if (cq44_simple() && getenv("TT_VS_CQLOG")) {
@@ -5774,6 +8122,7 @@ static void cq_frame(uint32_t now)
                 last_reinf = now;
                 ++reinf_k;
                 ++reinforcements;
+                g2v_note(e, p, side);
                 tt_dbg("[CQ] reinforcement e %08X from %.1f %.1f %.1f to %.1f %.1f %.1f front %c\n",
                        e, from[0], from[1], from[2], p[0], p[1], p[2],
                        cq29_enabled && cq29_front(-1) >= 0 ? 'A' + cq29_front(-1) : '-');
@@ -5875,14 +8224,26 @@ static void cq9_sync(void)   /* a new match: all afresh */
     cq9_t0 = cq29_tickets[0] > cq29_tickets[1] ? cq29_tickets[0] : cq29_tickets[1];
     cq9_streak = cq9_dom_side = cq9_dom_said = cq9_none_on = 0; cq9_dom_t = cq9_none_t = 0;
     memset(cq9_cont, 0, sizeof cq9_cont); memset(cq9_def_t, 0, sizeof cq9_def_t);
+    cqrf_given[0] = cqrf_given[1] = 0; cqrf_cut[0] = cqrf_cut[1] = 0;
 }
+/* (CQREFUND, 2026-12-22) some 40 rewards give tickets back, nearly all to player 1's side: in Q21A as Isengard 65 men
+ * died and 110 tickets came back, so its count stood at 290 of 300 after 15 minutes. Each side now gets back at most half of all it has
+ * lost. TT_VS_OLDCQREFUND=1: as before */
+static int cqrf_on(void) { static int v = -1; if (v < 0) { v = !getenv("TT_VS_OLDCQREFUND"); tt_dbg("[CQREFUND] %s\n", v ? "on: at most half of the losses comes back" : "off (TT_VS_OLDCQREFUND=1)"); } return v; }
 static int cq9_add(int side, int n)   /* tickets given, never past the start */
 {
     int room;
+    if (cqrf_on() && side >= 0 && side <= 1 && n > 0) {
+        cq9_sync();
+        room = (cq9_t0 - cq29_tickets[side] + cqrf_given[side]) / 2 - cqrf_given[side];
+        if (room < 0) room = 0;
+        if (n > room) { cqrf_cut[side] += (unsigned)(n - room); n = room; }
+    }
     if (side < 0 || side > 1 || n <= 0 || cq29_tickets[side] <= 0) return 0;
     room = cq9_t0 - cq29_tickets[side]; if (room < 0) room = 0;
     if (n > room) n = room;
-    cq29_tickets[side] += n;
+    if (!getenv("TT_VS_OLDCQ19A")) cq19a.refunds[side]+=(unsigned)n;
+    cq29_tickets[side] += n; cqrf_given[side] += n;
     return n;
 }
 static void cq9_kill(uint32_t now)
@@ -5944,9 +8305,8 @@ static void cq9o_frame(uint32_t now)
     if (getenv("TT_VS_CQLOG")) tt_dbg("[CQ9O] dawn t %u tickets %d vs %d start %d: +%d healed %d enemies hurt %d\n", now - cq44_start, my, their, cq9_t0, add, healed, hurt);
 }
 /* (CQ9P) the spawn screen: where player 1 comes back */
-static uint32_t cq9p_epoch; static int cq9p_pick = -1;
 static int cq9p_on(void) { return !getenv("TT_VS_OLDCQ9P") && cq43_solo() && cq44_simple() && !getenv("TT_VS_CQNOPOSTSPAWN"); }
-static int cq9p_down(void) { return coop_down[0] || vs_fell[0]; }
+static int cq9p_down(void) { return cq19_menu || coop_down[0] || vs_fell[0]; }
 static int cq9p_get(void)
 {
     if (!cq9p_on() || cq9p_epoch != cq44_start) return -1;
@@ -5964,22 +8324,27 @@ static void cq9p_frame(uint32_t now)
     if (!cq9p_on()) return;
     if (cq9p_epoch != cq44_start) { cq9p_epoch = cq44_start; cq9p_pick = -1; prev = 0xFFFFFFFFu; }
     if (!cq9p_down() || cq29_winner || vs_state != 0) { prev = 0xFFFFFFFFu; return; }
-    if (cq9p_get() != cq9p_pick) cq9p_pick = -1;   /* (the point lost meanwhile) */
-    press = vs_respawn_buttons(cq_spawn_menu_on() ? &cq_spawn_buttons : &prev);
-    if (cq_spawn_menu_on() && (press & 16u)) cq_spawn_confirmed = 1;
-    if (cq_spawn_menu_on() && (press & 3u)) {
+    if (cq9p_get() != cq9p_pick) cq9p_pick = cq19_hero()?-2:-1;   /* (the point lost meanwhile) */
+    press = vs_respawn_buttons(cq19_menu_on() ? &cq_spawn_buttons : &prev);
+    if (cq19_menu_on() && (press & 16u)) cq_spawn_confirmed = 1;
+    if (cq19_menu!=1 && cq19_menu_on() && (press & 3u)) {
         extern int tt_vs_no_ranged(void);
-        int available[3], nclass = 1, index = 0;
-        available[0] = 0;
-        if (!tt_vs_no_ranged()) available[nclass++] = 1;
+        int available[4], nclass = 1, index = 0;
+        if (cq19_classes()) {
+            available[0]=0; available[nclass++]=3; available[nclass++]=1;
+        } else {
+        available[0] = cq3_cls() == 1 ? 1 : 0;   /* (CQ3) the menu's class is the body: no switching it here, only to the hero */
+        if (!tt_vs_no_ranged() && cq3_cls() < 0) available[nclass++] = 1;
+        }
         if (cq_merit >= 5 && cq_asc_on()) available[nclass++] = 2;
         for (i = 0; i < nclass; ++i) if (available[i] == cq_spawn_class) index = i;
         cq_spawn_class = available[(index + ((press & 2u) ? 1 : nclass - 1)) % nclass];
+        if (cq19_classes()) tt_dbg("[CQCLASS] pick %d (0 sword 3 pike 1 bow 2 hero)\n",cq_spawn_class);
     }
     if (!(press & 12u)) return;
     own = cq_player_villain() ? -1 : 1;
-    opt[n++] = -1; opt[n++] = -2;
-    if (cq9t_ok()) opt[n++] = -3;   /* (CQ9T) */
+    if (!cq19_hero()) opt[n++] = -1; opt[n++] = -2;
+    if (!cq19_hero() && cq9t_ok()) opt[n++] = -3;   /* (CQ9T) */
     for (i = 0; i < cq45_npoints() && i < CQ_MAXPTS; ++i) if (cq29_points[i].owner == own) opt[n++] = i;
     for (i = 0; i < n; ++i) if (opt[i] == cq9p_pick) cur = i;
     cur = (press & 8u) ? (cur + 1) % n : (cur + n - 1) % n;
@@ -5990,6 +8355,20 @@ static void cq9p_hud(uint32_t tmpl)
 {
     extern uint32_t xbox_ContiguousAlloc(uint32_t size, uint32_t alignment);
     static uint32_t el; char t[96], w[24]; int pk; uint32_t now = coop_now(), left = 0;
+    if (cq19u_on() && !cq9p_down() && (cq19_offer || cq19u_loading_bow()) && coop_va_ok(tmpl,0xDCu)) {
+        const char *hint=cq19_offer?tt_mode_text("BECOME A HERO? R3 YES","QUIERES SER HEROE? R3 SI"):"";
+        if (!el) el=xbox_ContiguousAlloc(0xDCu,16u);
+        snprintf(t,sizeof t,"%s%s%s",hint,cq19_offer && cq19u_loading_bow()?" / ":"",
+                 cq19u_loading_bow()?tt_mode_text("RELOADING","RECARGANDO"):"");
+        cq19u_hint(5,0xFF80FFFFu,t);
+        return;
+    }
+    if (cq19_offer && !cq9p_down() && !cq29_winner && vs_state==0 && coop_va_ok(tmpl,0xDCu)) {
+        if (!el) el=xbox_ContiguousAlloc(0xDCu,16u);
+        if (el) cq_hud_text(el,tmpl,80,184,480,26,0xFF80FFFFu,
+            tt_mode_text("BECOME A HERO? R3 YES / KEEP PLAYING TO SAVE","QUIERES SER HEROE? R3 SI / SIGUE PARA GUARDAR"));
+        return;
+    }
     if (!cq9p_on() || cq9p_epoch != cq44_start || !cq9p_down() || cq29_winner || vs_state != 0 || !coop_va_ok(tmpl, 0xDCu)) return;
     if (!el) el = xbox_ContiguousAlloc(0xDCu, 16u);
     if (!el) return;
@@ -5997,24 +8376,31 @@ static void cq9p_hud(uint32_t tmpl)
     if (pk >= 0) snprintf(w, sizeof w, "%c", 'A' + pk);
     else snprintf(w, sizeof w, "%s", pk == -3 ? tt_mode_text("THE BANNER", "EL ESTANDARTE") : pk == -2 ? tt_mode_text("BASE", "LA BASE") : tt_mode_text("THE FRONT", "EL FRENTE"));   /* (CQ9T) */
     if (coop_down[0] && (int32_t)(now - coop_down_t[0]) >= 0) {
-        uint32_t wait = cq_spawn_menu_on() ? 9000u : 5000u;
+        uint32_t wait = cq19_menu_on() ? 9000u : 5000u;
         uint32_t age = now - coop_down_t[0];
         if (age < wait) left = (wait - age + 999u) / 1000u;
     }
-    if (cq_spawn_menu_on()) {
+    if (cq19_menu_on()) {
         static uint32_t detail;
         const char *role = cq_spawn_class == 2 ? tt_mode_text("HERO", "HEROE")
-            : cq_spawn_class == 1 ? tt_mode_text("ARCHER", "ARQUERO") : tt_mode_text("SOLDIER", "SOLDADO");
+            : cq_spawn_class == 1 ? tt_mode_text("ARCHER", "ARQUERO") : cq3_cls() == 2 ? tt_mode_text("PIKEMAN", "LANCERO") : tt_mode_text("SOLDIER", "SOLDADO");
+        if (cq19_classes() && cq_spawn_class!=2)
+            role=cq_spawn_class==1?tt_mode_text("ARCHER","ARQUERO"):cq_spawn_class==3?tt_mode_text("PIKE","PICAS"):tt_mode_text("SWORD","ESPADA");
         if (!detail) detail = xbox_ContiguousAlloc(0xDCu, 16u);
         if (detail) {
             snprintf(t, sizeof t, tt_mode_text("%d TEAM TICKETS | HERO %d/5 MERIT", "%d VIDAS DEL EQUIPO | HEROE %d/5 MERITO"),
                 cq29_tickets[cq_player_villain()], cq_merit);
-            cq_hud_text(detail, tmpl, 80, 265, 480, 32, 0xFFFFFFFFu, t);
+            cq_hud_text(detail, tmpl, 80, cq19u_on()?262:265, 480, 32, 0xFFFFFFFFu, t);
         }
+        { static uint32_t cls_el; const char *cl = cqb_class_line();   /* (CQCLASS) what the class does */
+          if (cl && !cls_el) cls_el = xbox_ContiguousAlloc(0xDCu, 16u);
+          if (cl && cls_el) cq_hud_text(cls_el, tmpl, 60, cq19u_on()?228:233, 520, 32, cq19_classes() && !cq19_body(cq_spawn_class,NULL)?0xFF909090u:0xFF80FFFFu, cl); }
+        if (cq19_menu) snprintf(t,sizeof t,"^v %s | <> %s | X OK",role,w);
+        else
         snprintf(t, sizeof t, "^v %s | <> %s | X (%us)", role, w, left);
     } else if (left) snprintf(t, sizeof t, tt_mode_text("RESPAWN AT %s (%u)  D-PAD", "REAPARECER EN %s (%u)  CRUCETA"), w, left);
     else snprintf(t, sizeof t, tt_mode_text("RESPAWN AT %s  D-PAD", "REAPARECER EN %s  CRUCETA"), w);
-    cq_hud_text(el, tmpl, 120, 300, 400, 32, 0xFF40C0FFu, t);   /* (gold, ABGR) */
+    cq_hud_text(el, tmpl, cq19u_on() && getenv("TT_VS_CQDEBUG")?76:120, 300, 400, 32, 0xFF40C0FFu, t);   /* (gold, ABGR) */
 }
 /* (CQ9Z) where a blow on player 1 came from: a red mark at the side of the screen, the foe out of sight */
 static int cq9z_on(void) { return cq43_solo() && !getenv("TT_VS_OLDCQ9Z"); }
@@ -6241,7 +8627,10 @@ static void cq10d_draw(uint32_t tmpl)
     if (!el2) el2 = xbox_ContiguousAlloc(0xDCu, 16u);
     if (el2) {
         snprintf(t, sizeof t, tt_mode_text("PENNANT %u", "PENDON %u"), left / 1000u + 1u);
-        cq_hud_wtext(el2, tmpl, 262, 204, 116, 24, cq10d_state == CQ10D_CARRIED ? 0xFF40FF80u : 0xFF40C0FFu, t);
+        cqhl_fixing = 1;   /* (CQHL) a fixed banner */
+        if (cq19u_on()) cq19u_hint(2,0xFF40FF80u,t);
+        else cq_hud_wtext(el2, tmpl, 262, 204, 116, 24, cq10d_state == CQ10D_CARRIED ? 0xFF40FF80u : 0xFF40C0FFu, t);
+        cqhl_fixing = 0;
     }
     if (cq10d_state == CQ10D_CARRIED) {
         g = cq10d_goal(MEMF(p1 + 0xF0), MEMF(p1 + 0xF4), NULL);
@@ -6505,8 +8894,12 @@ static void cq10e_draw(uint32_t tmpl)
     if (!el2) el2 = xbox_ContiguousAlloc(0xDCu, 16u);
     if (el2) {
         snprintf(t, sizeof t, tt_mode_text("MESSENGER %c %u", "MENSAJERO %c %u"), 'A' + g, left / 1000u + 1u);
+        cqhl_fixing = 1;   /* (CQHL) a fixed banner */
+        if (cq19u_on()) cq19u_hint(2,0xFF40FF80u,t);
+        else
         if (getenv("TT_VS_OLDFIN6")) cq_hud_wtext(el2, tmpl, 252, 228, 136, 24, 0xFF40FF80u, t);
         else cq_hud_wtext(el2, tmpl, 236, 228, 168, 24, 0xFF40FF80u, t);   /* (FIN6) wide enough for MENSAJERO B 91 */   /* (green) */
+        cqhl_fixing = 0;
     }
     if (!el) el = xbox_ContiguousAlloc(0xDCu, 16u);
     if (!el) return;
@@ -6780,7 +9173,7 @@ static void cq9y_drop(uint32_t e)
     if (!cq9y_on() || cq29_winner || vs_state != 0 || !coop_va_ok(e, 0x500u)) return;
     cq9y_sync();
     for (k = 0; k < CQ9Y_N; k++) {
-        if (!cq9y_t[k] || now - cq9y_t[k] >= CQ9Y_LIFE) { slot = k; break; }
+        if (!cq9y_t[k] || droplife_over(now, cq9y_t[k], CQ9Y_LIFE)) { slot = k; break; }   /* (DROPLIFE) */
         if (slot < 0 || now - cq9y_t[k] > oldest) { oldest = now - cq9y_t[k]; slot = k; }
     }
     if (slot < 0) return;
@@ -6796,7 +9189,7 @@ static void cq9y_frame(uint32_t now)
     for (k = 0; k < CQ9Y_N; k++) {
         float dx, dy, dz;
         if (!cq9y_t[k]) continue;
-        if (now - cq9y_t[k] >= CQ9Y_LIFE) { cq9y_t[k] = 0; continue; }
+        if (droplife_over(now, cq9y_t[k], CQ9Y_LIFE)) { cq9y_t[k] = 0; continue; }
         if (p1 >= 0x10000u && coop_va_ok(p1, 0x500u) && !coop_down[0] && !vs_fell[0] && cq_alive(p1)) {
             dx = MEMF(p1 + 0xF0) - cq9y_p[k][0]; dy = MEMF(p1 + 0xF4) - cq9y_p[k][1]; dz = MEMF(p1 + 0xF8) - cq9y_p[k][2];
             if (dx * dx + dy * dy <= 6.25f && dz * dz <= 9.0f) {
@@ -6865,6 +9258,8 @@ static void cq9x_mark(uint32_t now)
     if (!cq9x_on() || cq29_winner || vs_state != 0 || cq9x_live(now)) return;
     if (cq_match_ms() > now - cq44_start && cq_match_ms() - (now - cq44_start) < 31000u) return;   /* (not with the clock nearly out) */
     cq9x_until = now + 30000u; cq9x_epoch = cq44_start; cq9x_paid = 0; ++cq9x_n;
+    if (cq19u_on()) cq19u_push(tt_mode_text("WANTED! SURVIVE 30 S","BUSCADO! AGUANTA 30 S"),2600u,0,0xFF3030FFu,1);
+    else
     vs_notice_post(tt_mode_text("WANTED! A PRICE ON YOUR HEAD: LIVE 30 S", "BUSCADO! HAY PRECIO POR TU CABEZA: AGUANTA 30 S"), 2600u, 1, 0xFF3030FFu, 1);   /* (red) */
     if (getenv("TT_VS_CQLOG")) tt_dbg("[CQ9X] wanted t %u n %d\n", now - cq44_start, cq9x_n);
 }
@@ -6896,11 +9291,14 @@ static void cq9x_draw(uint32_t tmpl)
     extern uint32_t xbox_ContiguousAlloc(uint32_t size, uint32_t alignment); extern int tt_split_on_now(void);
     static uint32_t el;
     uint32_t now = coop_now(); char t[48];
+    if (cq19u_on()) return; /* single warning, no duplicate over the boss */
     if (!cq9x_live(now) || cq29_winner || vs_state != 0 || tt_split_on_now() || !coop_va_ok(tmpl, 0xDCu)) return;
     if (!el) el = xbox_ContiguousAlloc(0xDCu, 16u);
     if (!el) return;
     snprintf(t, sizeof t, tt_mode_text("WANTED %u", "BUSCADO %u"), (cq9x_until - now) / 1000u + 1u);
+    cqhl_fixing = 1;   /* (CQHL) a fixed banner */
     cq_hud_wtext(el, tmpl, 262, cq6s_on() ? 148 : 120, 250, 32, (now / 300u) & 1u ? 0xFF3030FFu : 0xFF40A0FFu, t);   /* (red / orange) */
+    cqhl_fixing = 0;
 }
 /* (CQ9W) the forge: the middle point of three or more; its holder hits 20 % harder */
 static int cq9w_on(void) { return cq43_solo() && cq44_simple() && cq45_npoints() >= 3 && !getenv("TT_VS_OLDCQ9W"); }
@@ -6946,6 +9344,7 @@ static void cq9w_frame(uint32_t now)
 }
 static void cq9w_draw(uint32_t tmpl)
 {
+    if (cq19u_on()) return; /* ownership changes already have a notice */
     extern uint32_t xbox_ContiguousAlloc(uint32_t size, uint32_t alignment); extern void xbox_PresentMap(float m[5]);
     extern int tt_split_on_now(void);
     static uint32_t el;
@@ -6964,13 +9363,28 @@ static void cq9w_draw(uint32_t tmpl)
 }
 /* (CQ9V) overtime: time up, player 1's side not winning, he on a point not his -- it goes on while he holds there */
 static int cq9v_on(void) { return cq43_solo() && cq44_simple() && !getenv("TT_VS_OLDCQ9V"); }
+/* (CQTIMEWIN, jefes43) time up: the side with more reinforcements wins, the flags break a tie. It was the flags first: an Isengard
+ * with 82 left beat a Rohan with 227 (Q20A, 4 flags to 3), and nobody had said so. The overtime then: only behind by 40 or fewer,
+ * and taking that very point wins the match. TT_VS_OLDCQTIMEWIN=1: as before. Log [CQTIMEWIN] */
+static uint32_t cqtw_won;   /* the match (cq44_start) player 1 took in overtime */
+static int cqtw_on(void) { return !getenv("TT_VS_OLDCQTIMEWIN"); }
+static int cqtw_winner(int h, int v)
+{
+    int f = h != v ? (h > v ? 1 : -1) : 0, k = cq29_tickets[0] != cq29_tickets[1] ? (cq29_tickets[0] > cq29_tickets[1] ? 1 : -1) : 0, w;
+    if (!cqtw_on()) return f ? f : k ? k : 2;
+    w = cqtw_won && cqtw_won == cq44_start ? (cq_player_villain() ? -1 : 1) : k ? k : f ? f : 2;
+    { static uint32_t lt; if (coop_now() - lt >= 5000u) { lt = coop_now(); tt_dbg("[CQTIMEWIN] tickets h %d v %d, points h %d v %d, overtime %d: winner %d (flags first: %d)\n",
+        cq29_tickets[0], cq29_tickets[1], h, v, cqtw_won && cqtw_won == cq44_start, w, f ? f : k ? k : 2); } }
+    return w;
+}
 static int cq9v_overtime(uint32_t now, int h, int v)
 {
-    static uint32_t epoch, start, last_in, said;
+    static uint32_t epoch, start, last_in, said; static int pt;
     int winner, ps = cq_player_villain() ? -1 : 1, in; char t[48];
     if (!cq9v_on()) return 0;
     if (epoch != cq44_start) { epoch = cq44_start; start = last_in = said = 0; }
-    winner = h != v ? (h > v ? 1 : -1) : cq29_tickets[0] != cq29_tickets[1] ? (cq29_tickets[0] > cq29_tickets[1] ? 1 : -1) : 2;
+    if (cqtw_on() && start && pt >= 0 && pt < cq45_npoints() && cq29_points[pt].owner == ps) cqtw_won = cq44_start;   /* (he took it) */
+    winner = cqtw_winner(h, v);
     if (winner == ps) {
         if (start && getenv("TT_VS_CQLOG")) tt_dbg("[CQ9V] overtime won t %u after %u ms\n", now - cq44_start, now - start);
         return 0;
@@ -6978,10 +9392,10 @@ static int cq9v_overtime(uint32_t now, int h, int v)
     in = cq29_inside >= 0 && cq29_inside < cq45_npoints() && cq29_points[cq29_inside].owner != ps
         && coop_first_char >= 0x10000u && coop_va_ok(coop_first_char, 0x500u) && cq_alive(coop_first_char) && !coop_down[0];
     if (!start) {
-        if (!in) return 0;
-        start = now | 1u; last_in = said = now;
+        if (!in || (cqtw_on() && abs(cq29_tickets[0] - cq29_tickets[1]) > 40)) return 0;   /* (CQTIMEWIN) */
+        start = now | 1u; last_in = said = now; pt = cq29_inside;
         vs_say_big(tt_mode_text("OVERTIME!", "PRORROGA!"), 1600u);
-        vs_notice_post(tt_mode_text("HOLD THE POINT TO TAKE IT", "AGUANTA EN EL PUNTO PARA TOMARLO"), 2200u, 0, 0xFF40C0FFu, 1);   /* (gold) */
+        vs_notice_post(cqtw_on() ? tt_mode_text("TAKE THIS POINT AND YOU WIN", "TOMA ESTE PUNTO Y GANAS") : tt_mode_text("HOLD THE POINT TO TAKE IT", "AGUANTA EN EL PUNTO PARA TOMARLO"), 2200u, 0, 0xFF40C0FFu, 1);   /* (gold) */
         if (getenv("TT_VS_CQLOG")) tt_dbg("[CQ9V] overtime start t %u point %c owner %d h %d v %d tickets h %d v %d\n", now - cq44_start, 'A' + cq29_inside, cq29_points[cq29_inside].owner, h, v, cq29_tickets[0], cq29_tickets[1]);
         return 1;
     }
@@ -7215,9 +9629,29 @@ static uint32_t fin5_need(int np, uint32_t dom_t)
 {
     uint32_t need, at;
     if (getenv("TT_VS_OLDFIN5")) return np <= 2 ? 30000u : 20000u;
+    uint32_t floor_t = 90000u;
     need = np <= 2 ? 60000u : 45000u;
+    if (!getenv("TT_VS_OLDCQDOMFLOOR")) {   /* (CQDOMFLOOR, jefes38) bots J36 cq_i11 (the Patio): Rohan took all three points by
+        * 85 s and won by domination at 135 s in 4 of 6 matches -- a match over before the fight. Now domination cannot end a
+        * match before a third of its time (5 min of 15) and needs 60 s held (90 s with <=2 points). TT_VS_OLDCQDOMFLOOR=1:
+        * 90 s floor, 45 / 60 s as before. Log [CQDOMFLOOR] at a domination's start */
+        uint32_t third = cq_match_ms() / 3u;
+        if (third > floor_t) floor_t = third;
+        need = np <= 2 ? 90000u : 60000u;
+    }
+    if (np <= 2 && cq_hole_on() && !getenv("TT_VS_OLDCQ2D")) {   /* (CQ2D) the Breached Wall's two points sit each by its side's
+        * base (A 6 u from Rohan's), so holding "all" is taking the one foe point: L8_L_cq_r10f won by domination at 150 s in
+        * 3 of 5 matches. There 90 s held and not before 5 min of play */
+        need = 90000u; floor_t = 300000u;
+    }
+    if (!getenv("TT_VS_OLDCQDOMFLOOR") && !getenv("TT_VS_OLDCQDOM10")) {   /* (CQDOM10, J38 2026-12-21) cq_i11: Rohan held all
+        * three points from 68 s and won both matches at 365 s, the first moment allowed. The user wants matches of about 15 minutes:
+        * not before two thirds of the time (10 min of 15). TT_VS_OLDCQDOM10=1: a third, and 5 min on the Breached Wall */
+        uint32_t two = cq_match_ms() / 3u * 2u;
+        if (two > floor_t) floor_t = two;
+    }
     at = dom_t - cq44_start;
-    if (at < 90000u) need += 90000u - at;
+    if (at < floor_t) need += floor_t - at;
     return need;
 }
 static int cq9_frame(uint32_t now, int h, int v)   /* 1: the match won by domination */
@@ -7241,8 +9675,13 @@ static int cq9_frame(uint32_t now, int h, int v)   /* 1: the match won by domina
             unsigned secs = (fin5_need(np, cq9_dom_t) + 999u) / 1000u;
             if (all == ps) snprintf(t, sizeof t, tt_mode_text("ALL POINTS! VICTORY IN %u S", "TODOS LOS PUNTOS! VICTORIA EN %u S"), secs);
             else snprintf(t, sizeof t, tt_mode_text("%s HOLDS ALL! TAKE ONE: %u S", "%s LOS TIENE TODOS! TOMA UNO: %u S"), cq_fac(all < 0), secs);
+            if (secs > 120u && !getenv("TT_VS_OLDCQDOM10")) {   /* (CQDOM10) no "590 S" on the screen: the count comes in its last 10 s */
+                if (all == ps) snprintf(t, sizeof t, "%s", tt_mode_text("ALL POINTS ARE YOURS! HOLD THEM", "TODOS LOS PUNTOS! AGUANTADLOS"));
+                else snprintf(t, sizeof t, tt_mode_text("%s HOLDS ALL! TAKE ONE", "%s LOS TIENE TODOS! TOMA UNO"), cq_fac(all < 0));
+            }
             vs_notice_post(t, 2600u, 1, all == ps ? 0xFF40FF80u : 0xFF3030FFu, 1);
             if (getenv("TT_VS_CQLOG")) tt_dbg("[CQ9A] domination start t %u side %d points %d\n", now - cq44_start, all, np);
+            if (!getenv("TT_VS_OLDCQDOMFLOOR")) tt_dbg("[CQDOMFLOOR] t %u side %d points %d: win in %u s\n", now - cq44_start, all, np, secs);
         }
     }
     if (all && cq9_dom_t) {
@@ -7282,13 +9721,16 @@ static int cq9_frame(uint32_t now, int h, int v)   /* 1: the match won by domina
     }
     cq11c_last(now, h, v);   /* (CQ11C) the last point */
     cq9b_frame(now);   /* (CQ9B) the captain, the last minute */
+    cqph_frame(now);   /* (CQPHASE) the battle's five acts */
     cq13h_frame(now);   /* (CQ13H) the AI hero by merit */
+    cqb_frame(now);   /* (CQCLASS) the class's health */
+    jf_cq_frame(now);   /* (JF3) the boss's own animation set and fight */
     cq9d_frame(now);   /* (CQ9D) the timed objective */
     cq9g_frame(now);   /* (CQ9G) the arrow storm */
     cq9e_frame(now);   /* (CQ9E) healing at your points, the nemesis */
     cq9l_frame(now);   /* (CQ9L) the supply crate */
     cq9o_frame(now);   /* (CQ9O) the dawn */
-    cq9p_frame(now);   /* (CQ9P) the spawn screen */
+    if (!cq19_menu_on()) cq9p_frame(now);   /* (CQ9P) the spawn screen */
     cq9t_frame(now);   /* (CQ9T) the rally banner */
     cq9u_frame(now);   /* (CQ9U) the attack order */
     cq9w_frame(now);   /* (CQ9W) the forge */
@@ -7425,6 +9867,7 @@ static void cq9b_frame(uint32_t now)
         }
         return;
     }
+    if (cqph_act() == 0) return;   /* (CQPHASE) the captains come with the second act */
     if ((int32_t)(now - cq9b_cap_next) < 0 || !cq_alive(coop_first_char) || coop_down[0] || vs_fell[0]) return;
     if (now - cq44_start >= cq_match_ms() || cq_match_ms() - (now - cq44_start) < 45000u) return;   /* (not with the match about to end; CQ9V: nor in overtime) */
     {
@@ -7454,13 +9897,15 @@ static void cq9b_draw(uint32_t tmpl)   /* "CAPITAN" over his head, gold */
     extern int tt_split_on_now(void);
     static uint32_t el;
     float pm[5], kk, fx, fy; uint32_t c = cq9b_cap, now = coop_now();
-    if (!cq9b_on() || !c || cq29_winner || vs_state != 0 || tt_split_on_now() || !coop_va_ok(tmpl, 0xDCu) || !cq_alive(c)) return;
+    if (c==cq19_marked || !cq9b_on() || !c || cq29_winner || vs_state != 0 || tt_split_on_now() || !coop_va_ok(tmpl, 0xDCu) || !cq_alive(c)) return;
     if (!el) el = xbox_ContiguousAlloc(0xDCu, 16u);
     if (!el) return;
     if (!coop_project(MEMF(c + 0xF0), MEMF(c + 0xF4), MEMF(c + 0xF8) + 7.5f, &fx, &fy)) return;
     xbox_PresentMap(pm); kk = pm[4] > 1.0f ? pm[4] : 1.0f;
     fx = 320.0f + (fx - 320.0f) * kk; fy = 240.0f + (fy - 240.0f) / 0.93f;
     if (!(fx >= 50.0f && fx <= 590.0f && fy >= 100.0f && fy <= 460.0f)) return;
+    if (!getenv("TT_VS_OLDCQ2L") && fy < 162.0f && fx + 60.0f > 200.0f && fx - 60.0f < 520.0f) fy = 162.0f;   /* (CQ2L) L8_cq_rohan4_jf3x.png:
+        * "CAPITAN" on the "OBJETIVO: TOMA C 51 S" banner (y 84/112-144, x 262-512): never above the top HUD's lower edge */
     cq_hud_wtext(el, tmpl, (int)fx - 60, (int)fy - 14, 120, 28, (now / 300u) & 1u ? 0xFF40C0FFu : 0xA040C0FFu, tt_mode_text("CAPTAIN", "CAPITAN"));
 }
 /* (CQ13H) the AI hero by merit: on each side the AI soldier with the most kills (2 or more) rises as the side's hero --
@@ -7473,8 +9918,53 @@ static void cq9b_draw(uint32_t tmpl)   /* "CAPITAN" over his head, gold */
 static uint32_t cq13h_epoch, cq13h_t[2], cq13h_next[2], cq13h_scan, cq13h_seen[CQ13H_SEEN], cq13h_kk[CQ13H_KILLERS];
 static int cq13h_mx0[2], cq13h_kills[2], cq13h_up[CQ13H_SEEN], cq13h_kn[CQ13H_KILLERS], cq13h_rises, cq13h_falls;
 static int cq13h_on(void) { return !getenv("TT_VS_OLDCQ13H") && cq43_solo(); }
-#define CQ13H_MUL (getenv("TT_VS_OLDC35D") ? 3 : 5)   /* (C35D) the AI hero's health: x5 (was x3) */
-static const char *cq13h_name(int s) { return s ? "ARAGORN" : "LURTZ"; }
+#define CQ13H_MUL ((cqph_k2[s] ? 2 : 1) * CQ13H_MUL0)   /* (CQPHASE) the great one of act 4: twice */
+/* (CQHEROEVEN, jefes43) one health for both sides' heroes: x4. It was x6 for the side facing player 1 and x3 for his own: with P1 in
+ * Isengard two of Rohan's heroes made 66 of its 127 kills (jefes43_t26). TT_VS_OLDCQHEROEVEN=1: as before */
+#define CQ13H_MUL0 (!getenv("TT_VS_OLDCQHEROEVEN") ? 4 : !getenv("TT_VS_OLDCQ19J") && s==cq9k_foe()?6:getenv("TT_VS_OLDC35D") ? 3 : getenv("TT_VS_OLDCQBOSSHP") || getenv("TT_VS_OLDCQBOSS") ? 5 : 3)   /* (CQBOSS: x3 again, his blows taken whole) */   /* (C35D) the AI hero's health: x5 (was x3) */
+/* (G4A) the name goes with the look (Gumpolas, 2.0.4: "Aragorn" was a shield orc on the Breached Wall and an elf on the Deeping
+ * Wall -- the hero is a soldier raised, his body stays the soldier's). Free folk: an elf is HALDIR (the elves' captain at Helm's
+ * Deep), a man of Rohan GAMLING, a turned orc or anyone else THE CAPTAIN; ARAGORN only for Aragorn's own model. Isengard: an
+ * Uruk-hai LURTZ, an orc THE ORC CAPTAIN. Picked when he rises (cq13h_look). TT_VS_OLDG4A=1: ARAGORN / LURTZ as before */
+static uint32_t cq13h_rec[2], cq13h_gen[2], cq13h_key[2];   /* (A9ID) the title is bound to this reign's actor instance: the
+   placement-record snapshot read when he rises (cq13h_rec), a per-side rise counter as its generation (cq13h_gen) and the
+   model key kept for the log (cq13h_key). Read in cq13h_frame/cq13h_draw. TT_VS_OLDA9ID=1 skips the instance check */
+static int a9id_old(void) { static int v = -1; if (v < 0) v = getenv("TT_VS_OLDA9ID") != NULL; return v; }
+static int a9id_n_look, a9id_n_drop;   /* (A9ID) rate-limited log counters: resolutions (rise) and drops (stale instance) */
+static int cq13h_look_k[2];
+static void cq13h_look(int s, uint32_t e)
+{
+    extern int tt_cqx_soldier(uint32_t e); extern uint32_t tt_actor_rec(uint32_t e); extern const char *tt_fellow_by_key(uint32_t k);
+    char n[40]; int i; const char *src = coop_nm(e); int old = a9id_old();
+    for (i = 0; i < 39 && src && src[i]; i++) n[i] = (char)(src[i] | 0x20); n[i] = 0;
+    cq13h_key[s] = 0;
+    if (getenv("TT_VS_OLDG4A")) { cq13h_look_k[s] = 0; return; }
+    if ((s || !old) && !getenv("TT_VS_OLDG4B")) {   /* (G4B) the Deeping Wall's "elf" was variableFellowObj, the fellow the player
+         * did not pick (Legolas beside Aragorn): named by the model he wears, from his placement record; TT_VS_OLDG4B=1: by his
+         * name. (A9ID) read the key on both sides, not only side 1, unless TT_VS_OLDA9ID=1 */
+        uint32_t rec = tt_actor_rec(e), key = coop_va_ok(rec, 0x50u) ? MEM32(rec + 0x44u) : 0; const char *f = tt_fellow_by_key(key);
+        cq13h_key[s] = key;
+        if (s) tt_dbg("[G4B] side %d hero %08X '%s' record %08X model %08X: %s\n", s, e, n, rec, key, f ? f : "no fellow");
+        if (f) { cq13h_look_k[s] = !strcmp(f, "aragorn") ? 0 : !strcmp(f, "legolas") ? 5 : 6; return; }
+    }
+    if (s && !getenv("TT_VS_OLDG4B") && (strstr(n, "legolas") || strstr(n, "gimli"))) { cq13h_look_k[s] = strstr(n, "gimli") ? 6 : 5; return; }   /* (G4B) Amon Hen's legolasObj was HALDIR */
+    if (s) { cq13h_look_k[s] = strstr(n, "aragorn") ? 0 : (MEM32(e + 0x114u) == 23u || strstr(n, "elf") || strstr(n, "elven") || strstr(n, "legolas")) ? 1
+        : (strstr(n, "uruk") || strstr(n, "orc")) && !tt_cqx_soldier(e) ? 3 : 2; return; }
+    cq13h_look_k[s] = old ? (strstr(n, "uruk") || strstr(n, "lurtz") ? 0 : 4)   /* old (G4): any "uruk"/"lurtz" => LURTZ */
+        : (strstr(n, "lurtz") ? 0 : 4);   /* (A9ID) a generic Uruk-hai captain is not Lurtz: EL CAPITAN ORCO unless truly unambiguous */
+}
+static const char *cq13h_name(int s)
+{
+    switch (cq13h_look_k[s]) {
+    case 1: return "HALDIR";
+    case 2: return "GAMLING";
+    case 3: return tt_mode_text("THE CAPTAIN", "EL CAPITAN");
+    case 4: return tt_mode_text("THE ORC CAPTAIN", "EL CAPITAN ORCO");
+    case 5: return "LEGOLAS";
+    case 6: return "GIMLI";
+    default: return s ? "ARAGORN" : "LURTZ";
+    }
+}
 static void cq13h_restore(int s)   /* his health as before, if he is still the one we raised */
 {
     uint32_t c = cq13h_e[s];
@@ -7483,7 +9973,7 @@ static void cq13h_restore(int s)   /* his health as before, if he is still the o
         MEM32(c + 0x300u) = (uint32_t)cq13h_mx0[s];
         if (hp > cq13h_mx0[s]) MEM32(c + 0x2FCu) = (uint32_t)cq13h_mx0[s];
     }
-    cq13h_e[s] = 0; cq13h_mx0[s] = 0; cq13h_kills[s] = 0;
+    cq13h_e[s] = 0; cq13h_mx0[s] = 0; cq13h_kills[s] = 0; cq13h_rec[s] = 0;   /* (A9ID) the instance binding goes with him */
 }
 static void cq13h_sync(uint32_t now)
 {
@@ -7491,6 +9981,7 @@ static void cq13h_sync(uint32_t now)
     cq13h_epoch = cq44_start; cq13h_restore(0); cq13h_restore(1);
     cq13h_t[0] = cq13h_t[1] = 0; cq13h_next[0] = cq13h_next[1] = now + 45000u;   /* (the first: 45 s in) */
     cq13h_scan = 0; cq13h_rises = cq13h_falls = 0;
+    cq13h_gen[0] = cq13h_gen[1] = 0; cq13h_key[0] = cq13h_key[1] = 0;   /* (A9ID) a new match: fresh generations */
     memset(cq13h_seen, 0, sizeof cq13h_seen); memset(cq13h_up, 0, sizeof cq13h_up);
     memset(cq13h_kk, 0, sizeof cq13h_kk); memset(cq13h_kn, 0, sizeof cq13h_kn);
 }
@@ -7538,6 +10029,7 @@ static int cq13h_real_lurtz(void)
     for (i = 0; i < coop_nchars; ++i) if (coop_is_lurtz(coop_chars[i]) && cq_alive(coop_chars[i])) return 1;
     return 0;
 }
+#include "versus_cqphase.inc"   /* (CQPHASE) */
 static void cq13h_frame(uint32_t now)
 {
     char t[64]; int s, i, pv, foe, old = getenv("TT_VS_OLDCQ14G") != NULL;
@@ -7549,7 +10041,23 @@ static void cq13h_frame(uint32_t now)
     for (s = 0; s < 2; ++s) {
         uint32_t c = cq13h_e[s];
         if (c) {
-            if (!coop_va_ok(c, 0x500u)) { cq13h_e[s] = 0; cq13h_mx0[s] = 0; cq13h_next[s] = now + 60000u; continue; }
+            if (!coop_va_ok(c, 0x500u)) { cq13h_e[s] = 0; cq13h_mx0[s] = 0; cq13h_rec[s] = 0; cq13h_next[s] = now + 60000u; continue; }
+            if (!a9id_old()) {   /* (A9ID) the title is bound to this instance: if the address now belongs to another actor
+                 * (reused), or he switched sides, drop the stale title instead of naming/crediting the wrong actor */
+                extern uint32_t tt_actor_rec(uint32_t e);
+                uint32_t rec_now = tt_actor_rec(c);
+                /* (review) cq_soldier() needs cq_alive(): a dead captain is not a side change -- the death branch below must
+                 * still credit him and take the reinforcement. tt_actor_rec() is 0 once his record left its 256-entry ring:
+                 * unknown, not "replaced" */
+                int side_change = cq_alive(c) && !cq_soldier(c, s), replaced = cq13h_rec[s] != 0 && rec_now != 0 && rec_now != cq13h_rec[s];
+                if (side_change || replaced) {
+                    if (getenv("TT_VS_A9IDLOG") && a9id_n_drop++ < 60)
+                        tt_dbg("[A9ID] drop side %d player %s actor %08X gen %u key %08X native '%s' title '%s' reason %s\n",
+                            s, s == foe ? "foe" : "own", c, cq13h_gen[s], cq13h_key[s], coop_nm(c), cq13h_name(s),
+                            side_change ? "side-change" : "actor-replaced");
+                    cq13h_e[s] = 0; cq13h_mx0[s] = 0; cq13h_rec[s] = 0; cq13h_next[s] = now + 5000u; continue;
+                }
+            }
             if (!cq_alive(c) && (old || (int32_t)MEM32(c + 0x2FCu) <= 0 || (MEM32(c + 0x110u) & 0x200000u))) {
                 uint32_t k = MEM32(c + 0x4BCu);
                 int slain = (int32_t)MEM32(c + 0x2FCu) <= 0, mine = slain && k == coop_first_char, add = 0;
@@ -7585,9 +10093,10 @@ static void cq13h_frame(uint32_t now)
         if ((int32_t)(now - cq13h_next[s]) < 0) continue;
         if (now - cq44_start >= cq_match_ms() || cq_match_ms() - (now - cq44_start) < 45000u) continue;   /* (not with the match about to end) */
         if (s != foe && cq_promoted) { cq13h_next[s] = now + 5000u; continue; }
-        if (s == 0 && cq13h_real_lurtz()) { cq13h_next[s] = now + 5000u; continue; }
+        if (cqph_act() >= 0 && !cqph_early[s] && (cqph_act() < 2 || cqph_act() == 4)) continue;   /* (CQPHASE) not before the champions' act, nobody new in the last */
+        if (s == 0 && cq13h_real_lurtz() && !(cqph_act() >= 0 && !cqph_rel)) { cq13h_next[s] = now + 5000u; continue; }
         {
-            uint32_t best = 0; int bk = 1; int32_t bh = 0;
+            uint32_t best = 0; int bk = cqph_act() >= 0 ? -1 : 1; int32_t bh = 0;   /* (CQPHASE) no kills needed in his act */
             for (i = 0; i < coop_nchars; ++i) {
                 uint32_t e = coop_chars[i]; int k; int32_t mx, hp;
                 if (!cq_soldier(e, s) || cq_party_actor(e) || cq_hole_companion(e) || cq_hole_troll(e) || coop_is_lurtz(e)
@@ -7597,8 +10106,15 @@ static void cq13h_frame(uint32_t now)
                 k = cq13h_tally(e);
                 if (k > bk || (k == bk && best && hp > bh)) { best = e; bk = k; bh = hp; }
             }
-            if (!best || bk < 2) { cq13h_next[s] = now + 5000u; continue; }   /* (nobody with 2 kills yet: again in 5 s) */
+            if (!best || (bk < 2 && cqph_act() < 0)) { cq13h_next[s] = now + 5000u; continue; }   /* (nobody with 2 kills yet: again in 5 s) */
+            cqph_early[s] = 0;
             cq13h_e[s] = best; cq13h_t[s] = now | 1u; cq13h_mx0[s] = (int32_t)MEM32(best + 0x300u); cq13h_kills[s] = 0;
+            cq13h_look(s, best);   /* (G4A) */
+            { extern uint32_t tt_actor_rec(uint32_t e); cq13h_gen[s]++; cq13h_rec[s] = tt_actor_rec(best);   /* (A9ID) bind the
+                title to this instance: actor + generation */
+              if (getenv("TT_VS_A9IDLOG") && a9id_n_look++ < 60)
+                  tt_dbg("[A9ID] rise side %d player %s actor %08X gen %u key %08X native '%s' title '%s' reason ascended\n",
+                      s, s == foe ? "foe" : "own", best, cq13h_gen[s], cq13h_key[s], coop_nm(best), cq13h_name(s)); }
             MEM32(best + 0x300u) = (uint32_t)(cq13h_mx0[s] * CQ13H_MUL);
             { int32_t hp = (int32_t)MEM32(best + 0x2FCu) + cq13h_mx0[s] * (CQ13H_MUL - 1);
               MEM32(best + 0x2FCu) = (uint32_t)(hp > cq13h_mx0[s] * CQ13H_MUL ? cq13h_mx0[s] * CQ13H_MUL : hp); }
@@ -7606,6 +10122,8 @@ static void cq13h_frame(uint32_t now)
             if (s == foe) snprintf(t, sizeof t, tt_mode_text("ENEMY HERO: %s! SLAY HIM +5", "HEROE ENEMIGO: %s! MATALO +5"), cq13h_name(s));
             else snprintf(t, sizeof t, tt_mode_text("%s FIGHTS AT YOUR SIDE", "%s LUCHA A TU LADO"), cq13h_name(s));
             vs_notice_post(t, 2600u, s == foe, s == foe ? 0xFF40C0FFu : 0xFF80FF80u, 1);   /* (gold / green) */
+            if (!getenv("TT_VS_OLDCQ19J") && s==cq9k_foe())
+                tt_dbg("[CQ19J] captain %08X max %u x6\n",best,MEM32(best+0x300u));
             tt_dbg("[CQ13H] %s rises: %08X (%s) t %u, %d kills, health %d x%d\n", cq13h_name(s), best, coop_nm(best), now - cq44_start, bk, cq13h_mx0[s], CQ13H_MUL);
         }
     }
@@ -7613,6 +10131,8 @@ static void cq13h_frame(uint32_t now)
 static int cq13h_damage(uint32_t victim, uint32_t source, int d)   /* the hero's blows x1.5 */
 {
     uint32_t a = source; int64_t r;
+    if (!getenv("TT_VS_OLDCQ19J") && source && (source==cq19_guard[0] || source==cq19_guard[1]) &&
+        (int32_t)(cq19_guard_until-coop_now())>0 && d>0 && d<100000) d+=d/2;
     if (d <= 0 || !cq13h_on() || cq13h_epoch != cq44_start || cq29_winner || (!cq13h_e[0] && !cq13h_e[1])) return d;
     if (a && a != cq13h_e[0] && a != cq13h_e[1] && coop_va_ok(a, 0x120u) && !cq_soldier(a, 0) && !cq_soldier(a, 1)
         && a != coop_first_char && a != coop_p2) a = MEM32(a + 0x11Cu);   /* (an arrow: its archer) */
@@ -7648,7 +10168,12 @@ static void cq13h_draw(uint32_t tmpl)   /* the hero's name over his head: gold f
     foe = cq9k_foe();
     for (s = 0; s < 2; ++s) {
         float pm[5], kk, fx, fy, dx, dy; uint32_t c = cq13h_e[s];
-        if (!c || !cq_alive(c) || !cq_alive(coop_first_char)) continue;
+        if (!c || c==cq19_marked || !cq_alive(c) || !cq_alive(coop_first_char)) continue;
+        if (!a9id_old()) {   /* (A9ID) do not draw a stale title: cq13h_frame drops it the same tick, this covers any lag */
+            extern uint32_t tt_actor_rec(uint32_t e);
+            uint32_t rn = tt_actor_rec(c);
+            if (!cq_soldier(c, s) || (cq13h_rec[s] && rn && rn != cq13h_rec[s])) continue;
+        }
         dx = MEMF(c + 0xF0) - MEMF(coop_first_char + 0xF0); dy = MEMF(c + 0xF4) - MEMF(coop_first_char + 0xF4);
         if (dx * dx + dy * dy > 90.0f * 90.0f) continue;   /* (near enough to matter) */
         if (!el[s]) el[s] = xbox_ContiguousAlloc(0xDCu, 16u);
@@ -9173,6 +11698,10 @@ static uint32_t cq14l_objective_stamp(uint32_t now)
     return now;
 }
 
+/* (CQ2O) a failed objective: the next one another point if there is one. L8_L_cq_r4 had 7 of its 8 objectives "failed C"
+ * (C by the foe's base, always the nearest not ours), L10 r10 8 "failed B": the same order every 45 s, never done.
+ * TT_VS_OLDCQ2O=1: always the nearest, as before */
+static int cq2o_bad = -1; static uint32_t cq2o_ep;
 static void cq9d_frame(uint32_t now)
 {
     int np = cq45_npoints(), ps = cq_player_villain() ? -1 : 1, j, best = -1;
@@ -9201,8 +11730,9 @@ static void cq9d_frame(uint32_t now)
             else snprintf(t, sizeof t, "%s", tt_mode_text("OBJECTIVE DONE!", "OBJETIVO CUMPLIDO!"));
             cq14d_post(t, 2200u, 1, 0xFF40FF80u, CQ14D_OBJECTIVE);
             if (getenv("TT_VS_CQLOG")) tt_dbg("[CQ9D] done t %u point %c in %u ms tickets +%d\n", now - cq44_start, 'A' + cq9d_point, now - cq9d_t, add);
-            cq9d_point = -1; cq9d_next = now + 45000u; cq9f_end = now | 1u; cq9d_kind = 0;
+            cq9d_point = -1; cq9d_next = now + 45000u; cq9f_end = now | 1u; cq9d_kind = 0; cq2o_bad = -1;
         } else if (now - cq9d_t >= cq9d_limit) {
+            if (!cq9d_kind) { cq2o_bad = cq9d_point; cq2o_ep = cq44_start; }   /* (CQ2O) */
             vs_notice_post(tt_mode_text("OBJECTIVE FAILED", "OBJETIVO FALLIDO"), 1600u, 0, 0xFF3030FFu, 1);   /* (red) */
             if (getenv("TT_VS_CQLOG")) tt_dbg("[CQ9D] failed t %u point %c\n", now - cq44_start, 'A' + cq9d_point);
             cq9d_point = -1; cq9d_next = now + 45000u; cq9f_end = now | 1u; cq9d_kind = 0;
@@ -9217,9 +11747,11 @@ static void cq9d_frame(uint32_t now)
         if (cq29_points[j].owner == ps) continue;
         dx = cq29_points[j].p[0] - MEMF(coop_first_char + 0xF0); dy = cq29_points[j].p[1] - MEMF(coop_first_char + 0xF4);
         d2 = dx * dx + dy * dy;
+        if (j == cq2o_bad && cq2o_ep == cq44_start && !getenv("TT_VS_OLDCQ2O")) d2 += 1e12f;   /* (CQ2O) last only */
         if (d2 < bd) { bd = d2; best = j; }
     }
     if (best < 0) { cq9d_next = now + 10000u; return; }   /* (all ours: again in 10 s) */
+    if (bd >= 1e12f) { bd -= 1e12f; if (bd < 0.0f) bd = 0.0f; }
     cq9d_point = best; cq9d_t = cq14l_objective_stamp(now); cq9d_limit = 90000u; cq9d_kind = 0;
     snprintf(t, sizeof t, tt_mode_text("OBJECTIVE: TAKE %c IN %u S", "OBJETIVO: TOMA %c EN %u S"), 'A' + best, cq9d_limit / 1000u);
     cq14d_post(t, 2600u, 1, 0xFF40C0FFu, CQ14D_OBJECTIVE);
@@ -9235,7 +11767,10 @@ static void cq9d_hud(uint32_t tmpl)
     el9 = now - cq9d_t; left = el9 < cq9d_limit ? (cq9d_limit - el9 + 999u) / 1000u : 0u;
     if (cq9d_kind) snprintf(t, sizeof t, tt_mode_text("RETAKE %c  %u S", "RECUPERA %c  %u S"), 'A' + cq9d_point, left);   /* (CQ9F) */
     else snprintf(t, sizeof t, tt_mode_text("OBJECTIVE: TAKE %c  %u S", "OBJETIVO: TOMA %c  %u S"), 'A' + cq9d_point, left);
+    if (cq19u_on()) { if (!vs_text[0] || (int32_t)(vs_banner_until-now)<=0 || cq19u_rank(vs_text)!=3) cq19u_hint(1,left<=15u?0xFF3030FFu:0xFF40C0FFu,t); return; }
+    cqhl_fixing = 1;   /* (CQHL) a fixed banner */
     cq_hud_wtext(el, tmpl, 262, cq6s_on() ? 112 : 84, 250, 32, left <= 15u && ((now / 300u) & 1u) ? 0xFF3030FFu : cq9d_kind ? 0xFF40A0FFu : 0xFF40C0FFu, t);
+    cqhl_fixing = 0;
 }
 /* (CQ10I) to the fight: 12 s with no foe within 25 u -- a mark on the nearest fight */
 static uint32_t cq10i_epoch, cq10i_away, cq10i_tick; static int cq10i_pt = -1, cq10i_up, cq10i_said; static float cq10i_p[3];
@@ -9399,6 +11934,7 @@ static void cq9r_hud(uint32_t tmpl)
     extern uint32_t xbox_ContiguousAlloc(uint32_t size, uint32_t alignment);
     static uint32_t el; char t[56]; uint32_t p1 = coop_first_char, now = coop_now(), col = 0xFF3030FFu;   /* (red, ABGR) */
     int32_t hp, mx, cap; int pv, ps, j, best = -1, np = cq45_npoints(); float bd = 1e18f;
+    if (cq19u_on() && (cq19u_menu() || cq19_offer || cq19u_loading_bow())) return;
     if (getenv("TT_VS_OLDCQ9R") || !cq43_solo() || cq29_winner || vs_state != 0 || !coop_va_ok(tmpl, 0xDCu)
         || p1 < 0x10000u || !coop_va_ok(p1, 0x500u) || coop_down[0] || vs_fell[0] || !cq_alive(p1)) return;
     mx = (int32_t)MEM32(p1 + 0x300u); hp = (int32_t)MEM32(p1 + 0x2FCu);
@@ -9424,7 +11960,8 @@ static void cq9r_hud(uint32_t tmpl)
     if (col != 0xFF40FF80u && (now % 700u) >= 450u) return;   /* (blinking, mostly on) */
     if (!el) el = xbox_ContiguousAlloc(0xDCu, 16u);
     if (!el) return;
-    cq_hud_text(el, tmpl, 100, 340, 440, 32, col, t);
+    if (cq19u_on()) cq19u_hint(4,col,t);
+    else cq_hud_text(el, tmpl, 100, 340, 440, 32, col, t);
 }
 /* (CQ9L) the supply crate */
 #define CQ9L_LIFE 60000u
@@ -9449,6 +11986,34 @@ static int cq9l_place(uint32_t now)
         if (getenv("TT_VS_CQLOG")) tt_dbg("[CQ9L] crate between %c and %c at %.1f %.1f %.1f, %.0f u from P1, try %d\n", 'A' + a, 'A' + b, p[0], p[1], p[2], sqrtf(d2), k);
         return 1;
     }
+    if (!getenv("TT_VS_OLDCQ2K")) {   /* (CQ2K) Amon Hen's points are ~170 u apart: the one midpoint 20-120 u from P1 failed
+         * 67 times in L8_L_cq_r4 (63 in L6_L_cq_i4), one crate in 22 min. Then every pair's midpoint, every point, and the
+         * way from P1 to the nearest point; a second pass up to 180 u. TT_VS_OLDCQ2K=1: the one midpoint, as before */
+        float c[CQ_MAXPTS * CQ_MAXPTS + CQ_MAXPTS + 1][2]; int nc = 0, pass, near = -1, i, j; float nd = 1e30f;
+        if (n > CQ_MAXPTS) n = CQ_MAXPTS;
+        for (i = 0; i < n; ++i) for (j = i + 1; j < n; ++j) { c[nc][0] = (cq29_points[i].p[0] + cq29_points[j].p[0]) * 0.5f; c[nc][1] = (cq29_points[i].p[1] + cq29_points[j].p[1]) * 0.5f; ++nc; }
+        for (i = 0; i < n; ++i) {
+            c[nc][0] = cq29_points[i].p[0]; c[nc][1] = cq29_points[i].p[1]; ++nc;
+            dx = cq29_points[i].p[0] - x0; dy = cq29_points[i].p[1] - y0; d2 = dx * dx + dy * dy;
+            if (d2 < nd) { nd = d2; near = i; }
+        }
+        if (near >= 0) { c[nc][0] = (cq29_points[near].p[0] + x0) * 0.5f; c[nc][1] = (cq29_points[near].p[1] + y0) * 0.5f; ++nc; }
+        for (pass = 0; pass < 2; ++pass) {
+            float hi = pass ? 180.0f : 120.0f; int start = (int)((now >> 8) % (uint32_t)nc), q;
+            for (q = 0; q < nc; ++q) {
+                int ci = (start + q) % nc;
+                for (k = 0; k < 6; ++k) {
+                    if (!tt_vs_spot_from(c[ci][0], c[ci][1], 0.0f, 6.0f + 5.0f * (float)k, 40.0f, p)) continue;
+                    if (!sv26_ground26(p, 2.0f, 4.0f) || vs_union_walk(p[0], p[1]) != 1 || sv_f4h_reach(p, 0) == 0) continue;
+                    dx = p[0] - x0; dy = p[1] - y0; d2 = dx * dx + dy * dy;
+                    if (d2 < 20.0f * 20.0f || d2 > hi * hi) continue;
+                    memcpy(cq9l_p, p, sizeof p);
+                    tt_dbg("[CQ2K] crate at %.1f %.1f %.1f, %.0f u from P1 (centre %d of %d, pass %d)\n", p[0], p[1], p[2], sqrtf(d2), ci, nc, pass);
+                    return 1;
+                }
+            }
+        }
+    }
     return 0;
 }
 static void cq9l_frame(uint32_t now)
@@ -9458,6 +12023,7 @@ static void cq9l_frame(uint32_t now)
     if (cq9l_epoch != cq44_start) { cq9l_epoch = cq44_start; cq9l_up = 0; cq9l_n = cq9l_mine = 0; cq9l_next = (cq44_start + 120000u) | 1u; }
     if (cq29_winner || vs_state != 0 || p1 < 0x10000u || !coop_va_ok(p1, 0x500u)) return;
     pv = cq_player_villain(); foe = cq9k_foe();
+    if (!cq9l_up && cqpr_is(CQPR_CRATES) && (int32_t)(cq9l_next - now) > 45000) cq9l_next = (now + 45000u) | 1u;   /* (CQPROF) */
     if (!cq9l_up) {
         if ((int32_t)(now - cq9l_next) < 0 || now - cq44_start + 75000u >= cq_match_ms()) return;
         if (cqdir_wait(now, 0)) { cq9l_next = (now + 10000u) | 1u; return; }   /* (CQ10G) */
@@ -9471,7 +12037,7 @@ static void cq9l_frame(uint32_t now)
         return;
     }
     if (now - cq9l_t >= CQ9L_LIFE) {
-        cq9l_up = 0; cq9l_next = (now + 150000u) | 1u;
+        cq9l_up = 0; cq9l_next = (now + cqpr_gap(CQPR_CRATES, 150000u)) | 1u;
         vs_notice_post(tt_mode_text("THE SUPPLIES ARE LOST", "LOS SUMINISTROS SE PIERDEN"), 1400u, 0, 0xFF40E0FFu, 1);
         if (getenv("TT_VS_CQLOG")) tt_dbg("[CQ9L] crate lost t %u\n", now - cq44_start);
         return;
@@ -9486,7 +12052,7 @@ static void cq9l_frame(uint32_t now)
             else snprintf(t, sizeof t, "%s", tt_mode_text("SUPPLIES! FULL LIFE", "SUMINISTROS! VIDA LLENA"));
             vs_notice_post(t, 2200u, 1, 0xFF40FF80u, 1);   /* (green) */
             if (getenv("TT_VS_CQLOG")) tt_dbg("[CQ9L] P1 took the crate t %u after %u ms tickets +%d\n", now - cq44_start, now - cq9l_t, add);
-            cq9l_up = 0; cq9l_next = (now + 150000u) | 1u;
+            cq9l_up = 0; cq9l_next = (now + cqpr_gap(CQPR_CRATES, 150000u)) | 1u;
             return;
         }
     }
@@ -9500,7 +12066,7 @@ static void cq9l_frame(uint32_t now)
         else snprintf(t, sizeof t, "%s", tt_mode_text("THE ENEMY TOOK THE SUPPLIES", "EL ENEMIGO SE LLEVO LOS SUMINISTROS"));
         vs_notice_post(t, 2000u, 0, 0xFF3030FFu, 1);   /* (red) */
         if (getenv("TT_VS_CQLOG")) tt_dbg("[CQ9L] enemy %08X took the crate t %u tickets +%d\n", e, now - cq44_start, add);
-        cq9l_up = 0; cq9l_next = (now + 150000u) | 1u;
+        cq9l_up = 0; cq9l_next = (now + cqpr_gap(CQPR_CRATES, 150000u)) | 1u;
         return;
     }
 }
@@ -9540,8 +12106,9 @@ static void cq9j_update(uint32_t now)
         snprintf(t, sizeof t, tt_mode_text("%c IS NO LONGER KEY", "%c YA NO ES CLAVE"), 'A' + cq9j_pt);
         if (!cq13n_quiet()) vs_notice_post(t, 1400u, 0, 0xFF40E0FFu, 1);   /* (yellow, ABGR; CQ13N: the mark just goes) */
         if (getenv("TT_VS_CQLOG")) tt_dbg("[CQ9J] t %u point %c key over (owner %d)\n", now - cq44_start, 'A' + cq9j_pt, cq29_points[cq9j_pt].owner);
-        cq9j_prev = cq9j_pt; cq9j_pt = -1; cq9j_next = (now + 30000u) | 1u;
+        cq9j_prev = cq9j_pt; cq9j_pt = -1; cq9j_next = (now + cqpr_gap(CQPR_KEY, 30000u)) | 1u;
     }
+    if (cq9j_pt < 0 && cqpr_is(CQPR_KEY) && (int32_t)(cq9j_next - now) > 15000) cq9j_next = (now + 15000u) | 1u;   /* (CQPROF) */
     if (cq9j_pt >= 0 || (int32_t)(now - cq9j_next) < 0) return;
     if (now - cq44_start + 60000u >= cq_match_ms()) return;   /* (not in the last minute) */
     if (cq13n_quiet() && cqdir_wait(now, 0)) { cq9j_next = (now + 10000u) | 1u; return; }   /* (CQ13N) not on top of another event */
@@ -9681,9 +12248,10 @@ static void cq6s_low_check(void)
         if (!cq6s_low[s] && cq6s_t0 > 0 && cq29_tickets[s] > 0 && cq29_tickets[s] * 4 <= cq6s_t0) {
             char t[64];
             cq6s_low[s] = 1;
-            if (s == cq_player_villain()) c6v_event(C6V_LOW, s);   /* (C6V) his own side's */
+            if (!vs_strip_on() && s == cq_player_villain()) c6v_event(C6V_LOW, s);   /* (C6V) his own side's */
             snprintf(t, sizeof t, tt_mode_text("%s: LOW ON REINFORCEMENTS", "%s: POCOS REFUERZOS"), cq_fac(s));
             vs_notice_post(t, 2200u, 1, s ? 0xFF6060FFu : 0xFFFFB050u, 1);
             if (getenv("TT_VS_CQLOG")) tt_dbg("[C6S] %s (%d of %d)\n", t, cq29_tickets[s], cq6s_t0);
         }
 }
+#include "versus_cqboss.inc"   /* (CQBOSS, CQCLASS, BOSSBAR) */

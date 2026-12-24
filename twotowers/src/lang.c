@@ -441,11 +441,51 @@ const char *tt_vs_mode_label(int mode)
     return !_strnicmp(tt_lang_code(), "es", 2) ? es[mode] : en[mode];
 }
 
+/* (I18NMODES) the combo and shop notices given German/Italian/French rows, six translations over 47 bytes shortened and the
+ * sapper's English notice (49 bytes, cut to "...FROM AFA" by the 48-byte notice) shortened. TT_VS_OLDI18NMODES=1: these keys
+ * as they were (a NULL column: no row then, the English or Spanish text). TT_VS_I18NLOG=1: [I18NMODES] each key once, its bytes */
+static const struct { const char *key, *en, *col[3]; } tt_i18nmodes_old[] = {
+    { "P%d: NEW COMBO! %d/%d", NULL, { NULL, NULL, NULL } },
+    { "NEW COMBO! %d/%d", NULL, { NULL, NULL, NULL } },
+    { "P%d: COMBOS AT %d%%", NULL, { NULL, NULL, NULL } },
+    { "COMBOS STRONGER: %d%%", NULL, { NULL, NULL, NULL } },
+    { "YOU HAVE EVERY COMBO", NULL, { NULL, NULL, NULL } },
+    { "THE CAPTAIN", NULL, { NULL, NULL, NULL } },
+    { "THE ORC CAPTAIN", NULL, { NULL, NULL, NULL } },
+    { "THE FORGE (POINT %c): +20%% DAMAGE TO ITS HOLDER", NULL, { NULL, "LA FORGIA (PUNTO %c): +20%% DANNO A CHI LA TIENE", NULL } },
+    { "PALANTIR: TOUCH IT - X2 POINTS, TOUGHER ORCS", NULL, { "PALANTIR: BERUEHR IHN - X2 PUNKTE, HAERTERE ORKS", NULL, NULL } },
+    { "LAST BREATH: SAVED FROM DEATH EVERY 2 WAVES", NULL, { "LETZTER ATEM: ALLE 2 WELLEN VOR DEM TOD GERETTET", NULL, NULL } },
+    { "SAPPER WITH ORTHANC'S FIRE: KILL HIM FROM AFAR!", "A SAPPER WITH ORTHANC'S FIRE: KILL HIM FROM AFAR!",
+      { "PIONIER MIT ORTHANCS FEUER: TOETE IHN AUS DER FERNE!", "GUASTATORE CON IL FUOCO DI ORTHANC: DA LONTANO!", "SAPEUR AU FEU D'ORTHANC: ABATS-LE DE LOIN!" } },
+    { "MORDOR'S ORCS HAVE TURNED ON THE WHITE HAND", NULL, { NULL, NULL, "LES ORCS DU MORDOR SE RETOURNENT CONTRE SAROUMANE" } },
+    { "SHIELDED ELITE: BREAK IT OR HIT FROM BEHIND", NULL, { NULL, NULL, "ELITE A BOUCLIER: BRISE-LE OU FRAPPE DANS LE DOS" } },
+};
+static int tt_i18nmodes_find(const char *english)
+{
+    int k;
+    if (!english) return -1;
+    for (k = 0; k < (int)(sizeof tt_i18nmodes_old / sizeof tt_i18nmodes_old[0]); k++) if (!strcmp(english, tt_i18nmodes_old[k].key)) return k;
+    return -1;
+}
+static const char *tt_mode_text_i18nmodes(const char *english, const char *spanish, const char *x)
+{
+    static int old = -1, log = -1; static unsigned char said[16];
+    const char *c = tt_lang_code(), *r; int k, col;
+    if (old < 0) { old = getenv("TT_VS_OLDI18NMODES") != NULL; log = getenv("TT_VS_I18NLOG") != NULL; }
+    if (!old && !log) return x ? x : !_strnicmp(c, "es", 2) ? spanish : english;
+    k = tt_i18nmodes_find(english);
+    col = !_strnicmp(c, "de", 2) ? 1 : !_strnicmp(c, "it", 2) ? 2 : !_strnicmp(c, "fr", 2) ? 3 : 0;
+    if (k >= 0 && old) r = col && tt_i18nmodes_old[k].col[col - 1] ? tt_i18nmodes_old[k].col[col - 1]
+        : !_strnicmp(c, "es", 2) ? spanish : tt_i18nmodes_old[k].en ? tt_i18nmodes_old[k].en : english;
+    else r = x ? x : !_strnicmp(c, "es", 2) ? spanish : english;
+    if (k >= 0 && k < 16 && log && !said[k]) { said[k] = 1; tt_dbg("[I18NMODES] lang %s key '%s' -> '%s' bytes %u%s\n", c, english, r, (unsigned)strlen(r), old ? " (old)" : ""); }
+    return r;
+}
+
 const char *tt_mode_text(const char *english, const char *spanish)
 {
     const char *x = tt_mode_i18n_get(english);   /* (C36L) */
-    if (x) return x;
-    return !_strnicmp(tt_lang_code(), "es", 2) ? spanish : english;
+    return tt_mode_text_i18nmodes(english, spanish, x);   /* (I18NMODES) */
 }
 
 static const char *tt_mode_fallback(const char *english)
@@ -1148,7 +1188,7 @@ static const char *vs_music_redirect(const char *xp)
     { extern void tt_dbg(const char *, ...); tt_dbg("[VS] music: %s -> %s\n", xp, out); }
     return out;
 }
-static const char *redirect_all(const char *xp)
+static const char *redirect_all_base(const char *xp)   /* (SVDONOR) existing hero/language redirects */
 {
     const char *r = tt_heroes_redirect ? tt_heroes_redirect(xp) : NULL;
     { const char *v = vs_music_redirect(xp); if (v) return v; }
@@ -1160,6 +1200,13 @@ static const char *redirect_all(const char *xp)
         const char *c = lang_copy(xp, src);
         return c ? c : r;
     }
+}
+/* (SVDONOR) Opt-in final overlay, after heroes and localization. */
+static const char *redirect_all(const char *xp)
+{
+    extern const char *tt_svvar_redirect(const char *,const char *);
+    const char *base=redirect_all_base(xp), *donor=tt_svvar_redirect(xp,base);
+    return donor ? donor : base;
 }
 /* startup.BFF's copy, made now (its area is made before the file is read:
  * twotowers_manual.c): its size, with room */

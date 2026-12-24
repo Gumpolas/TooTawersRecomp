@@ -53,8 +53,22 @@ static void sv26_complete(void);
 static void sv30_reset(void);
 static void sv26_hud(char *t, size_t n);
 static int sv26_seen(const float *p);
+static void svss_death(uint32_t e);
+static int svpmx_hold(uint32_t e);   /* (SVPMX) walking to a pathmap seam: chases leave him be */
+static int svrk_spot(float *p, int w), svrk_spot_any(float *p), svrk_active(void), svrk_hold(uint32_t e);   /* (SVROCK) the ground field from the hero */
+static int sv26_ground26(float *p, float above, float below);   /* (SVBOPM) */
+static int sv_settle_on(void); static void sv_settle_at(uint32_t e, float x, float y, float z);   /* (SVSETTLE) */
+static uint32_t vs_put_watch; static int vs_put_hit;   /* (SVBOSSWARP; tentative, twotowers_manual.c) */
+#include "versus_zona.inc"   /* (ZONA, 2026-12-21) where a hero can be, from the Blender collision export */
+#include "versus_respawn.inc"   /* (RESPAWNOK, 2026-12-22) the last question to every site */
+#include "versus_aim.inc"   /* (AIM, 2026-12-21) fighters face their foe */
 static int sv26_sound(uint32_t e, const float *p);
 static float sv26_distance(const float *p, int w);
+/* (SVVAR) independent opt-in module (defined at the end of this include). */
+static int svvar_on(void), svvar_native_approved(uint32_t e), svvar_class(uint32_t e);
+static void svvar_wave_start(void), svvar_frame(uint32_t now), svvar_life(uint32_t e, int new_life);
+static void svvar_admitted(uint32_t e);
+static int svvar_refill(uint32_t now);
 
 enum { SVM_PLAIN, SVM_HORDE, SVM_BRUTES, SVM_FURY, SVM_AMBUSH, SVM_HUNT, SVM_CAPTAINS, SVM_HOLD };
 enum { SVB_NONE, SVB_QUIVER, SVB_IRON, SVB_LEECH, SVB_SWIFT, SVB_WEAK };
@@ -63,15 +77,15 @@ static const char *const sv_mod_desc[8] = { "", "more of them, weaker", "fewer, 
 /* (B23) each said plainly (a playtest: "I don't know what the boons and the drawbacks do"); the short names stay on the wave's line */
 static const char *const sv_mod_says[8] = { "", "THE HORDE: MORE ORCS, BUT WEAKER", "BRUTES: FEWER ORCS, BUT TOUGHER", "BERSERKERS: ORCS HIT 1.5X HARDER",
     "AMBUSH: ORCS RISE CLOSE BY", "THE HUNT: MORE ELITE ORCS", "CAPTAINS: EVERY ORC IS AN ELITE", "HOLD THE GROUND: 30 S INSIDE THE CIRCLE" };
-static const char *const sv_boon_says[6] = { "", "BOON - FULL QUIVER: 40 ARROWS", "BOON - IRON SKIN: HALF DAMAGE", "BOON - BLOODLUST: KILLS HEAL YOU",
+static const char *const sv_boon_says[6] = { "", "BOON - FULL QUIVER: 40 ARROWS", "BOON - IRON SKIN: 30% LESS DAMAGE", "BOON - BLOODLUST: KILLS HEAL YOU",
     "BOON - QUICK HANDS: REVIVE IN 1 S", "BOON - BROKEN SPEARS: WEAKER ORCS" };
 static const char *const sv_boon_short[6] = { "", "FULL QUIVER", "IRON SKIN", "BLOODLUST", "QUICK HANDS", "BROKEN SPEARS" };
 static const char *const sv_mod_short[8] = { "", "HORDE", "BRUTES", "BERSERK", "AMBUSH", "HUNT", "CAPTAINS", "HOLD" };   /* (B23) the HUD line's end */
-static const char *const sv_boon_name[6] = { "", "FULL QUIVER: 40 ARROWS", "IRON SKIN: HALF DAMAGE", "BLOODLUST: KILLS HEAL", "QUICK HANDS: FAST REVIVE", "BROKEN SPEARS: WEAKER ORCS" };
+static const char *const sv_boon_name[6] = { "", "FULL QUIVER: 40 ARROWS", "IRON SKIN: 30% LESS DAMAGE", "BLOODLUST: KILLS HEAL", "QUICK HANDS: FAST REVIVE", "BROKEN SPEARS: WEAKER ORCS" };
 /* (F10P) the same in Spanish, and the pick between the two */
 static const char *const sv_mod_says_es[8] = { "", "LA HORDA: MAS ORCOS, PERO MAS DEBILES", "BRUTOS: MENOS ORCOS, PERO MAS DUROS", "BERSERKERS: LOS ORCOS PEGAN 1,5X MAS",
     "EMBOSCADA: LOS ORCOS SURGEN CERCA", "LA CACERIA: MAS ORCOS DE ELITE", "CAPITANES: TODOS LOS ORCOS SON ELITE", "RESISTE: 30 S DENTRO DEL CIRCULO" };
-static const char *const sv_boon_says_es[6] = { "", "DON - CARCAJ LLENO: 40 FLECHAS", "DON - PIEL DE HIERRO: MITAD DE DANO", "DON - SED DE SANGRE: MATAR TE CURA",
+static const char *const sv_boon_says_es[6] = { "", "DON - CARCAJ LLENO: 40 FLECHAS", "DON - PIEL DE HIERRO: 30% MENOS DANO", "DON - SED DE SANGRE: MATAR TE CURA",
     "DON - MANOS RAPIDAS: REANIMA EN 1 S", "DON - LANZAS ROTAS: ORCOS MAS DEBILES" };
 static const char *const sv_boon_short_es[6] = { "", "CARCAJ LLENO", "PIEL DE HIERRO", "SED DE SANGRE", "MANOS RAPIDAS", "LANZAS ROTAS" };
 static const char *const sv_mod_short_es[8] = { "", "HORDA", "BRUTOS", "BERSERK", "EMBOSCADA", "CACERIA", "CAPITANES", "RESISTE" };
@@ -142,6 +156,16 @@ static int32_t sv_boss_hp;
 static int sv_boss_required, sv_boss_missing, sv_boss_announce;
 static int sv_zone_said, sv_zone_pending;
 static int sv_zones(void) { const char *e = getenv("TT_VS_SVNOZONES"); return !sv_old24() && MEM32(0x1BB2A4u) == 4u && !(e && atoi(e) == 1); }
+static int sv50r_boss(int w), sv50r_lurtz(void), sv50r_own_boss(uint32_t e), sv50r_allow(uint32_t e), sv50r_boss_ok(uint32_t e, uint32_t now), sv50r_on(void);   /* (SV50R) versus_sv50r.inc */
+static const char *sv50r_boss_name(void), *sv50r_title(void); static int32_t sv50r_boss_hp(uint32_t e); static float sv50r_late(int blows);
+static void sv50r_pick_wave(void), sv50r_killed(uint32_t e), sv50r_admitted(uint32_t e), sv50r_begin(void); static int sv50r_zone(int w), sv50r_past(void);
+static int32_t sv50r_eye(uint32_t e, int32_t last, int32_t h); static uint32_t sv50r_gap(void); static float sv50r_shield(void);
+static int sv50b_hold(uint32_t e, uint32_t now), sv50b_step(int i, uint32_t e, uint32_t c, uint32_t want, float bd, uint32_t now); static float sv50b_cap(uint32_t be, int victim, float d), sv50b_mult(uint32_t be);   /* (SV50BOSS) versus_sv50b.inc */
+static int svrole_step(int i, uint32_t e, uint32_t c, uint32_t want, float bd, uint32_t now), svrole_low(uint32_t h); static void svrole_frame(uint32_t now);   /* (SVROLE) */
+static uint32_t sv50b_gap(uint32_t gap); static void sv50b_blow(uint32_t e, uint32_t now), sv50b_frame(uint32_t now);
+static int svh5_on(void), svh5_use(void), svh5_bar_on(void), svh5_fallen(int w), svh5_panel(uint32_t tmpl), svh5_tw(const char *t), svh5_shop_open(void), svh5_behind(int x, int y, int w);   /* (SVHUD5) the new Survival screen */
+static void svh5_notice(int x, int y, int w, int h), svh5_shop(uint32_t tmpl), svh5_block(void), svh5_boss(uint32_t tmpl, uint32_t e, const char *name, int32_t hp, int32_t mx);
+static char svh5_add[64]; static const char *svh5_dir; static int svh5_low;   /* the live effects, where the orcs are, the y under the panel */
 static int sv_zone_open(const float *p)
 {
     float dx, dy; int zone;
@@ -149,6 +173,7 @@ static int sv_zone_open(const float *p)
     if (!sv_zones()) return 1;
     dx = p[0] - 246.1f; dy = p[1] + 404.3f;
     zone = dx * dx + dy * dy <= 60.0f * 60.0f ? 3 : p[0] < 150.0f ? 1 : 2;
+    if (sv50r_on()) return zone <= sv50r_zone(sv_wave);   /* (SV50R) */
     return zone <= (sv_wave >= 10 ? 3 : sv_wave >= 5 ? 2 : 1);
 }
 static int sv_gate_open(void)
@@ -170,8 +195,59 @@ static int sv_evil(void) { return sv_side != 0; }
 static void sv_say_ev(const char *t, int good);
 static int sv_patrol(void) { return sv_patrol_until && (int32_t)(coop_now() - sv_patrol_until) < 0; }
 static uint32_t sv_rev_t[2], sv_up_t, sv_msg_until, sv_hud_t, sv_wrath_until, sv_seed, sv_elite_said;
-static uint32_t sv_rand(void) { if (!sv_seed) sv_seed = (uint32_t)GetTickCount() * 2654435761u | 1u; sv_seed = sv_seed * 1103515245u + 12345u; return sv_seed >> 8; }
+static uint32_t sv_rand(void) { if (!sv_seed) sv_seed = (tt_net_lockstep() ? tt_rand_time() : (uint32_t)GetTickCount()) * 2654435761u | 1u; sv_seed = sv_seed * 1103515245u + 12345u; return sv_seed >> 8; }
 static int sv_on(void) { return tt_vs_on() && tt_vs_survival() && vs_nslots() <= 2; }
+/* (SVHARD, 2026-12-22) "que sea dificil lo mas posible, es la gracia de un modo survival". The climb stood still from waves
+ * 8-11 on: SVPRESS halved the blows of a hero under attack, 10 orcs at most took turns, SVTHREAT's blows
+ * stopped at x1.5, the base blow grew by 4 a wave past 20. Waves 1-3 stay near what they were; from there on nothing levels off:
+ *   - SVPRESS's cut fades: half in wave 1, 0.1 less a wave, none from wave 6;
+ *   - the base blow keeps +10 a wave past 20, SVTHREAT's blows climb to x2.5; IRON takes 30 % off a blow, not half;
+ *   - 14 at once take turns (was 10), their patience goes down to 1.2 s (was 2), lunges to 0.4 s apart (was 0.6);
+ *   - +6 orcs a wave past wave 10 again (SVLEN's +2 only with this off), and alone the quarter off fades: none from wave 6;
+ *   - no prophecy makes a game easier. TT_VS_OLDSVHARD=1: as before. Log [SVHARD] once a wave */
+static int svhd_on(void) { static int v = -1; if (v < 0) v = !getenv("TT_VS_OLDSVHARD"); return v; }
+/* (SVPROF, 2026-12-22) the prophecy: one theme for the whole game, drawn when it begins and drawn again after each boss,
+ * never the same twice running. Every game was the same climb with one-wave twists; a theme lasts, and each has a price
+ * and a prize (Halo's Firefight skulls, Deep Rock Galactic's warnings); none makes a wave easier (SVHARD). The boss is left
+ * alone. Said once under the wave's title and kept on the wave's line. TT_VS_OLDSVPROF=1: off; TT_VS_SVPROF=1..6 forces
+ * one. Log [SVPROF] */
+enum { SVPR_NONE, SVPR_MOON, SVPR_TIDE, SVPR_STEEL, SVPR_HEADS, SVPR_GLASS, SVPR_GREED, SVPR_N };
+static const struct { float dmg, hp, need, refill; double pay; unsigned elite; int heal; } svpr_tab[SVPR_N] = {
+    { 1.00f, 1.00f, 1.00f, 1.00f, 1.00, 0u, 0 },
+    { 1.35f, 1.00f, 1.00f, 1.00f, 1.00, 0u, 5 },   /* the red moon: harder blows, each kill heals */
+    { 1.00f, 1.00f, 1.30f, 0.50f, 1.00, 0u, 0 },   /* the black tide: more of them, faster */
+    { 1.00f, 1.35f, 1.00f, 1.00f, 1.40, 0u, 0 },   /* Isengard's steel: tougher, better paid */
+    { 1.00f, 1.00f, 1.00f, 1.00f, 1.00, 25u, 0 },  /* a price on their heads: elites every wave */
+    { 1.60f, 0.80f, 1.00f, 0.80f, 1.00, 0u, 0 },   /* the edge of glass: they fall a little sooner, he much sooner */
+    { 1.25f, 1.00f, 1.00f, 0.60f, 1.50, 0u, 0 }    /* the dragon's gold: no rest, points x1.5 */
+};
+static const char *const svpr_en[SVPR_N] = { "", "RED MOON", "BLACK TIDE", "STEEL", "BOUNTY", "GLASS", "DRAGON GOLD" };
+static const char *const svpr_es[SVPR_N] = { "", "LUNA ROJA", "MAREA NEGRA", "ACERO", "RECOMPENSA", "CRISTAL", "ORO DE DRAGON" };
+static const char *const svpr_say_en[SVPR_N] = { "", "RED MOON: THEY HIT HARDER, KILLS HEAL YOU", "BLACK TIDE: MORE ORCS AND NO REST",
+    "STEEL: TOUGHER ORCS, BETTER PAID", "BOUNTY: ELITES IN EVERY WAVE", "GLASS: YOU AND THEY FALL SOONER", "DRAGON GOLD: NO REST, 50% MORE POINTS" };
+static const char *const svpr_say_es[SVPR_N] = { "", "LUNA ROJA: PEGAN MAS, CADA BAJA TE CURA", "MAREA NEGRA: MAS ORCOS Y SIN DESCANSO",
+    "ACERO: ORCOS MAS DUROS, PAGAN MAS", "RECOMPENSA: ELITES EN CADA OLEADA", "CRISTAL: CAEIS ANTES TU Y ELLOS", "ORO DE DRAGON: SIN DESCANSO, +50% PUNTOS" };
+static int svpr_now, svpr_at = -1, svpr_told = 1;
+static int sv12b_boss_wave(int w);
+static int svpr_k(void) { return sv_on() && svpr_now > SVPR_NONE && svpr_now < SVPR_N ? svpr_now : SVPR_NONE; }
+static void svpr_wave(int fresh)   /* sv_wave is set, its size not yet: a restarted wave keeps its theme */
+{
+    const char *f = getenv("TT_VS_SVPROF"); int prev = svpr_now, k = SVPR_NONE;
+    if (getenv("TT_VS_OLDSVPROF") || !sv_on()) { svpr_now = SVPR_NONE; svpr_told = 1; return; }
+    if (!fresh && svpr_now && (svpr_at == sv_wave || !sv12b_boss_wave(sv_wave - 1))) return;
+    if (f) { k = atoi(f); if (k < 1 || k >= SVPR_N) k = SVPR_NONE; }
+    if (!k) { k = 1 + (int)(sv_rand() % (unsigned)(SVPR_N - 1)); if (k == prev) k = 1 + k % (SVPR_N - 1); }
+    svpr_now = k; svpr_at = sv_wave; svpr_told = 0;
+    tt_dbg("[SVPROF] wave %d%s: %s (was %s): blows x%.2f health x%.2f orcs x%.2f arrivals x%.2f points x%.2f elites +%u%% heal %d\n",
+        sv_wave, fresh ? " new game" : " after the boss", svpr_en[k], prev ? svpr_en[prev] : "none", svpr_tab[k].dmg, svpr_tab[k].hp,
+        svpr_tab[k].need, svpr_tab[k].refill, svpr_tab[k].pay, svpr_tab[k].elite, svpr_tab[k].heal);
+}
+static int svpr_elite(uint32_t e)   /* beside the wave's own elites, never the boss (he is chosen later, from any of them) */
+{
+    unsigned pc = svpr_tab[svpr_k()].elite;
+    return pc && ((e >> 4) * 2246822519u ^ (unsigned)sv_wave * 2654435761u) % 100u < pc;
+}
+static void g8_frame(uint32_t now); static void g8c_newgame(void); static int g8c_shop(void); static int g8c_buy(int p);   /* (G8) versus_g8.inc */
 static int sv_solo(void) { return sv_on() && tt_vs_sv_solo(); }   /* (B20) alone: P2 out */
 /* B25 fixes: selection is valid before vs_have/countdown/placed_lv. */
 static int sv_fix25(const char *off)
@@ -256,6 +332,12 @@ static int sv_variant_ok25(uint32_t e)
     static unsigned lv = ~0u; static int wave = -1, used;
     static uint32_t admitted[32]; static int spent[32]; int k, kind, max;
     if (!sv_fix25("TT_VS_SVNOVAR")) return 1;
+    if (e && e == sv_boss_e && !getenv("TT_VS_OLDSVBOSSDRAW")) {   /* (jefes22 SVBOSSDRAW) the wave's boss is no stray variant: "lurtz/ugluk/sharku"
+         * names are refused below (kind -1), so the boss let in by SVLURTZ/JF was fought but never drawn (skinned draw skipped, sv_variants25 hid him) */
+        static uint32_t said; if (said != e) { said = e; tt_dbg("[SVBOSSDRAW] boss %08X '%.31s' drawn (the variant filter let him by)\n", e, coop_va_ok(MEM32(e + 0x18u), 32u) ? (const char *)XBOX_PTR(MEM32(e + 0x18u)) : "?"); }
+        return 1;
+    }
+    if (svvar_native_approved(e)) return 1;   /* (SVVAR) admitted local type, including archers and berserkers */
     kind = sv_variant_actor25(e); if (!kind) return 1; if (kind < 0) return 0;
     if (kind == 3 && sv_lv == coop_level_n && sv_wave > 0 && (!sv_boss_required || (sv_boss_e && sv_boss_e != e))) return 0;
     if (lv != coop_level_n || wave != sv_wave) { lv = coop_level_n; wave = sv_wave; used = 0; }
@@ -264,6 +346,10 @@ static int sv_variant_ok25(uint32_t e)
         return !spent[k] || (int32_t)MEM32(e + 0x2FC) <= 0;
     }
     max = getenv("TT_VS_SVVARMAX") ? atoi(getenv("TT_VS_SVVARMAX")) : 2;
+    if (!getenv("TT_VS_SVVARMAX") && !getenv("TT_VS_OLDSVVARIETY")) {   /* (jefes22 SVVARIETY) "always the same enemies": 2 distinct variants (uruk archers...)
+         * a wave, the rest plain uruks, the level's other kinds turned away (admit_skip variant 2-5 a wave); now 2 + the wave, at most 8 */
+        static int said = -1; max = 2 + (sv_wave > 0 ? sv_wave : 0); if (max > 8) max = 8;
+        if (said != sv_wave) { said = sv_wave; tt_dbg("[SVVARIETY] wave %d: up to %d model variants\n", sv_wave, max); } }
     if (max < 0) max = 0; if (max > 32) max = 32;
     if (used >= max) return 0;
     admitted[used] = e; spent[used++] = 0;
@@ -396,6 +482,7 @@ static int sv41_cap(void)
 }
 static int sv26_count(void);
 static int sv_f4d(void) { return !getenv("TT_VS_OLDF4D") && !sv44_play(); }   /* (F4D) the 5.4 curve in normal play */
+static int sv_wave_now(void) { return sv_wave; }   /* (SVWAKEUP) */
 static int sv_f4d_wave(void) { return sv_wave < 1 ? 1 : sv_wave > 200 ? 200 : sv_wave; }
 static int sv41_refill(void)
 {
@@ -405,6 +492,7 @@ static int sv41_refill(void)
         if (sv26_count() < (f8e ? 10 : getenv("TT_VS_OLDF4F") ? 3 : 6)) return f8e ? 250 : 400;   /* (F4F) quick until 6 are up (was 3) */
         ms = (int)(2000.0f * powf(0.95f, (float)(sv_f4d_wave() - 1)));
         if (f8e) ms = ms * 3 / 5;
+        ms = (int)((float)ms * svpr_tab[svpr_k()].refill);   /* (SVPROF) */
         return ms < (f8e ? 200 : 300) ? (f8e ? 200 : 300) : ms;
     }
     if (!sv41_on("TT_VS_SVNOCURVE")) return 400;
@@ -691,6 +779,20 @@ static void sv41_health(void)
         sv41_health_before[w] = hp;
     }
 }
+/* (SVPAY, jefes28) the shop was useless (jefes23 log: wave 2, 21 kills and points for 1; wave 3, 32 kills and points
+ * for 1): the shop's points came only from the native experience, which most kills never give, and the wave bonus went
+ * to the score alone. Now every real kill pays 50 + 5 a wave played (at most 120), an elite 150, the boss 500, and a
+ * cleared wave half its bonus, on top of the native experience. TT_VS_OLDSVPAY=1: as before. Log [SVPAY] */
+static void sv9_bonus(double pts);
+static int svpay_on(void) { static int v = -1; if (v < 0) { v = getenv("TT_VS_OLDSVPAY") == NULL; tt_dbg("[SVPAY] shop points: %s\n", v ? "every kill pays, a cleared wave pays half its bonus" : "TT_VS_OLDSVPAY=1, native experience only"); } return v; }
+static void svpay_give(double pts, const char *why)
+{
+    static unsigned n; extern double svpay_points_now(void);
+    if (!svpay_on() || !(pts > 0.0)) return;
+    pts *= svpr_tab[svpr_k()].pay;   /* (SVPROF) */
+    sv9_bonus(pts);
+    if (getenv("TT_VS_SVLOG") && (++n <= 40u || n % 25u == 0)) tt_dbg("[SVPAY] wave %d %s +%.0f points %.0f (n %u)\n", sv_wave, why, pts, svpay_points_now(), n);
+}
 static void sv41_clear(char *t, size_t n)
 {
     unsigned bonus;
@@ -699,6 +801,7 @@ static void sv41_clear(char *t, size_t n)
     bonus = 250u + 50u * (unsigned)(sv42_safe() && sv_wave < 0 ? 0 : sv_wave < 20000 ? sv_wave : 20000);
     if (!sv41_hurt) bonus += 250u;
     sv41_award(bonus, sv41_hurt ? "clear" : "clear_flawless"); sv41_records(1);
+    svpay_give((double)(bonus / 2u), "wave cleared");   /* (SVPAY) */
     if (sv41_on("TT_VS_SVNOWARN")) {
         if (sv41_on("TT_VS_SVNOSCORE")) snprintf(t, n, tt_mode_text("WAVE CLEARED +%u", "OLEADA SUPERADA +%u"), bonus);
         else snprintf(t, n, tt_mode_text("WAVE %d CLEARED", "OLEADA %d SUPERADA"), sv_wave);
@@ -723,9 +826,48 @@ static uint32_t sv_owner(uint32_t e)   /* (B24) the spawner whose ready list hol
         for (nd = MEM32(sp + 0x3D4), n = 0; nd >= 0x10000u && nd < 0x88000000u && n < 512; nd = MEM32(nd + 4), n++) if (MEM32(nd + 0xC) == e) return sp; }
     return 0;
 }
+static int svcl_kind(uint32_t e); static float svcl_hp_mult(uint32_t e); static float svcl_dmg_mult(uint32_t e);   /* (SVCLASS) versus_sv_class.inc */
+static uint32_t svcl_gap(uint32_t e, uint32_t gap); static void svcl_label(uint32_t e, int x, int y, int slot, uint32_t tmpl); static void svcl_wave_log(void); static int svcl_told;
+/* (jefes23 SVBOSSHP) the boss's health: was his wave's health x4 (Lurtz 7936 at wave 3 = some 200 blows of a hero's ~40,
+ * "infinite health", a playtest). Now x1.25, kept between 18 and 36 blows (+8 a boss after the first, at most 80; x1.6 with
+ * two heroes) of 40. SVBO2's 7 %-a-blow cap and SV13G's carried health still apply. TT_VS_OLDSVBOSSHP=1: x4. Log [SVBOSSHP] */
+static int32_t svbhp_boss(int32_t h)
+{
+    static int said = -1; int32_t was = h * 4, lo, hi; int bn, hits;
+    if (getenv("TT_VS_OLDSVBOSSHP")) return was;
+    bn = (sv_wave - sv_base) / 3; if (bn < 1) bn = 1;
+    if (!getenv("TT_VS_OLDSVBOSSHP2")) {   /* (SVBOSSHP2, jefes24) shorter: 22 blows +5 a boss, at most 50, at least 14 (jefes23: Lurtz
+        * at 1440, 31 capped blows and many more that did nothing, "demasiado larga"). TT_VS_OLDSVBOSSHP2=1: jefes23's 36/+8/80/18 */
+        hits = 22 + 5 * (bn - 1); if (hits > 50) hits = 50;
+        hi = (int32_t)hits * 40; lo = 14 * 40;
+    } else {
+    hits = 36 + 8 * (bn - 1); if (hits > 80) hits = 80;
+    hi = (int32_t)hits * 40; lo = 18 * 40;
+    }
+    if (!sv_solo()) { hi = hi * 8 / 5; lo = lo * 8 / 5; }
+    h = h + h / 4;
+    if (h > hi) h = hi;
+    if (h < lo) h = lo;
+    if (said != sv_wave) { said = sv_wave; tt_dbg("[SVBOSSHP] wave %d boss %d: health %d (was %d), %d-%d\n", sv_wave, bn, h, was, lo, hi); }
+    return h;
+}
+/* (jefes23 SVTHREAT) every wave played makes the orcs harder on top of the old curves (the climb was hard to feel, a
+ * playtest: "more health, more strength every round"): health x(1 + 0.07 a wave after the first, at most x1.8), blows
+ * x(1 + 0.05 a wave, at most x1.5). Not the boss (SVBOSSHP). TT_VS_OLDSVTHREAT=1: off. Log [SVTHREAT] once a wave */
+static float svth_mult(int dmg)
+{
+    static int said = -1; int p = sv_wave - sv_base; float mh, md;
+    if (getenv("TT_VS_OLDSVTHREAT") || sv_old24()) return 1.0f;
+    if (p < 1) p = 1;
+    mh = 1.0f + 0.07f * (float)(p - 1); if (mh > 1.8f) mh = 1.8f;
+    md = 1.0f + 0.05f * (float)(p - 1); if (md > (svhd_on() ? 2.5f : 1.5f)) md = svhd_on() ? 2.5f : 1.5f;   /* (SVHARD) */
+    if (said != sv_wave) { said = sv_wave; tt_dbg("[SVTHREAT] wave %d (played %d): health x%.2f blows x%.2f\n", sv_wave, p, mh, md); }
+    return dmg ? md : mh;
+}
 static int32_t sv_hp_for(int i)   /* an orc's health this wave */
 {
     float m = sv_old21() || sv_wave <= 20 ? 1.0f + 0.2f * (float)(sv_wave - 1) : 4.8f + 0.08f * (float)(sv_wave - 20);   /* (B21: slower past 20) */
+    svvar_life(sv_f[i].e, 0);   /* (SVVAR) late legacy actor, if not yet assigned */
     if (sv26_on() && sv41_on("TT_VS_SVNOCURVE")) {
         int wave = sv_wave > 0 ? sv_wave : 1, d = sv41_diff();
         m = wave <= 20 ? 1.0f + 0.12f * (float)(wave - 1) : 3.28f + 0.05f * (float)(wave - 20);
@@ -739,17 +881,22 @@ static int32_t sv_hp_for(int i)   /* an orc's health this wave */
     }
     if (sv_mod == SVM_HORDE) m *= 0.6f; else if (sv_mod == SVM_BRUTES) m *= 1.8f; else if (sv_mod == SVM_CAPTAINS) m *= 1.6f;
     if (sv_boon == SVB_WEAK) m *= 0.75f;
+    if (!(sv_boss_required && sv_f[i].e == sv_boss_e)) m *= svpr_tab[svpr_k()].hp;   /* (SVPROF) */
     if (sv_f[i].elite) m *= sv_mod == SVM_CAPTAINS ? 1.0f : 2.2f;   /* (the captains: their own health already) */
+    m *= svcl_hp_mult(sv_f[i].e);   /* (SVCLASS) brute / swift / veteran */
+    if (!(sv_boss_required && sv_f[i].e == sv_boss_e)) m *= svth_mult(0);   /* (SVTHREAT) */
     if (sv42_safe() && sv44_play()) {
         double health = (double)sv_f[i].hp0 * (double)m;
         int32_t h;
         if (!(health >= 1.0)) health = 1.0;
         if (health > 500000000.0) health = 500000000.0;
         h = (int32_t)(health + 0.5);
-        return !sv_old24() && sv_boss_required && sv_f[i].e == sv_boss_e ? h * 4 : h;
+        { int32_t th = sv50r_boss_hp(sv_f[i].e); if (th) return th; }   /* (SV50R) here too */
+        return !sv_old24() && sv_boss_required && sv_f[i].e == sv_boss_e ? svbhp_boss(h) : h;   /* (SVBOSSHP) */
     }
     { int32_t h = (int32_t)((float)sv_f[i].hp0 * m + 0.5f) > 1 ? (int32_t)((float)sv_f[i].hp0 * m + 0.5f) : 1;
-      return !sv_old24() && sv_boss_required && sv_f[i].e == sv_boss_e ? h * 4 : h; }
+      { int32_t th = sv50r_boss_hp(sv_f[i].e); if (th) return th; } if (sv50r_on()) h = (int32_t)((float)h * sv50r_late(0));   /* (SV50R) */
+      return !sv_old24() && sv_boss_required && sv_f[i].e == sv_boss_e ? svbhp_boss(h) : h; }   /* (SVBOSSHP) */
 }
 /* B42B: no new resources, actor classes, teleports or animation offsets. */
 static uint32_t sv42_boss_actor, sv42_boss_order, sv42_escort_actor[4];
@@ -764,15 +911,37 @@ static void sv42_boss_say(const char *text, int good)
 /* (SV12B) the boss waves: every third wave played (TT_VS_OLDSV12B=1: every fifth wave) */
 static int sv12b_boss_wave(int w)
 {
-    int played = w - sv_base;
+    int played = w - sv_base, tb = sv50r_boss(w);
+    if (tb >= 0) return tb;   /* (SV50R) the table says */
     if (getenv("TT_VS_OLDSV12B")) return w > 0 && w % 5 == 0;
     return played > 0 && played % 3 == 0;
 }
 static int sv12b_boss_n(void) { return getenv("TT_VS_OLDSV12B") ? sv_wave / 5 : (sv_wave - sv_base) / 3; }   /* (SV12B) which boss of the run: 1, 2... */
+/* (SVPACE) the run's pace: few gifts and few words in the first waves, more as they climb (Black Ops: a few drops a round,
+   the strong ones later; Gears' Horde: the bonus waves later; Halo's Firefight: one thing at a time). TT_VS_OLDSVPACE=1: as before */
+static int svpace_on(void) { return !getenv("TT_VS_OLDSVPACE"); }
+static int svpace_p(void) { int p = sv_wave - sv_base; return p < 1 ? 1 : p; }   /* the waves played, this one counted */
+static int svpace_drop_pct(void) { int p = svpace_p(); return p <= 1 ? 0 : p == 2 ? 4 : p <= 4 ? 6 : p <= 7 ? 8 : 10; }   /* was 15 % a kill */
+static int svpace_drop_cap(int elite)   /* the loot a wave (was 4, elites 8) */
+{
+    int p = svpace_p(), c = p <= 1 ? 0 : p == 2 ? 1 : p <= 4 ? 2 : p <= 7 ? 3 : 4;
+    return !elite ? c : p <= 1 ? 0 : p == 2 ? 1 : c + (p <= 4 ? 1 : 2);
+}
+static int svpace_specials(void) { int p = svpace_p(); return p <= 2 ? 0 : p <= 4 ? 1 : sv_solo() ? 2 : 3; }   /* the director's specials a wave */
+static int svpace_said_w = -100; static unsigned svpace_said;
+static int svpace_once(int bit)   /* 1 the first time this wave (the rest: done, unsaid) */
+{
+    if (!svpace_on()) return 1;
+    if (svpace_said_w != sv_wave) { svpace_said_w = sv_wave; svpace_said = 0; }
+    if (svpace_said & (1u << bit)) return 0;
+    svpace_said |= 1u << bit;
+    return 1;
+}
 static const char *sv42_boss_name(void)
 {
     static const char *const names[4] = { "GARRA NEGRA", "DIENTE DE HIERRO", "SOMBRA ROJA", "ROMPEESCUDOS" };
     unsigned n = sv_wave > 0 ? (unsigned)sv12b_boss_n() : 1u;   /* (SV12B) */
+    if (sv50r_boss_name()) return sv50r_boss_name();   /* (SV50R) */
     return sv42_boss_on() ? names[(n ? n - 1u : 0u) % 4u] : "JEFE";
 }
 static void sv42_boss_reset(void)
@@ -896,20 +1065,50 @@ static void sv10e_hit(int victim);
 static void sv10e_draw(uint32_t tmpl);
 static void sv9y_frame(uint32_t now);
 static double sv9n_pts_mult(void);   /* (F9N) the pact: the points doubled */
+static int jf2_foe_blow(uint32_t be, int d);                   /* (JF2) versus_jefes.inc */
+static float jf2_boss_hit(uint32_t v, int32_t d, int count);   /* (JF2) */
+static void svrg_hit(uint32_t e);
 static int sv_foe_dmg(uint32_t be, int victim)   /* (tt_vs_hit_by_foe) an orc's blow on a hero this wave */
 {
-    float d = sv_old21() || sv_wave <= 20 ? 50.0f + 10.0f * (float)sv_wave : 250.0f + 4.0f * (float)(sv_wave - 20); int i = sv_find(be);   /* (B21: slower past 20) */
+    float d = sv_old21() || sv_wave <= 20 || svhd_on() ? 50.0f + 10.0f * (float)sv_wave : 250.0f + 4.0f * (float)(sv_wave - 20); int i = sv_find(be);   /* (B21: slower past 20) */
     if (getenv("TT_VS_FOEDMG")) d = (float)atoi(getenv("TT_VS_FOEDMG"));
     if (sv_mod == SVM_FURY) d *= 1.5f; else if (sv_mod == SVM_BRUTES) d *= 1.25f;
     if (i >= 0 && sv_f[i].elite) d *= 1.5f;
     if (i >= 0 && sv_f[i].elite && sv9f_trait(be) == 2) d *= 1.4f;   /* (F9F) FURIOSO */
-    sv9j_blow(be);   /* (F9J) he does fight */
+    if (i >= 0) d *= svcl_dmg_mult(be);   /* (SVCLASS) */
+    if (!(sv_boss_required && be == sv_boss_e)) d *= svth_mult(1);   /* (SVTHREAT) */
+    svrg_hit(be); sv9j_blow(be);   /* (F9J) he does fight */
     if (!sv_old24() && sv_boss_required && be == sv_boss_e) d *= 1.5f;
     if (sv42_boss_on() && sv42_boss_rage && be == sv42_boss_actor && be == sv_boss_e) d *= 1.35f;
     d *= sv9n_foe_mult();   /* (F9N) the pact */
+    d *= sv50r_late(1);   /* (SV50R) past round 50 */
+    d *= sv50b_mult(be);   /* (SV50BOSS) a captain near, a pair's survivor */
+    if (!(sv_boss_required && be == sv_boss_e)) d *= svpr_tab[svpr_k()].dmg;   /* (SVPROF) */
     d *= sv10d_foe_mult(be);   /* (F10D) the nemesis */
     d *= sv10l_foe_mult();   /* (F10L) the horn sounded */
-    if (sv_boon == SVB_IRON) d *= 0.5f;
+    if (sv_boon == SVB_IRON) d *= svhd_on() ? 0.7f : 0.5f;
+    if (!getenv("TT_VS_OLDSVPRESS") && victim >= 0 && victim < 2 && !(sv_boss_required && be == sv_boss_e)) {
+        /* (SVPRESS, 2026-12-21) the J35 bot runs: in Westfold the level's own orcs swing by themselves (23 turns handed out
+         * by F4C against 142 in Amon Hen) and land 0.4-0.55 blows a second on the hero from wave 1 (Amon Hen 0.05-0.15):
+         * 20-55 damage a second, every Westfold run a game over by waves 3-5, none in Amon Hen in 25 min. The orcs keep
+         * swinging (the pressure the playtest asked for); the damage is cut when the blows of the last 8 s pass the wave's
+         * budget: 0.25 a second in wave 1, +0.03 a wave, 0.55 at most (menu hard x1.4, easy x0.75); never under half.
+         * The boss's blows are left alone. TT_VS_OLDSVPRESS=1: off */
+        static uint32_t pr_t[2][24]; static int pr_k[2]; static unsigned pr_n;
+        uint32_t nw = coop_now(); int j, n = 0, wv = sv_wave > 0 ? sv_wave : 1, df = sv41_diff();
+        float bud = 0.25f + 0.03f * (float)(wv - 1), sc;
+        if (bud > 0.55f) bud = 0.55f;
+        if (df == 2) bud *= 1.4f; else if (df == 0) bud *= 0.75f;
+        pr_t[victim][pr_k[victim]] = nw | 1u; pr_k[victim] = (pr_k[victim] + 1) % 24;
+        for (j = 0; j < 24; j++) if (pr_t[victim][j] && nw - pr_t[victim][j] < 8000u) n++;
+        if ((float)n > bud * 8.0f) {
+            float fl = svhd_on() ? 0.5f + 0.1f * (float)(wv - 1) : 0.5f;   /* (SVHARD) no cut from wave 6 */
+            if (fl > 1.0f) fl = 1.0f;
+            sc = bud * 8.0f / (float)n; if (sc < fl) sc = fl;
+            if (!(pr_n++ % 20u)) tt_dbg("[SVPRESS] wave %d hero %d: %d blows in 8 s (budget %.1f): damage %.0f x%.2f (n %u)\n", sv_wave, victim + 1, n, bud * 8.0f, d, sc, pr_n);
+            d *= sc;
+        }
+    }
     if (sv_dread_until && (int32_t)(coop_now() - sv_dread_until) < 0) d *= sv_evil() ? 0.5f : 1.5f;   /* (B21: a Nazgul's cry) */
     if (!sv_old24() && !sv_noup() && victim >= 0 && victim < 2) d *= 1.0f - 0.1f * (float)sv_up[victim][SVU_TOUGH];   /* (B24) TOUGHER: the one hit */
     d = sv11m_close(victim, d);   /* (F11M) back to back */
@@ -921,9 +1120,10 @@ static int sv_foe_dmg(uint32_t be, int victim)   /* (tt_vs_hit_by_foe) an orc's 
         if (!(d >= 0.0f)) d = 0.0f;
         if (d > 2000000000.0f) d = 2000000000.0f;
     }
+    d = sv50b_cap(be, victim, d);   /* (SV50BOSS) */
     d = sv9y_last(victim, d);   /* (F9Y) last of all */
     sv9z_note(be, victim, d);   /* (F9Z) where it came from */
-    return (int)(d + 0.5f);
+    return jf2_foe_blow(be, (int)(d + 0.5f));   /* (JF2) no phantom blows of the boss */
 }
 static int sv_alive(void) { int i, n = 0; if (sv26_on()) return sv26_count(); for (i = 0; i < sv_nf; i++) if ((int32_t)MEM32(sv_f[i].e + 0x2FC) > 0 && !(MEM32(sv_f[i].e + 0x49C) & 0x40u) && !SV_GONE(sv_f[i].e) && sv_variant_ok25(sv_f[i].e)) n++; return n; }
 /* Where the slain get up: ground a character has stood on -- the orcs where the level put them, then where orcs and heroes
@@ -1033,14 +1233,28 @@ static void sv_gdump25(uint32_t c)   /* (B25 research, TT_VS_SVGRAPH) one dump p
 }
 static void sv_put(uint32_t e, const float *p)
 {
+    if (e && e == vs_put_watch) vs_put_hit = 1;   /* (SVBOSSWARP) */
     MEMF(e + 0xF0) = p[0]; MEMF(e + 0xF4) = p[1]; MEMF(e + 0xF8) = p[2] + 0.5f;
     if (!getenv("TT_VS_OLDCQXPUT")) {   /* (CQXPUT) and the other copies of his place, as vs_set_position writes them: a Rohan soldier
         * by B put 60 u on was back where he stood the next second, twice running (his move starts from +0x90/+0x130/+0x140) */
         uint32_t b = MEM32(e + 0x494u), k;
         for (k = 0; k < 3u; k++) {
-            MEM32(e + 0x90u + 4u * k) = MEM32(e + 0x130u + 4u * k) = MEM32(e + 0x140u + 4u * k) = MEM32(e + 0x628u + 4u * k) = MEM32(e + 0xF0u + 4u * k);
+            MEM32(e + 0x90u + 4u * k) = MEM32(e + 0x130u + 4u * k) = MEM32(e + 0x140u + 4u * k) = MEM32(e + 0xF0u + 4u * k); vs_put628(e, k, MEM32(e + 0xF0u + 4u * k));
             if (b >= 0x80000000u && b < 0x88000000u) MEM32(b + 0xE8u + 4u * k) = MEM32(e + 0xF0u + 4u * k);
         }
+    }
+    if (sv_on() && e >= 0x10000u && e != coop_first_char && e != coop_p2 && !getenv("TT_VS_OLDSVPUTNAT") && !getenv("TT_VS_SVPUT865")) {
+        /* (SVPUTNAT, jefes24) an orc put by Survival is set by the game's own SetPosition (0x865D0) and every copy of his place,
+         * on the floor under the spot + 0.1 (the ray from 0.8 over it down to 5.2 under; none: 0.5 over it, as before). sv_put
+         * wrote the place fields only: jefes23 (a playtest, Amon Hen) orcs brought to the heroes at x 260-330 were back at their
+         * spawn (x 85-100) 3-5 s later ([SVBADPUT], [SURV] passive 36 -> 210 u in 5 s), no floor under the logical place ([SVGR]):
+         * the body stayed behind -- orcs that "do not chase you" and the invisible ones. Conquest's CQSP2S/CQGND, the same fix.
+         * Players never. TT_VS_OLDSVPUTNAT=1: as before. Log [SVPUTNAT] */
+        static unsigned n, nf; float f = vs_ray(p[0], p[1], p[2] + 0.8f, p[0], p[1], p[2] - 5.2f), gz;
+        if (f >= 0.0f && f < 1.0f) gz = (p[2] + 0.8f) - 6.0f * f + 0.1f; else { gz = p[2] + 0.5f; ++nf; }
+        sv_settle_at(e, p[0], p[1], gz);
+        MEMF(e + 0xF0) = p[0]; MEMF(e + 0xF4) = p[1]; MEMF(e + 0xF8) = gz;
+        if (++n <= 40u || n % 200u == 0) tt_dbg("[SVPUTNAT] %08X '%s' set by the game at %.1f %.1f %.2f (asked z %.2f; %u so far, %u no floor)\n", e, coop_nm(e), p[0], p[1], gz, p[2], n, nf);
     }
     { extern void tt_vs_set_pm(uint32_t a, float x, float y); tt_vs_set_pm(e, p[0], p[1]); }
     if (!sv_old25() && !!getenv("TT_VS_SVPM")) { uint32_t pm = sv_pm_near25(p); if (pm < 256u && MEM32(e + 0x2ECu) < 256u && sv_pm_walk25(pm, p[0], p[1])) MEM32(e + 0x2ECu) = pm; }   /* (B25) */
@@ -1181,6 +1395,7 @@ static int sv_fin3_spot(float *p)   /* (FIN3) by a hero, behind him if it can, o
 {
     static const float ang[8] = { 3.1416f, 2.6f, -2.6f, 2.0f, -2.0f, 1.4f, -1.4f, 0.0f }; static const float rad[3] = { 22.0f, 16.0f, 30.0f };
     int w, a, r, pass;
+    if (svrk_spot_any(p)) return 1;   /* (SVROCK) the hero where the maps give no way: on the ground that leads to him */
     for (pass = 0; pass < 2; pass++)
     for (w = 0; w < (sv_solo() ? 1 : 2); w++) { uint32_t h = w ? coop_p2 : coop_first_char; float hx, hy, hz, yaw;
         if (h < 0x10000u || h >= 0x88000000u || coop_down[w]) continue;
@@ -1215,7 +1430,7 @@ static void sv_u203w(uint32_t now)   /* (U203W) an orc dropping through the floo
         sv_fall203[i].t = now; sv_fall203[i].z = MEMF(e + 0xF8);
     }
 }
-static struct { uint32_t e, t, on; float d; } sv_pull_st25[SV_MAXF];
+static struct { uint32_t e, t, on; float d; int seen; } sv_pull_st25[SV_MAXF];
 static uint32_t sv_pull_t25; static unsigned sv_pulls25, sv_pullseen25, sv_pullwalk25, sv_pullray25, sv_pullz25;
 static int sv_onscreen25(const float *p)
 {
@@ -1240,7 +1455,7 @@ static void sv_pull25(uint32_t now)   /* (B25) an orc that does not come is walk
             dx = MEMF(h + 0xF0) - p[0]; dy = MEMF(h + 0xF4) - p[1]; d = sqrtf(dx * dx + dy * dy);
             if (d < bd) { bd = d; best = h; } }
         if (!best || bd < (getenv("TT_VS_SVPULLNEAR") ? (float)atof(getenv("TT_VS_SVPULLNEAR")) : 2.5f) || bd > 40.0f) { sv_pull_st25[i].e = 0; continue; }
-        if (sv_pull_st25[i].e != e) { sv_pull_st25[i].e = e; sv_pull_st25[i].t = now; sv_pull_st25[i].d = bd; sv_pull_st25[i].on = 0; continue; }
+        if (sv_pull_st25[i].e != e) { sv_pull_st25[i].e = e; sv_pull_st25[i].t = now; sv_pull_st25[i].d = bd; sv_pull_st25[i].on = 0; sv_pull_st25[i].seen = 0; continue; }
         if (!sv_pull_st25[i].on) {
             if (sv_pull_st25[i].d - bd >= 1.0f) { sv_pull_st25[i].t = now; sv_pull_st25[i].d = bd; continue; }   /* it comes by itself */
             if (now - sv_pull_st25[i].t < 1500u) continue; }
@@ -1254,9 +1469,25 @@ static void sv_pull25(uint32_t now)   /* (B25) an orc that does not come is walk
               ok = vs_union_walk(q[0], q[1]) == 1 && sv_ruins_ok25(q); }
           if (!ok && vs_union_walk(p[0], p[1]) != 1) { q[0] = p[0] + dx * step; q[1] = p[1] + dy * step; q[2] = p[2]; ok = sv_ruins_ok25(q); }
           if (!ok) { sv_pullwalk25++; continue; } }
+        if (zona_reject(q[0], q[1], p[2])) { sv_pullwalk25++; continue; }   /* (ZONA) not off the heroes' floor (the pull writes his place itself) */
         top = p[2] + 1.5f; bottom = p[2] - 3.0f; f = vs_ray(q[0], q[1], top, q[0], q[1], bottom);
-        if (!(f >= 0.0f && f < 1.0f)) { sv_pullray25++; q[2] = p[2]; }   /* (B25) walkable already: keep Z */
-        else q[2] = top + (bottom - top) * f + 0.05f;
+        if (!(f >= 0.0f && f < 1.0f)) {   /* (B25) walkable already: keep Z */
+            /* (SVPULLHOLE) ...unless the floor is seen where he stands and not where he would go: an edge, a hole (Westfold: 36
+             * of 53 orcs that fell through the world had just been pulled there). Where the ray sees no floor at either spot the
+             * ray is blind there (Amon Hen) and the old way stays. TT_VS_OLDSVPULLHOLE=1: off */
+            if (!getenv("TT_VS_OLDSVPULLHOLE")) { float fp = vs_ray(p[0], p[1], top, p[0], p[1], bottom);
+                if (fp >= 0.0f && fp < 1.0f) { static unsigned hl;
+                    if (getenv("TT_VS_SVLOG") && (hl++ < 40u || hl % 200u == 0))
+                        tt_dbg("[SVPULLHOLE] e %08X at %.1f %.1f %.1f: no floor at %.1f %.1f, not pulled (n %u)\n", e, p[0], p[1], p[2], q[0], q[1], hl);
+                    continue; }
+                /* (SVPULLEDGE, jf3u) no floor at either spot, but the ray saw floor under him earlier in this pull: he is over the
+                 * void already (Westfold, jf3t: about half of 32 falls came right after a pull). Let go. TT_VS_OLDSVPULLEDGE=1: off */
+                if (sv_pull_st25[i].seen && !getenv("TT_VS_OLDSVPULLEDGE")) { static unsigned el;   /* (seen kept: no pull till floor again) */
+                    if (getenv("TT_VS_SVLOG") && (el++ < 40u || el % 200u == 0))
+                        tt_dbg("[SVPULLEDGE] e %08X at %.1f %.1f %.1f: floor lost under him, let go (n %u)\n", e, p[0], p[1], p[2], el);
+                    continue; } }
+            sv_pullray25++; q[2] = p[2]; }
+        else { q[2] = top + (bottom - top) * f + 0.05f; sv_pull_st25[i].seen = 1; }
         if (fabsf(q[2] - p[2]) > 2.0f && ++sv_pullz25) continue;
         if ((sv26_on() && sv26_seen(q)) || (getenv("TT_VS_SVPULLHIDDEN") && sv_onscreen25(q))) continue;
         MEMF(e + 0xF0) = q[0]; MEMF(e + 0xF4) = q[1]; MEMF(e + 0xF8) = q[2];
@@ -1423,6 +1654,7 @@ static void sv9v_kill(uint32_t e, int el, int boss);
 static void sv9v_frame(uint32_t now);
 static uint32_t sv9w_e, sv9w_fuse_t; static int sv9w_wave = -1, sv9w_n, sv9w_pend, sv9w_self; static float sv9w_p[3];   /* (F9W) the sapper */
 static void sv9w_kill(uint32_t e, int who);
+static void svbm_kill(uint32_t e); static void svbm_frame(uint32_t now); static void svbm_draw(uint32_t tmpl); static float svbm_hp(uint32_t e);   /* (SVBOMB) */
 static void sv9w_frame(uint32_t now);
 static int sv9x_have = -1, sv9x_kind = -1, sv9x_gwave = -1, sv9x_used; static uint32_t sv9x_until, sv9x_regen_t;   /* (F9X) the elixirs: held, drunk */
 static void sv9x_frame(uint32_t now);
@@ -1433,7 +1665,7 @@ static uint32_t sv9m_e; static int sv9m_wave = -1, sv9m_n;
 static int sv10q_taken(uint32_t e)
 {
     if (!e || getenv("TT_VS_OLDF10Q")) return 0;
-    return e == sv9d_car || e == sv9m_e || e == sv9w_e || e == sv10d_e || e == sv10l_e || e == sv10o_e;
+    return e == sv9d_car || e == sv9m_e || e == sv9w_e || e == sv10d_e || e == sv10l_e || e == sv10o_e || svcl_kind(e) != 0;   /* (SVCLASS) a classed orc: no role */
 }
 static int sv9l_hud(char *t, int n, uint32_t now);
 static uint32_t sv9l_until; static int sv9l_n;
@@ -1481,6 +1713,8 @@ static uint32_t sv9_col(int k)   /* ABGR */
 static int sv9_ok(int k)
 {
     extern int tt_vs_no_ranged(void);
+    if (svpace_on()) { int p = svpace_p();   /* (SVPACE) WRATH from the 5th wave; FURY and the cloak from the 3rd; the fair from the 4th */
+        if ((k == SV9_IRA && p < 5) || ((k == SV9_FURY || k == SV9_CAPA) && p < 3) || (k == SV9_FAIR && p < 4)) return 0; }
     if (k == SV9_ARROWS) return !tt_vs_no_ranged();
     if (k == SV9_DOUBLE) return !sv26_on() || sv9_pts_ok();
     if (k == SV9_BONUS) return sv26_on() && sv9_pts_ok();
@@ -1518,15 +1752,24 @@ static void sv9_spawn(int who, int elite)   /* the loot laid where the orc fell 
     sv9_from = 0;
     if (sv9_lv != coop_level_n) { sv9_lv = coop_level_n; sv9_nd = 0; }
     if (sv9_wave_at != sv_wave) { sv9_wave_at = sv_wave; sv9_wave_n = 0; }
-    if (sv9_wave_n >= (elite ? 8 : 4)) return;   /* (BO: a few a round; elites up to 8) */
+    if (sv9_wave_n >= (svpace_on() ? svpace_drop_cap(elite) : elite ? 8 : 4)) return;   /* (BO: a few a round; elites up to 8) (SVPACE: by the wave) */
     k = sv9_roll();
-    if (!coop_va_ok(e, 0x500u) || tt_split_marks_views()) { sv9_force = k; sv_loot(who, 1); return; }   /* nowhere to show it: at once */
+    if (!coop_va_ok(e, 0x500u) || tt_split_marks_views()) { if (svpace_on()) sv9_wave_n++; sv9_force = k; sv_loot(who, 1); return; }   /* nowhere to show it: at once */
     if (sv9_nd < SV9_MAXD) i = sv9_nd++;
-    else { int j; for (i = 0, j = 1; j < sv9_nd; j++) if (now - sv9_drop[j].t > now - sv9_drop[i].t) i = j; }   /* the oldest gives way */
+    else { int j; for (i = 0, j = 1; j < sv9_nd; j++) if ((int32_t)(sv9_drop[j].t - sv9_drop[i].t) < 0) i = j; }   /* the oldest gives way */
     sv9_drop[i].p[0] = MEMF(e + 0xF0); sv9_drop[i].p[1] = MEMF(e + 0xF4); sv9_drop[i].p[2] = MEMF(e + 0xF8);
     sv9_drop[i].kind = k; sv9_drop[i].t = now | 1u;
     sv9_wave_n++;
     if (getenv("TT_VS_SVLOG")) tt_dbg("[F9A] drop %s at %.1f %.1f %.1f wave %d (%d this wave)\n", sv9_name(k), sv9_drop[i].p[0], sv9_drop[i].p[1], sv9_drop[i].p[2], sv_wave, sv9_wave_n);
+}
+/* (DROPLIFE, jefes42) the frame's `now` is taken at its start and an orc slain later in the same frame stamped its loot some ms ahead: the unsigned age was
+ * huge and the loot was gone two lines later, untaken (20 and more in the bots' matches, 2 in a played one). Ages with their sign. TT_VS_OLDDROPLIFE: as before */
+static int droplife_over(uint32_t now, uint32_t t, uint32_t life)
+{
+    static int old = -1; uint32_t age = now - t;
+    if (old < 0) { old = getenv("TT_VS_OLDDROPLIFE") != NULL; tt_dbg("[DROPLIFE] loot stamped ahead of the frame stays: %s\n", old ? "off" : "on"); }
+    if (age >= life && !old && (int32_t)age < 0) { static int lg; if (lg++ < 40) tt_dbg("[DROPLIFE] stamp %u ms ahead of the frame: kept\n", t - now); return 0; }
+    return age >= life;
 }
 static void sv9_frame(uint32_t now)   /* taken by stepping on it; gone after 25 s */
 {
@@ -1535,7 +1778,7 @@ static void sv9_frame(uint32_t now)   /* taken by stepping on it; gone after 25 
     if (sv9_lv != coop_level_n) { sv9_lv = coop_level_n; sv9_nd = 0; }
     for (i = 0; i < sv9_nd; ) {
         int took = -1;
-        if (now - sv9_drop[i].t >= SV9_LIFE) {
+        if (droplife_over(now, sv9_drop[i].t, SV9_LIFE)) {
             if (getenv("TT_VS_SVLOG")) tt_dbg("[F9A] drop %s gone untaken\n", sv9_name(sv9_drop[i].kind));
             sv9_drop[i] = sv9_drop[--sv9_nd]; continue;
         }
@@ -1671,6 +1914,7 @@ static void sv_loot_frame(uint32_t now)
     sv9u_frame(now);   /* (F9U) the phial */
     sv9v_frame(now);   /* (F9V) the shield's pieces */
     sv9w_frame(now);   /* (F9W) the sapper */
+    svbm_frame(now);   /* (SVBOMB) */
     sv9x_frame(now);   /* (F9X) the elixirs */
     sv9y_frame(now);   /* (F9Y) the last breath */
     sv10a_frame(now);   /* (F10A) the beacons */
@@ -1733,6 +1977,7 @@ static void sv_loot_frame(uint32_t now)
         if (sv_f[i].last_hp > h && h > 0) h = sv11n_hit(e, sv_rev1_last(sv_f[i].last_hp, rv1_h0, h, rv1_b0), h);   /* (F11N) no let up */
         if (sv_f[i].last_hp > h && h > 0) h = sv11p_hit(e, sv_rev1_last(sv_f[i].last_hp, rv1_h0, h, rv1_b0), h);   /* (F11P) the charge */
         if (sv_f[i].last_hp > h && h > 0) h = sv11r_hit(e, sv_rev1_last(sv_f[i].last_hp, rv1_h0, h, rv1_b0), h);   /* (F11R) covering fire */
+        if (sv_f[i].last_hp > h && h > 0 && sv50r_past()) h = sv50r_eye(e, sv_f[i].last_hp, h);   /* (SV50EYE) past round 50 */
         h = sv9f_hit(i, e, h, now);   /* (F9F) the elites' traits */
         sv_f[i].last_hp = h; }
 }
@@ -1745,7 +1990,7 @@ static void sv_upgrade(void)
 {
     static const char *const names[4] = { "TOUGHER", "LIFE LEECH", "ARCHER", "QUICK REVIVER" };
     static const char *const names_es[4] = { "RESISTENCIA", "ROBO DE VIDA", "ARQUERO", "REANIMACION RAPIDA" };
-    char t[160]; int w, used = 0;
+    char t[160]; int w, used = 0, give = !svpace_on() || svpace_p() % 2 == 0;   /* (SVPACE) an upgrade every second wave; the heal every wave */
     if (sv_old24() || sv_noup()) return;
     t[0] = 0;
     for (w = 0; w < (sv_solo() ? 1 : 2); w++) { uint32_t a = w ? coop_p2 : coop_first_char; int pool[4], n = 0, k;
@@ -1753,12 +1998,18 @@ static void sv_upgrade(void)
         for (k = 0; k < 4; k++)
             if (sv_up[w][k] < 3 && (k != SVU_QUICK || !sv_solo())) pool[n++] = k;
         if (!n) continue;
-        k = pool[sv_rand() % (uint32_t)n]; sv_up[w][k]++;
+        k = pool[sv_rand() % (uint32_t)n]; if (give) sv_up[w][k]++;
         if (!getenv("TT_VS_OLDSV12B")) { int32_t h0 = (int32_t)MEM32(a + 0x2FC); sv_heal(w, getenv("TT_VS_OLDSV13F") ? 30 : 60);   /* (SV13F) sv_heal halves: 60 = the 30 % the log and report promise */
             if (getenv("TT_VS_SVLOG")) tt_dbg("[SV12B] wave %d cleared: P%d heal 30%% %d -> %d\n", sv_wave, w + 1, h0, (int32_t)MEM32(a + 0x2FC)); }
+        if (!give) continue;
         if (sv_solo() && !getenv("TT_VS_SVOLDHUD"))
             used += snprintf(t + used, sizeof t - (size_t)used, getenv("TT_VS_OLDSV12B") ? "%s: %s" : "%s: %s  +VIDA",   /* (SV12B) */
                 tt_mode_text("UPGRADE", "MEJORA"), tt_mode_text(names[k], names_es[k]));
+        else if (!getenv("TT_VS_OLDSVUPT")) {   /* (SVUPT) both players' on one line ran off the screen's right ("P1 MEJORA: ROBO DE VIDA
+            * (1/3)  /  P2 MEJORA: RO" in the long bot runs): short names, 41 letters at most */
+            static const char *const sn[4] = { "TOUGH", "LEECH", "ARCHER", "REVIVER" }, *const sn_es[4] = { "RESISTENCIA", "ROBO VIDA", "ARQUERO", "REANIMAR" };
+            used += snprintf(t + used, sizeof t - (size_t)used, "%sP%d +%s %d/3", used ? "  /  " : "", w + 1, tt_mode_text(sn[k], sn_es[k]), sv_up[w][k]);
+        }
         else used += snprintf(t + used, sizeof t - (size_t)used, tt_mode_text("%sP%d UPGRADE: %s (%d/3)", "%sP%d MEJORA: %s (%d/3)"), used ? "  /  " : "", w + 1, tt_mode_text(names[k], names_es[k]), sv_up[w][k]);
         if (getenv("TT_VS_SVLOG")) tt_dbg("[SURV] P%d upgrade %s now %d\n", w + 1, names[k], sv_up[w][k]); }
     if (used) { sv_sfx25(3); vs_big_next = 0xFF40FF80u; vs_say_big(t, 4000u); sv_msg_until = coop_now() + 4000u; }
@@ -1768,7 +2019,7 @@ static void sv_loot(int who, int elite)
     uint32_t now = coop_now(), a = who ? coop_p2 : coop_first_char;
     const char *t; int r = (int)(sv_rand() % 100u), i;
     if (sv_noloot()) return;
-    if (!elite && r >= (getenv("TT_VS_SVDROP") ? atoi(getenv("TT_VS_SVDROP")) : 15)) return;
+    if (!elite && r >= (getenv("TT_VS_SVDROP") ? atoi(getenv("TT_VS_SVDROP")) : svpace_on() ? svpace_drop_pct() : 15)) return;   /* (SVPACE) */
     if (sv9_on() && sv9_force < 0) { sv9_spawn(who, elite); return; }   /* (F9A) on the ground: stepped on, it comes back here */
     r = sv9_on() && sv9_force >= 0 ? sv9_force : (int)(sv_rand() % 4u);
     sv9_force = -1;
@@ -1836,6 +2087,232 @@ static void sv_boss_slain(int who)
     } else sv_say_ev(tt_mode_text("BOSS SLAIN!", "JEFE VENCIDO!"), 1);
     if (getenv("TT_VS_SVLOG")) tt_dbg("[SURV] boss slain by P%d after %u s\n", who + 1, (coop_now() - sv_boss_t0) / 1000u);
 }
+int jf_boss_can_swing(uint32_t e); static void ia1_forget(uint32_t c);   /* (SVBOSSATK) versus_jefes.inc, versus_ia_nativa.inc */
+/* (SVBOSSREACH, jefes25) the log of jefes23, Lurtz at wave 3: he hovered 4.6-6 u off the hero (within 4 u for 0.4 s of two
+ * minutes), outside both reaches -- SVBOSSATK swings at 3.4 u, the hero's sword reaches about 3 -- so his blows fell short and
+ * the hero hit him 9 times in 80 s ("muchos golpes tuyos no le encajan", "la pelea es demasiado larga"). Two closings, on the
+ * boss only (the hero is never moved), each on walkable ground with no step over 0.6 u and no wall between:
+ *   his turn to swing and 3.4-7 u off: he closes at 4 u/s to 3 u (then SVBOSSATK's blow);
+ *   a hero's swing (@FlagAttacking, +0x466) with the boss 3-6 u in front of him (cos >= 0.55): pulled in at 6 u/s to 2.6 u,
+ *   at most 1.6 u a swing.
+ * TT_VS_OLDSVBOSSREACH=1: as before */
+static unsigned svbr_lunge, svbr_pull, svbr_blk;
+static int svbr_step(uint32_t e, float tx, float ty, float d, float st, float stop)
+{
+    float h[3], n[3], f0, f1, g0, g1;
+    if (st > d - stop) st = d - stop;
+    if (st <= 0.0f || d < 0.01f) return 0;
+    h[0] = MEMF(e + 0xF0u); h[1] = MEMF(e + 0xF4u); h[2] = MEMF(e + 0xF8u);
+    n[0] = h[0] + (tx - h[0]) / d * st; n[1] = h[1] + (ty - h[1]) / d * st;
+    if (vs_union_walk(n[0], n[1]) != 1 || zona_reject(n[0], n[1], h[2])) { ++svbr_blk; return 0; }   /* (ZONA) */
+    f0 = vs_ray(h[0], h[1], h[2] + 1.5f, h[0], h[1], h[2] - 2.5f);
+    f1 = vs_ray(n[0], n[1], h[2] + 1.5f, n[0], n[1], h[2] - 2.5f);
+    if (!(f0 >= 0.0f && f0 < 1.0f && f1 >= 0.0f && f1 < 1.0f)) { ++svbr_blk; return 0; }
+    g0 = h[2] + 1.5f - 4.0f * f0; g1 = h[2] + 1.5f - 4.0f * f1;
+    if (fabsf(g1 - g0) > 0.6f || vs_ray(h[0], h[1], h[2] + 1.0f, n[0], n[1], h[2] + 1.0f) < 0.97f) { ++svbr_blk; return 0; }
+    n[2] = h[2] + (g1 - g0);
+    MEMF(e + 0xF0u) = n[0]; MEMF(e + 0xF4u) = n[1]; MEMF(e + 0xF8u) = n[2];
+    MEMF(e + 0x90u) = n[0]; MEMF(e + 0x94u) = n[1];
+    {   float dx = tx - n[0], dy = ty - n[1], dd = sqrtf(dx * dx + dy * dy);   /* face him (AIMYAW) */
+        if (dd > 0.05f) aim_face(e, dx / dd, dy / dd); }
+    return 1;
+}
+#include "versus_svring.inc"   /* (SVRING) the fight about a hero, measured */
+#include "versus_contact.inc"   /* (SVCONTACT, CQCONTACT) blows that reach */
+static void svbr_pull_frame(uint32_t e, uint32_t now, uint32_t dt)
+{
+    static float moved[2]; static int was[2]; int w;
+    if (getenv("TT_VS_OLDSVBOSSREACH")) return;
+    for (w = 0; w < (sv_solo() ? 1 : 2); ++w) {
+        uint32_t h = w ? coop_p2 : coop_first_char; float dx, dy, d, fx, fy, fl;
+        int sw = coop_va_ok(h, 0x500u) && MEM8(h + 0x466u) != 0;
+        if (sw && !was[w]) moved[w] = 0.0f;
+        was[w] = sw;
+        if (!sw || coop_down[w] || vs_fell[w] || (int32_t)MEM32(h + 0x2FCu) <= 0 || moved[w] >= 1.6f) continue;
+        if (fabsf(MEMF(h + 0xF8u) - MEMF(e + 0xF8u)) > 2.5f) continue;
+        dx = MEMF(e + 0xF0u) - MEMF(h + 0xF0u); dy = MEMF(e + 0xF4u) - MEMF(h + 0xF4u); d = sqrtf(dx * dx + dy * dy);
+        if (d < 3.0f || d > 6.0f) continue;
+        fx = MEMF(h + 0x70u); fy = MEMF(h + 0x74u); fl = sqrtf(fx * fx + fy * fy);
+        if (fl < 0.1f || (fx * dx + fy * dy) / (fl * d) < 0.55f) continue;
+        {   float st = 6.0f * (float)dt / 1000.0f;
+            if (st > 1.6f - moved[w]) st = 1.6f - moved[w];
+            if (svbr_step(e, MEMF(h + 0xF0u), MEMF(h + 0xF4u), d, st, 2.6f)) {
+                if (moved[w] == 0.0f) { ++svbr_pull;
+                    if (getenv("TT_VS_SVLOG") && (svbr_pull <= 30u || svbr_pull % 25u == 0))
+                        tt_dbg("[SVBOSSREACH] t %u pull %u: P%d swings, boss %08X at %.1f u in front (lunges %u, blocked %u)\n", now, svbr_pull, w + 1, e, d, svbr_lunge, svbr_blk); }
+                moved[w] += st; }
+        }
+        break;
+    }
+}
+/* (SVBOSSLIVE, 2026-12-21) J38 bots, Lurtz in wave 6: 486 s of fight, within 4 u for 6.5 s of it, 2 blows landed; a 45 s look at
+ * the running games had every swing of his begin at 9 u or more. SVBOSSATK and SVBOSSREACH, written for just this, sit in
+ * sv42_boss_tick, and sv42 is off unless TT_VS_SV41PLAY=1 (an experiment no launcher sets): neither ever ran. Now the fight
+ * is a tick of its own, whatever sv42 says (its names, escorts and x1.35 stay off):
+ *   his turn every 2.6 s, 1.8 s under half his health (hard x3/4, easy x5/4);
+ *   within 3.2 u: the blow; 3.2-9 u: he comes in at 5 u/s, charging (attack edge 0x14), and strikes at 3.2 u;
+ *   a swing of his own begun 3.2-9 u off on his turn carries him in too, instead of cutting the air;
+ *   only a swing within 4.5 u spends the turn; a way in that is blocked, too long or too late waits 1.5 s;
+ *   not coming closer 3.4-28 u off: a fresh chase after 1.2 s (2 s past 14 u); a hero's swing draws him in (SVBOSSREACH).
+ * Never in his roar or stun. TT_VS_OLDSVBOSSLIVE=1: as before. Log [SVBOSSLIVE] */
+static int jf2_hold;   /* (tentative, versus_jefes.inc) his roar / stun */
+static int svbl_on(void) { static int v = -1; if (v < 0) { v = !getenv("TT_VS_OLDSVBOSSLIVE"); tt_dbg("[SVBOSSLIVE] %s\n", v ? "on" : "off (TT_VS_OLDSVBOSSLIVE)"); } return v; }
+/* (SVBOSSWARP, jefes39) J39 bots, Lurtz in wave 6: 4 blows in 10 min, 149 swings at the air; sampled live he went 12 u in one
+ * single frame, away from the hero, no blow and no health lost, and 10-18 u in half a second several times. None of our movers
+ * logged it. Now a move of over 3 u between two of his frames (and over 25 u/s) that none of our movers made (sv_put, sv_settle_at,
+ * vs_set_position mark theirs) is undone: back where he was, by the game's own SetPosition. Three in 3 s: the place is left to the
+ * game for 5 s. The log gives his animation slot before and after. TT_VS_OLDSVBOSSWARP=1: as before. Log [SVBOSSWARP]
+ * (SVBWREPEAT) jefes40 at 30 fps: a true leap (8-17 u) came once and stayed undone; a 3-4.6 u move in the middle of his own blow
+ * came again to the same spot in the next frame, two and three times: the clip's own place, and undoing it only made him shake.
+ * Those false alarms also used up the three, and a leap of 16.8 u was let through. Now the same spot again (within 1 u, within
+ * 250 ms) is the game's: left, and out of the count. TT_VS_OLDSVBWREPEAT=1: as before */
+static uint32_t jf1_inst;   /* (tentative, versus_jefes.inc) */
+static void svbw_tick(uint32_t e, uint32_t now)
+{
+    static int on = -1; static uint32_t be, lt, t0, off, ls, lst; static float p[3], want[2]; static uint32_t want_t; static unsigned n, back, burst;
+    static int rep = -1; uint32_t dt, sl = 0, st = 0; float dx, dy, d; int ours;
+    if (rep < 0) { rep = !getenv("TT_VS_OLDSVBWREPEAT"); tt_dbg("[SVBWREPEAT] %s\n", rep ? "on" : "off (TT_VS_OLDSVBWREPEAT)"); }
+    if (on < 0) { on = !getenv("TT_VS_OLDSVBOSSWARP"); tt_dbg("[SVBOSSWARP] %s\n", on ? "on" : "off (TT_VS_OLDSVBOSSWARP)"); }
+    if (!on) return;
+    if (coop_va_ok(jf1_inst, 0x300u)) { sl = MEM32(jf1_inst + 0x248u); st = MEM32(jf1_inst + 0x24Cu); }
+    ours = vs_put_hit; vs_put_hit = 0;
+    if (be == e && vs_put_watch == e && now != lt && now - lt < 200u && !ours) {
+        dt = now - lt; dx = MEMF(e + 0xF0u) - p[0]; dy = MEMF(e + 0xF4u) - p[1]; d = sqrtf(dx * dx + dy * dy);
+        if (d > 3.0f && d > 0.025f * (float)dt) {
+            uint32_t c = MEM32(e + 0x494u); int undo, again;
+            float wx = MEMF(e + 0xF0u) - want[0], wy = MEMF(e + 0xF4u) - want[1];
+            again = rep && want_t && now - want_t < 250u && wx * wx + wy * wy < 1.0f;   /* (SVBWREPEAT) */
+            ++n; if (now - t0 > 3000u) { t0 = now; burst = 0; }
+            if (again) { if (burst) --burst; }
+            else if (++burst >= 3u) off = (now + 5000u) | 1u;
+            if (off && (int32_t)(now - off) >= 0) off = 0;
+            undo = !off && !again;
+            want_t = undo ? now : 0; want[0] = MEMF(e + 0xF0u); want[1] = MEMF(e + 0xF4u);
+            if (n <= 40u || n % 25u == 0) tt_dbg("[SVBOSSWARP] t %u boss %08X went %.1f u in %u ms: %.1f %.1f -> %.1f %.1f; slot %u at %u -> %u at %u, state %u, flags %08X: %s (n %u, undone %u)\n",
+                now, e, d, dt, p[0], p[1], MEMF(e + 0xF0u), MEMF(e + 0xF4u), ls, lst, sl, st, coop_va_ok(c, 0x240u) ? MEM32(c + 0x58u) : 99u, MEM32(e + 0x49Cu), undo ? "undone" : again ? "the same spot again, left" : "left", n, back + (undo != 0));
+            if (undo) { float q[3]; q[0] = p[0]; q[1] = p[1]; q[2] = p[2]; sv_put(e, q); ++back; vs_put_hit = 0; }
+        }
+    }
+    be = vs_put_watch = e; lt = now; ls = sl; lst = st;
+    p[0] = MEMF(e + 0xF0u); p[1] = MEMF(e + 0xF4u); p[2] = MEMF(e + 0xF8u);
+}
+/* (SVBOSSFACE, 2026-12-22) jefes40 bots, Lurtz in wave 9 at 24 fps: 126 s of fight, 22 ways in, 1 reached the hero, no blow landed
+ * (the common orcs, at the same 5 u/s, reach him 47 % of the time). Sampled, each swing of his began facing 88-177 degrees off the
+ * hero: svaim_frame leaves the boss out and nothing else turned him, and the clip's own step then carried him away. Now, within 9 u
+ * with nothing between, he turns to his hero at 7 rad/s while not swinging, and faces him as a swing begins. Not in his roar or
+ * stun, not knocked about, not on a way in (svbr_step faces him). Also: a boss put in the same memory as the last one kept the
+ * last one's fight (timers, counts); 3 s without a tick is a new fight. TT_VS_OLDSVBOSSFACE=1: as before. Log [SVBOSSFACE] */
+static int svbf_on(void) { static int v = -1; if (v < 0) { v = !getenv("TT_VS_OLDSVBOSSFACE") && aim_on(); tt_dbg("[SVBOSSFACE] %s\n", v ? "on: the boss faces his hero" : "off (TT_VS_OLDSVBOSSFACE)"); } return v; }
+static void svbf_face(uint32_t e, uint32_t tg, float d, uint32_t dt, uint32_t now, int sw, int edge)
+{
+    static unsigned n_turn, n_snap; static uint32_t lg; uint32_t st = MEM32(e + 0x408u); float left;
+    if (!svbf_on() || d > 9.0f || (st >= 0xDu && st <= 0x14u) || (sw && !edge)) return;
+    if (vs_ray(MEMF(e + 0xF0u), MEMF(e + 0xF4u), MEMF(e + 0xF8u) + 1.5f, MEMF(tg + 0xF0u), MEMF(tg + 0xF4u), MEMF(tg + 0xF8u) + 1.5f) < 0.95f) return;
+    if (edge) { aim_turn(e, tg, 1000u, 1000.0f); ++n_snap; }
+    else { left = aim_turn(e, tg, dt, 7.0f); if (left > 0.0f) ++n_turn; }
+    if (now - lg >= 10000u) { lg = now; tt_dbg("[SVBOSSFACE] t %u boss %08X frames turning %u, faced at the swing %u\n", now, e, n_turn, n_snap); }
+}
+/* (ORDSTALE, 2026-12-22) c+0x108 is not "swinging": it is the brain's order in waiting (0x53EE0 writes 0x14, 0x53F20 0xA,
+ * 0x540B0 9). 0x54450 counts his reaction time (+0x100, from the actor's +0x368) down, gives the order to his graph, and
+ * clears it only on a tick that did not renew it (+0x23D); the brain, and our own engage order, renew it all the time. Every
+ * reader here took it for a blow and began the man's patience again: in cq_i11 a third of all the duel's frames, two men
+ * 1 u apart for 150 s without a blow. Now the order (and in Conquista's duel state 4) counts as a blow for 1.5 s at most from
+ * when it came, or while the weapon is live (+0x466) and 1.5 s after. TT_VS_OLDORDSTALE=1: as before. Log [ORDSTALE] every 10 s */
+static struct { uint32_t e, seen, t0[2]; } ords_tab[512];
+static unsigned ords_stale, ords_true;
+static int ords_on(void) { static int v = -1; if (v < 0) { v = !getenv("TT_VS_OLDORDSTALE"); tt_dbg("[ORDSTALE] %s\n", v ? "on: an order in waiting is a blow for 1.5 s at most" : "off (TT_VS_OLDORDSTALE)"); } return v; }
+#include "versus_svstates.inc"
+static int ords_blow(uint32_t e, uint32_t c, int st4, uint32_t now)
+{
+    uint32_t k = ((e >> 4) * 2654435761u) >> 23, n; static uint32_t lg;
+    int raw = MEM32(c + 0x108u) || (st4 && svst_charge(e, MEM32(c + 0x58u))), live = MEM8(e + 0x466u) != 0;
+    if (!ords_on()) return raw || live;
+    if (now - lg >= 10000u) { lg = now; if (ords_stale) tt_dbg("[ORDSTALE] t %u blows %u, orders in waiting past 1.5 s %u\n", now, ords_true, ords_stale); ords_stale = ords_true = 0; }
+    for (n = 0; n < 8u && ords_tab[(k + n) & 511u].e && ords_tab[(k + n) & 511u].e != e; ++n) ;
+    k = (k + (n < 8u ? n : 0u)) & 511u;
+    if (ords_tab[k].e != e) { memset(&ords_tab[k], 0, sizeof ords_tab[k]); ords_tab[k].e = e; }
+    st4 = st4 != 0;
+    if (now - ords_tab[k].seen > 1200u) ords_tab[k].t0[0] = ords_tab[k].t0[1] = 0;   /* not asked for a while: it begins now */
+    ords_tab[k].seen = now;
+    if (live) { ords_tab[k].t0[0] = ords_tab[k].t0[1] = now | 1u; ++ords_true; return 1; }
+    if (!raw) { ords_tab[k].t0[st4] = 0; return 0; }
+    if (!ords_tab[k].t0[st4]) ords_tab[k].t0[st4] = now | 1u;
+    if ((int32_t)(now - ords_tab[k].t0[st4]) < 1500) { ++ords_true; return 1; }
+    ++ords_stale; return 0;
+}
+static void svbl_tick(uint32_t now)
+{
+    static uint32_t be, la, lt, until, pause, lw, lg; static float ld, pd; static int was;
+    static unsigned n_blow, n_lunge, n_in, n_late, n_far, n_blk, n_walk, n_air;
+    uint32_t e = sv_boss_e, c, tg = 0, gap, dt; float bd = 1e30f, d; int w, sw, edge, real;
+    if (!svbl_on() || !sv_boss_required || !coop_va_ok(e, 0x530u) || !sv_standing(e)) return;
+    if (be != e || (now - lt > 3000u && svbf_on())) { be = e; la = now; until = pause = 0; lw = lt = lg = now;   /* (SVBOSSFACE) */
+        ld = pd = 1e9f; was = 0;
+        n_blow = n_lunge = n_in = n_late = n_far = n_blk = n_walk = n_air = 0;
+        tt_dbg("[SVBOSSLIVE] t %u wave %d boss %08X: his fight begins\n", now, sv_wave, e); }
+    if (now == lt) return;
+    dt = now - lt; if (dt > 100u) dt = 33u; lt = now;
+    svbr_pull_frame(e, now, dt);
+    sw = MEM8(e + 0x466u) != 0; edge = sw && !was; was = sw;
+    if (now - lg >= 10000u) { lg = now;
+        tt_dbg("[SVBOSSLIVE] t %u boss %08X blows %u, came in %u: reached him %u, late %u, got away %u, blocked %u; swings at the air %u, chases %u, pulls %u\n",
+            now, e, n_blow, n_lunge, n_in, n_late, n_far, n_blk, n_air, n_walk, svbr_pull); }
+    for (w = 0; w < (sv_solo() ? 1 : 2); ++w) {
+        uint32_t h = w ? coop_p2 : coop_first_char; float dx, dy, q;
+        if (!coop_va_ok(h, 0x500u) || coop_down[w] || vs_fell[w] || (int32_t)MEM32(h + 0x2FCu) <= 0) continue;
+        if (fabsf(MEMF(h + 0xF8u) - MEMF(e + 0xF8u)) > 3.0f) continue;
+        dx = MEMF(h + 0xF0u) - MEMF(e + 0xF0u); dy = MEMF(h + 0xF4u) - MEMF(e + 0xF4u); q = dx * dx + dy * dy;
+        if (q < bd) { bd = q; tg = h; } }
+    c = MEM32(e + 0x494u);
+    if (!tg || jf2_hold || sv50b_hold(e, now) || (MEM32(e + 0x49Cu) & 0x40u) || !coop_va_ok(c, 0x240u) || MEM32(c + 4u) != e || (MEM32(c) & 0x68000u)) { until = 0; return; }
+    d = sqrtf(bd); if (!(d == d)) { until = 0; return; }
+    real = ords_blow(e, c, 0, now);   /* (ORDSTALE) */
+    gap = (int64_t)(int32_t)MEM32(e + 0x2FCu) * 2 <= (int64_t)sv_boss_hp ? 1800u : 2600u;
+    if (sv41_diff() == 2) gap = gap * 3u / 4u; else if (sv41_diff() == 0) gap = gap * 5u / 4u;
+    gap = sv50b_gap(gap);   /* (SV50BOSS) */
+    if (edge && d > 4.5f) ++n_air;
+    if (!until) svbf_face(e, tg, d, dt, now, sw, edge);
+    if (until) {   /* on his way in */
+        if (d <= 3.2f) { until = 0; ++n_in;
+            if (!real && jf_boss_can_swing(e)) goto blow;
+            la = now; return; }   /* the swing he began on the way */
+        {   float st = 5.0f * (float)dt / 1000.0f, own = pd - d; int late = (int32_t)(now - until) >= 0, far = d > 10.0f, ok = 1;
+            if (own > 0.0f) st -= own;
+            if (!late && !far && st > 0.001f) ok = svbr_step(e, MEMF(tg + 0xF0u), MEMF(tg + 0xF4u), d, st, 2.6f);
+            if (late || far || !ok) { if (late) ++n_late; else if (far) ++n_far; else ++n_blk;
+                until = 0; pause = (now + 1500u) | 1u; lw = now; ld = d;
+                if (!sw) { ia1_forget(c); ia1_chase(c, e, tg, 1, 1u); }
+                return; }
+            pd = st > 0.001f ? d - st : d; }
+        return;
+    }
+    if (real && d <= 4.5f) { la = now; return; }   /* a swing that can reach: his turn spent */
+    if (pause && (int32_t)(now - pause) >= 0) pause = 0;
+    if (now - la >= gap && !pause) {
+        if (d <= 3.2f && !real && jf_boss_can_swing(e)) goto blow;
+        if (d > 3.2f && d <= 9.0f && (edge || (!real && jf_boss_can_swing(e)))) {
+            uint32_t in = 0x14u, h = tg;
+            until = (now + 400u + (uint32_t)((d - 3.2f) * 200.0f)) | 1u; pd = d; ++n_lunge;
+            if (MEM32(c + 0x98u) != tg) tt_gcall(0x00053F20u, c, 1, &h);
+            MEM32(c + 0xA0u) = tg;
+            if (!edge) { MEM32(c + 0x38u) &= ~(1u << 0x14); tt_gcall(0x00055C70u, c + 0x20u, 1, &in); }
+            if (n_lunge <= 20u || n_lunge % 25u == 0)
+                tt_dbg("[SVBOSSLIVE] t %u boss %08X comes in from %.1f u%s (n %u)\n", now, e, d, edge ? ", his own swing" : "", n_lunge);
+            return;
+        }
+    }
+    if (d > 3.4f && d < 28.0f && !sw) {
+        if (ld - d >= 0.8f || d - ld >= 3.0f) { ld = d; lw = now; }
+        else if (now - lw >= (d < 14.0f ? 1200u : 2000u)) { ia1_forget(c); ia1_chase(c, e, tg, 1, 1u); lw = now; ld = d; ++n_walk; }
+    } else { ld = d; lw = now; }
+    return;
+blow:
+    {   uint32_t in = 0x14u, ty = n_blow & 1u, h = tg;
+        if (MEM32(c + 0x98u) != tg) tt_gcall(0x00053F20u, c, 1, &h);
+        MEM32(c + 0xA0u) = tg; MEM32(c + 0x38u) &= ~(1u << 0x14); tt_gcall(0x00055C70u, c + 0x20u, 1, &in);
+        tt_gcall(0x00080410u, e, 1, &ty); la = now; ++n_blow; sv50b_blow(e, now);
+        if (n_blow <= 30u || n_blow % 25u == 0) tt_dbg("[SVBOSSLIVE] t %u boss %08X blow %u at %.1f u on %08X (wave %d)\n", now, e, n_blow, d, tg, sv_wave); }
+}
 static void sv42_boss_tick(uint32_t now)
 {
     uint32_t e = sv_boss_e, c, target = 0; int w, pct; float best = 1e30f;
@@ -1854,6 +2331,48 @@ static void sv42_boss_tick(uint32_t now)
         if (sv42_boss_notice == 2) snprintf(text, sizeof text, tt_mode_text("BOSS ENRAGED: %s", "EL JEFE SE ENFURECE: %s"), sv42_boss_name());
         else snprintf(text, sizeof text, tt_mode_text("BOSS: %s", "JEFE: %s"), sv42_boss_name());
         sv42_boss_say(text, 0); sv42_boss_notice = 0; sv_boss_announce = 0;
+    }
+    {   /* (SVBOSSATK, jf4l) the boss fights: the log of jefes7 had "his blows on heroes 0" on all three bosses -- an order to
+         * chase every 6 s and the brain's own whim, he walked up and stood. Now, close to his hero (3.4 u) and free (not in his
+         * roar, stun or own clip, not swinging), a blow every 1.8 s (1.1 s enraged; 25 % sooner on the hard menu): the graph's
+         * attack edge and the forced blow, as the director's orcs -- his native attack slots play his boss clips (JF1), and
+         * the brain's attack state gives them their damage. 3.4-14 u, not closer for 1.2 s: a fresh chase. TT_VS_OLDSVBOSSATK=1: as before */
+        static uint32_t la, lw, ln; static float ld = 1e9f; static unsigned na, nw; static uint32_t lae;
+        uint32_t tg = 0, c0 = MEM32(e + 0x494u); float bd = 1e30f;
+        if (lae != e) { lae = e; la = lw = 0; ld = 1e9f; }
+        for (w = 0; w < (sv_solo() ? 1 : 2); ++w) {
+            uint32_t h = w ? coop_p2 : coop_first_char; float dx, dy, d;
+            if (!coop_va_ok(h, 0x500u) || coop_down[w] || vs_fell[w] || (int32_t)MEM32(h + 0x2FCu) <= 0) continue;
+            dx = MEMF(h + 0xF0u) - MEMF(e + 0xF0u); dy = MEMF(h + 0xF4u) - MEMF(e + 0xF4u); d = dx * dx + dy * dy;
+            if (fabsf(MEMF(h + 0xF8u) - MEMF(e + 0xF8u)) > 3.0f) continue;
+            if (d < bd) { bd = d; tg = h; } }
+        if (!svbl_on() && !getenv("TT_VS_OLDSVBOSSATK") && tg && coop_va_ok(c0, 0x240u) && MEM32(c0 + 4u) == e && !(MEM32(c0) & 0x68000u)) {
+            float d1 = sqrtf(bd); uint32_t gap = sv42_boss_rage ? 1100u : 1800u;
+            if (sv41_diff() == 2) gap = gap * 3u / 4u;
+            if (MEM32(c0 + 0x108u) || MEM32(c0 + 0x58u) == 4u) la = now;   /* swinging: the gap from its start */
+            else if (d1 <= 3.4f && now - la >= gap && jf_boss_can_swing(e)) {
+                uint32_t in = 0x14u, ty = na & 1u, h = tg;
+                if (MEM32(c0 + 0x98) != tg) tt_gcall(0x00053F20u, c0, 1, &h);
+                MEM32(c0 + 0xA0) = tg; tt_gcall(0x00055C70u, c0 + 0x20u, 1, &in);
+                tt_gcall(0x00080410u, e, 1, &ty); la = now; na++;
+                if (getenv("TT_VS_SVLOG") && (na <= 30u || na % 25u == 0)) tt_dbg("[SVBOSSATK] t %u boss %08X blow %u at %.1f u on %08X (wave %d)\n", now, e, na, d1, tg, sv_wave);
+            } else if (!getenv("TT_VS_OLDSVBOSSREACH") && d1 > 3.4f && d1 <= 7.0f && now - la >= gap && !MEM8(e + 0x466u) && jf_boss_can_swing(e)) {
+                static uint32_t lt; uint32_t dt = now - lt > 100u ? 16u : now - lt;   /* (SVBOSSREACH) his turn: he closes in */
+                static uint32_t lastl;
+                if (svbr_step(e, MEMF(tg + 0xF0u), MEMF(tg + 0xF4u), d1, 4.0f * (float)dt / 1000.0f, 3.0f) && now - lastl > 1000u) {
+                    ++svbr_lunge; lastl = now;
+                    if (getenv("TT_VS_SVLOG") && (svbr_lunge <= 30u || svbr_lunge % 25u == 0))
+                        tt_dbg("[SVBOSSREACH] t %u lunge %u: boss %08X closes from %.1f u (pulls %u, blocked %u)\n", now, svbr_lunge, e, d1, svbr_pull, svbr_blk); }
+                lt = now; ld = d1; lw = now;
+            } else if (d1 > 3.4f && d1 < 14.0f && !MEM8(e + 0x466u)) {
+                if (ld - d1 >= 0.8f) { ld = d1; lw = now; }
+                else if (now - lw >= 1200u) { ia1_forget(c0); ia1_chase(c0, e, tg, 1, 1u); lw = now; ld = d1; nw++;
+                    if (getenv("TT_VS_SVLOG") && (nw <= 20u || nw % 25u == 0)) tt_dbg("[SVBOSSATK] t %u boss %08X walks in from %.1f u (n %u)\n", now, e, d1, nw); }
+            }
+        }
+        (void)ln;
+        {   static uint32_t lp; uint32_t dt = now - lp > 100u ? 16u : now - lp; lp = now;   /* (SVBOSSREACH) the hero's swing */
+            if (!svbl_on()) svbr_pull_frame(e, now, dt); }
     }
     if (now - sv42_boss_order < (sv42_boss_rage ? 3000u : 6000u) || MEM8(e + 0x466u)) return;
     for (w = 0; w < (sv_solo() ? 1 : 2); ++w) {
@@ -1882,11 +2401,55 @@ static void sv13g_keep(uint32_t e)
     sv13g_left = h; sv13g_wave = sv_wave;
     if (getenv("TT_VS_SVLOG")) tt_dbg("[SV13G] boss %08X lost with %d of %d wave %d\n", e, h, sv_boss_hp, sv_wave);
 }
+/* (SVLURTZ, 2026-12-20) the boss of Amon Hen is Lurtz, not a promoted orc ("los jefes no valen para nada es la misma skin de
+ * orco normal... estaria bien que fueran pues villanos", a playtest of jefes7). His placement record (lurtzObj1) is kept at the
+ * load (vs_keep_enemy), the ledger parks him hidden like any orc, and only a boss wave without its boss lets him in, off
+ * screen, at the far sites; the boss pick waits up to 8 s for him and falls back to the old promotion.
+ * TT_VS_OLDSVLURTZ=1: the old promoted orc. */
+static int svlz_on(void) { return !getenv("TT_VS_OLDSVLURTZ") && tt_vs_survival() && MEM32(0x1BB2A4u) == 4u && sv26_on(); }
+static int svlz_is(uint32_t e) { return e >= 0x10000u && svlz_on() && coop_is_lurtz(e); }
+static int svlz_pass(uint32_t e) { return svlz_is(e) && sv50r_lurtz() && sv_boss_required && !sv_boss_e && !sv_over; }
+static int svlz_wait(uint32_t now)
+{
+    int i;
+    if (!svlz_on() || !sv50r_lurtz() || !sv_boss_missing || now - sv_boss_missing_t >= 8000u) return 0;
+    for (i = 0; i < coop_nchars; i++) if (coop_is_lurtz(coop_chars[i])) return 1;
+    return 0;
+}
+/* (SVW10, 2026-12-21) jefes23's log: of 59 "still passive" orcs within 12 u that went AWAY from the hero,
+ * 20 sat in brain state 10. Conquest's CQXW10 found the Uruk graph (28 states) drops its hub 8 to 10 whenever input 6
+ * is not held, and 10 has no way back on a walk order; Survival's B25 exit sent input 5 only (10 -> hub 8) and the
+ * hub fell straight back to 10 before the 400 ms walk, so the walk was lost. Now input 6 too, as CQXW10's "5,6".
+ * TT_VS_OLDSVW10=1: input 5 alone, as before */
+static unsigned svw10_n;
+static void svw10_hold(uint32_t e, uint32_t c, uint32_t now, float bd, uint32_t hero)
+{
+    static int on = -1, lg;
+    uint32_t g, in6 = 6u, s0;
+    if (on < 0) { on = !getenv("TT_VS_OLDSVW10"); if (on) tt_dbg("[SVW10] on: the exit sends input 6 after 5 (Uruk graph)\n"); }
+    if (!on || !coop_va_ok(c, 0x100u)) return;
+    g = MEM32(c + 0x50u);
+    if (!coop_va_ok(g, 0x180u) || MEM32(g + 0x170u) != 28u) return;   /* the Uruk graph only, as CQXW10 */
+    s0 = MEM32(c + 0x58u);
+    tt_gcall(0x00055C70u, c + 0x20u, 1, &in6); ++svw10_n;
+    w10h_note(e, c, NULL, hero, now);   /* (W10HUB) held on the hub and the chase given from it, versus_aim.inc */
+    if (lg++ < 40 || (svw10_n % 50u) == 0u) tt_dbg("[SVW10] t %u e %08X state %u -> %u d %.1f (n %u)\n", now, e, s0, MEM32(c + 0x58u), bd, svw10_n);
+}
+static void svarm_frame(uint32_t e, uint32_t now);   /* (SVBOSSARM) versus_sv_bo2.inc */
+static int sv_tail_on(void); static const char *sv_tail_boss_name(void); static void sv_tail_boss(uint32_t now); static void sv_tail_frame(uint32_t now);   /* (SVTAIL1) versus_svtail.inc */
+static void jf_boss_frame(uint32_t e, uint32_t now);   /* (JF0) versus_jefes.inc */
+static void jf1_tick(uint32_t now);                    /* (JF1) versus_jefes.inc */
+static int sv19_promote(uint32_t e);
+static int sv19_enter2(uint32_t e, int who, float *p, uint32_t now);   /* (SVBOSSIN2) versus_sv_bo2.inc */
+static int sv19_r;
+static int svbup_try(uint32_t e);   /* (SVBOSSUP) below, before sv_kill */
 static void sv_boss_frame(uint32_t now)
 {
     int i;
+    jf1_tick(now);   /* (JF1) old bosses: their native set back */
     if (sv_old24() || !sv_boss_required) return;
     i = sv_boss_e ? sv_find(sv_boss_e) : -1;
+    if (i >= 0 && !sv_f[i].dead_t && !SV_GONE(sv_boss_e) && (int32_t)MEM32(sv_boss_e + 0x2FC) > 0 && svbup_try(sv_boss_e)) i = sv_find(sv_boss_e);   /* (SVBOSSUP) up again first */
     if (i >= 0 && (sv_f[i].dead_t || SV_GONE(sv_boss_e) || (int32_t)MEM32(sv_boss_e + 0x2FC) <= 0 || (MEM32(sv_boss_e + 0x49C) & 0x40u))) {   /* (B24) any sign of his death */
         int w, who = 0; float bd = 1e9f;
         /* A death without the kill callback: credit the nearest present hero. */
@@ -1896,16 +2459,28 @@ static void sv_boss_frame(uint32_t now)
             if (dx * dx + dy * dy < bd) { bd = dx * dx + dy * dy; who = w; } }
         sv_boss_slain(who); return;
     }
-    if (i >= 0 && sv_standing(sv_boss_e)) { sv42_boss_tick(now); return; }
+    if (i >= 0 && sv_standing(sv_boss_e)) { svbw_tick(sv_boss_e, now); if (!sv50r_own_boss(sv_boss_e)) jf_boss_frame(sv_boss_e, now); svarm_frame(sv_boss_e, now); sv42_boss_tick(now); svbl_tick(now); sv_tail_boss(now); return; }   /* (SVTAIL1) he comes for you; (JF0) probe */
     if (sv_boss_e && getenv("TT_VS_SVLOG")) tt_dbg("[SURV] wave %d boss %08X lost (tracked %d, health %d)\n", sv_wave, sv_boss_e, i >= 0, (int32_t)MEM32(sv_boss_e + 0x2FC));
     sv13g_keep(sv_boss_e);   /* (SV13G) */
     sv_boss_e = 0; sv_boss_announce = 0;
     if (!sv_boss_missing) { sv_boss_missing = 1; sv_boss_missing_t = now; }
     /* Every frame, hence within 2 s as soon as a standing candidate exists. */
-    for (i = 0; i < sv_nf; i++) if (sv_standing(sv_f[i].e) && sv_variant_ok25(sv_f[i].e)) {
-        if (sv_fix25("TT_VS_SVNOVAR") && sv_variant_actor25(sv_f[i].e) != 3) { int j;
+    for (i = 0; i < sv_nf; i++) if (sv_standing(sv_f[i].e) && (svlz_is(sv_f[i].e) || (!svlz_wait(now) && sv_variant_ok25(sv_f[i].e)))) {   /* (SVLURTZ) */
+        if (!sv50r_boss_ok(sv_f[i].e, now)) continue;   /* (SV50R) */
+        if (!sv50r_on() && sv_fix25("TT_VS_SVNOVAR") && !svlz_is(sv_f[i].e) && sv_variant_actor25(sv_f[i].e) != 3) { int j;
             for (j = 0; j < sv_nf; j++) if (sv_standing(sv_f[j].e) && sv_variant_actor25(sv_f[j].e) == 3 && sv_variant_ok25(sv_f[j].e)) break;
             if (j < sv_nf) continue;
+        }
+        if (sv26_on() && !getenv("TT_VS_OLDSVBOSSIN") && !svlz_is(sv_f[i].e) && !sv50r_on()) {   /* (SV50R) the table's boss was let in off sight already */
+            int r19 = sv19_promote(sv_f[i].e);   /* 1 set down hidden, 0 no site yet, -1 (SVBOSSIN2) in sight or fighting */
+            if (r19 <= 0) {   /* (SVBOSSIN2, Claude 19) no endless wait and no orc in sight carried off: see versus_sv_bo2.inc */
+                if (getenv("TT_VS_OLDSVBOSSIN2") || now - sv_boss_missing_t < (svlz_on() ? 12000u : 4000u)) {
+                    if (r19 < 0) continue;
+                    return;
+                }
+                tt_dbg("[SVBOSSIN2] in place %08X after %u ms (%s)\n", sv_f[i].e, now - sv_boss_missing_t,
+                    r19 < 0 ? "in sight or in combat" : "no hidden site");
+            }
         }
         sv_boss_e = sv_f[i].e; sv_f[i].elite = 1;
         sv_boss_hp = sv_hp_for(i);
@@ -1916,6 +2491,7 @@ static void sv_boss_frame(uint32_t now)
             MEM32(sv_boss_e + 0x2FC) = (uint32_t)sv13g_left; sv_f[i].last_hp = sv13g_left;
             if (getenv("TT_VS_SVLOG")) tt_dbg("[SV13G] boss %08X takes over with %d of %d\n", sv_boss_e, sv13g_left, sv_boss_hp);
         }
+        if (svlz_is(sv_boss_e) && getenv("TT_VS_SVLOG")) tt_dbg("[SVLURTZ] wave %d: Lurtz %08X is the boss, health %d\n", sv_wave, sv_boss_e, sv_boss_hp);
         if (getenv("TT_VS_SVLOG")) tt_dbg("[SURV] wave %d boss %08X health %d\n", sv_wave, sv_boss_e, sv_boss_hp);
         return;
     }
@@ -1930,27 +2506,59 @@ static void sv_mech3_announcements(uint32_t now)
     if (sv_boss_announce && sv_boss_e) {
         sv_boss_announce = 0; sv_sfx25(1);
         if (getenv("TT_VS_OLDSV13C") || !sv42_boss_on())   /* (SV13C) sv42 already says "JEFE: <name>": one notice, not two */
-            sv_say_ev(sv_evil() ? tt_mode_text("BOSS: ELF LORD", "JEFE: SENOR ELFO") : tt_mode_text("BOSS: URUK CAPTAIN", "JEFE: CAPITAN URUK"), 0);
+        { if (sv_tail_on()) { char t9[64]; snprintf(t9, sizeof t9, tt_mode_text("BOSS: %s", "JEFE: %s"), sv_tail_boss_name()); sv_say_ev(t9, 0); }   /* (SVTAIL1) one name per boss */
+          else sv_say_ev(sv_evil() ? tt_mode_text("BOSS: ELF LORD", "JEFE: SENOR ELFO") : tt_mode_text("BOSS: URUK CAPTAIN", "JEFE: CAPITAN URUK"), 0); }
     } else if (sv_zones() && (sv_zone_pending & 1)) {
         sv_zone_pending &= ~1; sv_say_ev(sv10p("NEW GROUND: THE RIVER PATH", "NUEVO TERRENO: EL CAMINO DEL RIO"), 1);   /* (F10P) */
     } else if (sv_zones() && (sv_zone_pending & 2)) {
         sv_zone_pending &= ~2; sv_say_ev(sv10p("NEW GROUND: LURTZ'S RUINS - THE BRIDGE IS OPEN", "NUEVO TERRENO: RUINAS DE LURTZ - PUENTE ABIERTO"), 1);   /* (F10P) */
     }
 }
+static uint32_t sv_wave_t0,sv19_pause_start,sv19_pause_ms;
+static int32_t sv19_hp[2];
+static int sv19_ghost(uint32_t e);
+static void sv19_react(uint32_t e,uint32_t c,uint32_t want,uint32_t now);
+static int32_t svbo2_cap(uint32_t v);   /* (SVBOSSUP) versus_sv_bo2.inc */
+static int svbup_try(uint32_t e)
+{
+    if ((MEM32(e + 0x49Cu) & 0x40u) && !getenv("TT_VS_OLDSVBOSSUP")) {   /* (SVBOSSUP, J35 2026-12-21) the game's own finisher
+        * kills him outright, his health untouched (the flag +0x49C 0x40 with health left): J35 bots, Westfold, the Uruk
+        * captain "slain" in 14 s at 445 of 620, in 17 s at 290, in 3 s at 527 (Legolas), each a few hundred ms after a combo
+        * blow (kind 8/9) capped to 62; the cap and SVBOSSARM only hold the blow's damage. He gets up where he lies with a
+        * cap off, three times a boss at most (then the finisher stands). TT_VS_OLDSVBOSSUP=1: as before. Log [SVBOSSUP] */
+        static uint32_t up_e; static int up_n;
+        int32_t h = (int32_t)MEM32(e + 0x2FCu), cap = svbo2_cap(e);
+        if (up_e != e) { up_e = e; up_n = 0; }
+        if (h - cap > 0 && up_n < 3) {
+            uint32_t zero = 0; int k;
+            ++up_n;
+            tt_foe_revive(e, h - cap); tt_gcall(0x00053000u, e + 0x3D8u, 1, &zero);
+            MEM8(e + 0x3B8u) = 0; MEM32(e + 0x110u) |= 0x9000u;
+            k = sv_find(e); if (k >= 0) { sv_f[k].last_hp = h - cap; sv_f[k].dead_t = 0; }
+            tt_dbg("[SVBOSSUP] wave %d: boss %08X felled by a finisher at %d of %d: up again at %d (%d of 3)\n",
+                sv_wave, e, h, sv_boss_hp, h - cap, up_n);
+            return 1;
+        }
+    }
+    return 0;
+}
 static void sv_kill(uint32_t e, int who)   /* (the slain tracker) an orc slain: whose, the kill counted */
 {
     int i = sv_find(e), el = i >= 0 && sv_f[i].elite, boss = !sv_old24() && sv_boss_required && sv_boss_e && e == sv_boss_e;   /* (B24) known before his state is cleared */
     if (!sv_on() || vs_state != 0 || sv_over) return;
+    if (boss && svbup_try(e)) return;   /* (SVBOSSUP) */
+    int ghost=sv26_on() && !getenv("TT_VS_OLDSVGHOSTKILL") && sv19_ghost(e);
     if (sv26_on() && !sv26_credit(e)) return;
+    svss_death(e); sv50r_killed(e);   /* (SPAWNSCORE) (SV50R) */
     if (sv_event_enabled25(SVM_HUNT) && sv_event25 == SVM_HUNT) { int j; for (j = 0; j < 3; j++) if (sv_hunt_group25[j] == e) sv_hunt_dead25 |= 1u << j; }
     if (who < 0) { float bd = 1e9f; int j; for (j = 0; j < 2; j++) { uint32_t h = j ? coop_p2 : coop_first_char; float dx = MEMF(e + 0xF0) - MEMF(h + 0xF0), dy = MEMF(e + 0xF4) - MEMF(h + 0xF4); if (dx * dx + dy * dy < bd) { bd = dx * dx + dy * dy; who = j; } } }
     who &= 1;
     if (sv_solo() && !getenv("TT_VS_OLDF8A")) who = 0;   /* (F8A) alone: every kill is P1's */
     if (!sv_old24() && !sv_noloot()) {
         if (sv_double_until && (int32_t)(coop_now() - sv_double_until) >= 0) sv_loot_end(0);
-        if (sv_kills < sv_need) sv_kills++;
+        if (!ghost && sv_kills < sv_need) sv_kills++;
         if (!sv26_on() && sv_double_until && sv_kills < sv_need) { sv_kills++; sv_double_extra++; }
-    } else sv_kills++;
+    } else if (!ghost) sv_kills++;
     sv_pk[who]++;
     sv9b_kill(who);   /* (F9B) */
     sv9d_kill(e, who);   /* (F9D) */
@@ -1961,6 +2569,7 @@ static void sv_kill(uint32_t e, int who)   /* (the slain tracker) an orc slain: 
     sv9u_kill(who, el, boss);   /* (F9U) */
     sv9v_kill(e, el, boss);   /* (F9V) */
     sv9w_kill(e, who);   /* (F9W) */
+    svbm_kill(e);   /* (SVBOMB) */
     sv10d_kill(e, who);   /* (F10D) */
     sv10e_kill(e, who);   /* (F10E; F10F: where it fell) */
     sv10l_kill(e, who);   /* (F10L) */
@@ -1969,16 +2578,20 @@ static void sv_kill(uint32_t e, int who)   /* (the slain tracker) an orc slain: 
     sv11c_kill(e, who);   /* (F11C) the bow */
     sv11e_note(e, who, coop_now());   /* (F11E) the sweep */
     sv41_award((el ? 250u : 100u) + (boss ? 500u : 0u), boss ? "boss_kill" : el ? "elite" : "kill");
+    if (!ghost) { int pp = sv_wave - sv_base; double pay; if (pp < 1) pp = 1;   /* (SVPAY) */
+        pay = boss ? 500.0 : el ? 150.0 : 50.0 + 5.0 * (double)(pp - 1); if (!boss && !el && pay > 120.0) pay = 120.0;
+        svpay_give(pay, boss ? "boss" : el ? "elite" : "kill"); }
     if (boss) sv41_boss_bonus = 1;
     if (!sv_old24() && i >= 0) sv_f[i].last_hp = 0;
     if (i >= 0) { sv_f[i].dead_t = coop_now() | 1u; if (el) { sv_elk[who]++; sv_f[i].elite = 0; } }
     if (++sv_streak[who] > sv_bstreak[who]) sv_bstreak[who] = sv_streak[who];
-    if (sv_streak[who] % 8 == 0) { char t[40]; sv_heal(who, 25); if (sv_solo() && !getenv("TT_VS_OLDF9Q")) snprintf(t, sizeof t, tt_mode_text("%d KILLS IN A ROW! HEALTH", "RACHA DE %d BAJAS! CURACION"), sv_streak[who]);   /* (F9Q) */
-        else snprintf(t, sizeof t, tt_mode_text("P%d: %d KILLS IN A ROW! HEALTH", "P%d: RACHA DE %d BAJAS! CURACION"), who + 1, sv_streak[who]); sv_msg(t, 1800u); }
+    if (svpace_on() ? svpace_p() >= 3 && sv_streak[who] % 10 == 0 : sv_streak[who] % 8 == 0) { char t[40]; sv_heal(who, 25);   /* (SVPACE) from the 3rd wave, each 10; said once a wave */ if (sv_solo() && !getenv("TT_VS_OLDF9Q")) snprintf(t, sizeof t, tt_mode_text("%d KILLS IN A ROW! HEALTH", "RACHA DE %d BAJAS! CURACION"), sv_streak[who]);   /* (F9Q) */
+        else snprintf(t, sizeof t, tt_mode_text("P%d: %d KILLS IN A ROW! HEALTH", "P%d: RACHA DE %d BAJAS! CURACION"), who + 1, sv_streak[who]); if (svpace_once(0)) sv_msg(t, 1800u); }
     if (sv_boon == SVB_LEECH) sv_heal(who, 6);
+    if (svpr_tab[svpr_k()].heal) sv_heal(who, svpr_tab[svpr_k()].heal);   /* (SVPROF) */
     if (!sv_old24() && !sv_noup() && sv_up[who][SVU_LEECH]) sv_heal(who, 3 * sv_up[who][SVU_LEECH]);   /* (B24) LIFE LEECH: 3 % of his health a kill per stack */
     if (el && !getenv("TT_VS_OLDSV12C")) { static uint32_t lt12c; char t[48]; uint32_t n12 = coop_now();   /* (SV12C) the reward said, once in 10 s */
-        if (!lt12c || n12 - lt12c >= 10000u) { lt12c = n12 | 1u;
+        if ((!lt12c || n12 - lt12c >= 10000u) && svpace_once(1)) { lt12c = n12 | 1u;   /* (SVPACE) once a wave */
             if (sv_solo()) snprintf(t, sizeof t, "%s", tt_mode_text("ELITE: +HEALTH +ARROWS", "ELITE: +VIDA +FLECHAS"));
             else snprintf(t, sizeof t, tt_mode_text("P%d ELITE: +HEALTH +ARROWS", "P%d ELITE: +VIDA +FLECHAS"), who + 1);
             sv_msg(t, 1500u); }
@@ -1987,7 +2600,7 @@ static void sv_kill(uint32_t e, int who)   /* (the slain tracker) an orc slain: 
         else snprintf(t, sizeof t, tt_mode_text("P%d SLEW THE ELITE!", "P%d HA VENCIDO AL ELITE!"), who + 1); sv_msg(t, 1500u); sv_heal(who, 30); sv_ammo(who, 20); }
     if (!sv_old24() && !sv_noloot()) { sv9_from = e; sv_loot(who, el); sv9_from = 0; }   /* (F9A) where it falls */
     else sv_drop(who, el && sv_mod == SVM_HUNT);
-    if (getenv("TT_VS_SVLOG") || sv_kills <= 3 || sv_kills == sv_need) tt_dbg("[SURV] wave %d: kill %d of %d (P%d, %s)\n", sv_wave, sv_kills, sv_need, who + 1, el ? "an elite" : "an orc");
+    if (!ghost) if (getenv("TT_VS_SVLOG") || sv_kills <= 3 || sv_kills == sv_need) tt_dbg("[SURV] wave %d: kill %d of %d (P%d, %s)\n", sv_wave, sv_kills, sv_need, who + 1, el ? "an elite" : "an orc");
     if (sv_old24() && sv_ev == SVE_BANNER && e == sv_ev_e) { int k; char t[64];   /* (B21) the banner-bearer slain in time */
         sv_ev = SVE_NONE; for (k = 0; k < 2; k++) { sv_heal(k, 100); sv_ammo(k, 40); } sv_wrath_until = coop_now() + 6000u;
         if (!sv_old23()) snprintf(t, sizeof t, "P%d SLEW THE MARKED ORC!  FULL HEALTH", who + 1);   /* (B23: fits the big letters) */
@@ -2021,7 +2634,8 @@ static void sv_pick_wave(void)   /* the wave's kind and boon, drawn */
         else if (sv12b_boss_wave(sv_wave)) sv_mod = SVM_CAPTAINS;   /* (SV12B) */
         else if (r < 40) { for (k = 0; k < 3; k++) { sv_mod = tw[sv_rand() % (sv_old25() ? 3u : 6u)]; if (sv_mod != prev) break; } }
         else { sv_mod = SVM_PLAIN; if (r < 65) sv_boon = bn[sv_rand() % 3u]; }
-        if (!getenv("TT_VS_OLDSV12B") && sv_wave - sv_base >= 2 && !sv_boon && (sv_mod == SVM_PLAIN || sv12b_boss_wave(sv_wave)))
+        if (!getenv("TT_VS_OLDSV12B") && sv_wave - sv_base >= (svpace_on() ? 3 : 2) && !sv_boon   /* (SVPACE) from the 3rd wave; a plain wave: one in two */
+            && (sv12b_boss_wave(sv_wave) || (sv_mod == SVM_PLAIN && (!svpace_on() || sv_rand() % 100u < 50u))))
             sv_boon = bn[sv_rand() % 3u];   /* (SV12B) a plain wave from the 2nd played, and a boss wave: a boon always */
         if (getenv("TT_VS_SVMOD")) sv_mod = atoi(getenv("TT_VS_SVMOD")) % (sv_old25() ? 7 : 8);
         sv_lastmod = sv_mod;
@@ -2045,16 +2659,22 @@ static void sv_pick_wave(void)   /* the wave's kind and boon, drawn */
         if (getenv("TT_VS_SVNEED"))
             sv_need = sv26_option26("TT_VS_SVNEED", 10, 1, 100000) * wave;
         else if (!getenv("TT_VS_SV26K") && !sv41_on("TT_VS_SVNOCURVE") && sv_f4d()) {   /* (F4D) short first rounds, then steeper */
-            sv_need = wave <= 10 ? 6 + 4 * wave : 46 + 6 * (wave - 10);
+            /* (SVLEN, 2026-12-22) past wave 10 +2 orcs a wave (was +6): wave 30 had 126 alone, 30 waves over 3 h; health and
+             * blows keep climbing. TT_VS_OLDSVLEN=1: as before. Log [SVLEN] */
+            sv_need = wave <= 10 ? 6 + 4 * wave : 46 + (svhd_on() || getenv("TT_VS_OLDSVLEN") ? 6 : 2) * (wave - 10);
+            if (wave > 10 && !svhd_on()) tt_dbg("[SVLEN] wave %d: base %d orcs (was %d)\n", wave, sv_need, 46 + 6 * (wave - 10));
             if (!getenv("TT_VS_OLDF4I") && !sv44_play()) sv_need += 2;   /* (F4I) 8 + 4R: rounds 1-4 a little longer */
             if (sv_mod == SVM_HORDE) sv_need = sv_need * 5 / 4; else if (sv_mod == SVM_BRUTES) sv_need = sv_need * 4 / 5; else if (sv_mod == SVM_CAPTAINS) sv_need = sv_need * 7 / 10;
-            if (sv_solo()) sv_need = (sv_need * 3 + 3) / 4;
+            if (sv_solo() && !(svhd_on() && wave >= 6)) sv_need = (sv_need * (svhd_on() ? 14 + wave : 15) + 19) / 20;   /* (SVHARD) 3/4 in wave 1, 19/20 in wave 5 */
+            sv_need = (int)((float)sv_need * svpr_tab[svpr_k()].need + 0.5f);   /* (SVPROF) */
             if (sv_need < 6) sv_need = 6;
+            if (svhd_on()) tt_dbg("[SVHARD] wave %d: %d orcs, turns %d at once, blow budget cut x%.1f at most\n", wave, sv_need, wave > 11 ? 14 : 2 + wave > 3 ? 2 + wave : 3, wave > 5 ? 1.0f : 0.5f + 0.1f * (float)(wave - 1));
         }
         else if (getenv("TT_VS_SV26K") || !sv41_on("TT_VS_SVNOCURVE"))
             sv_need = sv26_option26("TT_VS_SV26K", 10, 1, 100000) * wave;
         else sv_need = wave <= 10 ? 6 + 4 * wave : 46 + 6 * (wave - 10);
     }
+    sv50r_pick_wave();   /* (SV50R) */
 }
 /* B25: a short brass-like horn, generated once, no external WAV dependency.
  * Host APU only; all guest game calls below go through tt_gcall. */
@@ -2157,7 +2777,7 @@ static void sv_sfx25(int kind)
     static const uint32_t donor[5] = { 2950u, 2951u, 278u, 278u, 1619u };
     static const char *const names[5] = { "horn", "boss", "clear", "upgrade", "charge" };
     const char *e = getenv("TT_VS_SVNOSFX"); uint32_t li; int i;
-    if (sv_on() && kind >= 0 && kind <= 2) c6v_event(kind == 0 ? C6V_WAVE : kind == 1 ? C6V_BOSS : C6V_CLEAR, sv_evil());   /* (C6V) a voice after the horn */
+    if (!vs_strip_on() && sv_on() && kind >= 0 && kind <= 2) c6v_event(kind == 0 ? C6V_WAVE : kind == 1 ? C6V_BOSS : C6V_CLEAR, sv_evil());   /* (C6V) a voice after the horn */
     if (!sv_on() || sv_old25() || (e && atoi(e) == 1) || kind < 0 || kind > 4) return;
     li = tt_vs_level_index();
     for (i = 0; i < (int)(sizeof table / sizeof table[0]); i++) if (table[i].li == li) {
@@ -2290,7 +2910,7 @@ static int sv_event_batch25(uint32_t now)
         sv_f[i].dead_t = sv_f[i].far_t = 0; sv_chase25[i].e = 0; sv_event_used25[i] = e;
         c = MEM32(e + 0x494);
         if (coop_va_ok(c, 0x240u) && !(MEM32(c) & 0x68000u)) {
-            uint32_t alert[4] = { h, 0x42C80000u, 1u, 0x41200000u };
+            uint32_t alert[4] = { h, 0x42C80000u, getenv("TT_VS_OLDSVAM3") ? 1u : 3u, 0x41200000u };   /* (SVAM3) mode 3 = attack, as the campaign's 0xC6010 */
             MEM32(c + 0x9C) = 0; tt_gcall(0x00054410u, c, 4, alert);
             ia1_chase(c, e, h, 1, 1u); tt_gcall(0x00053F20u, c, 1, &h);
         }
@@ -2337,12 +2957,43 @@ static void sv_event_frame25(uint32_t now)
     }
 }
 static int sv_cap(void);   /* (B24) wave-start modifier log uses the actual cap */
+static int sv19_hud(void)
+{
+    static int enabled=-1;
+    if (enabled<0) enabled=!getenv("TT_VS_OLDSVHUD2") && !getenv("TT_VS_SVOLDHUD");
+    return enabled;
+}
+static int sv19_intro, sv19_phase;
+static char sv19_title[96];
+static int sv_tail_bar_on(void);
+static int sv19_bar(void)
+{
+    return sv19_hud() && sv_tail_bar_on() && vs_state==0 && !sv_over && sv_boss_required
+        && sv_boss_e && coop_va_ok(sv_boss_e,0x530u) && sv_standing(sv_boss_e);
+}
+static void sv19_shop(uint32_t tmpl);
+static int sv19_shop_panel(void)
+{
+    extern int tt_split_marks_views(void);
+    return sv19_hud() && !tt_split_marks_views();
+}
+static void sv19_phase_log(int phase)
+{
+    if (phase==sv19_phase) return;
+    sv19_phase=phase;
+    tt_dbg("[SVHUD2] bar 18 shop 420 390 phase %d wave %d state %d\n",phase,sv_wave,vs_state);
+}
 static void sv8e_hint(void)   /* (F8E) after "WAVE N: KIND", what the kind does */
 {
     static const char *const es[8] = { NULL, "HORDA: MAS ORCOS, MAS DEBILES", "BRUTOS: MENOS ORCOS, MAS DUROS",
         "FURIA: PEGAN MAS FUERTE", "EMBOSCADA: LLEGAN EN TROMBA", "CAZA: ELITES (MARCO DORADO) = 250 PTS", NULL, NULL };
     static const char *const en[8] = { NULL, "HORDE: MORE ORCS, WEAKER", "BRUTES: FEWER ORCS, TOUGHER",
         "FURY: THEY HIT HARDER", "AMBUSH: THEY POUR IN", "HUNT: ELITES (GOLD FRAME) = 250 PTS", NULL, NULL };
+    if (sv19_intro) return; /* defer the hint until the first title is posted */
+    if (!svpr_told && svpr_k()) {   /* (SVPROF) said once, before what the wave itself brings */
+        svpr_told = 1;
+        vs_notice_post(sv10p(svpr_say_en[svpr_k()], svpr_say_es[svpr_k()]), 3200u, 0, F8J_COL(0xFFFFB0E0u), 0);
+    }
     if (!getenv("TT_VS_OLDSV13A") && sv_on() && sv_boon > SVB_NONE && sv_boon <= SVB_WEAK && (sv_mod <= SVM_PLAIN || sv_mod >= 8 || !es[sv_mod])) {
         /* (SV13A) the boon said once, plainly, after the wave's title; its short name stays on the wave's line */
         vs_notice_post(sv10p(sv_boon_says[sv_boon], sv_boon_says_es[sv_boon]), 2600u, 0, F8J_COL(0xFF40FF80u), 0);
@@ -2352,10 +3003,57 @@ static void sv8e_hint(void)   /* (F8E) after "WAVE N: KIND", what the kind does 
     if (getenv("TT_VS_OLDF8E") || !sv_on() || sv_mod <= SVM_PLAIN || sv_mod >= 8 || !es[sv_mod]) return;
     vs_notice_post(tt_mode_text(en[sv_mod], es[sv_mod]), 2600u, 0, F8J_COL(0xFF40D0FFu), 0);   /* (F8J) yellow, ABGR */
 }
+/* sv_draw runs during the countdown, before sv_frame is available. The host
+ * posts its long introduction after sv8e_hint. Never queue it ahead of 3-2-1. */
+static void sv19_intro_draw(void)
+{
+    uint32_t now=coop_now();
+    if (!sv19_intro || vs_round!=1 || !sv19_hud() || getenv("TT_VS_NOINTRO")) return;
+    if (vs_state==3) {
+        uint32_t elapsed=now-vs_t, k=elapsed/1000u;
+        char digit[2]={0,0};
+        const char *want=tt_mode_text("SURVIVAL","SUPERVIVENCIA");
+        unsigned i,j=0;
+        for (i=0;i<vs_notice_count;i++) {
+            const char *t=vs_notices[i].text;
+            if (strstr(t,"SURVIVAL |") || strstr(t,"SUPERVIVENCIA |") ||
+                (t[0]>='1' && t[0]<='3' && !t[1])) continue;
+            vs_notices[j++]=vs_notices[i];
+        }
+        vs_notice_count=j;
+        if (k>3) return;
+        if (k) { digit[0]=(char)('4'-k); want=digit; }
+        if (strcmp(vs_text,want) || !vs_notice_live) {
+            struct vs_notice item={0};
+            snprintf(item.text,sizeof item.text,"%s",want);
+            item.duration=1000u-elapsed%1000u; item.posted=now; item.color=0xFF80D080u;
+            vs_notice_live=1; vs_notice_start(&item,now);
+        }
+        vs_banner_until=vs_t+(k+1u)*1000u;
+        sv19_phase_log((int)k);
+    } else if (vs_state==0) {
+        struct vs_notice item={0};
+        unsigned i,j=0;
+        sv19_intro=0;
+        /* If loading skipped every countdown draw, discard only stale intro items. */
+        for (i=0;i<vs_notice_count;i++) {
+            const char *t=vs_notices[i].text;
+            if ((t[0]>='1' && t[0]<='3' && !t[1]) || strstr(t,"SUPERVIVENCIA |") ||
+                strstr(t,"SURVIVAL |") || !strcmp(t,"A LUCHAR!") || !strcmp(t,"FIGHT!")) continue;
+            vs_notices[j++]=vs_notices[i];
+        }
+        vs_notice_count=j;
+        snprintf(item.text,sizeof item.text,"%.*s",(int)sizeof(item.text)-1,sv19_title);
+        item.duration=1600u; item.posted=now; item.color=0xFF80D080u;
+        vs_notice_end(now,"wave"); vs_notice_live=1; vs_notice_start(&item,now);
+        sv19_phase_log(4); sv8e_hint();
+    }
+}
 static void sv_wave_start(char *t, size_t n)   /* (vs_round_start) the next wave: its text in t */
 {
     int i, w;
     int sv26_new26 = vs_round <= 1 || sv_over;
+    if (sv26_new26) vs_strip_level(coop_now(),1);
     if (vs_round <= 1 || sv_over) {   /* a new game (vs_round: 1 the first) */
         sv_base = getenv("TT_VS_SVWAVE") ? atoi(getenv("TT_VS_SVWAVE")) - 1 : tt_vs_sv_start() - 1; if (sv_base < 0) sv_base = 0;   /* (B20: the menu's first wave) */
         memset(sv_pk, 0, sizeof sv_pk); memset(sv_elk, 0, sizeof sv_elk); memset(sv_revs, 0, sizeof sv_revs); memset(sv_bstreak, 0, sizeof sv_bstreak); sv_over = 0; sv_lastmod = -1; sv_best = 0;
@@ -2363,6 +3061,7 @@ static void sv_wave_start(char *t, size_t n)   /* (vs_round_start) the next wave
         sv9d_sharp = 0; sv9d_carriers = 0; sv9d_car = 0;   /* (F9D) */
         sv9e_n = 0; sv9e_last = -100; sv9e_done = 0; sv9e_gone = 0;   /* (F9E) */
         sv9f_told = 0; sv9f_slain = 0;   /* (F9F) */
+        svcl_told = 0;   /* (SVCLASS) */
         sv9g_told = 0; sv9g_up = 0; sv9g_sum = 0;   /* (F9G) */
         sv9i_rev = 0;   /* (F9I) */
         sv9k_done = 0; sv9k_offer = -100;   /* (F9K) */
@@ -2409,7 +3108,14 @@ static void sv_wave_start(char *t, size_t n)   /* (vs_round_start) the next wave
         sv_lives = sv_old22() ? 0 : getenv("TT_VS_SVLIVES") ? atoi(getenv("TT_VS_SVLIVES")) : 2; sv_rise_t = 0; sv_alt_unlocked = sv_alt_active = 0;   /* (B22) */
         sv_side = sv_old21() ? 0 : tt_vs_sv_side(); sv_ev_last = 0; tt_dbg("[SURV] a new game from wave %d: %s\n", sv_base + 1, sv_side == 1 ? "the Shadow's side, Isengard (Mordor's orcs turned on it)" : sv_side == 2 ? "the Shadow's side, Mordor (Isengard's orcs turned on it)" : "the Free Peoples"); }
     if (vs_round <= 1) sv_last_ok = 0;
+    if (!getenv("TT_VS_OLDSVGHOSTKILL")) {
+        sv_wave_t0=coop_now();
+        sv19_pause_ms=!sv26_new26 && sv19_pause_start ? sv_wave_t0-sv19_pause_start : 0;
+        sv19_pause_start=0;
+        tt_dbg("[SVGHOSTKILL] wave %d start %u pause_ms %u\n",vs_round+sv_base,sv_wave_t0,sv19_pause_ms);
+    }
     sv_wave = vs_round + sv_base; /* (a restarted wave: the same again) */ sv_kills = 0; sv_wrath_until = 0; memset(sv_streak, 0, sizeof sv_streak); memset(sv_rev_t, 0, sizeof sv_rev_t);
+    svvar_wave_start();   /* (SVVAR) reset the role schedule before setting wave health */
     if (!sv_old24()) sv_loot_clear();
     if (sv9_on()) {   /* (F9A) the last wave cleared without a hit: a bounty */
         if (sv26_new26) { sv9_nd = 0; sv9_hurt_wave = -1; sv9_wave_at = -1; }
@@ -2427,6 +3133,7 @@ static void sv_wave_start(char *t, size_t n)   /* (vs_round_start) the next wave
     sv9m_e = 0;   /* (F9M) a new wave, a new banner maybe */
     sv9n_wave_start();   /* (F9N) */
     sv26_round26(sv26_new26);
+    svpr_wave(sv26_new26);   /* (SVPROF) before the wave is sized */
     sv_pick_wave();
     if (!sv_old24()) {
         const char *e = getenv("TT_VS_SVNOBOSS");
@@ -2441,7 +3148,7 @@ static void sv_wave_start(char *t, size_t n)   /* (vs_round_start) the next wave
     }
     sv_ev = SVE_NONE; sv_ev_n = 0; sv_patrol_until = 0; sv_dread_until = 0;   /* (B21) the events: the first 18-35 s in */
     sv_ev_next = sv_old21() || sv_wave < 2 ? 0u : (coop_now() + (getenv("TT_VS_SVEVT") ? (uint32_t)atoi(getenv("TT_VS_SVEVT")) : 18000u + sv_rand() % 17000u)) | 1u;
-    if (!sv_old23() && !getenv("TT_VS_SVEVT")) sv_ev_next = sv_wave < 3 || sv_rand() % 100u >= 50u ? 0u : (coop_now() + 30000u + sv_rand() % 20000u) | 1u;   /* (B23) */
+    if (!sv_old23() && !getenv("TT_VS_SVEVT")) sv_ev_next = sv_wave < 3 || (sv50r_on() && sv_boss_required) || sv_rand() % 100u >= 50u ? 0u : (coop_now() + 30000u + sv_rand() % 20000u) | 1u;   /* (B23) */
     sv_note();
     if (sv_move25() && sv_wave > sv_base + 1 && !sv_old20() && !getenv("TT_VS_SVSTAY") && coop_first_char >= 0x10000u) {   /* (B20) the wave somewhere else: another of the level's points, 40-120 off */
         extern int tt_vs_spot_from(float x0, float y0, float lo, float want, float hi, float *p); float p[3], q[3]; int k;
@@ -2493,7 +3200,7 @@ static void sv_wave_start(char *t, size_t n)   /* (vs_round_start) the next wave
     for (i = 0; i < sv_nf; i++) { uint32_t e = sv_f[i].e;   /* the ones standing: this wave's health (an elite of the last one: no more) */
         if (sv26_on() && !sv26_active(e)) continue;
         sv_f[i].elite = sv_mod == SVM_CAPTAINS; sv_f[i].far_t = 0;
-        if ((int32_t)MEM32(e + 0x2FC) > 0 && !(MEM32(e + 0x49C) & 0x40u)) { int32_t h = sv_hp_for(i); MEM32(e + 0x300) = (uint32_t)h; MEM32(e + 0x2FC) = (uint32_t)h; } }
+        if ((int32_t)MEM32(e + 0x2FC) > 0 && !(MEM32(e + 0x49C) & 0x40u)) { int32_t h; svvar_life(e, 0); h = sv_hp_for(i); MEM32(e + 0x300) = (uint32_t)h; MEM32(e + 0x2FC) = (uint32_t)h; svvar_admitted(e); } }
     for (w = 0; w < 2; w++) {
         sv_ammo(w, sv_boon == SVB_QUIVER ? 40 : 20);
         if (!sv_old24() && !sv_noup()) sv_ammo_add(w, 10 * sv_up[w][SVU_ARCHER]); }
@@ -2502,21 +3209,41 @@ static void sv_wave_start(char *t, size_t n)   /* (vs_round_start) the next wave
     sv_event_begin25(coop_now());
     sv_sfx25(0);
     if (sv_mod) snprintf(t, n, "WAVE %d: %s", sv_wave, sv_mod_name[sv_mod]); else snprintf(t, n, "WAVE %d", sv_wave);
+    if (!sv26_new26 && !getenv("TT_VS_OLDSVNOFULLHP") && getenv("TT_VS_SVNOFULLHP") && atoi(getenv("TT_VS_SVNOFULLHP"))==1) {
+        for (w=0;w<(sv_solo()?1:2);++w) {
+            uint32_t h=w?coop_p2:coop_first_char;
+            if (sv19_hp[w]>0 && coop_va_ok(h,0x500u) && (int32_t)MEM32(h+0x300u)>0) {
+                if (sv19_hp[w]<(int32_t)MEM32(h+0x300u)) MEM32(h+0x2FCu)=(uint32_t)sv19_hp[w];
+                tt_dbg("[SVNOFULLHP] wave %d P%d hp %d\n",sv_wave,w+1,(int)MEM32(h+0x2FCu));
+            }
+        }
+    }
+    memset(sv19_hp,0,sizeof sv19_hp);
     sv41_begin(sv26_new26);
+    sv50r_begin();   /* (SV50EYE) */
     if (sv41_on("TT_VS_SVNOWARN")) {
         static const char *const names[8] = { "ASALTO", "HORDA", "BRUTOS", "FURIA", "EMBOSCADA", "CAZA", "CAPITANES", "RESISTENCIA" };
         static const char *const names_en[8] = { "ASSAULT", "HORDE", "BRUTES", "FURY", "AMBUSH", "HUNT", "CAPTAINS", "ENDURANCE" };
         const char *boss_off = getenv("TT_VS_SVNOBOSS");
         int type = sv_mod >= 0 && sv_mod < 8 ? sv_mod : 0;
         snprintf(t, n, tt_mode_text("WAVE %d: %s", "OLEADA %d: %s"), sv_wave, tt_mode_text(names_en[type], names[type]));
+        if (sv50r_title()) snprintf(t, n, tt_mode_text("WAVE %d: %s", "OLEADA %d: %s"), sv_wave, sv50r_title());   /* (SV50R) who comes */
         if (!sv_old24() && sv12b_boss_wave(sv_wave + 1) && !(boss_off && atoi(boss_off) == 1)) {   /* (SV12B) */
             snprintf(t, n, tt_mode_text("WAVE %d: %s | NEXT: BOSS", "OLEADA %d: %s | PROXIMA: JEFE"), sv_wave, tt_mode_text(names_en[type], names[type]));
+            if (sv50r_title()) snprintf(t, n, tt_mode_text("WAVE %d: %s | NEXT: BOSS", "OLEADA %d: %s | PROXIMA: JEFE"), sv_wave, sv50r_title());   /* (SV50R) */
             if (getenv("TT_VS_SVLOG")) tt_dbg("[SV41] warning boss_next wave %d next %d\n", sv_wave, sv_wave + 1);
         }
         if (!getenv("TT_VS_OLDSV13B") && !sv_old24() && sv_boss_required && sv42_boss_on()) {   /* (SV13B) a boss wave says so, not "CAPITANES" */
             snprintf(t, n, tt_mode_text("WAVE %d: BOSS %s", "OLEADA %d: JEFE %s"), sv_wave, sv42_boss_name());
             if (getenv("TT_VS_SVLOG")) tt_dbg("[SV13B] boss wave %d title %s\n", sv_wave, sv42_boss_name());
         }
+    }
+    sv19_intro=sv19_hud() && vs_round==1 && !getenv("TT_VS_NOINTRO");
+    if (sv19_hud()) { sv19_phase=-1; sv19_phase_log(sv19_intro?0:4); }
+    if (sv19_intro) {
+        snprintf(sv19_title,sizeof sv19_title,"%s",t);
+        snprintf(t,n,"%s",tt_mode_text("SURVIVAL","SUPERVIVENCIA"));
+        vs_notice_reset();
     }
     sv_msg_until = sv41_on("TT_VS_SVNOWARN") ? coop_now() + 3000u : 0u;
     sv_hud_t = coop_now() + (sv41_on("TT_VS_SVNOWARN") ? 3000u : 1500u);
@@ -2667,28 +3394,45 @@ static void sv30_gate_draw(uint32_t tmpl);
 static void sv13_status(char *t, size_t n)
 {
     int left = sv_need > sv_kills ? sv_need - sv_kills : 0, pct = sv42_boss_percent();
-    if (!getenv("TT_VS_OLDSV13A") && pct >= 0 && sv_boss_e && sv_standing(sv_boss_e))
+    if (!sv19_bar() && !getenv("TT_VS_OLDSV13A") && pct >= 0 && sv_boss_e && sv_standing(sv_boss_e))
         snprintf(t, n, tt_mode_text("WAVE %d - BOSS %s %d%%%s", "OLEADA %d - JEFE %s %d%%%s"), sv_wave, sv42_boss_name(), pct,
             sv42_boss_rage ? tt_mode_text(" ENRAGED", " FURIOSO") : "");
     else if (!getenv("TT_VS_OLDSV13A") && sv_boon > SVB_NONE && sv_boon <= SVB_WEAK)
         snprintf(t, n, tt_mode_text("WAVE %d - %d LEFT - %s", "OLEADA %d - QUEDAN %d - %s"), sv_wave, left,
             sv10p(sv_boon_short[sv_boon], sv_boon_short_es[sv_boon]));
+    else if (svpr_k())   /* (SVPROF) */
+        snprintf(t, n, tt_mode_text("WAVE %d - %d LEFT - %s", "OLEADA %d - QUEDAN %d - %s"), sv_wave, left, sv10p(svpr_en[svpr_k()], svpr_es[svpr_k()]));
     else snprintf(t, n, tt_mode_text("WAVE %d - %d LEFT", "OLEADA %d - QUEDAN %d"), sv_wave, left);
 }
 
+static int svshop2_on(void); static int sv30_menu; static uint32_t svshop2_buy_t;   /* (SVSHOP2) defined with the shop, below */
+static int svshop3_panel(void); static void svshop3_draw(uint32_t tmpl);   /* (SVSHOP3, jefes25) the shop's panel, below */
 static void sv41_draw(uint32_t tmpl)
 {
     extern uint32_t xbox_ContiguousAlloc(uint32_t size, uint32_t alignment);
     static uint32_t el, notice; char text[96];
+    if (sv_on() && sv19_hud()) {
+        sv19_intro_draw();
+        sv_fin7_low=sv19_bar()?58:0;
+        if (sv19_intro && vs_state==3 && coop_now()-vs_t>=1000u) return;
+    }
     sv30_gate_draw(tmpl);
+    svh5_low = 0;
+    if (svh5_use() && vs_state != 2 && !tt_vs_results_shown() && coop_va_ok(tmpl, 0xDCu)) {   /* (SVHUD5) */
+        svh5_block();
+        if (!sv30_menu) svh5_low = svh5_panel(tmpl);
+    }
     if (!getenv("TT_VS_SVOLDHUD") && sv_on() && vs_state != 2 && !tt_vs_results_shown()
         && coop_va_ok(tmpl, 0xDCu)) {
         static uint32_t compact;
         char wave_status[80];
         const char *message = vs_notice_live && vs_text[0] && (int32_t)(coop_now() - vs_banner_until) < 0 ? vs_text : NULL;
-        const char *status = message ? message : sv30_banner();
+        if (sv19_hud() && !getenv("TT_VS_NOINTRO") && message && message[0]>='1' && message[0]<='9' && !message[1]) message=NULL;
+        if (message && svshop2_on() && sv30_menu && !(svshop2_buy_t && coop_now() - svshop2_buy_t < 1500u)) message = NULL;   /* (SVSHOP2) a notice hid the open shop */
+        if (message && svshop3_panel()) message = NULL;   /* (SVSHOP3) the buy's answer is in the panel's foot */
+        const char *status = message ? message : svh5_use() && (!sv30_menu || svshop3_panel()) ? NULL : sv30_banner();   /* (SVHUD5) the panel has the wave's line */
         if (status && status[0] >= '1' && status[0] <= '9' && !status[1]) status = NULL;
-        if (!status && sv_wave > 0) {
+        if (!status && sv_wave > 0 && !svh5_use()) {
             sv13_status(wave_status, sizeof wave_status);   /* (SV13A) boss and boon on the wave's line */
             status = wave_status;
         }
@@ -2712,6 +3456,21 @@ static void sv41_draw(uint32_t tmpl)
                                 k = cut; while (status[k] == ' ' || status[k] == '-') k++;
                                 snprintf(l2, sizeof l2, "%s", status + k); tall = 72; } } } }
                 sv_fin7_low = !message && tall > 40 ? y + tall : 0;   /* (FIN7) */
+                if (sv19_hud() && !message) {
+                    if (sv19_bar() && y<62) y=sv_solo()?62:84;
+                    if (!sv_solo() && y<84) y=84;
+                    sv_fin7_low=y+tall;
+                }
+                if (message && svh5_use()) {   /* (SVHUD5) framed, as wide as its words */
+                    int nw = svh5_tw(status) + 40;   /* to the right of the quiver (x 178): what does not fit there goes in two lines */
+                    if (tall == 40 && nw > 446) { int n5 = (int)strlen(status), k5, cut5 = -1;
+                        for (k5 = 1; k5 < n5 - 1; k5++) if (status[k5] == ' ' && (cut5 < 0 || abs(2 * k5 - n5) < abs(2 * cut5 - n5))) cut5 = k5;
+                        if (cut5 > 0) { snprintf(l1, sizeof l1, "%.*s", cut5, status); snprintf(l2, sizeof l2, "%s", status + cut5 + 1); tall = 72; } }
+                    if (tall == 72) { int w1 = svh5_tw(l1), w2 = svh5_tw(l2); nw = (w1 > w2 ? w1 : w2) + 40; y = 320; }
+                    if (nw > 620) nw = 620;
+                    x = 320 - nw / 2; if (x < 184) x = nw > 446 ? 630 - nw : 184; width = nw;
+                    svh5_notice(x, y, width, tall);
+                }
                 coop_el_copy(panel, 0x4A0398u + 7u * 0xDCu);
                 MEM32(panel + 8) = (uint32_t)x; MEM32(panel + 12) = (uint32_t)y;
                 MEM32(panel + 16) = (uint32_t)width; MEM32(panel + 20) = (uint32_t)tall;
@@ -2727,21 +3486,25 @@ static void sv41_draw(uint32_t tmpl)
             }
         }
     }
+    if (svh5_low) sv_fin7_low = svh5_low;   /* (SVHUD5) low health and the challenge go under the panel */
     if (sv_on() && !tt_vs_results_shown() && coop_va_ok(tmpl, 0xDCu)
         && sv44_notice_text[0] && (int32_t)(coop_now() - sv44_notice_until) < 0) {
         if (!notice) notice = xbox_ContiguousAlloc(0xDCu, 16u);
         if (notice) {
             static uint32_t notice2; int n4 = (int)strlen(sv44_notice_text);
-            coop_el_copy(notice, tmpl); MEM32(notice + 8) = 150u; MEM32(notice + 0xC) = 430u;
+            coop_el_copy(notice, tmpl); MEM32(notice + 8) = 150u; MEM32(notice + 0xC) = svh5_bar_on() ? 388u : 430u;   /* (SVHUD5) over the boss's bar */
             MEM32(notice + 0x10) = 340u; MEM32(notice + 0x14) = 32u; MEM32(notice + 0x20) = 0xFF40E0FFu;
+            if (!getenv("TT_VS_OLDSVNOTEW") && n4 * 10 + 20 <= 300) {   /* (SVNOTEW) bots L8: the 340-wide box ran over P1's arrows
+                * with a short line ("P1 REANIMADO POR P2"): as wide as its text, centred */
+                MEM32(notice + 0x10) = (uint32_t)(n4 * 10 + 20); MEM32(notice + 8) = (uint32_t)(320 - (n4 * 10 + 20) / 2); }
             if (!getenv("TT_VS_OLDFIN4") && n4 * 10 + 6 > 300 && (notice2 || (notice2 = xbox_ContiguousAlloc(0xDCu, 16u)))) {
                 /* (FIN4) a long notice ran over the arrows: two lines between the corner gauges (x 170..470) */
                 char a4[96], b4[96]; int k, cut = -1;
                 for (k = 1; k < n4 - 1; k++) if (sv44_notice_text[k] == ' ' && (cut < 0 || abs(k - n4 / 2) < abs(cut - n4 / 2))) cut = k;
                 if (cut > 0 && cut < 95 && n4 - cut < 95) {
                     snprintf(a4, sizeof a4, "%.*s", cut, sv44_notice_text); snprintf(b4, sizeof b4, "%s", sv44_notice_text + cut + 1);
-                    MEM32(notice + 8) = 170u; MEM32(notice + 0xC) = 404u; MEM32(notice + 0x10) = 300u;
-                    coop_el_copy(notice2, notice); MEM32(notice2 + 0xC) = 432u;
+                    MEM32(notice + 8) = 170u; MEM32(notice + 0xC) = svh5_bar_on() ? 360u : 404u; MEM32(notice + 0x10) = 300u;
+                    coop_el_copy(notice2, notice); MEM32(notice2 + 0xC) = svh5_bar_on() ? 388u : 432u;
                     coop_el_text(notice, a4); MEM8(notice + 0x24) = 1; coop_el_draw(notice);
                     coop_el_text(notice2, b4); MEM8(notice2 + 0x24) = 1; coop_el_draw(notice2);
                     n4 = -1; } }
@@ -2783,11 +3546,18 @@ static void sv41_draw(uint32_t tmpl)
             if (!low) low = xbox_ContiguousAlloc(0xDCu, 16u);
             if (low) {
                 coop_el_copy(low, tmpl); MEM32(low + 8) = 300u; MEM32(low + 0xC) = 52u;
+                if (sv19_hud()) {
+                    int ly=sv_fin7_low+4;
+                    if (ly<84) ly=84;
+                    MEM32(low+8)=(ly+28>170 && (getenv("TT_VS_SVDEBUG") || getenv("TT_VS_CQDEBUG")))?144u:154u; MEM32(low+0xC)=(uint32_t)ly;
+                }
                 MEM32(low + 0x10) = 332u; MEM32(low + 0x14) = 28u; MEM32(low + 0x20) = F8J_COL(0xFF3030FFu);   /* (F8J) red, ABGR */
                 coop_el_text(low, lt); MEM8(low + 0x24) = 1; coop_el_draw(low);
             }
         }
     }
+    if (sv_on()) svshop3_draw(tmpl);   /* (SVSHOP3) */
+    if (sv_on() && sv19_shop_panel()) sv19_shop(tmpl);
     if (!getenv("TT_VS_SVOLDHUD")) return;
     if (!sv41_on("TT_VS_SVNOSCORE") || !sv41_on("TT_VS_SVNOHUD41") || sv_over
         || vs_state != 0 || tmpl < 0x10000u) return;
@@ -2821,6 +3591,8 @@ static void sv10j_draw(uint32_t tmpl);   /* (F10J) */
 static void sv10l_draw(uint32_t tmpl);   /* (F10L) */
 static void sv10n_draw(uint32_t tmpl);   /* (F10N) */
 static void sv10o_draw(uint32_t tmpl);   /* (F10O) */
+static void sv_tail_draw(uint32_t tmpl);   /* (SVTAIL1/BOSSBAR) */
+static void svdbg_draw(uint32_t tmpl); static void svdbg_hit(uint32_t victim, int32_t hb);   /* (SVDBG) versus_svtail.inc */
 static float sv9o_x[8], sv9o_y[8]; static int sv9o_n;   /* (F9O) the edge marks drawn this frame */
 static void sv9o_nudge(float *hx, float *hy)   /* (F9O) none on another */
 {
@@ -2856,6 +3628,7 @@ static void sv_draw(uint32_t tmpl)   /* (B21, the HUD as the damage numbers) the
     sv9n_draw(tmpl);   /* (F9N) the Palantir */
     sv9v_draw(tmpl);   /* (F9V) the shield's piece */
     sv9w_draw(tmpl);   /* (F9W) the sapper */
+    svbm_draw(tmpl);   /* (SVBOMB) */
     sv10a_draw(tmpl);   /* (F10A) the beacon */
     sv10j_draw(tmpl);   /* (F10J) the ballista */
     sv10l_draw(tmpl);   /* (F10L) the horn blower */
@@ -2864,6 +3637,8 @@ static void sv_draw(uint32_t tmpl)   /* (B21, the HUD as the damage numbers) the
     sv10d_draw(tmpl);   /* (F10D) the nemesis */
     sv10e_draw(tmpl);   /* (F10E) the challenge */
     sv9z_draw(tmpl);   /* (F9Z) where the blow came from */
+    sv_tail_draw(tmpl);   /* (BOSSBAR) the boss's name and health at the top */
+    svdbg_draw(tmpl);   /* (SVDBG) TT_VS_SVDEBUG=1: the test lines, bottom right */
     if (!sv_old24()) return;   /* (B24) no marked-orc or healing-cache sign */
     if (!sv_on() || sv_over || vs_state != 0 || tmpl < 0x10000u || (sv_ev != SVE_BANNER && sv_ev != SVE_CACHE)) return;
     if (!el && !(el = xbox_ContiguousAlloc(0xDC, 16u))) return;
@@ -2881,6 +3656,10 @@ static void sv_draw(uint32_t tmpl)   /* (B21, the HUD as the damage numbers) the
     MEM32(el + 0x20) = (sv_ev == SVE_BANNER ? 0x0030C0FFu : 0x0040FF60u) | (al << 24);
     coop_el_text(el, t); MEM8(el + 0x24) = 1; coop_el_draw(el);
 }
+#include "versus_svtail.inc"   /* (SVTAIL1, BOSSBAR) */
+#include "versus_sv_bo2.inc"   /* (SVBO2) far sites, the boss hunted and capped */
+#include "versus_sv_class.inc"   /* (SVCLASS) enemy classes */
+#include "versus_jefes.inc"   /* (JF0) anim_jefes: the boss's animation set */
 /* (B23) the hunt (a playtest: "the enemies should know where you are and come after you, as the zombies of Black Ops"):
  * every 0.5 s each orc standing is set on the nearer hero in the game (the game's target setter 0x53AE0, thiscall, as the
  * co-op's threat steering) and kept awake (+0x110 0x9000, as the risen ones); the far ones fetched sooner and nearer (32
@@ -2894,6 +3673,13 @@ static void sv_pm_join25(uint32_t e, uint32_t h)   /* (B25) the orc onto its her
     if (!sv_pm_walk25(ph, MEMF(e + 0xF0), MEMF(e + 0xF4))) { if (getenv("TT_VS_SVLOG")) tt_dbg("[SURV] pathmap e %08X on %u, hero on %u: not on it\n", e, pe, ph); return; }
     MEM32(e + 0x2ECu) = ph; if (getenv("TT_VS_SVLOG")) tt_dbg("[SURV] pathmap e %08X %u -> %u (the hero's)\n", e, pe, ph);
 }
+/* (SVAIRSWING, 2026-12-21) the J35 bot runs, Amon Hen wave 4 (le_ah): the last two orcs circled the hero 25 s at 5-9 u in the
+ * brain's state 4 (attacking) and no blow landed either way; SVDIR's turns stood at 70 for 30 s, its longest wait 3.7 s against
+ * a patience of 4.1 s. A swing (c+0x108 / @FlagAttacking) from 5-9 u reset the orc's patience and counted him as one of the
+ * hero's attackers (14 u), so nobody got a turn: "ataca al aire". The orc's blow reaches ~3.6 u: an attacker is one within
+ * 4.5 u (F4C and SVDIR), and a swing from farther lets his patience run on, so a turn lunges him in (SVDIRREACH).
+ * State 4 beyond 4.5 u: 72-202 "still passive" checks a run in J35. TT_VS_OLDSVAIRSWING=1: as before */
+static int svair_on(void) { static int v = -1; if (v < 0) v = !getenv("TT_VS_OLDSVAIRSWING"); return v; }
 /* (F4C) the attackers a hero has now: standing orcs within 14 u whose brain is in attack mode on him (c+0x108 set) */
 static int sv_f4c_busy(uint32_t h)
 {
@@ -2901,19 +3687,736 @@ static int sv_f4c_busy(uint32_t h)
     for (i = 0; i < sv_nf; i++) { uint32_t e = sv_f[i].e, c; float dx, dy;
         if (!sv_standing(e)) continue;
         c = MEM32(e + 0x494); if (!coop_va_ok(c, 0x240u) || MEM32(c + 0x98) != h) continue;
-        if (MEM32(c + 0x108) == 0u && (getenv("TT_VS_OLDF4E") || MEM32(c + 0x58) != 4u)) continue;   /* (F4E) state 4: attacking */
-        dx = MEMF(e + 0xF0) - MEMF(h + 0xF0); dy = MEMF(e + 0xF4) - MEMF(h + 0xF4); if (dx * dx + dy * dy < 196.0f) n++; }
+        if (MEM32(c + 0x108) == 0u && (getenv("TT_VS_OLDF4E") || !svst_charge(e, MEM32(c + 0x58)))) continue;   /* (F4E) state 4: attacking */
+        dx = MEMF(e + 0xF0) - MEMF(h + 0xF0); dy = MEMF(e + 0xF4) - MEMF(h + 0xF4);
+        if (dx * dx + dy * dy < (svair_on() ? 20.25f : 196.0f)) n++; }   /* (SVAIRSWING) only within 4.5 u: farther it swings at the air */
     return n;
 }
 static float sv_f4g_reach = 2.5f; static uint32_t sv_f4g_gap = 1500u; static int sv_f4g_far;   /* (F4G) */
+/* (SVDIR) the Survival director. A playtest of jf4j: "half of them do nothing and are no danger". The logs: the idle
+ * ones stood 9 u off for 34 s on average, 23-53 % of a wave. Three holes in the turn-taking above:
+ *  - F4C hands out a turn only to an orc in a circling state (8-16) within 14 u: the rest (states 3, 5, 6...) waited;
+ *  - one turn per hero every 0.9 s, given in the census' order: with 12 about him the last ones never had one;
+ *  - a walk order is "kept" while the orc has moved 1 u (IA1), circling counts as moving: 6 s of no orders.
+ * Now every standing orc keeps a clock of his last act (a swing seen, a turn, a walk in). Within 9 u: past the wave's
+ * patience (5 s, 0.3 s less a wave, 2 s at least) and under the swingers' cap (as LG1: 2 + wave, 3-10; the menu
+ * difficulty as G8D), the longest-waiting one gets the turn (one per hero each 600 ms, 300 ms from wave 8): within
+ * 3.6 u a swing (the graph's attack edge and the forced blow), else a walk in. 9-28 u: not closer for 2.5 s -> a fresh
+ * walk order (the IA1 dedupe skipped for him). 28-160 u: not closer for 3 s -> the same. IA1's dedupe in Survival
+ * counts only coming closer, not moving. [SVDIR] in the log every 10 s. TT_VS_OLDSVDIR=1: as before */
+static int svai_on(void) { static int v = -1; if (v < 0) v = !getenv("TT_VS_OLDSVDIR") && !getenv("TT_VS_SVNOWAKE"); return v; }
+static uint32_t svai_act[SV_MAXF], svai_e[SV_MAXF], svai_swing[SV_MAXF], svai_dt[SV_MAXF]; static float svai_dd[SV_MAXF];
+static uint32_t svai_turn_t[2], svai_log_t; static unsigned svai_turns, svai_swings, svai_walks, svai_far, svai_idle_max;
+static void ia1_forget(uint32_t c);
+static int svdr_real(uint32_t e, uint32_t c)   /* (SVDIRREACH) swinging for real: the brain's swing or @FlagAttacking, not state 4 alone */
+{
+    if (getenv("TT_VS_OLDSVDIRREACH")) return MEM32(c + 0x108u) || svst_charge(e, MEM32(c + 0x58u)) || MEM8(e + 0x466u);
+    return ords_blow(e, c, 0, coop_now());   /* (ORDSTALE) */
+}
+static int svai_busy(uint32_t h, uint32_t now)
+{
+    int i, n = 0;
+    if (getenv("TT_VS_OLDSVDIRREACH")) n = sv_f4c_busy(h);
+    else for (i = 0; i < sv_nf; i++) { uint32_t e = sv_f[i].e, c; float dx, dy;   /* (SVDIRREACH) the brain's state 4 circles at 4.5 u: not busy */
+        if (!sv_standing(e)) continue;
+        c = MEM32(e + 0x494); if (!coop_va_ok(c, 0x240u) || MEM32(c + 0x98) != h || !svdr_real(e, c)) continue;
+        dx = MEMF(e + 0xF0) - MEMF(h + 0xF0); dy = MEMF(e + 0xF4) - MEMF(h + 0xF4); if (dx * dx + dy * dy < (svair_on() ? 20.25f : 196.0f)) n++; }   /* (SVAIRSWING) */
+    for (i = 0; i < sv_nf && i < SV_MAXF; i++) { uint32_t e = sv_f[i].e, c;
+        if (svai_e[i] != e || !svai_swing[i] || now - svai_swing[i] >= 1200u || !sv_standing(e)) continue;
+        c = MEM32(e + 0x494); if (!coop_va_ok(c, 0x240u) || MEM32(c + 0x98) != h || (ords_on() ? svdr_real(e, c) : MEM32(c + 0x108) || svst_charge(e, MEM32(c + 0x58)))) continue;
+        n++; }
+    return n;
+}
+static void svai_walk(uint32_t c, uint32_t e, uint32_t h) { ia1_forget(c); ia1_chase(c, e, h, 0, getenv("TT_VS_SVNOSIDE") ? 0u : 1u); sv_moves25++; svai_walks++; }
+/* (SVDIRREACH, jefes25) the log of jefes23: SVDIR gave 11 turns in three waves and "swings 0"; the hero took 1 blow in waves 1-2
+ * (two minutes) and 4 in waves 4-5 ("los enemigos no valen para nada"). The native brain circles its hero at 4.5 u (the M49
+ * nearest: 4.50-4.71 again and again) and a turn swung only within 3.6 u: a turn at 4.5 u was a walk order, which that brain
+ * ends where it already stands. Now a turn at 3.6-7 u is a lunge: the orc closes at 5 u/s (on walkable ground, no step over
+ * 0.6 u, no wall: svbr_step) and at 3.2 u swings (the attack edge and the forced blow, as SVBOSSATK's 27 blows on Lurtz's
+ * wave); 0.9 s to get there, else a walk order as before. TT_VS_OLDSVDIRREACH=1: as before. Log [SVDIRREACH] */
+static uint32_t svdr_until[SV_MAXF], svdr_e[SV_MAXF], svdr_lt[SV_MAXF], svdr_h[SV_MAXF]; static unsigned svdr_n, svdr_hit, svdr_miss;
+/* (SVLUNGE, 2026-12-21) the J38 bot runs, Aragorn and Legolas: some 650 lunges handed out, not one landed. svdr_tick runs in
+ * the same frame as the hunt that starts the lunge, so its first step had dt 0: svbr_step's step was 0, it answered 0
+ * ("blocked") and the lunge was given up on the spot, for a walk order. The turns ended in 13 blows of 1,681, and the orcs hovered
+ * at 6-14 u. Now:
+ *   - a frame with no time passed is no failure;
+ *   - from up to 9 u (it was 7: 7-9 u was one more walk order), with the time that way takes at 5 u/s plus 0.4 s;
+ *   - the brain is told too (the attack edge 0x14: its charge, state 4), so he runs instead of sliding, and the step only
+ *     adds what his own run lacks of the 5 u/s;
+ *   - a swing of his own begun on the way does not stop him short, and is not started over at 3.2 u;
+ *   - lunges at one hero 1.5 s apart in wave 1, 0.1 s less a wave, 0.6 s at least (SVPRESS holds the damage as before).
+ * TT_VS_OLDSVLUNGE=1: as before. Log [SVLUNGE] */
+static int svlg_on(void) { static int v = -1; if (v < 0) v = !getenv("TT_VS_OLDSVLUNGE") && !getenv("TT_VS_OLDSVDIRREACH"); return v; }
+static float svlg_ld[SV_MAXF]; static uint32_t svlg_t[2]; static unsigned svlg_time, svlg_far, svlg_blk, svlg_own;
+/* (SVTURN, jefes43) the wait beside a hero, measured by [SVRING]: 13-51 s for the unlucky one. A turn that failed (out of time,
+ * way blocked) cost the orc his whole patience again and kept the swinger's place for 1.2 s; a lunge was begun with a rock or a
+ * comrade's ledge between; and the next one waited for the lunge clock whatever his own wait. Now:
+ *   - a failed turn gives the place back and he may try again 0.7 s later;
+ *   - no lunge without a clear way: he walks round to the hero's emptiest side instead, and the turn stays free for another;
+ *   - who has waited 6 s near a hero goes past the clocks between turns and one over the cap of swingers;
+ *   - who stands still (0.5 u in 1.5 s) at 4-9 u in his wait walks to that emptiest side, so the ring closes round the hero.
+ * TT_VS_OLDSVTURN=1: as before. Log [SVTURN] every 10 s */
+static int svtn_on(void) { static int v = -1; if (v < 0) { v = !getenv("TT_VS_OLDSVTURN"); tt_dbg("[SVTURN] %s\n", v ? "on: failed turns come back, nobody waits past 6 s, the ring moves" : "off (TT_VS_OLDSVTURN)"); } return v; }
+static uint32_t svtn_e[SV_MAXF], svtn_t[SV_MAXF], svtn_hold[SV_MAXF]; static float svtn_x[SV_MAXF], svtn_y[SV_MAXF];
+static unsigned svtn_back, svtn_shut, svtn_due, svtn_moves, svtn_nowhere; static uint32_t svtn_lt;
+static int svpmx_move(uint32_t e, uint32_t c, const float *p);
+static uint32_t svai_pat(int wv)   /* how long an orc beside a hero waits for his turn */
+{
+    uint32_t pat = 5000u - 300u * (uint32_t)(wv - 1); int g8d;
+    if (wv > 11 || pat < 2000u) pat = 2000u;
+    if (svhd_on()) pat = wv >= 11 ? 1200u : 5000u - 380u * (uint32_t)(wv - 1);   /* (SVHARD) */
+    g8d = getenv("TT_VS_OLDG8D") ? 1 : sv41_diff();
+    if (g8d == 2) pat = pat * 7u / 10u; else if (g8d == 0) pat = pat * 13u / 10u;
+    return pat;
+}
+static void svtn_fail(int i, uint32_t now)
+{
+    if (!svtn_on()) return;
+    ++svtn_back; svai_swing[i] = 0; svai_act[i] = now - svai_pat(sv_wave > 0 ? sv_wave : 1) + 700u;
+}
+static int svtn_clear(uint32_t e, uint32_t h, float bd)   /* 1: floor and air all the way to the hero */
+{
+    float ex = MEMF(e + 0xF0u), ey = MEMF(e + 0xF4u), ez = MEMF(e + 0xF8u), hx = MEMF(h + 0xF0u), hy = MEMF(h + 0xF4u), hz = MEMF(h + 0xF8u), d;
+    if (vs_ray(ex, ey, ez + 1.2f, hx, hy, hz + 1.2f) < 0.9f) return 0;
+    for (d = 1.5f; d < bd - 2.6f; d += 1.5f) if (vs_union_walk(ex + (hx - ex) * d / bd, ey + (hy - ey) * d / bd) == 0) return 0;
+    return 1;
+}
+static int svtn_round(int i, uint32_t e, uint32_t c, uint32_t h, uint32_t now)   /* to the emptiest side of his hero */
+{
+    float hx = MEMF(h + 0xF0u), hy = MEMF(h + 0xF4u), hz = MEMF(h + 0xF8u), a0, best = -1e9f, p[3], q[3]; int k, j;
+    a0 = atan2f(MEMF(e + 0xF4u) - hy, MEMF(e + 0xF0u) - hx);
+    for (k = -3; k <= 4; ++k) {
+        float a = a0 + 0.785398f * (float)k, s = -0.6f * fabsf((float)k), z;
+        q[0] = hx + 3.4f * cosf(a); q[1] = hy + 3.4f * sinf(a); q[2] = hz;
+        if (vs_union_walk(q[0], q[1]) != 1 || vs_ray(q[0], q[1], hz + 1.2f, hx, hy, hz + 1.2f) < 0.97f) continue;
+        z = tt_vs_ground_below(q[0], q[1], hz + 1.5f, 4.0f); if (fabsf(z - hz) > 1.5f) continue;
+        q[2] = z;
+        for (j = 0; j < sv_nf && j < SV_MAXF; ++j) { uint32_t o = sv_f[j].e; float dx, dy, dd;
+            if (o == e || !sv_standing(o)) continue;
+            dx = MEMF(o + 0xF0u) - q[0]; dy = MEMF(o + 0xF4u) - q[1]; dd = dx * dx + dy * dy;
+            if (dd < 6.25f) s -= 2.0f; else if (dd < 16.0f) s -= 0.5f; }
+        if (s > best) { best = s; memcpy(p, q, sizeof p); }
+    }
+    if (best < -1e8f) { ++svtn_nowhere; return 0; }
+    svtn_hold[i] = 0; if (!svpmx_move(e, c, p)) { ++svtn_nowhere; return 0; }
+    svtn_e[i] = e; svtn_hold[i] = (now + 1300u) | 1u; ++svtn_moves; return 1;
+}
+static void svdr_swing(int i, uint32_t e, uint32_t c, uint32_t want, uint32_t now)
+{
+    uint32_t in = 0x14u, ty = (uint32_t)(svai_swings & 1u);
+    if (MEM32(c + 0x98) != want) { uint32_t h = want; tt_gcall(0x00053F20u, c, 1, &h); }
+    MEM32(c + 0xA0) = want; ct_blow(e, want, now, 0); tt_gcall(0x00055C70u, c + 0x20u, 1, &in);   /* (SVCONTACT) */
+    tt_gcall(0x00080410u, e, 1, &ty); svai_swing[i] = now | 1u; svai_swings++; sv_blows25++;
+}
+static int svdr_frame(int i, uint32_t e, uint32_t c, uint32_t want, float bd, uint32_t now)   /* 1: the lunge has this frame */
+{
+    uint32_t dt;
+    if (getenv("TT_VS_OLDSVDIRREACH") || i < 0 || i >= SV_MAXF || svdr_e[i] != e || !svdr_until[i]) return 0;
+    if (svlg_on() && now == svdr_lt[i]) return 1;   /* (SVLUNGE) the frame it began in */
+    dt = now - svdr_lt[i]; if (dt > 100u) dt = 33u; svdr_lt[i] = now;
+    if (bd <= 3.2f) { svdr_until[i] = 0;
+        if (svlg_on() && MEM8(e + 0x466u)) { ++svlg_own; svai_swing[i] = now | 1u; }   /* (SVLUNGE) already swinging */
+        else svdr_swing(i, e, c, want, now);
+        ++svdr_hit;
+        if (getenv("TT_VS_SVLOG") && (svdr_hit <= 30u || svdr_hit % 50u == 0))
+            tt_dbg("[SVDIRREACH] t %u e %08X lunged in: swings at %.1f u (lunges %u, landed %u, gave up %u)\n", now, e, bd, svdr_n, svdr_hit, svdr_miss);
+        return 1; }
+    if (svlg_on()) {
+        float st = 5.0f * (float)dt / 1000.0f, own = svlg_ld[i] - bd;   /* what his own run gave since the last frame */
+        int late = (int32_t)(now - svdr_until[i]) >= 0, far = bd > 10.0f, ok = 1;
+        if (own > 0.0f) st -= own;
+        if (!late && !far && st > 0.001f) ok = svbr_step(e, MEMF(want + 0xF0u), MEMF(want + 0xF4u), bd, st, 2.6f);
+        if (late && !far && bd <= CT_REACH && ct_on(0)) {   /* (SVCONTACT) out of time but near: he strikes, closing in */
+            svdr_until[i] = 0; ++svdr_hit; ++ct_far[0];
+            if (MEM8(e + 0x466u)) { ++svlg_own; svai_swing[i] = now | 1u; } else svdr_swing(i, e, c, want, now);
+            return 1; }
+        if (late || far || !ok) { if (late) ++svlg_time; else if (far) ++svlg_far; else ++svlg_blk;
+            svdr_until[i] = 0; ++svdr_miss; svtn_fail(i, now); if (!(svtn_on() && !late && !far && svtn_round(i, e, c, want, now))) svai_walk(c, e, want); return 1; }
+        svlg_ld[i] = st > 0.001f ? bd - st : bd;
+        return 1; }
+    if ((int32_t)(now - svdr_until[i]) >= 0 || bd > 8.0f
+        || !svbr_step(e, MEMF(want + 0xF0u), MEMF(want + 0xF4u), bd, 5.0f * (float)dt / 1000.0f, 2.6f)) {
+        svdr_until[i] = 0; ++svdr_miss; svai_walk(c, e, want); return 1; }
+    return 1;
+}
+/* (SVHOG, 2026-12-22) the turn goes to the longest-waiting orc within 9 u, but only svai_step hands turns out, and the hunt skips it
+ * for an archer who shoots from where he stands (SVBOW) and for an orc on his way to a seam (SVPMX). Such a one never took his
+ * turn, his wait only grew, and every orc beside the hero gave way to him: nobody of SVDIR's struck while he was near. Now only
+ * those svai_step has seen in the last 1.5 s are in the queue. Log [SVHOG] every 10 s; TT_VS_OLDSVHOG=1: as before */
+static uint32_t svai_seen[SV_MAXF]; static unsigned svhog_n;
+static int svhog_on(void) { static int v = -1; if (v < 0) { v = !getenv("TT_VS_OLDSVHOG"); tt_dbg("[SVHOG] %s\n", v ? "on: only orcs who can take a turn are waited for" : "off (TT_VS_OLDSVHOG)"); } return v; }
+static void svai_step(int i, uint32_t e, uint32_t c, uint32_t want, float bd, uint32_t now)
+{
+    int wv = sv_wave > 0 ? sv_wave : 1, hw = want == sv_hero(1) ? 1 : 0, k, cap, best = -1, g8d;
+    uint32_t pat, gap, waited, bw = 0;
+    if (i < 0 || i >= SV_MAXF || e == sv_boss_e || MEM32(c + 4u) != e) return;
+    if (svai_e[i] != e) { svai_e[i] = e; svai_act[i] = now; svai_swing[i] = 0; svai_dt[i] = now; svai_dd[i] = bd; }
+    svai_seen[i] = now;   /* (SVHOG) */
+    svrg_near(i, e, bd, now);   /* (SVRING) */
+    if (svdr_real(e, c) && svair_on() && bd > 4.5f) {   /* (SVAIRSWING) swinging at the air: his patience runs on */
+        static unsigned air_n; static uint32_t air_t;
+        if (air_n++ < 30u || now - air_t >= 10000u) { air_t = now; tt_dbg("[SVAIRSWING] t %u wave %d e %08X swings at the air %.1f u off: not busy, patience runs on (n %u)\n", now, sv_wave, e, bd, air_n); }
+    }
+    else if (svdr_real(e, c)) { svai_act[i] = now; if (i < SV_MAXF && !(svlg_on() && svdr_e[i] == e && bd > 3.2f)) svdr_until[i] = 0; return; }   /* swinging now ((SVDIRREACH) for real) */
+    if ((MEM32(c) & 0x68000u) || fabsf(MEMF(e + 0xF8u) - MEMF(want + 0xF8u)) > 3.0f) { if (i < SV_MAXF) svdr_until[i] = 0; return; }
+    if (!getenv("TT_VS_OLDSVDIRREACH") && i < SV_MAXF && svdr_until[i] && svdr_e[i] == e) {   /* (SVDIRREACH) mid-lunge: svdr_tick has him */
+        if ((int32_t)(now - svdr_until[i]) < 1000) { svai_act[i] = now; return; }
+        svdr_until[i] = 0; }
+    waited = now - svai_act[i]; if (waited > svai_idle_max && waited < 600000u) svai_idle_max = waited;
+    if (bd < 9.0f) {
+        pat = 5000u - 300u * (uint32_t)(wv - 1); if (wv > 11 || pat < 2000u) pat = 2000u;
+        if (svhd_on()) pat = wv >= 11 ? 1200u : 5000u - 380u * (uint32_t)(wv - 1);   /* (SVHARD) */
+        gap = wv >= 8 ? (svhd_on() && wv >= 12 ? 200u : 300u) : 600u - 40u * (uint32_t)(wv - 1);
+        cap = 2 + wv; if (cap > (svhd_on() ? 14 : 10)) cap = svhd_on() ? 14 : 10; if (cap < 3) cap = 3;
+        g8d = getenv("TT_VS_OLDG8D") ? 1 : sv41_diff();
+        if (g8d == 2) { cap += 2; pat = pat * 7u / 10u; } else if (g8d == 0) { cap = cap > 2 ? cap - 1 : 2; pat = pat * 13u / 10u; }
+        if (svrole_low(want)) gap = gap * 7u / 10u;   /* (SVROLE) nearly down: no letting up */
+        if (svtn_on()) {   /* (SVTURN) */
+            float mx = MEMF(e + 0xF0u) - svtn_x[i], my = MEMF(e + 0xF4u) - svtn_y[i];
+            if (svtn_e[i] != e) { svtn_e[i] = e; svtn_hold[i] = 0; svtn_t[i] = now; mx = 9.0f; }
+            if (mx * mx + my * my >= 0.25f) { svtn_x[i] = MEMF(e + 0xF0u); svtn_y[i] = MEMF(e + 0xF4u); svtn_t[i] = now; }
+            else if (bd > 4.0f && now - svtn_t[i] >= 1500u && svst_kind_walks(e)) { svtn_t[i] = now; svtn_round(i, e, c, want, now); }
+            if (waited >= 6000u) { gap = 0u; ++cap; ++svtn_due; }
+            if (now - svtn_lt >= 10000u) { svtn_lt = now; tt_dbg("[SVTURN] t %u wave %d failed turns given back %u, no clear way %u, past 6 s %u, walked round %u (no side %u)\n", now, sv_wave, svtn_back, svtn_shut, svtn_due, svtn_moves, svtn_nowhere); } }
+        if (waited < pat || now - svai_turn_t[hw] < gap) return;
+        for (k = 0; k < sv_nf && k < SV_MAXF; k++) { uint32_t e2 = sv_f[k].e, c2; float dx, dy;   /* the longest-waiting one first */
+            if (svai_e[k] != e2 || !sv_standing(e2) || e2 == sv_boss_e) continue;
+            c2 = MEM32(e2 + 0x494); if (!coop_va_ok(c2, 0x240u) || MEM32(c2 + 4u) != e2 || (MEM32(c2) & 0x68000u) || MEM32(c2 + 0x98) != want || svdr_real(e2, c2)
+                || (k < SV_MAXF && svdr_until[k] && svdr_e[k] == e2) || fabsf(MEMF(e2 + 0xF8u) - MEMF(want + 0xF8u)) > 3.0f) continue;   /* (only one who could take it) */
+            dx = MEMF(e2 + 0xF0) - MEMF(want + 0xF0); dy = MEMF(e2 + 0xF4) - MEMF(want + 0xF4); if (dx * dx + dy * dy >= 81.0f) continue;
+            if (now - svai_seen[k] >= 1500u && svhog_on()) {   /* (SVHOG) not in the queue */
+                static uint32_t hog_t; if (now - svai_act[k] > waited + 250u) ++svhog_n;
+                if (now - hog_t >= 10000u) { hog_t = now; tt_dbg("[SVHOG] t %u wave %d e %08X %.1f u off takes no turns, waited %u ms: passed over (n %u)\n", now, sv_wave, e2, sqrtf(dx * dx + dy * dy), now - svai_act[k], svhog_n); }
+                continue; }
+            if (best < 0 || now - svai_act[k] > bw) { best = k; bw = now - svai_act[k]; } }
+        if (best >= 0 && best != i && bw > waited + 250u) return;
+        if (svai_busy(want, now) >= cap) return;
+        if (svlg_on() && bd > 3.6f) { uint32_t lg = svhd_on() ? (wv >= 12 ? 400u : 1600u - 100u * (uint32_t)wv) : wv >= 10 ? 600u : 1600u - 100u * (uint32_t)wv;   /* (SVLUNGE) */
+            if (svtn_on() && waited >= 6000u) lg = 250u;
+            if (svlg_t[hw] && now - svlg_t[hw] < lg) return;
+            if (svtn_on() && bd <= 9.0f && !svtn_clear(e, want, bd)) { ++svtn_shut; svai_act[i] = now - pat + 700u; if (!svtn_round(i, e, c, want, now)) svai_walk(c, e, want); return; }
+            svlg_t[hw] = now | 1u; }
+        svai_turn_t[hw] = now; svai_act[i] = now; svai_turns++;
+        if (bd <= 3.6f) { uint32_t in = 0x14u, ty = (uint32_t)(svai_swings & 1u);
+            if (MEM32(c + 0x98) != want) { uint32_t h = want; tt_gcall(0x00053F20u, c, 1, &h); }
+            MEM32(c + 0xA0) = want; ct_blow(e, want, now, 0); tt_gcall(0x00055C70u, c + 0x20u, 1, &in);   /* (SVCONTACT) */
+            tt_gcall(0x00080410u, e, 1, &ty); svai_swing[i] = now | 1u; svai_swings++; sv_blows25++; }
+        else if (!getenv("TT_VS_OLDSVDIRREACH") && bd <= (svlg_on() ? 9.0f : 7.0f)) {   /* (SVDIRREACH) the lunge */
+            svdr_e[i] = e; svdr_h[i] = want; svdr_until[i] = (now + 900u) | 1u; svdr_lt[i] = now; svai_swing[i] = now | 1u; ++svdr_n;
+            if (svlg_on()) { uint32_t in = 0x14u, h = want;   /* (SVLUNGE) the time the way takes, and the brain charges */
+                svdr_until[i] = (now + 400u + (uint32_t)((bd - 3.2f) * 200.0f)) | 1u; svlg_ld[i] = bd;
+                if (MEM32(c + 0x98) != want) tt_gcall(0x00053F20u, c, 1, &h);
+                MEM32(c + 0xA0) = want; MEM32(c + 0x38u) &= ~(1u << 0x14); tt_gcall(0x00055C70u, c + 0x20u, 1, &in); }
+            if (getenv("TT_VS_SVLOG") && (svdr_n <= 20u || svdr_n % 50u == 0))
+                tt_dbg("[SVDIRREACH] t %u e %08X turn at %.1f u: lunge (n %u)\n", now, e, bd, svdr_n); }
+        else svai_walk(c, e, want);
+        svai_dt[i] = now; svai_dd[i] = bd;
+    } else if (bd < 160.0f) {
+        uint32_t lim = bd < 28.0f ? 2500u : 3000u;
+        if (svai_dd[i] - bd >= 1.0f) { svai_dt[i] = now; svai_dd[i] = bd; }
+        else if (now - svai_dt[i] >= lim) { svai_dt[i] = now; svai_dd[i] = bd; svai_walk(c, e, want); if (bd >= 28.0f) svai_far++; }
+    }
+    if (now - svai_log_t >= 10000u && getenv("TT_VS_SVLOG")) { svai_log_t = now;
+        tt_dbg("[SVDIR] t %u wave %d turns %u (swings %u) walks %u (far %u) longest wait %u ms\n", now, sv_wave, svai_turns, svai_swings, svai_walks, svai_far, svai_idle_max);
+        if (svlg_on()) tt_dbg("[SVLUNGE] t %u wave %d lunges %u: reached him %u (already swinging %u), out of time %u, he got away %u, way blocked %u\n",
+            now, sv_wave, svdr_n, svdr_hit, svlg_own, svlg_time, svlg_far, svlg_blk);
+        svai_idle_max = 0; }
+}
+/* (SVPMX, jf4n) the orc on another pathmap than his hero's. The engine paths an orc only inside his own pathmap (+0x2EC), and
+ * that index is set when he is put down, never while he walks; the original brain even weighs a target on another map lower
+ * (sub_00056260: 0.9 against 1.0, 0.0 when he has none). jefes10's log: of 137 "still passive" checks, 104 had the orc on
+ * another map than the hero (37.5 u off on average, 79 walking away), 33 on the same (12.7 u). Amon Hen's survival ground is
+ * four maps (1, 2, 9, 12). So, each hunt tick (0.5 s), an orc whose map is not the hero's:
+ *   (a) his spot lies on the hero's map too -> he takes it and chases at once;
+ *   (b) else he walks (0x53CC0, as Conquest's cq33_move) to the nearest cell on both maps on the way to the hero, and there (a);
+ *   (c) no such cell, or no headway in 5 s, out of sight -> brought to a hidden reachable site by the hero (sv_tail_bring).
+ * While he walks to the seam the chases elsewhere (ia1_chase, sv_tail_chase) leave him be (svpmx_hold). TT_VS_OLDSVPMX=1: off */
+static int svpmx_on(void) { static int v = -1; if (v < 0) v = !getenv("TT_VS_OLDSVPMX") && !getenv("TT_VS_SVNOWAKE"); return v; }
+static uint32_t svpmx_e[SV_MAXF], svpmx_t0[SV_MAXF], svpmx_mt[SV_MAXF], svpmx_dt[SV_MAXF], svpmx_ph[SV_MAXF]; static float svpmx_p[SV_MAXF][3], svpmx_dd[SV_MAXF];
+static int svpmx_tries[SV_MAXF];
+static unsigned svpmx_joins, svpmx_walks, svpmx_arrived, svpmx_brings, svpmx_noseam, svpmx_stuck, svpmx_plans; static uint32_t svpmx_log_t, svpmx_plan_t; static int svpmx_plan_n;
+static int svpmx_hold(uint32_t e)   /* 1: walking to a seam just now, leave his order alone */
+{
+    int i; uint32_t now;
+    if (!svpmx_on() || e < 0x10000u) return 0;
+    if (svrk_hold(e)) return 1;   /* (SVROCK) */
+    now = coop_now();
+    for (i = 0; i < sv_nf && i < SV_MAXF; i++) if (svtn_e[i] == e && svtn_hold[i] && (int32_t)(svtn_hold[i] - now) > 0) return 1;   /* (SVTURN) */
+    for (i = 0; i < sv_nf && i < SV_MAXF; i++) if (svpmx_e[i] == e && svpmx_mt[i] && now - svpmx_mt[i] < 6000u) return 1;
+    return 0;
+}
+static int svpmx_zok(uint32_t pm, float z)   /* his height inside the pathmap's (4 u slack): not a map of another floor */
+{
+    uint32_t q = pm < 256u ? MEM32(0x41F428u + 0x1088u + 4u * pm) : 0u;
+    if (!vs_pm_ok(q) || !(z == z)) return 0;
+    return z >= MEMF(q + 0x50) - 4.0f && z <= MEMF(q + 0x60) + 4.0f;
+}
+static int svpmx_move(uint32_t e, uint32_t c, const float *p)   /* cq33_move: walk to a spot, his own pathmap */
+{
+    uint32_t in8 = 8u, mv[9] = { 0, 0, 0, 0, 0, 0x40000000u, 0, 1u, 0 };
+    if (!coop_va_ok(c, 0x240u) || MEM32(c + 4u) != e || (MEM32(c) & 0x68000u) || MEM8(e + 0x466u)) return 0;
+    memcpy(mv, p, 3u * sizeof(float));
+    tt_gcall(0x00055C70u, c + 0x20u, 1, &in8);
+    tt_gcall(0x00053CC0u, c, 9, mv);
+    return 1;
+}
+/* the cell on both maps (walkable on pe and ph) within 48 u of the orc that makes the shortest way orc -> cell -> hero */
+static int svpmx_seam(uint32_t e, uint32_t pe, uint32_t ph, uint32_t h, float *out, float rad)
+{
+    uint32_t q; float sz, ox, oy, ex, ey, hx, hy, best = 1e30f; int c0, r0, R, st, r, c, W, H, got = 0;
+    if (pe >= 256u || ph >= 256u || !svpmx_zok(ph, MEMF(e + 0xF8u))) return 0;   /* (the hero's map on another floor: no seam here) */
+    q = MEM32(0x41F428u + 0x1088u + 4u * pe); if (!vs_pm_ok(q)) return 0;
+    sz = (float)(int32_t)MEM32(q + 0x68); if (!(sz > 0.0f)) return 0;
+    W = (int)MEM32(q + 0x70); H = (int)MEM32(q + 0x74); ox = MEMF(q + 0x48); oy = MEMF(q + 0x4C);
+    ex = MEMF(e + 0xF0u); ey = MEMF(e + 0xF4u); hx = MEMF(h + 0xF0u); hy = MEMF(h + 0xF4u);
+    if (!(ex == ex && ey == ey && hx == hx && hy == hy)) return 0;
+    c0 = (int)floorf((ex - ox) / sz); r0 = (int)floorf((ey - oy) / sz);
+    R = (int)(rad / sz); if (R < 2) R = 2; st = R > 40 ? R / 40 : 1;
+    for (r = r0 - R; r <= r0 + R; r += st) {
+        if (r < 0 || r >= H) continue;
+        for (c = c0 - R; c <= c0 + R; c += st) {
+            float x, y, d1, d2, cost;
+            if (c < 0 || c >= W) continue;
+            x = ox + ((float)c + 0.5f) * sz; y = oy + ((float)r + 0.5f) * sz;
+            if (!sv_pm_walk25(pe, x, y) || !sv_pm_walk25(ph, x, y)) continue;
+            /* a cell a step inside the hero's map, not on its rim */
+            if (!sv_pm_walk25(ph, x + sz, y) || !sv_pm_walk25(ph, x - sz, y) || !sv_pm_walk25(ph, x, y + sz) || !sv_pm_walk25(ph, x, y - sz)) continue;
+            d1 = sqrtf((x - ex) * (x - ex) + (y - ey) * (y - ey)); d2 = sqrtf((x - hx) * (x - hx) + (y - hy) * (y - hy));
+            cost = d1 + d2;
+            if (cost < best && svpmf_on() && MEMF(h + 0xF8u) > MEMF(e + 0xF8u) + 3.0f && svpmf_roof(x, y, MEMF(e + 0xF8u))) { ++svpmf_seam; continue; }   /* (SVPMFLOOR) under the hero's floor */
+            if (cost < best) { best = cost; out[0] = x; out[1] = y; got = 1; }
+        }
+    }
+    if (got) out[2] = MEMF(e + 0xF8u);
+    return got;
+}
+/* (SVROCK, 2026-12-22) a ground field from the hero, as the horde modes do it. J41I (Gimli, Amon Hen, 18 waves): the hero up on the
+ * rock at 101 -105 (z 11.3, pathmap 11) from wave 10 on; the ramp is there (54 -82 -> 66 -96 -> 74 -101, pathmap 12) but SVPMX's
+ * seam asks the orc's own height to fit the hero's map, so from the ground there is none, no hidden spot by him either, and A10WD
+ * set its orcs at the foot (it takes a floor 6 u lower): waves 11, 13 and 14 were closed with 0 kills. "llega un momento que no
+ * aparecen", "no te persiguen".
+ * Only while some orc has no seam: cells of 2 u, 56 u about the hero, each reached from its neighbour by a real floor (a ray,
+ * 1.8 u of step at most) with no stone between; each keeps the way back to him. An orc on it walks 12 u at a time along it, with
+ * the pathmap both ends share; one off it walks to the nearest cell his own map holds; one that cannot, or makes no headway for
+ * 6 s, unseen, is set down on it 16-60 u of way off. 96 rays a frame at most while it is made. A10WD (FIN3) and SVTAIL1 take their
+ * spots from it too. TT_VS_OLDSVROCK=1: off. Log [SVROCK] */
+#define SVRK_N 56
+#define SVRK_NN (SVRK_N * SVRK_N)
+typedef struct { int ready; float x, y, z, ox, oy; float fz[SVRK_NN]; short par[SVRK_NN]; unsigned short st[SVRK_NN]; } SVRKField;
+static SVRKField svrk_f[2][2];
+static short svrk_qu[2][SVRK_NN]; static int svrk_front[2], svrk_bld[2], svrk_hd[2], svrk_tl[2];
+static uint32_t svrk_ask_t[2], svrk_lvl, svrk_bt[2];
+static uint32_t svrk_e[SV_MAXF], svrk_mt[SV_MAXF], svrk_ht[SV_MAXF], svrk_t0[SV_MAXF]; static float svrk_w[SV_MAXF][3], svrk_best[SV_MAXF];
+static unsigned svrk_builds, svrk_walks, svrk_gates, svrk_puts, svrk_nospot;
+static int svrk_on(void) { static int v = -1; if (v < 0) { v = !getenv("TT_VS_OLDSVROCK"); tt_dbg("[SVROCK] %s\n", v ? "on: orcs with no way by the maps follow the ground to the hero" : "off (TT_VS_OLDSVROCK)"); } return v; }
+static float svrk_cx(const SVRKField *f, int k) { return f->ox + ((float)(k % SVRK_N) + 0.5f) * 2.0f; }
+static float svrk_cy(const SVRKField *f, int k) { return f->oy + ((float)(k / SVRK_N) + 0.5f) * 2.0f; }
+static const SVRKField *svrk_get(int w)   /* the field to use, NULL none */
+{
+    const SVRKField *f; uint32_t h;
+    if (!svrk_on() || w < 0 || w > 1 || !svrk_ask_t[w] || coop_now() - svrk_ask_t[w] > 15000u || svrk_lvl != MEM32(0x3C35A0u)) return NULL;
+    f = &svrk_f[w][svrk_front[w]]; h = sv_hero(w);
+    if (!f->ready || !coop_va_ok(h, 0x500u)) return NULL;
+    { float dx = MEMF(h + 0xF0u) - f->x, dy = MEMF(h + 0xF4u) - f->y, dz = MEMF(h + 0xF8u) - f->z;
+      if (!(dx * dx + dy * dy <= 196.0f) || !(fabsf(dz) <= 5.0f)) return NULL; }
+    return f;
+}
+static int svrk_active(void) { return svrk_get(0) != NULL || svrk_get(1) != NULL; }
+static void svrk_tick(uint32_t now)   /* each frame: the field made or kept up */
+{
+    int w, rays = 96;
+    if (!svrk_on()) return;
+    if (svrk_lvl != MEM32(0x3C35A0u)) { svrk_lvl = MEM32(0x3C35A0u); for (w = 0; w < 2; w++) { svrk_f[w][0].ready = svrk_f[w][1].ready = 0; svrk_bld[w] = 0; svrk_ask_t[w] = 0; } }
+    for (w = 0; w < 2 && rays > 0; w++) {
+        uint32_t h = sv_hero(w); SVRKField *b; float hx, hy, hz;
+        if (!svrk_ask_t[w] || now - svrk_ask_t[w] > 15000u || !coop_va_ok(h, 0x500u) || coop_down[w]) { svrk_bld[w] = 0; continue; }
+        hx = MEMF(h + 0xF0u); hy = MEMF(h + 0xF4u); hz = MEMF(h + 0xF8u);
+        if (!(hx == hx && hy == hy && hz == hz)) continue;
+        b = &svrk_f[w][!svrk_front[w]];
+        if (!svrk_bld[w]) {
+            const SVRKField *f = &svrk_f[w][svrk_front[w]]; float g; int k;
+            if (f->ready && (hx - f->x) * (hx - f->x) + (hy - f->y) * (hy - f->y) <= 36.0f && fabsf(hz - f->z) <= 2.5f) continue;
+            if (svrk_bt[w] && now - svrk_bt[w] < 1000u) continue;
+            g = vs_ray(hx, hy, hz + 1.0f, hx, hy, hz - 4.0f); rays--;
+            if (!(g >= 0.0f && g < 1.0f)) continue;   /* in the air */
+            svrk_bt[w] = now | 1u;
+            memset(b->st, 0, sizeof b->st); b->ready = 0; b->x = hx; b->y = hy; b->z = hz;
+            b->ox = (floorf(hx / 2.0f) - (float)(SVRK_N / 2)) * 2.0f; b->oy = (floorf(hy / 2.0f) - (float)(SVRK_N / 2)) * 2.0f;
+            k = (SVRK_N / 2) * SVRK_N + SVRK_N / 2;
+            b->st[k] = 1; b->par[k] = (short)k; b->fz[k] = hz + 1.0f - 5.0f * g; svrk_qu[w][0] = (short)k; svrk_hd[w] = 0; svrk_tl[w] = 1; svrk_bld[w] = 1;
+        }
+        while (rays > 0 && svrk_hd[w] < svrk_tl[w]) {
+            static const int nc[4] = { 1, -1, 0, 0 }, nr[4] = { 0, 0, 1, -1 };
+            int k = svrk_qu[w][svrk_hd[w]++], c = k % SVRK_N, r = k / SVRK_N, j; float x = svrk_cx(b, k), y = svrk_cy(b, k), z = b->fz[k];
+            for (j = 0; j < 4; j++) { int cc = c + nc[j], rr = r + nr[j], kk; float nx, ny, nz, g;
+                if (cc < 0 || rr < 0 || cc >= SVRK_N || rr >= SVRK_N) continue;
+                kk = rr * SVRK_N + cc; if (b->st[kk]) continue;
+                nx = svrk_cx(b, kk); ny = svrk_cy(b, kk);
+                if (vs_union_walk(nx, ny) != 1) continue;
+                g = vs_ray(nx, ny, z + 2.0f, nx, ny, z - 2.0f); rays--;
+                if (!(g >= 0.0f && g < 1.0f)) continue;
+                nz = z + 2.0f - 4.0f * g; if (fabsf(nz - z) > 1.8f) continue;
+                g = vs_ray(x, y, z + 1.4f, nx, ny, nz + 1.4f); rays--;
+                if (g >= 0.0f && g < 1.0f) continue;   /* stone between */
+                b->st[kk] = (unsigned short)(b->st[k] + 1); b->par[kk] = (short)k; b->fz[kk] = nz; svrk_qu[w][svrk_tl[w]++] = (short)kk;
+            }
+        }
+        if (svrk_hd[w] >= svrk_tl[w]) {
+            b->ready = 1; svrk_front[w] = !svrk_front[w]; svrk_bld[w] = 0;
+            if (++svrk_builds <= 40u || svrk_builds % 50u == 0) tt_dbg("[SVROCK] t %u wave %d hero %d at %.1f %.1f %.1f (pathmap %u): field of %d cells in %u ms (n %u; walks %u gates %u puts %u no spot %u)\n",
+                now, sv_wave, w + 1, b->x, b->y, b->z, MEM32(h + 0x2ECu), svrk_tl[w], now - svrk_bt[w], svrk_builds, svrk_walks, svrk_gates, svrk_puts, svrk_nospot);
+        }
+    }
+}
+static int svrk_cell(const SVRKField *f, float x, float y, float z)   /* his cell on the field, or one beside it, at his height; -1 */
+{
+    int c = (int)floorf((x - f->ox) / 2.0f), r = (int)floorf((y - f->oy) / 2.0f), dc, dr, best = -1; float bd = 1e9f;
+    for (dr = -1; dr <= 1; dr++) for (dc = -1; dc <= 1; dc++) { int cc = c + dc, rr = r + dr, k; float d;
+        if (cc < 0 || rr < 0 || cc >= SVRK_N || rr >= SVRK_N) continue;
+        k = rr * SVRK_N + cc; if (!f->st[k] || !(fabsf(f->fz[k] - z) <= 2.5f)) continue;
+        d = (float)(dc * dc + dr * dr); if (d < bd) { bd = d; best = k; } }
+    return best;
+}
+static uint32_t svrk_pm(uint32_t pe, uint32_t ph, const float *a, const float *b)   /* a pathmap that holds both spots: the hero's, his own, any; ~0 */
+{
+    uint32_t i;
+    if (ph < 256u && svpmx_zok(ph, a[2]) && svpmx_zok(ph, b[2]) && sv_pm_walk25(ph, a[0], a[1]) && sv_pm_walk25(ph, b[0], b[1])) return ph;
+    if (pe < 256u && svpmx_zok(pe, a[2]) && svpmx_zok(pe, b[2]) && sv_pm_walk25(pe, a[0], a[1]) && sv_pm_walk25(pe, b[0], b[1])) return pe;
+    for (i = 0; i < 256u; i++) if (svpmx_zok(i, a[2]) && svpmx_zok(i, b[2]) && sv_pm_walk25(i, a[0], a[1]) && sv_pm_walk25(i, b[0], b[1])) return i;
+    return ~0u;
+}
+static int svrk_spot(float *p, int w)   /* a spot on the field out of sight, 16-60 u of way from the hero, the shortest of a few */
+{
+    const SVRKField *f = svrk_get(w); int j, k, tests = 0, got = 0, best = 1 << 20;
+    if (!f) return 0;
+    k = (int)(sv_rand() % (unsigned)SVRK_NN);
+    for (j = 0; j < SVRK_NN && tests < 48 && got < 6; j++) { float q[3], dx, dy;
+        k += 1237; if (k >= SVRK_NN) k -= SVRK_NN;   /* 1237: prime to 56 x 56, every cell once */
+        if (f->st[k] < 9 || f->st[k] > 31 || f->st[k] >= best) continue;
+        if (k % SVRK_N == 0 || k % SVRK_N == SVRK_N - 1 || k < SVRK_N || k >= SVRK_NN - SVRK_N || !f->st[k + 1] || !f->st[k - 1] || !f->st[k + SVRK_N] || !f->st[k - SVRK_N]) continue;   /* not on a rim */
+        q[0] = svrk_cx(f, k); q[1] = svrk_cy(f, k); q[2] = f->fz[k] + 0.05f;
+        dx = q[0] - f->x; dy = q[1] - f->y; if (dx * dx + dy * dy < 144.0f || svsp_taken(q)) continue;
+        ++tests; if (sv26_seen(q) || sv_onscreen25(q)) continue;
+        memcpy(p, q, sizeof q); best = f->st[k]; ++got; }
+    if (!got) { ++svrk_nospot; return 0; }
+    svsp_note(p); return 1;
+}
+static int svrk_spot_any(float *p) { if (svrk_spot(p, 0)) return 1; return !sv_solo() && sv_hero(1) != sv_hero(0) && svrk_spot(p, 1); }
+static int svrk_hold(uint32_t e)
+{
+    int i; uint32_t now = coop_now();
+    for (i = 0; i < sv_nf && i < SV_MAXF; i++) if (svrk_e[i] == e) return svrk_mt[i] && now - svrk_mt[i] < 4000u;
+    return 0;
+}
+static void svrk_drop(int i) { svrk_mt[i] = svrk_t0[i] = 0; svrk_best[i] = 1e9f; }
+/* 1: this tick is his (on the way by the ground, or set down on it) */
+static int svrk_step(int i, uint32_t e, uint32_t c, uint32_t want, uint32_t now)
+{
+    int w = want == sv_hero(1) && want != sv_hero(0), k, s, gate = 0; const SVRKField *f; float a[3], q[3], left; uint32_t pe, ph, pm = ~0u;
+    if (!svrk_on()) return 0;
+    svrk_ask_t[w] = now | 1u;
+    if (svrk_e[i] != e) { svrk_e[i] = e; svrk_drop(i); }
+    if (!svrk_t0[i]) { svrk_t0[i] = svrk_ht[i] = now | 1u; svrk_best[i] = 1e9f; }
+    f = svrk_get(w); if (!f) return 0;
+    a[0] = MEMF(e + 0xF0u); a[1] = MEMF(e + 0xF4u); a[2] = MEMF(e + 0xF8u); pe = MEM32(e + 0x2ECu); ph = MEM32(want + 0x2ECu);
+    k = svrk_cell(f, a[0], a[1], a[2]);
+    if (k >= 0) {
+        int way[6], n = 0, at = k; left = 2.0f * (float)f->st[k];
+        while (n < 6 && f->par[at] != at) { at = f->par[at]; way[n++] = at; }
+        for (s = n - 1; s >= 0 && pm == ~0u; s--) { q[0] = svrk_cx(f, way[s]); q[1] = svrk_cy(f, way[s]); q[2] = f->fz[way[s]]; pm = svrk_pm(pe, ph, a, q); }
+    } else {   /* off the field: the nearest of its cells his own map holds */
+        float bc = 1e9f; left = 1e9f;
+        if (svrk_mt[i] && now - svrk_mt[i] < 3000u) { float dx = svrk_w[i][0] - a[0], dy = svrk_w[i][1] - a[1]; memcpy(q, svrk_w[i], sizeof q); left = 200.0f + sqrtf(dx * dx + dy * dy); pm = pe; }
+        else if (pe < 256u) { static uint32_t gt; static int gn; if (now - gt >= 250u) { gt = now; gn = 0; }
+            if (gn++ < 4) for (k = 0; k < SVRK_NN; k++) if (f->st[k]) { float x = svrk_cx(f, k), y = svrk_cy(f, k), d = sqrtf((x - a[0]) * (x - a[0]) + (y - a[1]) * (y - a[1])), cost = d + 2.0f * (float)f->st[k];
+                if (cost >= bc || fabsf(f->fz[k] - a[2]) > 2.0f + 0.8f * d || !sv_pm_walk25(pe, x, y) || !svpmx_zok(pe, f->fz[k])) continue;
+                bc = cost; q[0] = x; q[1] = y; q[2] = f->fz[k]; left = 200.0f + d; pm = pe; gate = 1; } }
+    }
+    if (left < svrk_best[i] - 1.0f) { svrk_best[i] = left; svrk_ht[i] = now | 1u; }
+    if (now - svrk_ht[i] >= (pm == ~0u ? 3000u : 6000u)) {   /* no way, or no headway */
+        float p[3];
+        if (!sv26_seen(a) && svrk_spot(p, w)) {
+            sv_put(e, p); ++svrk_puts; svrk_drop(i); sv_chase25[i].e = 0;
+            if (svrk_puts <= 40u || svrk_puts % 50u == 0) tt_dbg("[SVROCK] t %u wave %d e %08X off the way at %.1f %.1f %.1f (pathmap %u): set down on it at %.1f %.1f %.1f, %.1f u from the hero (n %u)\n",
+                now, sv_wave, e, a[0], a[1], a[2], pe, p[0], p[1], p[2], sqrtf((p[0] - f->x) * (p[0] - f->x) + (p[1] - f->y) * (p[1] - f->y)), svrk_puts);
+            return 1; }
+        svrk_ht[i] = now | 1u; svrk_mt[i] = 0;
+    }
+    if (pm == ~0u) return 0;
+    if (svrk_mt[i] && now - svrk_mt[i] < 1500u) { float dx = svrk_w[i][0] - a[0], dy = svrk_w[i][1] - a[1]; if (dx * dx + dy * dy > 9.0f) return 1; }   /* on his way */
+    MEM32(e + 0x2ECu) = pm;
+    if (!svpmx_move(e, c, q)) return 0;
+    memcpy(svrk_w[i], q, sizeof q); svrk_mt[i] = now | 1u; sv_chase25[i].e = 0; if (gate) ++svrk_gates; else ++svrk_walks;
+    if (getenv("TT_VS_SVLOG") && (svrk_walks + svrk_gates <= 60u || (svrk_walks + svrk_gates) % 200u == 0)) tt_dbg("[SVROCK] t %u e %08X at %.1f %.1f %.1f pathmap %u -> %u: walks to %.1f %.1f %.1f, %.0f u of way left%s\n",
+        now, e, a[0], a[1], a[2], pe, pm, q[0], q[1], q[2], left >= 200.0f ? left - 200.0f : left, gate ? " to the field" : "");
+    return 1;
+}
+/* 1: this tick is his (walking to a seam, or just brought), the rest of the hunt leaves him */
+static int svpmx_step(int i, uint32_t e, uint32_t c, uint32_t want, float bd, uint32_t now)
+{
+    uint32_t pe, ph; float ex, ey, q[3];
+    if (!svpmx_on() || i < 0 || i >= SV_MAXF || !want || MEM32(c + 4u) != e) return 0;
+    if (svpmx_e[i] != e) { svpmx_e[i] = e; svpmx_t0[i] = 0; svpmx_mt[i] = 0; svpmx_tries[i] = 0; svpmx_ph[i] = ~0u; }
+    pe = MEM32(e + 0x2ECu); ph = MEM32(want + 0x2ECu);
+    if (ph >= 256u || pe == ph || bd <= 3.6f || ords_blow(e, c, 1, now) || ia4_in_range(e, want)) {   /* same map, swinging, or an archer who can shoot from here */
+        if (svpmx_mt[i] || (svrk_e[i] == e && svrk_mt[i])) { svpmx_mt[i] = 0; ia1_forget(c); }
+        if (svrk_e[i] == e) svrk_drop(i);   /* (SVROCK) */
+        svpmx_t0[i] = 0; svpmx_tries[i] = 0; return 0;
+    }
+    ex = MEMF(e + 0xF0u); ey = MEMF(e + 0xF4u);
+    if (!(ex == ex && ey == ey)) return 0;
+    if (pe == 0xFFFFFFFFu || (sv_pm_walk25(ph, ex, ey) && svpmx_zok(ph, MEMF(e + 0xF8u)) && !svpmf_other_floor(e, want))) {   /* (a) (SVPMFLOOR: and his floor) */
+        if (!sv_pm_walk25(ph, ex, ey) || !svpmx_zok(ph, MEMF(e + 0xF8u)) || svpmf_other_floor(e, want)) goto bring;
+        MEM32(e + 0x2ECu) = ph;
+        if (svpmx_mt[i]) ++svpmx_arrived;
+        ++svpmx_joins; svpmx_mt[i] = 0; svpmx_t0[i] = 0; svpmx_tries[i] = 0;
+        sv_chase25[i].e = 0;   /* a fresh engage with the next tick */
+        ia1_forget(c); ia1_chase(c, e, want, 1, getenv("TT_VS_SVNOSIDE") ? 0u : 1u); sv_moves25++;
+        if (getenv("TT_VS_SVLOG") && (svpmx_joins <= 40u || svpmx_joins % 50u == 0)) tt_dbg("[SVPMX] t %u e %08X pathmap %u -> %u (the hero's) at %.1f %.1f, %.1f u off: chase (n %u)\n", now, e, pe, ph, ex, ey, bd, svpmx_joins);
+        return 0;
+    }
+    if (svpmx_t0[i] && svpmx_mt[i] && svpmx_ph[i] != ph && sv_pm_walk25(ph, svpmx_p[i][0], svpmx_p[i][1])) svpmx_ph[i] = ph;   /* the hero on the seam's other map: the same walk */
+    if (!svpmx_t0[i] || svpmx_ph[i] != ph) {   /* (b) a seam to walk to */
+        if (now - svpmx_plan_t >= 500u) { svpmx_plan_t = now; svpmx_plan_n = 0; }
+        if (svpmx_plan_n >= 4) return 0;   /* at most four plans a tick */
+        ++svpmx_plan_n; ++svpmx_plans;
+        svpmx_t0[i] = now | 1u; svpmx_ph[i] = ph;
+        /* (SVPMXFAR, jefes27) none within 48 u: within 128 u (coarser). jefes23's log (SV Amon Hen, 5 waves): no seam 276
+         * against 53 brings -- an orc in sight of the hero (no bring) with no seam near him stood on his own map: "los enemigos
+         * no te persiguen si estas en una zona alejada". TT_VS_OLDSVPMXFAR=1: 48 u only. Log [SVPMXFAR] */
+        int seam = svpmx_seam(e, pe, ph, want, svpmx_p[i], 48.0f);
+        if (!seam && !getenv("TT_VS_OLDSVPMXFAR") && svpmx_seam(e, pe, ph, want, svpmx_p[i], 128.0f)) {
+            static unsigned nfar; seam = 1;
+            if (getenv("TT_VS_SVLOG") && (++nfar <= 30u || nfar % 50u == 0)) tt_dbg("[SVPMXFAR] t %u e %08X pathmap %u, hero's %u: seam past 48 u at %.1f %.1f (n %u)\n", now, e, pe, ph, svpmx_p[i][0], svpmx_p[i][1], nfar);
+        }
+        if (!seam) {
+            ++svpmx_noseam;
+            if (getenv("TT_VS_SVLOG") && (svpmx_noseam <= 30u || svpmx_noseam % 50u == 0)) tt_dbg("[SVPMX] t %u e %08X pathmap %u, hero's %u: no cell on both within 48 u (n %u)\n", now, e, pe, ph, svpmx_noseam);
+            svpmx_mt[i] = 0; goto bring;
+        }
+        if (!svpmx_move(e, c, svpmx_p[i])) { svpmx_t0[i] = 0; return 0; }
+        svpmx_mt[i] = now | 1u; svpmx_dt[i] = now; svpmx_dd[i] = sqrtf((svpmx_p[i][0] - ex) * (svpmx_p[i][0] - ex) + (svpmx_p[i][1] - ey) * (svpmx_p[i][1] - ey));
+        ++svpmx_walks; sv_chase25[i].e = 0;
+        if (getenv("TT_VS_SVLOG") && (svpmx_walks <= 40u || svpmx_walks % 50u == 0)) tt_dbg("[SVPMX] t %u e %08X pathmap %u, hero's %u (%.1f u off): walks %.1f u to the seam at %.1f %.1f (n %u)\n", now, e, pe, ph, bd, svpmx_dd[i], svpmx_p[i][0], svpmx_p[i][1], svpmx_walks);
+        return 1;
+    }
+    if (!svpmx_mt[i]) goto bring;   /* no seam last time: keep trying the bring */
+    {   float dx = svpmx_p[i][0] - ex, dy = svpmx_p[i][1] - ey, d = sqrtf(dx * dx + dy * dy);
+        if (d > svpmx_dd[i] + 20.0f) { svpmx_t0[i] = 0; svpmx_mt[i] = 0; return 0; }   /* put elsewhere meanwhile: a new plan */
+        if (d <= 1.5f) {   /* there, but his cell is not on the hero's map: a new plan next tick */
+            svpmx_t0[i] = 0; svpmx_mt[i] = 0; return 1; }
+        if (svpmx_dd[i] - d >= 1.5f) { svpmx_dt[i] = now; svpmx_dd[i] = d; }
+        else if (now - svpmx_dt[i] >= 5000u) {   /* no headway */
+            ++svpmx_stuck; svpmx_dt[i] = now; svpmx_dd[i] = d;
+            if (++svpmx_tries[i] <= 1 && svpmx_move(e, c, svpmx_p[i])) { svpmx_mt[i] = now | 1u; return 1; }
+            svpmx_mt[i] = 0; goto bring;
+        }
+        if (now - svpmx_mt[i] >= 4000u && svpmx_move(e, c, svpmx_p[i])) svpmx_mt[i] = now | 1u;   /* the order again, kept alive */
+        return 1;
+    }
+bring:
+    if (svrk_step(i, e, c, want, now)) return 1;   /* (SVROCK) by the ground, no map joins them */
+    q[0] = ex; q[1] = ey; q[2] = MEMF(e + 0xF8u);
+    if (bd > 12.0f && !sv26_seen(q)) {
+        int ok; svbo2_near_set(1); ok = sv_tail_bring(e, want == sv_hero(1) ? 1 : 0, "orc off the hero's map"); svbo2_near_set(0);
+        if (ok) { ++svpmx_brings; svpmx_t0[i] = 0; svpmx_mt[i] = 0; svpmx_tries[i] = 0; sv_chase25[i].e = 0; return 1; }
+    }
+    if (now - svpmx_t0[i] >= 8000u) { svpmx_t0[i] = 0; svpmx_tries[i] = 0; }   /* a new plan in a while */
+    return 0;
+}
+/* (SVCHARGE, jefes39, J38 2026-12-21) Gimli's wave 12, 15 s sampled: an Uruk ran at him in state 4 (the charge) for seconds,
+ * 5.5 u off, and never struck. The game's own squad code (0x57350) shares out the attack: mode 3 to a few, 2 (wait) to the rest, and
+ * writes the 2 back 1-2 frames after SVAM3's 3. The charge turns into a blow (states 5, 6, 27) only with input 6, which only mode 3
+ * holds. Now an Uruk (28-state graph) charging a hero from under 9 u, on his level, keeps mode 3 and input 6 every frame until the
+ * blow, while fewer than the director's cap are at that hero (2 + wave, 3 to 10; hard +2, easy -1). TT_VS_OLDSVCHARGE=1: as before.
+ * Log [SVCHARGE] every 10 s
+ * (SVCHARGE2) J39: 404 charges, 17 struck: input 6 alone matches no way out of state 4. The graph wants 6 with 0x11-0x13 (state 5,
+ * the blow) and, with 0xA as well, takes the feint first (state 27, seldom a swing); no native code sends 0x11-0x13 in these modes.
+ * Tried on the running game: 6 + 0x13 without 0xA within 3.3 u, 4 of 4 swung. So within 3.3 u, facing him, he gets just that.
+ * TT_VS_OLDSVCHARGE2=1: input 6 only */
+static int svch_on(void) { static int v = -1; if (v < 0) { v = !getenv("TT_VS_OLDSVCHARGE"); tt_dbg("[SVCHARGE] %s\n", v ? "on: a charging Uruk is let strike" : "off (TT_VS_OLDSVCHARGE)"); } return v; }
+static void svch_frame(uint32_t now)
+{
+    static uint32_t ce[SV_MAXF], log_t; static unsigned n, struck, full, back, close; static int v2 = -1; int i, w, cap, df, left[2];
+    if (!svch_on()) return;
+    if (v2 < 0) { v2 = !getenv("TT_VS_OLDSVCHARGE2"); tt_dbg("[SVCHARGE2] %s\n", v2 ? "on" : "off (TT_VS_OLDSVCHARGE2)"); }
+    df = getenv("TT_VS_OLDG8D") ? 1 : sv41_diff();
+    cap = 2 + (sv_wave > 0 ? sv_wave : 1); if (cap > 10) cap = 10;
+    if (df == 2) cap += 2; else if (df == 0) --cap;
+    for (w = 0; w < 2; w++) { uint32_t h = sv_hero(w); left[w] = coop_va_ok(h, 0x500u) && (int32_t)MEM32(h + 0x2FCu) > 0 ? cap - svai_busy(h, now) : 0; }
+    for (i = 0; i < sv_nf && i < SV_MAXF; i++) {
+        uint32_t e = sv_f[i].e, c, t, st, in6 = 6u; float dx, dy;
+        if (!sv_standing(e) || e == sv_boss_e || coop_is_lurtz(e) || coop_boss_kind(e)) { ce[i] = 0; continue; }
+        c = MEM32(e + 0x494u);
+        if (!coop_va_ok(c, 0x240u) || MEM32(c + 4u) != e || (MEM32(c) & 0x68000u) || !w10h_uruk(c)) { ce[i] = 0; continue; }
+        st = MEM32(c + 0x58u);
+        if (st != 4u) { if (ce[i] == e && (st == 5u || st == 6u || st == 27u)) ++struck; ce[i] = 0; continue; }
+        t = MEM32(c + 0x98u);
+        if (t && t == sv_hero(0)) w = 0; else if (t && t == sv_hero(1)) w = 1; else continue;
+        if (!coop_va_ok(t, 0x500u) || (int32_t)MEM32(t + 0x2FCu) <= 0 || fabsf(MEMF(t + 0xF8u) - MEMF(e + 0xF8u)) > 3.0f) continue;
+        dx = MEMF(t + 0xF0u) - MEMF(e + 0xF0u); dy = MEMF(t + 0xF4u) - MEMF(e + 0xF4u);
+        if (!(dx * dx + dy * dy < 81.0f)) continue;
+        if (left[w] <= 0) { ++full; continue; }
+        --left[w];
+        if (ce[i] != e) { ce[i] = e; ++n; }
+        if (MEM32(c + 0xACu) != 3u) { MEM32(c + 0xACu) = 3u; ++back; }
+        MEM32(c + 0xA0u) = t; tt_gcall(0x00055C70u, c + 0x20u, 1, &in6);
+        if (v2 && dx * dx + dy * dy <= 10.89f) {   /* (SVCHARGE2) */
+            float d = sqrtf(dx * dx + dy * dy), fx, fy, fl; uint32_t in13 = 0x13u;
+            fx = MEMF(e + 0x70u); fy = MEMF(e + 0x74u); fl = sqrtf(fx * fx + fy * fy);
+            if (d < 0.2f || fl < 0.1f || (fx * dx + fy * dy) / (fl * d) > 0.5f) { tt_gcall(0x00055C70u, c + 0x20u, 1, &in13); MEM32(c + 0x30u) &= ~(1u << 0xA); ++close; }
+        }
+    }
+    if (now - log_t >= 10000u && getenv("TT_VS_SVLOG")) { log_t = now;
+        tt_dbg("[SVCHARGE] t %u wave %d charges %u, struck %u, mode put back to 3 %u, frames over the cap %u, told to strike %u\n", now, sv_wave, n, struck, back, full, close); }
+}
+static void svdr_tick(uint32_t now)   /* (SVDIRREACH) each frame: the lunges under way (the hunt itself is a 0.5 s tick) */
+{
+    int i;
+    svrg_frame(now); svch_frame(now); svrk_tick(now);   /* (SVCHARGE) */
+    ct_frame(now, 0);   /* (SVCONTACT) the blows under way */
+    if (getenv("TT_VS_OLDSVDIRREACH")) return;
+    for (i = 0; i < sv_nf && i < SV_MAXF; i++) {
+        uint32_t e = svdr_e[i], c, h = svdr_h[i]; float dx, dy, bd;
+        if (!svdr_until[i]) continue;
+        if (sv_f[i].e != e || !sv_standing(e) || !coop_va_ok(h, 0x500u) || (int32_t)MEM32(h + 0x2FCu) <= 0) { svdr_until[i] = 0; continue; }
+        c = MEM32(e + 0x494u);
+        if (!coop_va_ok(c, 0x240u) || MEM32(c + 4u) != e || (MEM32(c) & 0x68000u) || (svdr_real(e, c) && !svair_on())
+            || fabsf(MEMF(e + 0xF8u) - MEMF(h + 0xF8u)) > 3.0f) { svdr_until[i] = 0; continue; }
+        dx = MEMF(h + 0xF0u) - MEMF(e + 0xF0u); dy = MEMF(h + 0xF4u) - MEMF(e + 0xF4u); bd = sqrtf(dx * dx + dy * dy);
+        if (!(bd == bd)) { svdr_until[i] = 0; continue; }
+        if (svair_on() && !svlg_on() && bd <= 4.5f && svdr_real(e, c)) { svdr_until[i] = 0; continue; }   /* (SVAIRSWING) a swing at the air does not end the lunge */
+        svdr_frame(i, e, c, h, bd, now);
+    }
+}
+static void svpmx_log(uint32_t now)
+{
+    if (!svpmx_on() || !getenv("TT_VS_SVLOG") || now - svpmx_log_t < 15000u) return;
+    svpmx_log_t = now;
+    tt_dbg("[SVPMX] t %u wave %d joins %u walks %u (arrived %u, stuck %u) brings %u no seam %u plans %u\n", now, sv_wave, svpmx_joins, svpmx_walks, svpmx_arrived, svpmx_stuck, svpmx_brings, svpmx_noseam, svpmx_plans);
+}
+/* (SVAIM, 2026-12-21) every frame, an orc after a hero within 5.5 u (archers 25 u) turns to him at about 400 deg/s, and in the
+ * first quarter second of his swing at 520 deg/s (later in the swing he keeps his line: the hero can still step out of it).
+ * Not the boss or Lurtz (their own code), not one knocked about (states 0xD-0x14). TT_VS_OLDAIM=1: off */
+static void svaim_frame(uint32_t now)
+{
+    static uint32_t prev, sw_e[SV_MAXF], sw_t[SV_MAXF]; uint32_t dt; int i;
+    w10h_frame(now);   /* (W10HUB) the woken Uruk held on the hub, versus_aim.inc */
+    if (!aim_on()) return;
+    dt = now - prev; prev = now; if (dt > 100u) dt = 100u;
+    if (!dt) return;
+    aim_log(now);
+    for (i = 0; i < sv_nf; i++) { uint32_t e = sv_f[i].e, c, t, st; float dx, dy, d2, lim;
+        if (!sv_standing(e) || e == sv_boss_e || coop_is_lurtz(e) || coop_boss_kind(e)) { sw_e[i] = 0; continue; }
+        c = MEM32(e + 0x494u);
+        if (!coop_va_ok(c, 0x240u) || MEM32(c + 4u) != e || (MEM32(c) & 0x68000u)) continue;
+        t = MEM32(c + 0x98u);
+        if ((t != sv_hero(0) && t != sv_hero(1)) || !coop_va_ok(t, 0x500u) || (int32_t)MEM32(t + 0x2FCu) <= 0) continue;
+        st = MEM32(e + 0x408u); if (st >= 0xDu && st <= 0x14u) continue;
+        dx = MEMF(t + 0xF0u) - MEMF(e + 0xF0u); dy = MEMF(t + 0xF4u) - MEMF(e + 0xF4u); d2 = dx * dx + dy * dy;
+        lim = ia4_archer(e) ? 625.0f : 30.25f;
+        if (d2 > lim || fabsf(MEMF(t + 0xF8u) - MEMF(e + 0xF8u)) > 2.5f) { sw_e[i] = 0; continue; }
+        if (MEM8(e + 0x466u)) { if (sw_e[i] != e) { sw_e[i] = e; sw_t[i] = now; } if (now - sw_t[i] > 250u) continue; aim_turn(e, t, dt, 9.0f); }
+        else { sw_e[i] = 0; aim_turn(e, t, dt, 7.0f); }
+        ++aim_turns;
+    }
+}
+static int svaim_reach(void) { static int v = -1; if (v < 0) { v = !getenv("TT_VS_OLDSVSWING"); tt_dbg("[SVSWING] %s\n", v ? "on" : "off (TT_VS_OLDSVSWING)"); } return v; }
+/* (SVBOW, 2026-12-21) the crossbow uruks did not shoot in Survival (0 to 1 bolts a wave each). Their graph (38 states)
+ * leaves state 2, "walk to my post", only with input 0x24, ARRIVED, which the campaign's own walk order gives and nobody gives here:
+ * the wake sent 6 for ever and the hunt a new walk every 1.5 s (J38AR: one of them stood in state 2 the whole game). An archer already
+ * set on his hero, 3-25 u off with a clear ray, is now told he has arrived (6 and 0x24) and then let alone: 4/5/6/7 aim and shoot by
+ * themselves. No bolt for 7 s: the blow his own shoot state asks for (0x80410 type 0), every 3.5 s. Out of range or no ray: the hunt
+ * as before. TT_VS_OLDSVBOW=1: off. Log [SVBOW] */
+static struct { uint32_t e, since, ray_t, nudge, shot, force; int clear; unsigned shots; } svbow[SV_MAXF];
+static unsigned svbow_n[4];   /* arrived, bolts, forced, bolts within 1.5 s of a forced one */
+static int svbow_on(void) { static int v = -1; if (v < 0) { v = !getenv("TT_VS_OLDSVBOW"); tt_dbg("[SVBOW] %s\n", v ? "on: an archer with a clear shot has arrived, and shoots" : "off (TT_VS_OLDSVBOW)"); } return v; }
+static int svbow_recent(uint32_t e, uint32_t now)   /* shot in the last 8 s: SVFROZEN leaves him */
+{
+    int i;
+    for (i = 0; i < SV_MAXF; ++i) if (svbow[i].e == e) return svbow[i].shot && now - svbow[i].shot < 8000u;
+    return 0;
+}
+static void svbow_note(uint32_t e)   /* from svvar_note_shot: a real bolt */
+{
+    int i; uint32_t now = coop_now();
+    for (i = 0; i < SV_MAXF; ++i) if (svbow[i].e == e) {
+        svbow[i].shot = now | 1u; ++svbow[i].shots; ++svbow_n[1];
+        if (svbow[i].force && now - svbow[i].force < 1500u) ++svbow_n[3];
+        return; }
+}
+static int svbow_step(int i, uint32_t e, uint32_t c, uint32_t want, float bd, uint32_t now)   /* 1: he shoots from here, the hunt lets him be */
+{
+    uint32_t st, in, quiet; static uint32_t lt;
+    if (!svbow_on() || i < 0 || i >= SV_MAXF || !ia4_archer(e)) return 0;
+    if (now - lt >= 20000u) { lt = now; tt_dbg("[SVBOW] t %u wave %d arrived %u bolts %u forced %u (gave a bolt %u)\n", now, sv_wave, svbow_n[0], svbow_n[1], svbow_n[2], svbow_n[3]); }
+    if (svbow[i].e != e) { memset(&svbow[i], 0, sizeof svbow[i]); svbow[i].e = e; }
+    if (MEM32(c + 4u) != e || MEM32(c + 0x98u) != want || sv_chase25[i].e != e || sv_chase25[i].c != c || sv_chase25[i].hero != want) { svbow[i].since = 0; return 0; }   /* the hunt sets him on his hero first */
+    if (now - svbow[i].ray_t >= 250u) { svbow[i].ray_t = now; svbow[i].clear = ia4_in_range(e, want); }
+    if (!svbow[i].clear) { svbow[i].since = 0; return 0; }
+    if (!svbow[i].since) { svbow[i].since = now | 1u; svbow[i].force = 0; }
+    st = MEM32(c + 0x58u);
+    MEM32(c + 0xA0u) = want;
+    sv_chase25[i].t = now; sv_chase25[i].distance = bd; sv_chase25[i].ot = now; sv_chase25[i].od = bd; sv_chase25[i].pend = 0;   /* no stale "passive" when he leaves */
+    if (st <= 3u || st == 8u) {
+        if (now - svbow[i].nudge >= 500u) {
+            svbow[i].nudge = now;
+            ia1_chase(c, e, want, 0, 0u);   /* in range it only stops our own walk (IA4) */
+            MEM32(c + 0x30u) &= ~0x00200000u; MEM32(c + 0x38u) &= ~0x00200000u;   /* input 21, back to idle (SVW) */
+            if (st == 2u || st == 3u) {
+                MEM32(c + 0x38u) &= ~0x40u; MEM32(c + 0x3Cu) &= ~0x10u;   /* new edges */
+                in = 6u; tt_gcall(0x00055C70u, c + 0x20u, 1, &in);
+                in = 0x24u; tt_gcall(0x00055C70u, c + 0x20u, 1, &in);
+                if (svbow_n[0]++ < 40u || getenv("TT_VS_SVLOG")) tt_dbg("[SVBOW] t %u e %08X %.1f u off with a clear shot: arrived (state %u)\n", now, e, bd, st);
+            } else { in = 22u; tt_gcall(0x00055C70u, c + 0x20u, 1, &in); }
+        }
+    }
+    quiet = now - svbow[i].since; if (svbow[i].shot && now - svbow[i].shot < quiet) quiet = now - svbow[i].shot;
+    if (quiet >= 7000u && (!svbow[i].force || now - svbow[i].force >= 3500u) && !ords_blow(e, c, 0, now)) {
+        uint32_t ty = 0u;
+        svbow[i].force = now | 1u; aim_turn(e, want, 1000u, 1000.0f);
+        tt_gcall(0x00080410u, e, 1, &ty);
+        if (svbow_n[2]++ < 40u || getenv("TT_VS_SVLOG")) tt_dbg("[SVBOW] t %u e %08X %.1f u off, no bolt for %u ms (state %u pose %X): told to shoot\n", now, e, bd, quiet, st, MEM32(e + 0x41Cu));
+    }
+    return 1;
+}
+
+static int sv50_live(void);
+#include "versus_svwarg.inc"   /* (SVWARG) the wargs of the 50 rounds */
+#include "versus_svbomb.inc"   /* (SVBOMB) their bombers */
 static void sv_hunt(uint32_t now)
 {
     static uint32_t t, lt; int i, w, n = 0, set = 0; float sum = 0.0f, best = 1e9f;
-    if (sv_old23() || getenv("TT_VS_SVNOHUNT") || now - t < 500u) return;
+    if (sv_old23() || getenv("TT_VS_SVNOHUNT") || now - t < (getenv("TT_VS_OLDSVFAST") ? 500u : 250u)) return;   /* (SVFAST) 4 Hz, was 2 */
     int choose = !sv_oldhunt25() && !getenv("TT_VS_OLDCQ14W");
+    /* (SVSPLIT, 2026-12-21) "que te persigan en este modo todos los enemigos o a x jugador si hay 2 jugadores": two heroes, and
+     * all the orcs went at the nearer -- the other hero stood alone. The orcs a hero has now (the chase table) weigh on him: past
+     * an even share by more than one, 6 u more on his score for each (40 at most), so the horde splits about evenly and each
+     * hero has his own; the one he swings at keeps his bonus. Log [SVSPLIT] every 10 s; TT_VS_OLDSVSPLIT=1: off */
+    int spl_on = choose && !getenv("TT_VS_OLDSVSPLIT") && sv_hero(1) >= 0x10000u && sv_hero(1) != sv_hero(0), spl_n[2] = { 0, 0 }; static uint32_t spl_lt; static unsigned spl_moved;
+    if (spl_on) for (i = 0; i < sv_nf; i++) if (sv_chase25[i].e && sv_chase25[i].e == sv_f[i].e) {
+        if (sv_chase25[i].hero == sv_hero(0)) spl_n[0]++; else if (sv_chase25[i].hero == sv_hero(1)) spl_n[1]++; }
+    if (spl_on && now - spl_lt >= 10000u) { spl_lt = now; tt_dbg("[SVSPLIT] t %u hero 1 has %d, hero 2 has %d (moved %u)\n", now, spl_n[0], spl_n[1], spl_moved); }
+    svcl_wave_log();   /* (SVCLASS) */
+    svpmx_log(now);   /* (SVPMX) */
     t = now;
     for (i = 0; i < sv_nf; i++) { uint32_t e = sv_f[i].e, c, want = 0; float bd = 1e9f;
-        if (!sv_standing(e) || coop_is_lurtz(e) || (!sv_oldhunt25() && e == sv_boss_e)) { sv_f[i].stall_t = 0; sv_chase25[i].e = 0; continue; }
+        if (!sv_standing(e) || (coop_is_lurtz(e) && !(svlz_is(e) && e == sv_boss_e)) || (!sv_oldhunt25() && e == sv_boss_e && (!svbo2_on() || sv42_boss_on()))) { sv_f[i].stall_t = 0; sv_chase25[i].e = 0; svpmx_mt[i] = 0; svpmx_t0[i] = 0; continue; }   /* (SVPMX) a parked one forgets his seam; (SVBO2) the boss hunted too */
+        if (!getenv("TT_VS_OLDSVHOVER") && !MEM8(e + 0x466u)) {
+            /* (SVHOVER, jf4s) an orc held in the air (the user's video: orcs standing on nothing): the same height for 1.5 s
+             * (not falling, not knocked) with the ground more than 1.5 u under his feet is set down on it */
+            static float hz[SV_MAXF]; static uint32_t ht[SV_MAXF], hn; float z = MEMF(e + 0xF8), g;
+            g = vs_ray(MEMF(e + 0xF0), MEMF(e + 0xF4), z + 0.3f, MEMF(e + 0xF0), MEMF(e + 0xF4), z - 30.0f);
+            if (g >= 0.0f && g < 1.0f && (z + 0.3f) - (30.3f * g) < z - (sv_settle_on() ? 0.9f : 1.5f) && fabsf(z - hz[i]) < 0.05f) {   /* (SVSETTLE) 0.9: vs_set_position's 1.2 too */
+                if (!ht[i]) ht[i] = now | 1u;
+                else if (now - ht[i] >= 1500u) {
+                    float gz = (z + 0.3f) - 30.3f * g;
+                    if (getenv("TT_VS_SVLOG") && (hn++ % 20u) == 0u) tt_dbg("[SVHOVER] t %u orc %08X held at z %.2f, ground %.2f under him: set down (%u)\n", now, e, z, gz, hn);
+                    if (sv_settle_on()) sv_settle_at(e, MEMF(e + 0xF0), MEMF(e + 0xF4), gz + 0.05f); else { float q[3]; q[0] = MEMF(e + 0xF0); q[1] = MEMF(e + 0xF4); q[2] = gz - 0.45f; sv_put(e, q); } ht[i] = 0;
+                }
+            } else ht[i] = 0;
+            hz[i] = MEMF(e + 0xF8);
+        }
         if (!sv_old24() && !getenv("TT_VS_SVNOSTALL")) {   /* (B24) stuck after a blow: the same state (0xD-0x14), pose and spot for 5 s (b24_t24/t29/t30: frozen for good in 0xD/0x13, pose 3) */
             uint32_t s = MEM32(e + 0x408), ps = MEM32(e + 0x41C); float mx = MEMF(e + 0xF0) - sv_f[i].sx, my = MEMF(e + 0xF4) - sv_f[i].sy;
             if (s < 0xDu || s > 0x14u || s != sv_f[i].st || ps != sv_f[i].pose || mx * mx + my * my > 0.25f) {
@@ -2945,11 +4448,28 @@ static void sv_hunt(uint32_t now)
                  * separated; otherwise finish a swing already in range. */
                 candidate = d + 2.0f * fmaxf(0.0f, dz - 2.0f);
                 if (h == current && dz < 2.8f && d <= 8.0f) candidate -= striking && d <= 5.5f ? 3.0f : 1.5f;
+                if (spl_on) {   /* (SVSPLIT) */
+                    int mine = sv_chase25[i].e == e && sv_chase25[i].hero == h, his = sv_chase25[i].e == e && sv_chase25[i].hero == sv_hero(!w);
+                    int load = spl_n[w] - mine, other = spl_n[!w] - his;
+                    if (load > other + 1 && (getenv("TT_VS_OLDSVNEAR") || d > 4.0f || dz >= 2.5f)) candidate += fminf(40.0f, 6.0f * (float)(load - other - 1));
+                    else if (load > other + 1) { static unsigned svnear_n; if (svnear_n++ < 30u || getenv("TT_VS_SVLOG")) tt_dbg("[SVNEAR] t %u enemy %08X hero %d at %.1f u: no share penalty (load %d other %d)\n", now, e, w + 1, d, load, other); }
+                    /* (SVNEAR) the share penalty (up to 40 u) sent an orc after the far hero while the other stood
+                     * at his back, within reach: "esta el enemigo detras tuyo y no se entera". A hero within 4 u is his, share or
+                     * not. TT_VS_OLDSVNEAR=1: as jefes33 */
+                }
                 if (candidate < score) { score = candidate; bd = d * d; want = h; }
             }
             if (want && want != nearest && getenv("TT_VS_SVLOG"))
                 tt_dbg("[CQ14W] t %u enemy %08X targets %08X at %.1f u over %08X at %.1f u\n",
                     now, e, want, sqrtf(bd), nearest, nearest_d);
+            if (spl_on && want) {   /* (SVSPLIT) the counts follow the change */
+                uint32_t was = sv_chase25[i].e == e ? sv_chase25[i].hero : 0;
+                if (was != want) {
+                    if (was == sv_hero(0)) spl_n[0]--; else if (was == sv_hero(1)) spl_n[1]--;
+                    if (want == sv_hero(0)) spl_n[0]++; else spl_n[1]++;
+                    if (was && want != nearest) ++spl_moved;
+                }
+            }
         } else {
             for (w = 0; w < 2; w++) { uint32_t h = sv_hero(w); float dx, dy; if (h < 0x10000u || coop_down[w]) continue;
                 dx = MEMF(e + 0xF0) - MEMF(h + 0xF0); dy = MEMF(e + 0xF4) - MEMF(h + 0xF4); if (dx * dx + dy * dy < bd) { bd = dx * dx + dy * dy; want = h; } }
@@ -2964,6 +4484,12 @@ static void sv_hunt(uint32_t now)
         } else {
             int engage = 0;
             if (!coop_va_ok(c, 0x240u) || (MEM32(c) & (0x60000u | 0x8000u))) { sv_chase25[i].e = 0; continue; }
+            if (!getenv("TT_VS_OLDSVREACT")) sv19_react(e,c,want,now);
+            if (svwarg_step(i, e, c, want, bd, now)) continue;   /* (SVWARG) his own charge, bite and run */
+            if (sv50b_step(i, e, c, want, bd, now)) continue;   /* (SV50BOSS) his own move, or not his turn */
+            if (svpmx_step(i, e, c, want, bd, now)) continue;   /* (SVPMX) off the hero's pathmap: to the seam, or brought */
+            if (svrole_step(i, e, c, want, bd, now)) continue;   /* (SVROLE) his kind's part, or an answer to the hero */
+            if (svbomb_step(i, e, c, want, bd, now)) continue;   /* (SVBOMB) runs up, lights the fuse, goes off */
             if (getenv("TT_VS_SVGRAPH")) { static uint32_t bst[SV_MAXF], be[SV_MAXF];   /* (B25 research) */
                 sv_gdump25(c);
                 if (be[i] != e) { be[i] = e; bst[i] = ~0u; }
@@ -2971,8 +4497,9 @@ static void sv_hunt(uint32_t now)
                     tt_dbg("[BRAIN] %u e %08X G %08X state %d -> %u (%.1f s) d %.1f | in %08X:%08X hist %08X:%08X | 98 %08X 9C %08X A0 %08X 108 %X 23D %u 23E %u | anim %X %X\n", now, e, MEM32(c + 0x50), (int)bst[i], MEM32(c + 0x58), MEMF(c + 0x60), bd,
                         MEM32(c + 0x34), MEM32(c + 0x30), MEM32(c + 0x3C), MEM32(c + 0x38), MEM32(c + 0x98), MEM32(c + 0x9C), MEM32(c + 0xA0), MEM32(c + 0x108), MEM8(c + 0x23D), MEM8(c + 0x23E), MEM32(e + 0x408), MEM32(e + 0x41C));
                     bst[i] = MEM32(c + 0x58); } }
-            if (!getenv("TT_VS_SVNOWAKE") && (bd < 25.0f || !getenv("TT_VS_OLDSVW")) && (MEM32(c + 0x58) == 1u || MEM32(c + 0x58) == 2u || (MEM32(c + 0x58) == 0u && !getenv("TT_VS_OLDSVW")))) { static uint32_t wk[SV_MAXF];   /* (B25) idle 1/2 -> combat 8. (SVW) at any distance, from 0 too, and input 21 (back to idle) cleared first */
-                if (now - wk[i] >= 400u) { uint32_t inw = getenv("TT_VS_SVWAKE9") ? 9u : MEM32(c + 0x58) == 0u ? 22u : 6u; wk[i] = now; sv_wakes25++;
+            if (svbow_step(i, e, c, want, bd, now)) continue;   /* (SVBOW) an archer with a clear shot: his own graph shoots */
+            if (!getenv("TT_VS_SVNOWAKE") && (bd < 25.0f || !getenv("TT_VS_OLDSVW")) && svst_wake(e, MEM32(c + 0x58))) { static uint32_t wk[SV_MAXF];   /* (B25) idle 1/2 -> combat 8. (SVW) at any distance, from 0 too, and input 21 (back to idle) cleared first */
+                if (now - wk[i] >= 400u) { uint32_t inw = getenv("TT_VS_SVWAKE9") ? 9u : svst_wake(e, MEM32(c + 0x58)); wk[i] = now; sv_wakes25++;
                     if (!getenv("TT_VS_OLDSVW")) { MEM32(c + 0x30u) &= ~0x00200000u; MEM32(c + 0x38u) &= ~0x00200000u; }
                     tt_gcall(0x00055C70u, c + 0x20u, 1, &inw);
                     if (getenv("TT_VS_SVGRAPH")) tt_dbg("[BRAIN] %u wake e %08X state %u input %u -> in %08X:%08X block %08X:%08X\n", now, e, MEM32(c + 0x58), inw, MEM32(c + 0x34), MEM32(c + 0x30), MEM32(c + 0x4C), MEM32(c + 0x48)); } }
@@ -2983,10 +4510,10 @@ static void sv_hunt(uint32_t now)
                 if (after_e[i] == e && getenv("TT_VS_SVLOG")) tt_dbg("[F4C] after e %08X d %.1f state %u 108 %X\n", e, bd, bs, MEM32(c + 0x108));
                 after_e[i] = 0;
                 if (near_e[i] != e) { near_e[i] = e; near_t[i] = 0; }
-                if (bd >= 14.0f || MEM32(c + 0x108) != 0u || MEM32(c + 0x98) != want
-                    || (f4e && bs != 8u && bs != 10u && bs != 12u && bs != 14u && bs != 16u)) near_t[i] = 0;
+                if (bd >= 14.0f || ords_blow(e, c, 0, now) || MEM32(c + 0x98) != want
+                    || (f4e && !svst_circ(e, bs))) near_t[i] = 0;
                 else if (!near_t[i]) near_t[i] = now | 1u;
-                else if (!getenv("TT_VS_OLDC34F") && bd > 5.0f && now - near_t[i] >= 700u) {   /* (C34F) too far to swing: walk in */
+                else if (!getenv("TT_VS_OLDC34F") && bd > (svaim_reach() ? 3.4f : 5.0f) && now - near_t[i] >= 700u) {   /* (C34F) too far to swing: walk in. (SVSWING) past 3.4 u, was 5: the blow reaches ~3.6 */
                     static uint32_t c34f_walk[SV_MAXF]; static unsigned c34f_n;
                     if (now - c34f_walk[i] >= 1000u) { c34f_walk[i] = now; ia1_chase(c, e, want, 0, getenv("TT_VS_SVNOSIDE") ? 0u : 1u); sv_moves25++;
                         if (!(c34f_n++ & 31u)) tt_dbg("[C34F] t %u e %08X circling at %.1f u: walk in (n %u)\n", now, e, bd, c34f_n); }
@@ -3000,26 +4527,58 @@ static void sv_hunt(uint32_t now)
                         if (getenv("TT_VS_F4FGAP")) gap = (uint32_t)atoi(getenv("TT_VS_F4FGAP"));
                         cap = 2 + (wv - 1) / 2; if (cap > 6) cap = 6;
                     }
-                    { extern int tt_sv_horde(void); if (!getenv("TT_VS_OLDC34F") && tt_sv_horde()) { cap = 10; gap = 250u; } }   /* (C34F) the horde: more at once */
-                    if (now - push_t[hw] >= gap && (busy = sv_f4c_busy(want)) < cap) {
+                    { extern int tt_sv_horde(void); if (!getenv("TT_VS_OLDC34F") && tt_sv_horde()) {   /* (C34F) the horde: more at once */
+                        if (getenv("TT_VS_OLDLG1")) { cap = 10; gap = 250u; }
+                        else {   /* (LG1) ... but by the wave, as the rest: the long bot runs had four heroes with 1500 down twice in
+                                  * wave 1 (10 swinging at once every 0.25 s from the first wave, 34 blows on P1 in 55 s). Wave 1: 3
+                                  * at once, 1 s apart; one more each wave, 10 from wave 8; the gap 2/3 of F4F's, 250 ms at least */
+                            cap = 2 + wv; if (cap > (svhd_on() ? 14 : 10)) cap = svhd_on() ? 14 : 10; if (cap < 3) cap = 3;   /* (SVHARD) */
+                            gap = (wv >= 10 ? 500u : 1400u - 90u * (uint32_t)(wv - 1)) * 2u / 3u; if (gap < 250u) gap = 250u;
+                        } } }
+                    if (!getenv("TT_VS_OLDG8D")) { int g8d = sv41_diff(); if (g8d == 2) { cap += 2; gap = gap * 7u / 10u; } else if (g8d == 0) { cap = cap > 1 ? cap - 1 : 1; gap = gap * 13u / 10u; } }   /* (G8D) the menu difficulty: how many swing together */
+                    busy = sv_f4c_busy(want);
+                    {   /* (SVBACK, 2026-12-21) one standing in the hero's back arc within 3.4 u swings past the turn-taking (one every 2 s a
+                         * hero, cap + 1 at most): "esta el enemigo detras tuyo y no se entera". TT_VS_OLDSVBACK=1: off */
+                        static uint32_t back_t[2]; static unsigned back_n;
+                        if (!getenv("TT_VS_OLDSVBACK") && aim_on() && bd <= 3.4f && busy <= cap && now - back_t[hw] >= 2000u && aim_behind(want, e)) {
+                            back_t[hw] = now; push_t[hw] = now - gap; ++aim_backs;
+                            if (back_n++ < 40u || getenv("TT_VS_SVLOG")) tt_dbg("[SVBACK] t %u wave %d e %08X behind hero %d at %.1f u: swings (busy %d cap %d)\n", now, sv_wave, e, hw + 1, bd, busy, cap);
+                            busy = -1000; } }
+                    if (now - push_t[hw] >= gap && busy < cap) {
                         push_t[hw] = now; near_t[i] = 0;
+                        if (svaim_reach()) { aim_turn(e, want, 1000u, 1000.0f); ++aim_snaps; }   /* (SVSWING) faces him as the blow starts */
                         if (!f4e || getenv("TT_VS_F4C53")) { tt_gcall(0x00053EE0u, c, 0, NULL); MEM32(c + 0xA0) = want; }
                         else { uint32_t in = getenv("TT_VS_F4CIN") ? (uint32_t)atoi(getenv("TT_VS_F4CIN")) : 0x14u;   /* (F4E) the graph's attack edge */
-                            tt_gcall(0x00055C70u, c + 0x20u, 1, &in); after_e[i] = e;
+                            ct_blow(e, want, now, 0); tt_gcall(0x00055C70u, c + 0x20u, 1, &in); after_e[i] = e;   /* (SVCONTACT) */
                             if (f4f && !getenv("TT_VS_F4FNOA0")) MEM32(c + 0xA0) = want; }   /* (F4F) the attack target too */
                         if (getenv("TT_VS_SVLOG")) tt_dbg("[F4C] push e %08X d %.1f state %u busy %d cap %d wave %d\n", e, bd, MEM32(c + 0x58), busy, cap, wv);
                     }
                 }
             }
+            if (!getenv("TT_VS_OLDG7S") && !getenv("TT_VS_SVNOWAKE")) {   /* (G7S) the wave's tail: the last 3, or 15 s without a kill -> whoever is within 30 u walks in and swings, no turn-taking */
+                static uint32_t g7s_kt, g7s_walk[SV_MAXF], g7s_push[SV_MAXF]; static int g7s_k = -1, g7s_w = -1; static unsigned g7s_n;
+                if (sv_kills != g7s_k || sv_wave != g7s_w) { g7s_k = sv_kills; g7s_w = sv_wave; g7s_kt = now; }
+                /* (G7Q) "15 s without a kill" only in the wave's tail (a third left, 4 at least): the long bot runs had it in the
+                 * middle of a wave of captains (22 left, two heroes swamped, no kill) -- then every orc within 30 u swung at once,
+                 * no turn-taking, and both heroes fell in 30 s with no kill at all */
+                int g7q_left = sv_need - sv_kills, g7q_tail = getenv("TT_VS_OLDG7Q") || g7q_left <= (sv_need / 3 > 4 ? sv_need / 3 : 4);
+                if (sv_need > 0 && (g7q_left <= 3 || (now - g7s_kt >= 15000u && g7q_tail)) && bd < 30.0f && !ords_blow(e, c, 0, now)) {
+                    int g7s_did = 0;
+                    if (bd > (svaim_reach() ? 3.4f : 4.0f)) { if (now - g7s_walk[i] >= 1000u) { g7s_walk[i] = now; ia1_chase(c, e, want, 0, getenv("TT_VS_SVNOSIDE") ? 0u : 1u); sv_moves25++; g7s_did = 1; } }
+                    else if (MEM32(c + 0x98) == want && now - g7s_push[i] >= 1200u) { uint32_t in = 0x14u; g7s_push[i] = now; if (svaim_reach()) { aim_turn(e, want, 1000u, 1000.0f); ++aim_snaps; } MEM32(c + 0xA0) = want; ct_blow(e, want, now, 0); tt_gcall(0x00055C70u, c + 0x20u, 1, &in); g7s_did = 2; }
+                    if (g7s_did && !(g7s_n++ & 31u)) tt_dbg("[G7S] t %u e %08X d %.1f left %d quiet %u ms: %s (n %u)\n", now, e, bd, sv_need - sv_kills, now - g7s_kt, g7s_did == 1 ? "walk in" : "swing", g7s_n);
+                }
+            }
+            if (svai_on()) svai_step(i, e, c, want, bd, now);   /* (SVDIR) nobody stands about */
             if (MEM32(c + 0x98) != want) engage = 1;   /* (0x53AE0 would hide the change from the brain) */
             if (sv_chase25[i].e != e || sv_chase25[i].c != c || sv_chase25[i].hero != want) engage = 1;
-            else if (now - sv_chase25[i].t >= 4000u) {
+            else if (now - sv_chase25[i].t >= (bd>6.0f && !getenv("TT_VS_OLDSVREACT") ? 1500u : 4000u)) {
                 float advance = sv_chase25[i].distance - bd;
                 /* A target already within swing range and actively fighting is
                    expected to stop advancing. Do not restart its engagement. */
                 int fighting = !getenv("TT_VS_OLDCQ14Q") && bd <= 4.5f &&
                     fabsf(MEMF(e + 0xF8u) - MEMF(want + 0xF8u)) < 2.8f &&
-                    (MEM32(c + 0x108u) || MEM32(c + 0x58u) == 4u);
+                    (MEM32(c + 0x108u) || svst_charge(e, MEM32(c + 0x58u)));
                 if (advance < 3.0f && fighting && getenv("TT_VS_SVLOG"))
                     tt_dbg("[CQ14Q] t %u enemy %08X keeps fighting hero %08X at %.1f u\n", now, e, want, bd);
                 if (advance < 3.0f && !fighting) {
@@ -3031,15 +4590,29 @@ static void sv_hunt(uint32_t now)
                         MEM32(c + 0xC), coop_va_ok(MEM32(c + 0xC), 12u) ? MEM32(MEM32(c + 0xC)) : 0u, coop_va_ok(MEM32(c + 0xC), 12u) ? MEM32(MEM32(c + 0xC) + 4) : 0u, coop_va_ok(MEM32(c + 0xC), 12u) ? MEM32(MEM32(c + 0xC) + 8) : 0u, MEMF(c + 0x10), MEMF(c + 0x14), MEM32(e + 0x2EC), MEM32(want + 0x2EC), MEMF(e + 0x140), MEMF(e + 0x144));
                     tt_dbg("[SURV]   spot %.2f %.2f %.2f | c+18 %.2f c+1C %.2f | hero %.2f %.2f\n", MEMF(e + 0xF0), MEMF(e + 0xF4), MEMF(e + 0xF8), MEMF(c + 0x18), MEMF(c + 0x1C), MEMF(want + 0xF0), MEMF(want + 0xF4));
                     engage = 1;
+                    if (svst_stand(e, MEM32(c + 0x58u)) && !getenv("TT_VS_OLDSVW10")) { uint32_t in5w = 5u;   /* (SVW10) 45 of 84 passive orcs that did not move sat in state 10: out to the hub, and held there */
+                        MEM32(c + 0x38) &= ~0x20u; tt_gcall(0x00055C70u, c + 0x20u, 1, &in5w); svw10_hold(e, c, now, bd, want); }
+                    svbo2_pm_join(e, want); svbo2_passive(i, e, want, bd, 1);   /* (SVBO2) */
                 }
+                else svbo2_passive(i, e, want, bd, 0);
                 sv_chase25[i].distance = bd; sv_chase25[i].t = now;
             }
+            if (!getenv("TT_VS_OLDSVAM3") && MEM32(c + 4) == e && MEM32(c + 0x98u) == want && MEM32(c + 0xACu) != 3u && !(MEM32(c) & 0x68000u)) {
+                /* (SVAM3) the campaign AI (0xB7DA0/0xB8000, every frame) holds input 6 -- hub 8, chase and fight -- only while
+                 * the brain's mode c+0xAC is 3, the mode the campaign's attack order 0xC6010 gives; mode 1 (ours, and what an ally's message
+                 * 0x1A writes back) sends input 8 and walks to a spot, and the Uruk hub drops to 10: the passive orcs */
+                static unsigned am3n; uint32_t m0 = MEM32(c + 0xACu); MEM32(c + 0xACu) = 3u; ++am3n;
+                if (am3n <= 40u || (getenv("TT_VS_SVLOG") && (m0 != 2u || am3n % 200u == 0u))) tt_dbg("[SVAM3] t %u e %08X hero %08X mode %u -> 3 state %u n %u\n", now, e, want, m0, MEM32(c + 0x58u), am3n);
+            }
+            if (engage && svbo2_on() && sv_chase25[i].e != e && bd > 3.6f && MEM32(c + 4) == e) {   /* (SVBO2) his first engage: walking at once */
+                ia1_chase(c, e, want, 0, getenv("TT_VS_SVNOSIDE") ? 0u : 1u); sv_moves25++; ++svbo2_walks; }
             if (engage) {
-                { uint32_t a[4]; a[0] = want; a[1] = 0x42C80000u; a[2] = 1u; a[3] = 0x41200000u;   /* hero, 100.0, 1, 10.0: message 0x1A */
+                { uint32_t a[4]; a[0] = want; a[1] = 0x42C80000u; a[2] = getenv("TT_VS_OLDSVAM3") ? 1u : 3u; a[3] = 0x41200000u;   /* hero, 100.0, 1, 10.0: message 0x1A; (SVAM3) mode 3 */
                   if (getenv("TT_VS_SVREL") && MEM32(c + 0xB4) != want) tt_gcall(0x00054C00u, c, 1, &want);   /* relation (ret 4) */
                   sv_pm_join25(e, want); MEM32(c + 0x9C) = 0; tt_gcall(0x00054410u, c, 4, a); set++;
                   if (!getenv("TT_VS_SVNOALERT") && !getenv("TT_VS_SVNOIN8")) { uint32_t in8 = 8u, k;   /* the alert, as 0x54C50 loc_00054DDF */
                       tt_gcall(0x00055C70u, c + 0x20u, 1, &in8);
+                      if (!getenv("TT_VS_OLDSVAM3")) { uint32_t in6 = 6u; tt_gcall(0x00055C70u, c + 0x20u, 1, &in6); }   /* (SVAM3) the hub held this frame too */
                       for (k = 0; k < 16u; k += 4u) MEM32(c + 0xB8u + k) = MEM32(want + 0xF0u + k);
                       MEM32(c + 0xA0) = want; } }
                 if (bd < 8.0f) tt_gcall(0x00053F20u, c, 1, &want);   /* thiscall c, one hero argument, ret 4; tt_gcall preserves guest registers */
@@ -3051,10 +4624,11 @@ static void sv_hunt(uint32_t now)
                 sv_chase25[i].keep = now; tt_gcall(0x00053F20u, c, 1, &want); sv_keeps25++; }   /* (B25) 0x56E40 -> 0x539F0 clears A0 */
             {   /* (F4G) the blow's reach and cadence; circling far off: the walk order too */
                 uint32_t gs = MEM32(c + 0x58);
-                int g = !getenv("TT_VS_OLDF4G") && !sv44_play(), circ = gs == 8u || gs == 10u || gs == 12u || gs == 14u || gs == 16u;
+                int g = !getenv("TT_VS_OLDF4G") && !sv44_play(), circ = svst_circ(e, gs);
                 sv_f4g_reach = g ? (getenv("TT_VS_F4GBLOWD") ? (float)atof(getenv("TT_VS_F4GBLOWD")) : 3.6f) : 2.5f;
                 sv_f4g_gap = 1500u;
                 if (g) { int wv = sv_wave > 0 ? sv_wave : 1; sv_f4g_gap = wv >= 13 ? 900u : 1500u - 50u * (uint32_t)(wv - 1); }
+                sv_f4g_gap = svcl_gap(e, sv_f4g_gap);   /* (SVCLASS) brutes slow, swift ones quick */
                 sv_f4g_far = g && (circ || !getenv("TT_VS_OLDF4L")) && bd < 90.0f;   /* (F4L) any state, not only circling */
             }
             if (!getenv("TT_VS_SVNOORDER") && (bd < 30.0f || sv_f4g_far)) {   /* (B25) the move order and the blow, as the script natives 0xC6060 / 0xC60D0 */
@@ -3065,8 +4639,9 @@ static void sv_hunt(uint32_t now)
                         if (getenv("TT_VS_SVGRAPH")) tt_dbg("[BRAIN] %u walk e %08X after exit, state %u d %.1f op %08X head %08X path %08X\n", now, e, MEM32(c + 0x58), bd, MEM32(c + 8), coop_va_ok(MEM32(c + 8), 4u) ? MEM32(MEM32(c + 8)) : 0u, MEM32(c + 0xC)); } }
                 if (bd > sv_f4g_reach) {
                     if (now - sv_chase25[i].ot >= 1500u) {
-                        if (sv_chase25[i].od - bd < 1.0f && !getenv("TT_VS_SVNOEXIT5") && MEM32(c + 0x58) < 32u && ((1u << MEM32(c + 0x58)) & 0x55600u)) { uint32_t in5 = 5u;
+                        if (sv_chase25[i].od - bd < 1.0f && !getenv("TT_VS_SVNOEXIT5") && svst_leave(e, MEM32(c + 0x58))) { uint32_t in5 = 5u;
                             MEM32(c + 0x38) &= ~0x20u; tt_gcall(0x00055C70u, c + 0x20u, 1, &in5); sv_exits25++; sv_chase25[i].pend = now | 1u;   /* (B25) graph t102: input 5 -> hub 8 */
+                            svw10_hold(e, c, now, bd, want);   /* (SVW10) and input 6 keeps him on the hub */
                             if (getenv("TT_VS_SVGRAPH")) tt_dbg("[BRAIN] %u exit e %08X state %u d %.1f in %08X block %08X\n", now, e, MEM32(c + 0x58), bd, MEM32(c + 0x30), MEM32(c + 0x48)); }
                         else if (sv_chase25[i].od - bd < 1.0f) { uint32_t k, z = 0;
                             if (getenv("TT_VS_SVOLDORDER")) { for (k = 0; k < 16u; k += 4u) MEM32(c + 0xB8u + k) = MEM32(want + 0xF0u + k);
@@ -3095,6 +4670,7 @@ typedef struct sv26_weapon26 {
 typedef struct sv26_enemy26 {
     uint32_t e, name, bits, dead, far, order;
     uint32_t strand_t, ground_check, bad_ground_since;
+    uint32_t pause_death,react_sent;
     uint32_t b45_admit, b45_contact;
     uint32_t still_since;
     float still_at[3];
@@ -3105,14 +4681,21 @@ typedef struct sv26_enemy26 {
     float f4j_at[3]; int f4j_set;   /* (F4J) where it was admitted */
     uint32_t f4m_t, f4m_go; float f4m_at[3]; int32_t f4m_hp;   /* (F4M) standoff watch */
     uint32_t r3_retry, r3_t, r3_near; float r3_best; int32_t r3_hp; int r3_ranged;   /* (REV3S) wake-up and trapped watch */
+    float trp_from[2], trp_prev[2]; int trp_set, trp_walked;   /* (SVTRAP2) where the watch began, the last tick, whether he walked off his site */
+    float j_at[3]; int j_set;   /* (SVJUMP) where it stood the last tick */
     int pulling, long_ingress;
+    int badput;   /* (SVBADPUT) puts that never took */
+    int hold_n;   /* (SVSEENPARK) parks put off while in view */
+    uint32_t unseen_t; int32_t unseen_hp; int unseen_n, unseen_wave;   /* (SVUNSEEN) in view but not drawn: since when, its life then, strikes this wave */
+    uint32_t frz_t, frz_st, frz_po; int32_t frz_hp; int frz_n, frz_wave; uint32_t frz_last, frz_c0, frz_c1, frz_still; float frz_at[2];   /* (SVFROZEN, SVFROZEN2) state, pose and life unchanged by a hero: since when, strikes */
     int state, saved, counted, scaled; int32_t hp0, hp;
     sv26_weapon26 *weapons; struct sv26_enemy26 *next;
 } sv26_enemy26;
 typedef struct { unsigned level; int zone; float p[3]; } sv26_seed26;
 /* First row of each label is its explicit start/checkpoint. Corridor rows
  * share labels: they never add an unlock. Z is an anchor, verified by ray. */
-static const sv26_seed26 sv26_seeds26[] = {
+#define SVSEEDS_OFF(l) ((unsigned)(l) | 0x100u)   /* (SVSEEDS) a row no level matches until checked */
+static sv26_seed26 sv26_seeds26[] = {   /* (SVSEEDS) not const: svseeds_tick() switches its rows on and off */
     /* (B34) B31: 04balin1.bfa placements; first row per zone is checkpoint. */
     {3,1,{  8.390f,  -2.986f, 1.877f}},
     {3,1,{  0.622f,   5.878f, 1.877f}},
@@ -3151,8 +4734,27 @@ static const sv26_seed26 sv26_seeds26[] = {
     {11,1,{45.0f,-120.0f,12.2f}},
     {11,2,{25.0f,-94.0f,12.2f}}, {11,2,{-10.0f,-94.0f,12.2f}},
     {11,2,{60.0f,-94.0f,12.2f}}, {11,2,{25.0f,-72.0f,16.0f}},
-    {11,3,{25.0f,-53.0f,25.2f}}, {11,3,{-12.0f,-10.0f,30.3f}}
+    {11,3,{25.0f,-53.0f,25.2f}}, {11,3,{-12.0f,-10.0f,30.3f}},
+    /* (SVSEEDS) extra wave sites, last so no index above moves; held off (SVSEEDS_OFF: a level no map has) until svseeds_tick()
+     * checks them on the loaded level, and for good with TT_VS_OLDSVSEEDS=1. Never the first row of a zone. */
+    {SVSEEDS_OFF(4),2,{224.0f,-123.0f,-12.00f}}, {SVSEEDS_OFF(4),2,{280.0f,-95.0f,-13.61f}},
+    {SVSEEDS_OFF(4),3,{477.0f,-116.0f,-23.54f}},
+    {SVSEEDS_OFF(5),2,{-7.5f,-230.0f,29.37f}},
+    /* (SVROHAN) 16ROHAN1 (level 7), only read while svrohan_on(): cruce -> norte -> oeste -> sur -> este, first row per
+     * zone its checkpoint. Every row is floor of P1's walkable piece (WALKDUMP survwf); the last row (the campaign start,
+     * east wing) is there for the phase map: without it ~760 cells of the east ramp label as the cruce but are walked to
+     * only through the east (svrohan_check.py) */
+    {7,1,{24.0f,84.0f,16.80f}}, {7,1,{32.0f,61.0f,16.93f}},
+    {7,2,{-54.0f,216.0f,0.89f}}, {7,2,{-35.0f,185.0f,0.70f}},
+    {7,3,{-130.0f,20.0f,10.25f}}, {7,3,{-126.0f,24.0f,10.32f}},
+    {7,4,{-28.0f,-172.0f,30.32f}}, {7,4,{-42.0f,-157.0f,30.32f}},
+    {7,5,{128.0f,-26.0f,59.52f}}, {7,5,{124.0f,-43.0f,57.91f}},
+    {7,5,{115.18f,137.51f,71.79f}}
 };
+/* (SVSEEDS) the phase map stays the old table: an extra row would pull up to ~1.900 floor cells of Amon Hen into the
+ * next phase (WALKDUMP survXL, svseeds_relabel.py), and sv26_open_point walls the heroes by that map too */
+static unsigned char svseeds_skip26[sizeof sv26_seeds26 / sizeof sv26_seeds26[0]];
+static const float *svseeds_labelp26[sizeof sv26_seeds26 / sizeof sv26_seeds26[0]];
 static sv26_enemy26 *sv26_enemies26;
 static unsigned sv26_level26 = ~0u, sv26_policy_level26 = ~0u;
 static int sv26_policy26, sv26_open26 = 1, sv26_visited26 = 1;
@@ -3218,20 +4820,24 @@ static int sv26_option26(const char *key, int def, int lo, int hi)
     const char *s = getenv(key); int n = s ? atoi(s) : def;
     return n < lo ? lo : n > hi ? hi : n;
 }
+static int svrohan_on(void)   /* (SVROHAN) 16ROHAN1 Survival by five phases; TT_VS_OLDSVROHAN=1: the old free arena */
+{ static int v = -1; if (v < 0) v = getenv("TT_VS_OLDSVROHAN") == NULL; return v; }
 static int sv26_on(void)
 {
     unsigned li;
     if (!sv_on()) return 0;
+    li = MEM32(0x1BB2A4u);
     if (sv26_policy_level26 != coop_level_n) {
         sv26_policy_level26 = coop_level_n;
         sv26_policy26 = sv26_option26("TT_VS_OLD26", 0, 0, 1) != 1;
         tt_dbg("[SV26] policy level %u B26 %d\n", coop_level_n, sv26_policy26);
+        if (li == 7u) tt_dbg("[SVROHAN] level 7 %s phases 5\n", svrohan_on() && sv26_policy26 ? "on" : "off");
     }
-    li = MEM32(0x1BB2A4u);
-    return sv26_policy26 && ((li == 3u && getenv("TT_VS_SVBALIN")) || li == 4u || li == 5u || li == 9u || li == 10u || li == 11u);
+    return sv26_policy26 && ((li == 3u && getenv("TT_VS_SVBALIN")) || li == 4u || li == 5u || li == 9u || li == 10u || li == 11u
+        || (li == 7u && svrohan_on()));
 }
 static int sv26_total26(void)
-{ unsigned li = MEM32(0x1BB2A4u); return li == 3u ? 3 : li == 4u || li == 5u ? 5 : li == 9u ? 4 : 3; }
+{ unsigned li = MEM32(0x1BB2A4u); return li == 3u ? 3 : li == 4u || li == 5u || li == 7u ? 5 : li == 9u ? 4 : 3; }
 static int sv26_zone(const float *p)
 {
     unsigned li = MEM32(0x1BB2A4u); int i, zone = 0; float best = 1e30f;
@@ -3246,7 +4852,9 @@ static int sv26_zone(const float *p)
         if (s->level != li) continue;
         if (li == 11u && p[1] < -80.0f && p[2] < 20.0f && s->zone == 3) continue;
         if (li == 11u && p[1] > -60.0f && p[2] >= 20.0f && s->zone != 3) continue;
-        dx = p[0] - s->p[0]; dy = p[1] - s->p[1]; dz = p[2] - s->p[2];
+        if (svseeds_skip26[i]) continue;   /* (SVSEEDS) an extra wave site never draws the phase map */
+        { const float *sp = svseeds_labelp26[i] ? svseeds_labelp26[i] : s->p;   /* (SVSEEDS) a moved row keeps its old spot here */
+        dx = p[0] - sp[0]; dy = p[1] - sp[1]; dz = p[2] - sp[2]; }
         d = dx * dx + dy * dy + dz * dz;
         if (d < best) { best = d; zone = s->zone; }
     }
@@ -3295,7 +4903,12 @@ static int sv26_active(uint32_t e)
 static int sv26_count(void)
 { sv26_enemy26 *s; int n = 0; for (s = sv26_enemies26; s; s = s->next) if (sv26_active(s->e)) n++; return n; }
 static int sv26_cap(void) {
-    { extern int tt_sv_horde(void); if (tt_sv_horde()) return sv26_option26("TT_VS_SV26CAP", tt_sv_horde(), 1, SV_MAXF); }   /* (C34H) the whole wave */
+    { extern int tt_sv_horde(void); if (tt_sv_horde()) {   /* (C34H) the whole wave */
+        int hc = sv26_option26("TT_VS_SV26CAP", tt_sv_horde(), 1, SV_MAXF);
+        if (!getenv("TT_VS_OLDLG2") && !getenv("TT_VS_SV26CAP")) {   /* (LG2) by the wave: the long bot runs had all 64 up in wave 1 (12 kills
+                                                                       * wanted), 10-11 on one hero, both lives gone in wave 1. 8 + 4 a wave */
+            int wc = 8 + 4 * (sv_wave > 0 ? sv_wave : 1); if (wc < hc) hc = wc; }
+        return hc; } }
     int r3 = !getenv("TT_VS_OLDREV3S"), f4d = r3 ? 8 + 4 * sv_f4d_wave() : 6 + 3 * sv_f4d_wave(), top = r3 ? (sv_solo() ? 30 : 36) : sv_solo() ? 24 : 30;   /* (F4D) 6+3R, at most 24 (+6 with two heroes); (REV3S) 8+4R, 30/36 */
     if (f4d > top) f4d = top;
     if (!getenv("TT_VS_OLDF8E")) {   /* (F8E) the kind on screen: more weak ones, fewer hard ones */
@@ -3311,6 +4924,124 @@ static int vs_bad_npc_ground(const float *p, int check_cell)
     return (check_cell && vs_union_walk(p[0], p[1]) != 1)
         || vs_ray(p[0], p[1], p[2] + 1.0f, p[0], p[1], p[2] - 3.0f) >= 1.0f;
 }
+/* (SVGR) an actor the bad-ground test above calls off the floor, before it is hidden (SV) or sent back (CQ): the long bot runs
+ * had 454 orcs a game hidden so, most of them 3 s after coming in and in a fight (vanishing in front of the heroes, back 80 u
+ * away, and in 0.8 s back at the heroes again), and in Conquest one Isengard soldier sent back 60 u 277 times, so his side
+ * could not advance. The test's ray (z+1 -> z-3) at his feet against the heroes' at theirs, the same height 11 u away: the
+ * heroes had the floor at their feet, the actor two kinds of none -- (a) floating 5 u up (the floor 5 u below) or 2 u under
+ * a floor above; (b) no floor within 5 up and 10 down at all, the heroes a few units off on one. (a) is put on that floor;
+ * (b), with a hero within 30 u at its height (1.5) standing on one, counts as ground. Returns 1 put on the floor, 2 good
+ * enough, 0 bad (as before). The hero test first: put on a floor 2 u above, an orc fighting heroes on the same level
+ * would stand on an arch. The same one three times in 30 s: 0. TT_VS_OLDSVGR=1: off */
+/* (SVSETTLE, 2026-12-20; from the CQ session's CQGND) vs_set_position leaves an actor at floor + 1.2 u (TT_VS_PLACEUP: a hero drops it,
+ * an orc does not, he walks on floating at that height): the game's SetPosition at z itself, and every copy of his place */
+static int sv_settle_on(void) { static int v = -1; if (v < 0) v = !getenv("TT_VS_OLDSVSETTLE"); return v; }
+static void sv_settle_at(uint32_t e, float x, float y, float z)
+{
+    if (e && e == vs_put_watch) vs_put_hit = 1;   /* (SVBOSSWARP) */
+    uint32_t a3[3], sp = esp, r0 = eax, r1 = ecx, r2 = edx, b = MEM32(e + 0x494u); int k;
+    memcpy(&a3[0], &x, 4); memcpy(&a3[1], &y, 4); memcpy(&a3[2], &z, 4);
+    tt_gcall(0x000865D0u, e, 3, a3);
+    esp = sp; eax = r0; ecx = r1; edx = r2;
+    for (k = 0; k < 3; k++) {
+        MEM32(e + 0x90u + 4u * k) = MEM32(e + 0x130u + 4u * k) = MEM32(e + 0x140u + 4u * k) = a3[k]; vs_put628(e, (uint32_t)k, a3[k]);
+        if (b >= 0x80000000u && b < 0x88000000u) MEM32(b + 0xE8u + 4u * k) = a3[k];
+    }
+    MEMF(e + 0x2B0u) = MEMF(e + 0x2B4u) = 0.0f;
+}
+/* (SVGRDEEP, J36 2026-12-21) An orc knocked down on Amon Hen's slopes (x 130-180, y -140..-173) ends 1.1-6 u under the
+ * floor the heroes stand on, often on a cell off the walk union (0/-1). SVGR's snap needs a walkable cell and casts its ray
+ * from only 3 u over the orc, so it misses, and the orc is parked as "invalid_ground", re-admitted ~105 u off and brought
+ * back by SVTAIL1, over and over (J36 sv_duo: 21 such parks, SVTAIL1 n 138, a wave's last orc 42 s away). Now, when a live
+ * hero stands within 30 u and 0.3-6 u over the orc, the floor is looked for from over the hero's height, at the orc's
+ * spot and then on the way to the hero, a walkable cell with room over it and within 2 u of the hero's height; the orc
+ * is set down there. 6 a 30 s an orc. TT_VS_OLDSVGRDEEP=1: as before. Log [SVGRDEEP] */
+static int svgr_deep(uint32_t e, const float *p)
+{
+    static uint32_t de[32], dt[32]; static unsigned dn[32], lg, miss;
+    int h, k = (int)((e >> 4) & 31u), best = -1, s; float bd = 900.0f, hx = 0, hy = 0, hz = 0;
+    if (getenv("TT_VS_OLDSVGRDEEP") || e < 0x10000u || e == coop_first_char || e == coop_p2) return 0;
+    if (de[k] != e || coop_now() - dt[k] > 30000u) { de[k] = e; dt[k] = coop_now(); dn[k] = 0; }
+    if (dn[k] >= 6u) return 0;
+    for (h = 0; h < vs_nslots(); h++) { uint32_t a = vs_actor(h); float dx, dy, dz, d2;
+        if (a < 0x10000u || (int32_t)MEM32(a + 0x2FC) <= 0) continue;
+        dx = MEMF(a + 0xF0) - p[0]; dy = MEMF(a + 0xF4) - p[1]; dz = MEMF(a + 0xF8) - p[2]; d2 = dx * dx + dy * dy;
+        if (d2 < bd && dz > 0.3f && dz < 6.0f) { bd = d2; best = h; hx = MEMF(a + 0xF0); hy = MEMF(a + 0xF4); hz = MEMF(a + 0xF8); }
+    }
+    if (best < 0) return 0;
+    if (vs_union_walk(p[0], p[1]) == 1) {   /* (on a walk cell: only when there is floor over him -- buried -- not a floor the ray
+                                            * misses under an orc standing well, SVGRZ's case) */
+        float o = vs_ray(p[0], p[1], hz + 2.5f, p[0], p[1], p[2] + 0.2f);
+        if (!(o >= 0.0f && o < 1.0f)) return 0;
+    }
+    for (s = 0; s < 5; s++) {
+        static const float fr[5] = { 0.0f, 0.25f, 0.5f, 0.75f, 0.9f };
+        float x = p[0] + (hx - p[0]) * fr[s], y = p[1] + (hy - p[1]) * fr[s], top = hz + 2.5f, bot = hz - 3.0f, f, z, g[3];
+        if ((x - hx) * (x - hx) + (y - hy) * (y - hy) < 1.0f) break;   /* (not on the hero) */
+        if (vs_union_walk(x, y) != 1) continue;
+        f = vs_ray(x, y, top, x, y, bot);
+        if (!(f >= 0.0f && f < 1.0f)) continue;
+        z = top + (bot - top) * f;
+        if (fabsf(z - hz) > 2.0f) continue;
+        {   float r = vs_ray(x, y, z + 0.15f, x, y, z + 2.2f); if (r >= 0.0f && r < 1.0f) continue; }   /* (room over it) */
+        g[0] = x; g[1] = y; g[2] = z + 0.05f; dn[k]++;
+        if (sv_settle_on()) sv_settle_at(e, g[0], g[1], g[2]); else vs_set_position(e, g);
+        MEMF(e + 0x2B0u) = MEMF(e + 0x2B4u) = 0.0f;
+        if (lg++ < 200u || getenv("TT_VS_SVLOG")) tt_dbg("[SVGRDEEP] t %u e %08X at %.1f %.1f %.1f (cell %d), P%d %.1f u off %.1f u over: set at %.1f %.1f %.2f (step %d), n %u\n",
+            coop_now(), e, p[0], p[1], p[2], vs_union_walk(p[0], p[1]), best + 1, sqrtf(bd), hz - p[2], g[0], g[1], g[2], s, dn[k]);
+        return 1;
+    }
+    if (miss++ < 60u) tt_dbg("[SVGRDEEP] t %u e %08X at %.1f %.1f %.1f: P%d %.1f u off %.1f u over, no floor on the way: as before\n",
+        coop_now(), e, p[0], p[1], p[2], best + 1, sqrtf(bd), hz - p[2]);
+    return 0;
+}
+static int vs_ground_rescue(uint32_t e, const float *p)
+{
+    static uint32_t re[32], rt[32], rzt[32]; static unsigned rn[32], lg, lgz; static float rz[32];
+    float f, g[3]; int h, k = (int)((e >> 4) & 31u);
+    if (getenv("TT_VS_OLDSVGR") || e < 0x10000u) return 0;
+    if (re[k] != e || coop_now() - rt[k] > 30000u) { re[k] = e; rt[k] = coop_now(); rn[k] = 0; rzt[k] = 0; }
+    /* (a snap counts, a keep does not) */
+    for (h = 0; h < vs_nslots(); h++) { uint32_t a = vs_actor(h); float dx, dy, hz;
+        if (a < 0x10000u || (int32_t)MEM32(a + 0x2FC) <= 0) continue;
+        dx = MEMF(a + 0xF0) - p[0]; dy = MEMF(a + 0xF4) - p[1]; hz = MEMF(a + 0xF8);
+        if (dx * dx + dy * dy < 900.0f && fabsf(hz - p[2]) < 1.5f && vs_ray(MEMF(a + 0xF0), MEMF(a + 0xF4), hz + 1.0f, MEMF(a + 0xF0), MEMF(a + 0xF4), hz - 3.0f) < 1.0f) {
+            if (lg++ < 200u || getenv("TT_VS_SVLOG")) tt_dbg("[SVGR] t %u e %08X at %.1f %.1f %.1f: no floor seen, P%d %.1f u off at its height on one: kept, n %u\n",
+                coop_now(), e, p[0], p[1], p[2], h + 1, sqrtf(dx * dx + dy * dy), rn[k]);
+            return 2;
+        }
+    }
+    if (rn[k] < 3u && vs_union_walk(p[0], p[1]) == 1 && (f = vs_ray(p[0], p[1], p[2] + 3.0f, p[0], p[1], p[2] - 8.0f)) < 1.0f) {
+        g[0] = p[0]; g[1] = p[1]; g[2] = p[2] + 3.0f - 11.0f * f + 0.05f;
+        if (fabsf(g[2] - p[2]) > 0.3f) {
+            rn[k]++; if (sv_settle_on() && e != coop_first_char && e != coop_p2) sv_settle_at(e, g[0], g[1], g[2]); else vs_set_position(e, g); MEMF(e + 0x2B0u) = MEMF(e + 0x2B4u) = 0.0f;   /* (SVSETTLE) on the floor, not 1.2 over it */
+            if (lg++ < 200u || getenv("TT_VS_SVLOG")) tt_dbg("[SVGR] t %u e %08X at %.1f %.1f: z %.2f -> %.2f (the floor), n %u\n", coop_now(), e, p[0], p[1], p[2], g[2], rn[k]);
+            return 1;
+        }
+    }
+    if (svgr_deep(e, p)) return 1;   /* (SVGRDEEP) sunk under the hero's floor, or off the walk cells */
+    /* (SVGRZ) No floor seen, yet standing: the ray misses floors the game itself walks on (Amon Hen solo: 365 orcs
+     * hidden in 22 min, half of them in a fight, all on walkable cells, none falling). Only an orc whose height drops
+     * (more than 4 u between two checks, or 25 u under the lowest hero) is really falling through the world: that one
+     * goes as before. The first check only notes the height. TT_VS_OLDSVGRZ=1: off */
+    if (!getenv("TT_VS_OLDSVGRZ") && vs_union_walk(p[0], p[1]) == 1) {
+        float lz = 1e9f; uint32_t t = coop_now();
+        for (h = 0; h < vs_nslots(); h++) { uint32_t a = vs_actor(h);
+            if (a >= 0x10000u && (int32_t)MEM32(a + 0x2FC) > 0 && MEMF(a + 0xF8) < lz) lz = MEMF(a + 0xF8); }
+        if (lz > 1e8f || p[2] > lz - 25.0f) {
+            int fell = rzt[k] && t - rzt[k] < 8000u && rz[k] - p[2] > 4.0f, first = !rzt[k] || t - rzt[k] >= 8000u;
+            float was = rz[k];
+            rz[k] = p[2]; rzt[k] = t | 1u;
+            if (!fell) {
+                if (lgz++ < 300u) tt_dbg("[SVGRZ] t %u e %08X at %.1f %.1f %.1f: no floor seen, %s: kept\n", t, e, p[0], p[1], p[2],
+                    first ? "height noted" : (fabsf(was - p[2]) < 0.6f ? "height steady" : "not falling"));
+                return 2;
+            }
+            if (lgz++ < 300u) tt_dbg("[SVGRZ] t %u e %08X at %.1f %.1f %.1f: fell %.1f u: as before\n", t, e, p[0], p[1], p[2], was - p[2]);
+        }
+    }
+    return 0;
+}
 static int sv26_ground26(float *p, float above, float below)
 {
     float top, bottom, f;
@@ -3321,6 +5052,25 @@ static int sv26_ground26(float *p, float above, float below)
     top = p[2] + above; bottom = p[2] - below;
     f = vs_ray(p[0], p[1], top, p[0], p[1], bottom);
     if (!(f >= 0.0f && f < 1.0f)) return 0;
+    if (!getenv("TT_VS_OLDSVGROUND")) {
+        /* (SVGROUND, jf4s) the first hit down is the highest surface: the ruins' arches and walls (z 6-12 at Amon Hen; the
+         * user's video: orcs standing in the air, on the arches). Every surface under the column is tried and the one
+         * nearest the asked height (the hero's ground) is taken */
+        float ref = p[2], best = top + (bottom - top) * f, z = best; int k;
+        for (k = 0; k < 4; k++) {
+            float t2 = z - 0.6f, g;
+            if (!(t2 > bottom + 0.2f)) break;
+            g = vs_ray(p[0], p[1], t2, p[0], p[1], bottom);
+            if (!(g >= 0.0f && g < 1.0f)) break;
+            z = t2 + (bottom - t2) * g;
+            {   /* a floor has room above it (an arch's underside, or the inside of a wall, has stone at once) */
+                float h = vs_ray(p[0], p[1], z + 0.15f, p[0], p[1], z + 2.2f);
+                if (h >= 0.0f && h < 1.0f) continue;
+            }
+            if (fabsf(z - ref) < fabsf(best - ref)) best = z;
+        }
+        p[2] = best + 0.05f;
+    } else
     p[2] = top + (bottom - top) * f + 0.05f;
     sv26_groundwhy26 = "zone"; if (sv26_zone(p) <= 0) return 0;
     sv26_groundwhy26 = "spot_ok"; if (!vs_spot_ok(p[0], p[1], p[2])) return 0;
@@ -3338,9 +5088,11 @@ static int sv_f4e_hidden(const float *p)
         if (!(f < 1.0f) || (1.0f - f) * len < 2.0f) return 0; }
     return 1;
 }
+static int sv_a10ns_far;   /* (A10NS) set: past 20 s with no site, a spot 30 u or more from every hero may be in view */
 static int sv26_seen(const float *p)
 {
     extern int tt_split_on_now(void), tt_split_marks_views(void), tt_split_mark_v;
+    if (sv_a10ns_far) { int w, away = 1; for (w = 0; w < (sv_solo() ? 1 : 2); w++) if (!(sv26_distance(p, w) >= 30.0f)) away = 0; if (away) return 0; }
     extern void tt_split_mark_begin(int v), tt_split_mark_end(void);
     extern int tt_split_project(float x, float y, float z, float *fx, float *fy, float *d);
     int n, v, k, seen = 0, saved = tt_split_mark_v; float fx, fy, depth;
@@ -3383,14 +5135,31 @@ static uint32_t sv48_ghostlog,sv48_allbad,sv48_height_until;
 /* (F4J) spawn spots whose orc got stuck, banned for 45 s */
 static struct { float p[3]; uint32_t t; } sv_f4j_ban[16]; static unsigned sv_f4j_next, sv_f4j_bans, sv_f4j_rej;
 static int sv_f4j_on(void) { return !getenv("TT_VS_OLDF4J") && !sv44_play(); }
-static struct { float p[3]; unsigned lv; } sv_r3_ban[32]; static unsigned sv_r3_n;   /* (REV3S) spots where an orc was trapped: banned for the level */
-static void sv_r3_trap(const float *q)
-{ unsigned k = sv_r3_n++ % 32u; memcpy(sv_r3_ban[k].p, q, sizeof sv_r3_ban[k].p); sv_r3_ban[k].lv = coop_level_n; }
+static struct { float p[3]; unsigned lv; uint32_t t, life; int hits; } sv_r3_ban[32]; static unsigned sv_r3_n;   /* (REV3S) spots where an orc was trapped */
+/* (SVBAN) REV3S banned those spots for the whole level, for good (and across matches on the same level: coop_level_n
+ * stays). "Trapped" also fires on an orc that only stood idle, so a good site got banned too; up to 32 spots of 8 u
+ * piled up and the longer one played, the fewer sites were left: more [SV26] reject / no_site, then the fallbacks
+ * (F4E, A10NS) put orcs nearer and in view -- "the more you play, the worse it gets". Now a ban lasts life ms
+ * (90 s trapped, 180 s bad ground); the same spot banned a 3rd time stays banned for the level.
+ * TT_VS_OLDSVBAN=1: as before. */
+static void sv_r3_trap2(const float *q, uint32_t life)
+{
+    unsigned k, n = sv_r3_n < 32u ? sv_r3_n : 32u; uint32_t now = coop_now() | 1u;
+    if (!getenv("TT_VS_OLDSVBAN")) for (k = 0; k < n; k++) if (sv_r3_ban[k].lv == coop_level_n) {
+        float dx = q[0] - sv_r3_ban[k].p[0], dy = q[1] - sv_r3_ban[k].p[1];
+        if (dx * dx + dy * dy < 64.0f && fabsf(q[2] - sv_r3_ban[k].p[2]) < 5.0f) {
+            ++sv_r3_ban[k].hits; sv_r3_ban[k].t = now; if (life > sv_r3_ban[k].life) sv_r3_ban[k].life = life;
+            if (getenv("TT_VS_SVLOG")) tt_dbg("[SVBAN] again t %u at %.1f %.1f %.1f hits %d%s\n", now, q[0], q[1], q[2], sv_r3_ban[k].hits, sv_r3_ban[k].hits >= 3 ? " (for the level)" : "");
+            return; } }
+    k = sv_r3_n++ % 32u; memcpy(sv_r3_ban[k].p, q, sizeof sv_r3_ban[k].p); sv_r3_ban[k].lv = coop_level_n;
+    sv_r3_ban[k].t = now; sv_r3_ban[k].life = life; sv_r3_ban[k].hits = 1;
+}
+static void sv_r3_trap(const float *q) { sv_r3_trap2(q, 90000u); }
 static int sv_r3_banned(const float *p)
 {
-    unsigned k, n = sv_r3_n < 32u ? sv_r3_n : 32u;
+    unsigned k, n = sv_r3_n < 32u ? sv_r3_n : 32u; uint32_t now = coop_now(); int old = getenv("TT_VS_OLDSVBAN") != NULL;
     if (getenv("TT_VS_OLDREV3S")) return 0;
-    for (k = 0; k < n; k++) if (sv_r3_ban[k].lv == coop_level_n) {
+    for (k = 0; k < n; k++) if (sv_r3_ban[k].lv == coop_level_n && (old || sv_r3_ban[k].hits >= 3 || now - sv_r3_ban[k].t < sv_r3_ban[k].life)) {
         float dx = p[0] - sv_r3_ban[k].p[0], dy = p[1] - sv_r3_ban[k].p[1];
         if (dx * dx + dy * dy < 64.0f && fabsf(p[2] - sv_r3_ban[k].p[2]) < 5.0f) return 1; }
     return 0;
@@ -3403,6 +5172,18 @@ static void sv26_park26(sv26_enemy26 *s, const char *why)
         memcpy(sv_f4j_ban[k].p, s->f4j_at, sizeof sv_f4j_ban[k].p); sv_f4j_ban[k].t = coop_now() | 1u; sv_f4j_bans++;
         if (getenv("TT_VS_SVLOG")) tt_dbg("[F4J] ban t %u e %08X site %.1f %.1f %.1f stuck at %.1f %.1f %.1f | bans %u rejected %u\n", coop_now(), e,
             s->f4j_at[0], s->f4j_at[1], s->f4j_at[2], MEMF(e + 0xF0), MEMF(e + 0xF4), MEMF(e + 0xF8), sv_f4j_bans, sv_f4j_rej);
+    }
+    if (!getenv("TT_VS_OLDSVBADPUT") && s->f4j_set && s->state == SV26_ACTIVE && !s->b45_contact && s->b45_admit
+        && coop_now() - s->b45_admit < 6000u && strcmp(why, "far_3s") == 0) {   /* (SVBADPUT) admitted at a site, 3 s later far off
+        * and/or deep under it: L8 coop Amon Hen, an old captain admitted 87 times in a row in wave 4, each time parked at 94.5 -67
+        * 3 s later, sinking from z -134 to -200. Twice and he is left out for good */
+        float ax = MEMF(e + 0xF0) - s->f4j_at[0], ay = MEMF(e + 0xF4) - s->f4j_at[1];
+        if (ax * ax + ay * ay > 20.0f * 20.0f || MEMF(e + 0xF8) < s->f4j_at[2] - 15.0f) {
+            ++s->badput;
+            tt_dbg("[SVBADPUT] t %u e %08X admitted at %.1f %.1f %.1f, %u ms later at %.1f %.1f %.1f (n %d)%s\n", coop_now(), e,
+                s->f4j_at[0], s->f4j_at[1], s->f4j_at[2], coop_now() - s->b45_admit, MEMF(e + 0xF0), MEMF(e + 0xF4), MEMF(e + 0xF8), s->badput,
+                s->badput >= 2 ? ": left out" : "");
+        }
     }
     s->f4j_set = 0;
     if (!s->saved) { s->bits = MEM32(e + 0x110) & SV26_MASK; s->saved = 1; }
@@ -3417,11 +5198,63 @@ static void sv26_park26(sv26_enemy26 *s, const char *why)
         tt_dbg("[SV45] park t %u e %08X name %08X cause %s age_ms %u contact %d at %.2f %.2f %.2f\n",
             coop_now(), e, s->name, why, s->b45_admit ? coop_now() - s->b45_admit : 0u,
             s->b45_contact != 0, MEMF(e + 0xF0), MEMF(e + 0xF4), MEMF(e + 0xF8));
-    s->state = SV26_PARKED; s->far = 0;
+    s->state = SV26_PARKED; s->far = 0; s->hold_n = 0;
     if ((sv44_play() || getenv("TT_VS_SVS2RECOVERY")) && strcmp(why, "maintain") != 0 &&
         sv26_nearest26((float[3]){MEMF(e + 0xF0u), MEMF(e + 0xF4u), MEMF(e + 0xF8u)}) <= 15.0f)
         sv48_hide(s);
     if (e == sv_boss_e) { sv13g_keep(e); sv_boss_e = 0; sv_boss_missing = 0; }
+}
+/* (SVSEENPARK) the bot runs: 278 of 539 'trapped' parks (REV3S) were in view, 23 u off on average (4-117): an orc gone before
+ * the player's eyes. In view and within 60 u: not yet, sent at the nearest hero once more; 3 times and he goes anyway.
+ * TT_VS_OLDSVSEENPARK=1: off */
+/* (SVCLOSEDNEAR) the Westfold runs: 292 of 431 'closed' parks were within 20 u of a hero (the boss three times, full life).
+ * Zones are the nearest seed, so 15 u off a hero can read as a shut zone, and a hero who goes down drops out of the
+ * reachable count at once. A foe on known ground within 30 u of any hero, standing or down, stays.
+ * TT_VS_OLDSVCLOSEDNEAR=1: off */
+static int sv_closed_near(const float *p)
+{
+    static unsigned n;
+    if (getenv("TT_VS_OLDSVCLOSEDNEAR") || sv26_zone(p) <= 0 || sv26_nearest26(p) >= 30.0f) return 0;
+    if (n++ < 40u || !(n % 500u)) tt_dbg("[SVCLOSEDNEAR] t %u wave %d zone %d (reachable %d) at %.1f %.1f %.1f, %.1f u from a hero: kept (n %u)\n",
+        coop_now(), sv_wave, sv26_zone(p), sv26_reachable26(), p[0], p[1], p[2], sv26_nearest26(p), n);
+    return 1;
+}
+/* (SVNEARKEEP, 2026-12-22) the J39 bot hour: 47 live orcs parked 'standoff' 9 u off the hero on average, every one behind the
+ * camera: the orc at your back was gone. Within 15 u an unseen orc is now brought in like a seen one (sv_f4m_step, over checked
+ * ground) and parked only if he cannot be moved for 8 s; 'idle', 'trapped' and 'stuck' there are put off once the same way.
+ * TT_VS_OLDSVNEARKEEP=1: as before. Log [SVNEARKEEP] */
+static int sv_nearkeep_on(void) { return !getenv("TT_VS_OLDSVNEARKEEP"); }
+static void sv_nearkeep(sv26_enemy26 *s, const float *p, const char *why)
+{
+    static unsigned n; float d; int who = 0; uint32_t h = sv_tail_hero(s->e, &d, &who);
+    if (h) sv_tail_chase(s->e, h);
+    if (n++ < 60u || !(n % 200u)) tt_dbg("[SVNEARKEEP] t %u wave %d e %08X %s unseen at %.1f u: brought in, not parked (n %u)\n",
+        coop_now(), sv_wave, s->e, why, sv26_nearest26(p), n);
+}
+static int sv_seen_hold(sv26_enemy26 *s, const float *p, const char *why)
+{
+    uint32_t h; float d; int who = 0;
+    if (sv_nearkeep_on() && !getenv("TT_VS_OLDSVSEENPARK") && !getenv("TT_VS_OLDF4M") && !sv44_play()
+        && s->hold_n < 1 && !sv26_seen(p) && sv26_nearest26(p) <= 15.0f) {   /* (SVNEARKEEP) */
+        ++s->hold_n; s->f4m_go = coop_now() | 1u; s->f4m_hp = (int32_t)MEM32(s->e + 0x2FC);
+        sv_nearkeep(s, p, why);
+        return 1;
+    }
+    if (getenv("TT_VS_OLDSVSEENPARK") || s->hold_n >= 3 || !sv26_seen(p) || sv26_nearest26(p) >= 60.0f) return 0;
+    ++s->hold_n;
+    h = sv_tail_hero(s->e, &d, &who);
+    if (h) sv_tail_chase(s->e, h);
+    { static unsigned n; if (n++ < 60u || !(n % 200u)) tt_dbg("[SVSEENPARK] t %u wave %d e %08X %s in view at %.1f u: put off (%d, n %u)\n",
+        coop_now(), sv_wave, s->e, why, sv26_nearest26(p), s->hold_n, n); }
+    return 1;
+}
+static void sv_badput_mark(uint32_t e)   /* (SVBADPUT) from sv_tail_bring */
+{
+    sv26_enemy26 *s = sv26_find26(e); if (!s) return;
+    s->badput = 2;
+    /* A boss no put can move (Westfold L8: brought 20 times, walking on 160 u from the heroes): out,
+     * SV13G hands his health to the next captain, as when one falls under the map. TT_VS_OLDSVBADPARK=1: only not waited for */
+    if (e == sv_boss_e && s->state == SV26_ACTIVE && !getenv("TT_VS_OLDSVBADPARK")) sv26_park26(s, "badput");
 }
 static sv26_enemy26 *sv26_register26(uint32_t e)
 {
@@ -3482,6 +5315,30 @@ static void sv26_view26(void)
     }
     (void)j;
 }
+static int sv19_ghost(uint32_t e)
+{
+    sv26_enemy26 *s=sv26_find26(e);
+    uint32_t now=coop_now(),age,dead;
+    if (!s || s->state!=SV26_ACTIVE || !sv19_pause_ms) return 0;
+    age=s->b45_admit?now-s->b45_admit:0;
+    dead=s->pause_death?s->pause_death:s->dead;
+    if ((dead && (int32_t)(dead-sv_wave_t0)<0) || (now-sv_wave_t0<500u && age>sv19_pause_ms)) {
+        tt_dbg("[SVGHOSTKILL] e %08X wave %d age_ms %u pause_ms %u score only\n",e,sv_wave,age,sv19_pause_ms);
+        return 1;
+    }
+    return 0;
+}
+static void sv19_react(uint32_t e,uint32_t c,uint32_t want,uint32_t now)
+{
+    sv26_enemy26 *s=sv26_find26(e);
+    if (!s || s->state!=SV26_ACTIVE || !s->b45_admit || now-s->b45_admit>=1000u ||
+        MEM32(c+4u)!=e || e==sv_boss_e) return;
+    ia1_chase(c,e,want,0,getenv("TT_VS_SVNOSIDE")?0u:1u);
+    if (!s->react_sent) {
+        s->react_sent=1;
+        tt_dbg("[SVREACT] e %08X first order after %u ms\n",e,now-s->b45_admit);
+    }
+}
 static int sv26_credit(uint32_t e)
 {
     sv26_enemy26 *s = sv26_find26(e);
@@ -3508,9 +5365,9 @@ static unsigned sv26_candlog26;
 static int sv26_candidate26(float *p, int zone, int who, float hi, float lo, int ingress)
 {
     unsigned before[7], j; int r; float in[3];
-    if (!getenv("TT_VS_SV26CANDLOG") || sv26_candlog26 >= 4000u) return sv26_candraw26(p, zone, who, hi, lo, ingress);
+    if (!getenv("TT_VS_SV26CANDLOG") || sv26_candlog26 >= 4000u) return sv26_candraw26(p, zone, who, hi, lo, ingress) && rsok(0, "site", p);   /* (RESPAWNOK) */
     memcpy(before, sv26_reject26, sizeof before); memcpy(in, p, sizeof in);
-    r = sv26_candraw26(p, zone, who, hi, lo, ingress);
+    r = sv26_candraw26(p, zone, who, hi, lo, ingress) && rsok(0, "site", p);
     for (j = 0; j < 7 && sv26_reject26[j] == before[j]; j++) {}
     sv26_candlog26++;
     tt_dbg("[SV26C] at %.1f %.1f %.1f gz %.1f want %d got %d d %.1f lo %.0f hi %.0f -> %s\n", in[0], in[1], in[2], p[2], zone, sv26_zone(p),
@@ -3518,7 +5375,7 @@ static int sv26_candidate26(float *p, int zone, int who, float hi, float lo, int
     return r;
 }
 /* (F4H) what the hero can be reached from: a flood over the open cells of his pathmap */
-static struct { uint32_t q, t; int c, r, ok, reached; unsigned char *m; int *queue; uint32_t cap; } sv_f4h[2];
+static struct { uint32_t q, t; int c, r, ok, reached; unsigned char *m; int *queue; uint32_t cap; unsigned short *d; } sv_f4h[2];   /* d (SPAWNSCORE): steps to the hero */
 static unsigned sv_f4h_rej, sv_f4h_pass, sv_f4h_floods;
 static int sv_f4h_on(void) { return !getenv("TT_VS_OLDF4H") && !sv44_play(); }
 static int sv_f4h_open(uint32_t q, int W, int c, int r) { unsigned v = (MEM8(MEM32(q + 0x6Cu) + (uint32_t)(W * r + c)) >> 2) & 3u; return v == 0u || v == 2u; }
@@ -3535,7 +5392,7 @@ static int sv_f4h_reach(const float *p, int who)   /* 1 reachable, 0 not, -1 unk
     if (sv_f4h[who].q != q || now - sv_f4h[who].t >= 2000u || ((sv_f4h[who].c != hc || sv_f4h[who].r != hr) && now - sv_f4h[who].t >= 500u)) {
         uint32_t n = (uint32_t)W * (uint32_t)H; int sc = -1, sr = -1, head = 0, tail = 0, dc, dr;
         sv_f4h[who].q = q; sv_f4h[who].t = now; sv_f4h[who].c = hc; sv_f4h[who].r = hr; sv_f4h[who].ok = 0; sv_f4h[who].reached = 0;
-        if (sv_f4h[who].cap < n) { free(sv_f4h[who].m); free(sv_f4h[who].queue);
+        if (sv_f4h[who].cap < n) { free(sv_f4h[who].m); free(sv_f4h[who].queue); free(sv_f4h[who].d); sv_f4h[who].d = (unsigned short *)calloc(n, sizeof(unsigned short));
             sv_f4h[who].m = (unsigned char *)malloc(n); sv_f4h[who].queue = (int *)malloc(n * sizeof(int));
             sv_f4h[who].cap = sv_f4h[who].m && sv_f4h[who].queue ? n : 0u; }
         if (!sv_f4h[who].cap) return -1;
@@ -3544,12 +5401,14 @@ static int sv_f4h_reach(const float *p, int who)   /* 1 reachable, 0 not, -1 unk
             if (cc >= 0 && rr >= 0 && cc < W && rr < H && sv_f4h_open(q, W, cc, rr)) { sc = cc; sr = rr; break; } }
         if (sc < 0) return -1;
         memset(sv_f4h[who].m, 0, n);
+        if (sv_f4h[who].d) sv_f4h[who].d[sr * W + sc] = 0;
         sv_f4h[who].m[sr * W + sc] = 1; sv_f4h[who].queue[tail++] = sr * W + sc;
         while (head < tail) { int at = sv_f4h[who].queue[head++], ac = at % W, ar = at / W, j;
             static const int nc[4] = { 1, -1, 0, 0 }, nr[4] = { 0, 0, 1, -1 };
             for (j = 0; j < 4; j++) { int cc = ac + nc[j], rr = ar + nr[j], ix;
                 if (cc < 0 || rr < 0 || cc >= W || rr >= H) continue;
                 ix = rr * W + cc; if (sv_f4h[who].m[ix] || !sv_f4h_open(q, W, cc, rr)) continue;
+                if (sv_f4h[who].d) sv_f4h[who].d[ix] = sv_f4h[who].d[at] < 65535u ? (unsigned short)(sv_f4h[who].d[at] + 1u) : 65535u;
                 sv_f4h[who].m[ix] = 1; sv_f4h[who].queue[tail++] = ix; } }
         sv_f4h[who].ok = 1; sv_f4h[who].reached = tail; sv_f4h_floods++;
         if (getenv("TT_VS_SVLOG")) { static uint32_t lt; if (now - lt >= 5000u) { lt = now;
@@ -3561,8 +5420,156 @@ static int sv_f4h_reach(const float *p, int who)   /* 1 reachable, 0 not, -1 unk
     if (c < 0 || r < 0 || c >= W || r >= H) return -1;
     return sv_f4h[who].m[r * W + c] ? 1 : 0;
 }
+/* ---------------- (SVSEEDS) more wave sites in Amon Hen and Fangorn, checked on the loaded level ----------------
+ * The rows marked SVSEEDS_OFF at the end of sv26_seeds26, and one Fangorn SV2 row moved from (20,-190,25) to
+ * (8,-176,27.85) (WALKDUMP finds no floor within 2 u of the old spot). On each level they stay off until the arena plays; then each
+ * one must pass sv26_ground26 (union walk, ground ray, zone, vs_spot_ok, kill_z) AND sit in an open phase: the phase
+ * map (the old table, see svseeds_skip26) must give its spot a zone from 1 to the one the row declares, or a wave
+ * would come from a closed phase. A row that fails stays off (the moved row keeps its old spot). The hero's F4H reach is logged,
+ * not required: a later phase is behind a gate at the start. TT_VS_OLDSVSEEDS=1: none of this, the old table. */
+static struct { int ix; unsigned level; float from[3], to[3]; int moved, state; } svseeds_row[8];   /* state 0 off, 1 on, -1 refused */
+static int svseeds_n = -1;
+static unsigned svseeds_level = ~0u;
+static int svseeds_ok = -1;
+static int svseeds_pm(const float *p)   /* the first pathmap whose open cell holds p (its Z range too), -1 none */
+{
+    unsigned id;
+    for (id = 0; id < 256u; id++) {
+        uint32_t q = MEM32(0x41F428u + 0x1088u + 4u * id); float sz; int c, r, W, H;
+        if (!vs_pm_ok(q)) continue;
+        if (p[2] < MEMF(q + 0x50) - 2.0f || p[2] > MEMF(q + 0x60) + 2.0f) continue;
+        sz = (float)(int32_t)MEM32(q + 0x68); W = (int)MEM32(q + 0x70); H = (int)MEM32(q + 0x74);
+        if (!(sz > 0.0f)) continue;
+        c = (int)floorf((p[0] - MEMF(q + 0x48)) / sz); r = (int)floorf((p[1] - MEMF(q + 0x4C)) / sz);
+        if (c < 0 || r < 0 || c >= W || r >= H) continue;
+        if (sv_f4h_open(q, W, c, r)) return (int)id;
+    }
+    return -1;
+}
+static int svseeds_on(void)
+{
+    if (svseeds_ok < 0) svseeds_ok = !(getenv("TT_VS_OLDSVSEEDS") && atoi(getenv("TT_VS_OLDSVSEEDS")));
+    return svseeds_ok;
+}
+static void svseeds_init(void)
+{
+    static const float moved_from[3] = { 20.0f, -190.0f, 25.0f }, moved_to[3] = { 8.0f, -176.0f, 27.85f };
+    int i, n = 0;
+    for (i = 0; i < (int)(sizeof sv26_seeds26 / sizeof sv26_seeds26[0]) && n < 8; i++) {
+        sv26_seed26 *s = &sv26_seeds26[i];
+        if (s->level & 0x100u) {
+            svseeds_row[n].ix = i; svseeds_row[n].level = s->level & 0xFFu; svseeds_row[n].moved = 0;
+            memcpy(svseeds_row[n].to, s->p, sizeof s->p); memcpy(svseeds_row[n].from, s->p, sizeof s->p); n++;
+        } else if (s->level == 5u && s->zone == 2 && !memcmp(s->p, moved_from, sizeof moved_from)) {
+            svseeds_row[n].ix = i; svseeds_row[n].level = 5u; svseeds_row[n].moved = 1;
+            memcpy(svseeds_row[n].from, moved_from, sizeof moved_from); memcpy(svseeds_row[n].to, moved_to, sizeof moved_to); n++;
+        }
+    }
+    svseeds_n = n;
+    if (svseeds_on()) for (i = 0; i < n; i++) {   /* the phase map keeps the old table */
+        if (svseeds_row[i].moved) svseeds_labelp26[svseeds_row[i].ix] = svseeds_row[i].from;
+        else svseeds_skip26[svseeds_row[i].ix] = 1;
+    }
+    tt_dbg("[SVSEEDS] %s rows %d\n", svseeds_on() ? "on" : "off (TT_VS_OLDSVSEEDS=1)", n);
+}
+static void svseeds_off(int k)   /* back to the old table for this row */
+{
+    sv26_seed26 *s = &sv26_seeds26[svseeds_row[k].ix];
+    if (svseeds_row[k].moved) memcpy(s->p, svseeds_row[k].from, sizeof s->p);
+    else s->level = SVSEEDS_OFF(svseeds_row[k].level);
+}
+static void svseeds_tick(void)   /* sv_frame, every frame: cheap unless the level changed */
+{
+    unsigned li = MEM32(0x1BB2A4u); uint32_t w = MEM32(0x3C35A0u); int k;
+    if (svseeds_n < 0) svseeds_init();
+    if (!svseeds_on() || !svseeds_n) return;
+    if (li != svseeds_level) {   /* a new level: every row off until the arena answers */
+        for (k = 0; k < svseeds_n; k++) { svseeds_off(k); svseeds_row[k].state = 0; }
+        svseeds_level = li;
+    }
+    if (vs_state != 0 || !vs_have || MEM32(0x4AD050u) != 6u || !coop_va_ok(w, 0x48u) || !coop_va_ok(MEM32(w + 0x44u), 0x50u)) return;
+    for (k = 0; k < svseeds_n; k++) {
+        sv26_seed26 *s = &sv26_seeds26[svseeds_row[k].ix];
+        float p[3]; int label, ok, f4h; const char *why = "ok";
+        if (svseeds_row[k].level != li || svseeds_row[k].state) continue;
+        memcpy(p, svseeds_row[k].to, sizeof p);
+        label = sv26_zone(p);
+        ok = sv26_ground26(p, 6.0f, 18.0f);
+        if (!ok) why = sv26_groundwhy26;
+        else if (label < 1 || label > s->zone) why = "phase";   /* its spot must be open whenever its row is drawn */
+        f4h = sv_f4h_reach(p, 0);
+        if (ok && label >= 1 && label <= s->zone) {
+            memcpy(s->p, p, sizeof p);   /* the Z the ray found */
+            s->level = li; svseeds_row[k].state = 1;
+        } else { svseeds_off(k); svseeds_row[k].state = -1; }
+        tt_dbg("[SVSEEDS] level %u zone %d row %d %s %.2f %.2f %.2f -> %.2f %.2f %.2f %s phase %d union %d f4h %d pm %d%s\n",
+               li, s->zone, svseeds_row[k].ix, svseeds_row[k].moved ? "move" : "add",
+               svseeds_row[k].to[0], svseeds_row[k].to[1], svseeds_row[k].to[2], p[0], p[1], p[2],
+               svseeds_row[k].state > 0 ? "accepted" : "refused", label, vs_union_walk(p[0], p[1]), f4h,
+               svseeds_pm(p),
+               svseeds_row[k].state > 0 ? "" : (svseeds_row[k].moved ? " (kept the old spot)" : ""));
+        if (svseeds_row[k].state < 0) tt_dbg("[SVSEEDS] why %s\n", why);
+    }
+}
+static void svrohan_tick(void)   /* (SVROHAN) once per level 7 load: each row's ground, label and reach, for the log only */
+{
+    static unsigned done = ~0u; unsigned li = MEM32(0x1BB2A4u); uint32_t w = MEM32(0x3C35A0u); int i, ok, bad = 0, n = 0;
+    if (li != 7u || done == coop_level_n || !sv26_on()) return;
+    if (vs_state != 0 || !vs_have || MEM32(0x4AD050u) != 6u || !coop_va_ok(w, 0x48u) || !coop_va_ok(MEM32(w + 0x44u), 0x50u)) return;
+    done = coop_level_n;
+    for (i = 0; i < (int)(sizeof sv26_seeds26 / sizeof sv26_seeds26[0]); i++) {
+        float p[3]; int label;
+        if (sv26_seeds26[i].level != 7u) continue;
+        memcpy(p, sv26_seeds26[i].p, sizeof p);
+        ok = sv26_ground26(p, 6.0f, 18.0f); label = sv26_zone(p); n++;
+        if (!ok || label != sv26_seeds26[i].zone) bad++;
+        tt_dbg("[SVROHAN] row %d zone %d %.2f %.2f %.2f ground %d %s z %.2f label %d f4h %d pm %d union %d\n", i,
+               sv26_seeds26[i].zone, sv26_seeds26[i].p[0], sv26_seeds26[i].p[1], sv26_seeds26[i].p[2], ok,
+               ok ? "ok" : sv26_groundwhy26, p[2], label, sv_f4h_reach(p, 0), svseeds_pm(p), vs_union_walk(p[0], p[1]));
+    }
+    tt_dbg("[SVROHAN] rows %d bad %d\n", n, bad);
+}
+/* SVSEEDZ: a path test of -1 is not proof of connectivity across floors.
+ * Check both the seed/substitute and the final ground returned by the ray. */
+static int sv19_seed_ok(const float *p,int who,int reach)
+{
+    static int enabled=-1;
+    static unsigned skipped;
+    static uint32_t last;
+    uint32_t h,now; float dz;
+    if (MEM32(0x1BB2A4u)!=4u) return 1;
+    if (enabled<0) enabled=!getenv("TT_VS_OLDSVSEEDZ");
+    if (!enabled) return 1;
+    h=sv_hero(who);
+    if (!coop_va_ok(h,0x500u)) return 0;
+    dz=p[2]-MEMF(h+0xF8u);
+    if (fabsf(dz)<=4.f) return 1;
+    if (reach==-2) reach=sv_f4h_reach(p,who);
+    if (reach==1) return 1;
+    now=coop_now();
+    /* (SVSEEDZ2, 2026-12-21) jefes35's bots (Gimli, Amon Hen): the hero up on the rock at 100 -103 (z 11, pathmap
+     * 11: a grid of 21x11 cells, 231 in all) -- every spot on the ground round him is 10 u lower and off his little grid
+     * (reach -1), so this skipped them all: 750 [SV49] no_site, wave 4 (3 orcs) 90 s, wave 5 empty for over 3 minutes, F4E
+     * and A10NS refused too (they ask this). Pathmap 11 has seams to 12 and 17 (77 -101, 105 -99) and SVPMX walks orcs
+     * through them. Now after 6 s with no site a spot of reach -1 (unknown, not "cut off") passes; reach 0 still never.
+     * TT_VS_OLDSVSEEDZ2=1: as before. Log [SVSEEDZ2] */
+    if (reach==-1 && !getenv("TT_VS_OLDSVSEEDZ2") && sv49_no_site_since && now-sv49_no_site_since>=(getenv("TT_VS_OLDSITE2")?6000u:1500u)) {   /* (SITE2) 6 s each: one orc every 6 s */
+        static unsigned let; static uint32_t lt;
+        ++let;
+        if (let<=20u || now-lt>=5000u) { lt=now;
+            tt_dbg("[SVSEEDZ2] P%d %.1f %.1f %.1f dz %.1f reach -1 let in after %u ms without a site (n %u)\n",who+1,p[0],p[1],p[2],dz,now-sv49_no_site_since,let); }
+        return 1;
+    }
+    ++skipped;
+    if (skipped<=8 || now-last>=2000u) {
+        last=now;
+        tt_dbg("[SVSEEDZ] skip P%d %.1f %.1f %.1f dz %.1f reach %d total %u\n",who+1,p[0],p[1],p[2],dz,reach,skipped);
+    }
+    return 0;
+}
 static int sv26_candraw26(float *p, int zone, int who, float hi, float lo, int ingress)
 {
+    if (!sv19_seed_ok(p,who,-2)) { ++sv26_reject26[1]; return 0; }
     if (sv_f4h_on() && !(sv49_no_site_since && coop_now() - sv49_no_site_since >= 8000u)) {   /* (F4H) cut off from the hero */
         int rc = sv_f4h_reach(p, who);
         if (rc == 0) { ++sv_f4h_rej; return 0; }
@@ -3606,6 +5613,7 @@ static int sv26_candraw26(float *p, int zone, int who, float hi, float lo, int i
         dx = p[0] - sv26_recent26[i].p[0]; dy = p[1] - sv26_recent26[i].p[1]; dz = p[2] - sv26_recent26[i].p[2];
         if (dx * dx + dy * dy + dz * dz < 16.0f) { sv26_reject26[6]++; return 0; }
     }
+        if (!sv19_seed_ok(p,who,-2)) { ++sv26_reject26[1]; return 0; }
     return 1;
 
     }
@@ -3650,7 +5658,105 @@ static int sv26_candraw26(float *p, int zone, int who, float hi, float lo, int i
         dx = p[0] - sv26_recent26[i].p[0]; dy = p[1] - sv26_recent26[i].p[1]; dz = p[2] - sv26_recent26[i].p[2];
         if (dx * dx + dy * dy + dz * dz < 16.0f) { sv26_reject26[6]++; return 0; }
     }
+    if (!sv19_seed_ok(p,who,-2)) { ++sv26_reject26[1]; return 0; }
     return 1;
+}
+/* (A9SV) Exclusive substitution table for spawn/admission attempts only.
+ * sv26_zone, sv26_ground26, sv26_candidate26 and F4H (sv_f4h_reach) are
+ * never edited: every substitute is re-validated through those unmodified
+ * functions, and discarded if it does not land in the zone the caller
+ * expected, before it can replace an original coordinate. Keyed by level
+ * and the original seed/table XY (sv26_seeds26 or sv45_table). Trial
+ * values from PROMPT_PARA_CLAUDE_URGENTE.md sec. 3; left empty on purpose
+ * for levels 6, 7 and 10, and for level 3 unless TT_VS_SVBALIN (sv26_on,
+ * S:3243) makes that level reachable in SV at all. */
+typedef struct { unsigned level; float from[2]; float to[3]; } a9sv_sub26;
+static const a9sv_sub26 a9sv_subs26[] = {
+    /* 5, S:3148 (zone 2) */
+    {5u, {-35.0f, -270.0f}, {-33.5f, -272.5f, 25.67f}},
+    {5u, {20.0f, -190.0f}, {-7.5f, -230.0f, 29.37f}},
+    /* 9, S:3154-3157: the grid-2 catwalk, not the larger room */
+    {9u, {-10.0f, 155.0f}, {-10.0f, 103.0f, 23.5f}},
+    {9u, {170.0f, 155.0f}, {150.0f, 105.0f, 23.5f}},
+    {9u, {88.0f, 20.0f}, {88.0f, 45.0f, 23.5f}},
+    /* 4, S:3139-3145: same XY, only the ground-ray height hint changes;
+     * try both candidate heights, higher first. */
+    {4u, {133.0f, -65.0f}, {133.0f, -65.0f, 10.38f}},
+    {4u, {133.0f, -65.0f}, {133.0f, -65.0f, 8.70f}},
+    {4u, {122.7f, -40.3f}, {122.7f, -40.3f, 10.38f}},
+    {4u, {122.7f, -40.3f}, {122.7f, -40.3f, 8.70f}},
+    /* 4, S:3145 zone 4 (added in review): (550,-370) -> (547.5,-365.5,-62.23) */
+    {4u, {550.0f, -370.0f}, {547.5f, -365.5f, -62.23f}},
+    /* 11, S:3163-3165 */
+    {11u, {45.0f, -120.0f}, {40.0f, -111.3f, 12.3f}},
+    {11u, {25.0f, -72.0f}, {24.75f, -76.25f, 12.19f}},
+    /* 3 optional, S:3130 */
+    {3u, {0.622f, 5.878f}, {0.75f, 8.25f, 1.88f}},
+};
+static int a9sv_old26(void)
+{
+    static int v = -1;
+    if (v < 0) v = getenv("TT_VS_OLDA9SV") != NULL;
+    return v;
+}
+enum { A9SV_UNKNOWN, A9SV_BADU, A9SV_RAY, A9SV_FLOOR, A9SV_BLOCKED, A9SV_N };
+static unsigned a9sv_tries26, a9sv_accepts26, a9sv_rejects26[A9SV_N];
+static uint32_t a9sv_logt26;
+static void a9sv_log26(unsigned level, int zwant, int zreal, const char *table, int row,
+    int u, float ray, uint32_t pm, int f4h, const float *final, int ok)
+{
+    uint32_t now = coop_now();
+    if (!getenv("TT_VS_SVLOG")) return;
+    if (now - a9sv_logt26 < 2000u) return;
+    a9sv_logt26 = now;
+    tt_dbg("[A9SV] level %u zone_want %d zone_real %d table %s row %d U %d ray %.2f pm %u f4h %d at %.2f %.2f %.2f -> %s | tries %u accept %u badU %u ray %u floor %u blocked %u unknown %u\n",
+        level, zwant, zreal, table, row, u, ray, pm, f4h, final[0], final[1], final[2], ok ? "accept" : "reject",
+        a9sv_tries26, a9sv_accepts26, a9sv_rejects26[A9SV_BADU], a9sv_rejects26[A9SV_RAY],
+        a9sv_rejects26[A9SV_FLOOR], a9sv_rejects26[A9SV_BLOCKED], a9sv_rejects26[A9SV_UNKNOWN]);
+}
+/* which-th substitute row for (level, origxy); 0 when exhausted. */
+static int a9sv_sub_lookup26(unsigned level, const float *origxy, unsigned which, float *out)
+{
+    unsigned i, n = 0;
+    for (i = 0; i < sizeof a9sv_subs26 / sizeof a9sv_subs26[0]; i++) {
+        const a9sv_sub26 *sub = &a9sv_subs26[i];
+        if (sub->level != level) continue;
+        if (fabsf(sub->from[0] - origxy[0]) > 0.05f || fabsf(sub->from[1] - origxy[1]) > 0.05f) continue;
+        if (n++ == which) { memcpy(out, sub->to, sizeof sub->to); return 1; }
+    }
+    return 0;
+}
+/* Try every substitute row for (level, origxy) in order; the first that
+ * validates through the unmodified sv26_candidate26 AND lands in the
+ * expected zone (zwant) replaces the original. Side-effect free and
+ * returns 0 when TT_VS_OLDA9SV=1 or no row matches, so the caller's
+ * existing original-candidate path then runs exactly as in g8s. */
+static int a9sv_try26(unsigned level, const float *origxy, int zwant, int who,
+    float hi, float lo, int ingress, float above, float below, unsigned row0, float *p)
+{
+    unsigned which = 0; float cand[3];
+    if (a9sv_old26()) return 0;
+    while (a9sv_sub_lookup26(level, origxy, which, cand)) {
+        int u, zreal, ok; uint32_t h, pm = ~0u; float ray; int f4h;
+        ++a9sv_tries26;
+        u = vs_union_walk(cand[0], cand[1]);
+        ray = vs_ray(cand[0], cand[1], cand[2] + above, cand[0], cand[1], cand[2] - below);
+        zreal = sv26_zone(cand);
+        h = who ? coop_p2 : coop_first_char; if (coop_va_ok(h, 0x500u)) pm = MEM32(h + 0x2ECu);
+        f4h = sv_f4h_reach(cand, who);
+        ok = 0;
+        if (u == -1) ++a9sv_rejects26[A9SV_UNKNOWN];   /* no pathmap data: unknown, kept apart from confirmed-bad */
+        else if (u != 1) ++a9sv_rejects26[A9SV_BADU];
+        else if (!(ray >= 0.0f && ray < 1.0f)) ++a9sv_rejects26[A9SV_RAY];
+        else if (zreal != zwant) ++a9sv_rejects26[A9SV_FLOOR];
+        else if (!sv19_seed_ok(cand,who,f4h)) ++a9sv_rejects26[A9SV_BLOCKED];
+        else if (!sv26_candidate26(cand, zwant, who, hi, lo, ingress)) ++a9sv_rejects26[A9SV_BLOCKED];
+        else ok = 1;
+        a9sv_log26(level, zwant, zreal, "sust", (int)(row0 + which), u, ray, pm, f4h, cand, ok);
+        if (ok) { ++a9sv_accepts26; memcpy(p, cand, sizeof cand); return 1; }
+        ++which;
+    }
+    return 0;
 }
 /* B41-F1: only no_spot can start this clock. Admission/reset clears it. */
 static uint32_t sv41_drought_since, sv41_drought_scan, sv41_drought_last;
@@ -3693,7 +5799,8 @@ static int sv41_drought(float *p, int who, uint32_t now)
     for (i = 0; i < (int)(sizeof sv26_seeds26 / sizeof sv26_seeds26[0]); ++i) {
         if (sv26_seeds26[i].level != li) continue;
         memcpy(p, sv26_seeds26[i].p, sizeof(float) * 3u);
-        if (sv41_drought_candidate(p, who)) return 1;
+        if (a9sv_try26(li, sv26_seeds26[i].p, sv26_seeds26[i].zone, who, 120.0f, 30.0f, 2, 36.0f, 64.0f, (unsigned)i, p)
+            || sv41_drought_candidate(p, who)) return 1;
     }
     /* Native placement table is private and declared later in manual.c.
      * Query its existing bridge from shifted origins, so different angular
@@ -3765,43 +5872,136 @@ static int sv45_pick(float *p, int who, float minimum)
     static unsigned diag48; int trace48=getenv("TT_VS_SV48DIAG") && diag48++<4u;
     unsigned i, li = MEM32(0x1BB2A4u); int best = -1, valid = 0, total = 0;
     float q[3], chosen[3], distance = 1e9f;
+    float bq[64][3], bdv[64]; int bi[64], bn = 0, bk;   /* (SVBO2) the valid ones, to pick among */
     for (i = 0; i < sizeof sv45_table / sizeof sv45_table[0]; ++i) {
-        float d;
+        float d; int zq;
         if (sv45_table[i].level != li) continue;
         ++total; memcpy(q, sv45_table[i].p, sizeof q);
         if(trace48)tt_dbg("[SV48] candidate_before index %u at %.2f %.2f %.2f\n",i,q[0],q[1],q[2]);
-        if (!sv26_candidate26(q, sv26_zone(q), who, 100000.0f, minimum, 0)) continue;
+        zq = sv26_zone(q);
+        if (!a9sv_try26(li, sv45_table[i].p, zq, who, 100000.0f, minimum, 0, 6.0f, 18.0f, i, q)
+            && !sv26_candidate26(q, zq, who, 100000.0f, minimum, 0)) continue;
         ++valid; d = sv26_distance(q, who);
+        if (bn < 64) { memcpy(bq[bn], q, sizeof q); bdv[bn] = d; bi[bn++] = (int)i; }
         if (d < distance) { distance = d; best = (int)i; memcpy(chosen, q, sizeof chosen); }
     }
     /* Native/checkpoint anchors already known to the level code, not claimed as successful contacts. */
     for (i = 0; i < sizeof sv26_seeds26 / sizeof sv26_seeds26[0]; ++i) {
-        float d;
+        float d; int zq;
         if (sv26_seeds26[i].level != li) continue;
         ++total; memcpy(q, sv26_seeds26[i].p, sizeof q);
-        if (!sv26_candidate26(q, sv26_zone(q), who, 100000.0f, minimum, 0)) continue;
+        zq = sv26_zone(q);
+        if (!a9sv_try26(li, sv26_seeds26[i].p, zq, who, 100000.0f, minimum, 0, 6.0f, 18.0f, i, q)
+            && !sv26_candidate26(q, zq, who, 100000.0f, minimum, 0)) continue;
         ++valid; d = sv26_distance(q, who);
+        if (bn < 64) { memcpy(bq[bn], q, sizeof q); bdv[bn] = d; bi[bn++] = 1000 + (int)i; }
         if (d < distance) { distance = d; best = 1000 + (int)i; memcpy(chosen, q, sizeof chosen); }
     }
-    if (getenv("TT_VS_SVLOG")) tt_dbg("[SV45] sites t %u arena %u valid %d selected %d discarded %d min %.0f\n",
-        coop_now(), li, valid, best, total - valid, minimum);
+    if (best >= 0 && (bk = svbo2_choose((const float (*)[3])bq, bdv, bn, who)) >= 0) {   /* (SVBO2) far off, at random: not the nearest */
+        best = bi[bk]; distance = bdv[bk]; memcpy(chosen, bq[bk], sizeof chosen); }
+    if (best >= 0 && svbo2_on() && !getenv("TT_VS_OLDSVFAR")) {
+        /* (SVFAR, jf3y) the bots (L7 Westfold): a new game put the heroes at zone 5, and with no site 34-120 u off the nearest
+         * valid one was kept -- checkpoint seeds of zones 3/4, 167-335 u off ("screen 0"): the orc wandered 15 s and SVTAIL1
+         * brought it back, "they reappear at the far end of the map". Past 130 u (TT_VS_SVFARCAP) no site: the rings round
+         * the hero (and F4E/A10NS) place it. TT_VS_OLDSVFAR=1: as before */
+        const char *fc = getenv("TT_VS_SVFARCAP"); float cap = fc ? (float)atof(fc) : 130.0f;
+        static unsigned svfar_n;
+        if (distance > cap) {
+            if (getenv("TT_VS_SVLOG") && (svfar_n++ < 40u || svfar_n % 100u == 0))
+                tt_dbg("[SVFAR] site %d at %.0f %.0f d %.1f past %.0f: none (n %u)\n", best, chosen[0], chosen[1], distance, cap, svfar_n);
+            return 0;
+        }
+    }
+    {   /* (SVLOGTHR, jefes25) with no valid site this line came three times a frame (701 of 738 in jefes23's log, the
+         * Lurtz fight): one in 100 then. TT_VS_OLDSVLOGTHR=1: every one */
+        static unsigned nz;
+        if (getenv("TT_VS_SVLOG") && (valid || getenv("TT_VS_OLDSVLOGTHR") || nz++ < 12u || nz % 100u == 0))
+            tt_dbg("[SV45] sites t %u arena %u valid %d selected %d discarded %d min %.0f (no-site lines %u)\n",
+                coop_now(), li, valid, best, total - valid, minimum, nz); }
     if (best < 0) return 0;
     memcpy(p, chosen, sizeof chosen); return 1;
 }
+/* (SVSTG) a playtest of jf4j: "between rounds every enemy pops out of thin air at once". The horde refilled every
+ * 250 ms, up to 6 a refill, all 6 at the refill's one site (sv26_admit reuses a site within the same tick): a wave
+ * of 12-20 appeared in about a second, in clumps, 40 u off. Now one a refill, the refill 450 ms while fewer than 4
+ * stand, else 950 ms falling 55 ms a wave (at least 400); the site 52-101 u off and 12 u from any used in the last
+ * 4 s. TT_VS_OLDSVSTG=1: as before */
+static int svstg_on(void) { static int v = -1; if (v < 0) v = !getenv("TT_VS_OLDSVSTG"); return v && tt_sv_horde(); }
+static int svstg_cut(int bo2) { return getenv("TT_VS_OLDSVSTGCUT") ? 30 : (bo2 ? 30 : 18); }   /* (SVSTGCUT, jf4n) the far-only tries: 30 of 40, 18 of 24 (was 30 of 24: never the nearer fallback) */
+static float svstg_site[8][2]; static uint32_t svstg_site_t[8]; static unsigned svstg_site_n;
+static int svstg_close_recent(const float *p)
+{
+    int k; uint32_t now = coop_now();
+    for (k = 0; k < 8; k++) { float dx = p[0] - svstg_site[k][0], dy = p[1] - svstg_site[k][1];
+        if (svstg_site_t[k] && now - svstg_site_t[k] < 4000u && dx * dx + dy * dy < 144.0f) return 1; }
+    return 0;
+}
+static void svstg_note_site(const float *p) { unsigned k = svstg_site_n++ & 7u; svstg_site[k][0] = p[0]; svstg_site[k][1] = p[1]; svstg_site_t[k] = coop_now() | 1u; }
+/* (SVLULL, 2026-12-22) no orc within 26 u of any standing hero for 3 s with kills still to come: the reinforcement comes every 0.2 s,
+ * from 40 u (still out of sight) and the short walks first, until one is on him again. TT_VS_OLDSVLULL=1: as before. Log [SVLULL] */
+static int svll_now(void)
+{
+    static int on = -1, r; static uint32_t t, since; static unsigned n; uint32_t now = coop_now(); sv26_enemy26 *s; float p[3], b = 1e9f;
+    if (on < 0) { on = !getenv("TT_VS_OLDSVLULL"); tt_dbg("[SVLULL] %s\n", on ? "on" : "off (TT_VS_OLDSVLULL)"); }
+    if (!on || !tt_sv_horde() || sv_over) return 0;
+    if (t && now - t < 200u) return r;
+    if (now - t > 3000u) since = 0;   /* between waves nobody asks */
+    t = now | 1u;
+    for (s = sv26_enemies26; s; s = s->next) if (sv26_active(s->e)) { float d; sv26_xyz26(s->e, p); d = sv26_nearest26(p); if (d < b) b = d; }
+    if (b < 26.0f) { if (r) tt_dbg("[SVLULL] t %u wave %d over after %u ms\n", now, sv_wave, now - since); since = 0; r = 0; return 0; }
+    if (!since) since = now | 1u;
+    if (!r && now - since >= 3000u) { r = 1; ++n; tt_dbg("[SVLULL] t %u wave %d nobody within 26 u for 3 s (nearest %.0f, %d in): hurry (n %u)\n", now, sv_wave, b < 1e8f ? b : -1.0f, sv26_count(), n); }
+    return r;
+}
+static int svstg_gap(void)
+{
+    if (svll_now()) return 200;   /* (SVLULL) */
+    int a = sv26_count(), g = 950 - 55 * (sv_wave > 1 ? sv_wave - 1 : 0);
+    if (g < 400) g = 400;
+    return a < 4 ? 450 : g;
+}
+#include "versus_svspawn.inc"   /* (SPAWNSCORE) the best of several sites */
+static int sv26_spot26b(float *p, int who);
+/* (SITE2, 2026-12-22) round 26: 327 [SV49] no_site, one enemy every 6.5 s. The hero in a low corner, no site round HIM; round the other
+ * one there were. Now the other's are asked too. TT_VS_OLDSITE2=1: only his. Log [SITE2] */
 static int sv26_spot26(float *p, int who)
 {
+    static int on = -1; static unsigned got, none; int r = sv26_spot26b(p, who); uint32_t o;
+    if (on < 0) { const char *s = getenv("TT_VS_OLDSITE2"); on = !(s && atoi(s) == 1); }
+    if (r || !on || svbo2_near || who < 0 || who > 1) return r;
+    o = sv_hero(who ^ 1);
+    if (!coop_va_ok(o, 0x500u) || coop_down[who ^ 1] || (int32_t)MEM32(o + 0x2FCu) <= 0) return 0;
+    r = sv26_spot26b(p, who ^ 1); if (r) ++got; else ++none;
+    if (r && (got <= 20u || got % 25u == 0)) tt_dbg("[SITE2] t %u wave %d no site round P%d, one round P%d at %.0f %.0f %.1f (got %u, none %u)\n", coop_now(), sv_wave, who + 1, 2 - who, p[0], p[1], p[2], got, none);
+    return r;
+}
+static int sv26_spot26b(float *p, int who)
+{
     extern int tt_sv_horde(void);
-    if (tt_sv_horde()) {   /* (C34H) the horde: anywhere about the map 40-130 u off, out of sight, a way to him */
+    if (tt_sv_horde() && !svbo2_near) {   /* (C34H) the horde: anywhere about the map 40-130 u off, out of sight, a way to him; (SVBO2) not for a bring */
         extern int tt_vs_spot_from(float x, float y, float lo, float want, float hi, float *p);
-        static unsigned c34h_turn; uint32_t hh = who ? coop_p2 : coop_first_char; float hq[3]; int k;
+        static unsigned c34h_turn; uint32_t hh = who ? coop_p2 : coop_first_char; float hq[3], bp[3] = { 0.0f, 0.0f, 0.0f }, bs = -1e9f, bw = 0.0f; int k, got = 0, bo2 = svbo2_on();
         if (coop_va_ok(hh, 0x500u) && !coop_down[who]) {
             sv26_xyz26(hh, hq);
-            for (k = 0; k < 24; k++) {
-                unsigned r = (++c34h_turn * 2654435761u) >> 7; float want = 45.0f + (float)(r % 80u);
+            for (k = 0; k < (bo2 ? 40 : 24); k++) {
+                if (got && (got >= 8 || k >= svstg_cut(bo2))) break;   /* (SPAWNSCORE) */
+                unsigned r = (++c34h_turn * 2654435761u) >> 7; float want = bo2 ? 42.0f + (float)(r % 60u) : 45.0f + (float)(r % 80u);
+                float lo26 = 40.0f;
+                if (svll_now()) want = 41.0f + (float)(r % 22u);   /* (SVLULL) */
+                else if (svstg_on() && k < svstg_cut(bo2)) { want = 52.0f + (float)(r % 50u); lo26 = 50.0f; }   /* (SVSTG) 52-101 u off: they walk in, none pops up at 40 */
                 if (k & 1) { float a = (float)((r >> 8) % 628u) * 0.01f; p[0] = hq[0] + want * cosf(a); p[1] = hq[1] + want * sinf(a); p[2] = hq[2]; }
-                else if (!tt_vs_spot_from(hq[0], hq[1], 40.0f, want, 130.0f, p)) continue;
-                if (sv26_candidate26(p, sv26_zone(p), who, 130.0f, 40.0f, 0)) return 1;
+                else if (!tt_vs_spot_from(hq[0], hq[1], lo26, want, 130.0f, p)) continue;
+                if (svstg_on() && k < svstg_cut(bo2) && svstg_close_recent(p)) continue;   /* (SVSTG) not on top of a site used in the last 4 s */
+                if (!getenv("TT_VS_OLDSVSPOTREACH") && k < (bo2 ? 32 : 18) && sv_f4h_reach(p, who) == 0) continue;   /* (SVSPOTREACH, jf4s) not where his map's
+                    * cells lead nowhere near him (the user's run: orcs on pathmap 12 standing idle, the hero on 1); the last tries let it be */
+                if (sv26_candidate26(p, sv26_zone(p), who, 130.0f, lo26, 0)) {
+                    float s, w; if (!svss_on()) { svstg_note_site(p); return 1; }
+                    s = svss_score(p, hq, who, &w); got++; if (s > bs) { bs = s; bw = w; memcpy(bp, p, sizeof bp); } }
             }
+            if (got) { memcpy(p, bp, sizeof bp); svstg_note_site(p); svss_note(p, hq);   /* (SPAWNSCORE) */
+                if (++svss_picks <= 60u || svss_picks % 20u == 0) tt_dbg("[SPAWNSCORE] t %u wave %d at %.0f %.0f: best of %d, score %.0f, walk %.0f u; sides %u %u %u %u %u %u %u %u (n %u)\n", coop_now(), sv_wave, p[0], p[1], got, bs, bw,
+                    svss_sec[0], svss_sec[1], svss_sec[2], svss_sec[3], svss_sec[4], svss_sec[5], svss_sec[6], svss_sec[7], svss_picks);
+                return 1; }
         }
     }
     extern int tt_vs_spot_from(float x, float y, float lo, float want, float hi, float *p);
@@ -3874,7 +6074,8 @@ static int sv26_spot26(float *p, int who)
             for (i = 0; i < (int)(sizeof sv26_seeds26 / sizeof sv26_seeds26[0]); i++) {
                 if (sv26_seeds26[i].level != li || sv26_seeds26[i].zone != zone) continue;
                 memcpy(p, sv26_seeds26[i].p, sizeof(float) * 3);
-                if (sv26_candidate26(p, zone, who, hi, lo, ingress)) {
+                if (a9sv_try26(li, sv26_seeds26[i].p, zone, who, hi, lo, ingress, 6.0f, 18.0f, (unsigned)i, p)
+                    || sv26_candidate26(p, zone, who, hi, lo, ingress)) {
                     sv26_spotpass26[pass < 4 ? pass : pass < 6 ? 4 : 5]++; return 1;
                 }
             }
@@ -3891,7 +6092,7 @@ static int sv26_spot26(float *p, int who)
     if (!sv44_play() && !getenv("TT_VS_SVNOB49")) {
         static float minimums[] = { 20.0f, 15.0f };   /* (F4I) 15 u at least (was 12) */
         minimums[1] = getenv("TT_VS_OLDF4I") ? 12.0f : 15.0f;
-        if (!getenv("TT_VS_OLDREV3S")) { minimums[0] = 28.0f; minimums[1] = 24.0f; }   /* (REV3S) not in his face */
+        if (!getenv("TT_VS_OLDREV3S")) { minimums[0] = svbo2_on() ? 32.0f : 28.0f; minimums[1] = svbo2_on() ? 28.0f : 24.0f; }   /* (REV3S) not in his face; (SVBO2) 32/28 */
         for (i = 0; i < 2; ++i) {
             int angle, ring;
             if (sv45_sites() && sv45_pick(p, who, minimums[i])) return 1;
@@ -3908,7 +6109,7 @@ static int sv26_spot26(float *p, int who)
         static unsigned f4e_turn; int ok = 0, ring, angle;
         sv_f4e_occl = 1;
         int r3 = !getenv("TT_VS_OLDREV3S");   /* (REV3S) from 28 u */
-        if (sv45_sites() && sv45_pick(p, who, r3 ? 28.0f : 25.0f)) ok = 1;
+        if (sv45_sites() && sv45_pick(p, who, r3 ? (svbo2_on() ? 30.0f : 28.0f) : 25.0f)) ok = 1;
         for (ring = 0; !ok && ring < 7; ++ring) for (angle = 0; angle < 24; ++angle) {
             float a = (float)((angle + (int)f4e_turn) % 24) * 0.261799388f, radius = (r3 ? 28.0f : 22.0f) + 6.0f * (float)ring;
             p[0] = hp[0] + radius * cosf(a); p[1] = hp[1] + radius * sinf(a); p[2] = hp[2];
@@ -3916,6 +6117,25 @@ static int sv26_spot26(float *p, int who)
         }
         sv_f4e_occl = 0; f4e_turn += 5u;
         if (ok) { tt_dbg("[F4E] hidden site t %u who %d at %.1f %.1f %.1f d %.1f after %u ms\n", now, who + 1, p[0], p[1], p[2], sv26_distance(p, who), now - sv49_no_site_since); return 1; }
+    }
+    if (!sv44_play() && !getenv("TT_VS_OLDA10NS") && sv49_no_site_since && now - sv49_no_site_since >= 10000u) {
+        /* (A10NS) still no site 10 s on (F4E found no hidden one either): the wave stood still, nothing came and the round
+         * never ended ("orcs between rounds", rounds with no one -- REV2/REV3, the bots' [SV49] no_site). Two more steps, each
+         * still on ground he can reach (F4H flood, asked again: its ban lifts at 8 s), never nearer than 18 u:
+         *   10 s: a hidden spot 20-55 u round him;   20 s: also a spot in view if 30 u or more from every hero (32-67 u).
+         * TT_VS_OLDA10NS=1: as before (none of this) */
+        static unsigned a10ns_turn; int ok = 0, ring, angle, inview = now - sv49_no_site_since >= 20000u;
+        sv_f4e_occl = 1; sv_a10ns_far = inview;
+        for (ring = 0; !ok && ring < 8; ++ring) for (angle = 0; angle < 24; ++angle) {
+            float a = (float)((angle + (int)a10ns_turn) % 24) * 0.261799388f, radius = (inview ? 32.0f : (svbo2_on() ? 24.0f : 20.0f)) + 5.0f * (float)ring;
+            p[0] = hp[0] + radius * cosf(a); p[1] = hp[1] + radius * sinf(a); p[2] = hp[2];
+            if (sv26_candidate26(p, sv26_zone(p), who, 75.0f, inview ? 30.0f : 18.0f, 0) && sv_f4h_reach(p, who) != 0) { ok = 1; break; }
+        }
+        sv_f4e_occl = 0; sv_a10ns_far = 0; a10ns_turn += 7u;
+        { static unsigned n; if (n++ < 30u || n % 500u == 0)
+            tt_dbg("[A10NS] t %u who %d after %u ms: %s%s at %.1f %.1f %.1f d %.1f (%u)\n", now, who + 1, now - sv49_no_site_since,
+                   ok ? "site" : "none", inview ? " (in view allowed)" : "", p[0], p[1], p[2], sv26_distance(p, who), n); }
+        if (ok) return 1;
     }
     tt_dbg("[SV26] reject who %d ground %u zone %u near %u far %u screen %u no_site %u spread %u\n",
         who + 1, sv26_reject26[0], sv26_reject26[1], sv26_reject26[2], sv26_reject26[3], sv26_reject26[4], sv26_reject26[5], sv26_reject26[6]);
@@ -3936,20 +6156,31 @@ static int sv26_admit(sv26_enemy26 *s, uint32_t now)
     int r3 = !getenv("TT_VS_OLDREV3S"), extra = r3 ? 4 : 2;   /* (REV3S) up to 4 more than the kills left */
     uint32_t cooldown = r3 ? (active < 10 ? 2500u : 8000u) : b49 && active < 6 ? 4000u : 12000u;
     if (sv_boss_required && !sv_boss_e && left < 1) left = 1;
-    if (active >= sv26_cap()) return sv26_skip26(SV26_SKIP_CAP);
+    if (!getenv("TT_VS_OLDSVTRICKLE") && !svlz_pass(s->e)) {   /* (SVTRICKLE, 2026-12-20) jefes18: "20 in my face at once even when the round is
+        * 10" (wave 1: 9 kills wanted, 11 standing; up to 10 within 15 u). At most 3 + wave standing (wave 1: 4, wave 6: 9, never past 12)
+        * and never more than the kills left: they come in a stream, as CoD's zombies. TT_VS_SVTRICKLE=n the cap; TT_VS_OLDSVTRICKLE=1: as before */
+        const char *tc = getenv("TT_VS_SVTRICKLE"); int tcap = tc ? atoi(tc) : 3 + (sv50r_on() ? sv_wave : sv_wave - sv_base);   /* (SV50R) the round itself, also when started from it */
+        if (tcap > 12 && !tc) tcap = 12; if (tcap < 2) tcap = 2; if (tcap > left && left > 0) tcap = left;
+        if (active >= tcap) return sv26_skip26(SV26_SKIP_CAP); }
+    if (active >= sv26_cap() && !svlz_pass(s->e)) return sv26_skip26(SV26_SKIP_CAP);
     if (b49 && active >= left + extra) {
         sv26_enemy26 *other;
         for (other = sv26_enemies26; other; other = other->next)
             if (other->unreachable && sv26_active(other->e)) --counted;
     }
-    if (counted >= left + extra) return sv26_skip26(SV26_SKIP_LEFT);
+    if (counted >= left + extra && !svlz_pass(s->e)) return sv26_skip26(SV26_SKIP_LEFT);
     if (!sv26_foe26(s->e)) return sv26_skip26(SV26_SKIP_FOE);
     if (s->name != MEM32(s->e + 0x18)) return sv26_skip26(SV26_SKIP_IDENTITY);
     if (s->state == SV26_ACTIVE) return sv26_skip26(SV26_SKIP_ACTIVE);
     if (s->dead && (int32_t)(now - s->dead) < (int32_t)cooldown) return sv26_skip26(SV26_SKIP_DEAD);
-    if (!sv_variant_ok25(s->e)) return sv26_skip26(SV26_SKIP_VARIANT);
-    if (coop_is_lurtz(s->e)) return sv26_skip26(SV26_SKIP_LURTZ);
+    if (!sv_variant_ok25(s->e) && !svlz_pass(s->e)) return sv26_skip26(SV26_SKIP_VARIANT);
+    if (!sv50r_allow(s->e) && !svlz_pass(s->e)) return sv26_skip26(SV26_SKIP_VARIANT);   /* (SV50R) not his turn in the round */
+    if (coop_is_lurtz(s->e) && !svlz_pass(s->e)) return sv26_skip26(SV26_SKIP_LURTZ);   /* (SVLURTZ) */
+    if (s->badput >= 2 && !getenv("TT_VS_OLDSVBADPUT")) return sv26_skip26(SV26_SKIP_VARIANT);   /* (SVBADPUT) */
     who = sv26_assigned26();
+    if (!getenv("TT_VS_OLDSVBOSSIN") && svlz_pass(s->e) && (sv19_r = sv19_enter2(s->e,who,p,now)) >= 0) {   /* (SVBOSSIN2) -1: the ordinary site below */
+        if (!sv19_r) return sv26_skip26(SV26_SKIP_SPOT);
+    } else
     if (site_time == now && site_level == coop_level_n && site_player == who && b49)
         memcpy(p, site, sizeof p);
     else if (sv26_spot26(p, who)) {
@@ -3982,7 +6213,7 @@ static int sv26_admit(sv26_enemy26 *s, uint32_t now)
         /* A spawner may return another identity. Recheck its state/budget;
          * never transplant a corpse's identity into a census slot. */
         if (s->state == SV26_ACTIVE) return sv26_skip26(SV26_SKIP_ACTIVE);
-        if (!sv_variant_ok25(e) || coop_is_lurtz(e) || (s->dead && (int32_t)(now - s->dead) < (int32_t)cooldown)) {
+        if (!sv_variant_ok25(e) || !sv50r_allow(e) || coop_is_lurtz(e) || (s->dead && (int32_t)(now - s->dead) < (int32_t)cooldown)) {
             sv26_park26(s, "spawner_rejected"); return sv26_skip26(SV26_SKIP_SPAWNER); }
     }
     /* Only a mature life owned by this ledger may clear corpse retirement.
@@ -4023,7 +6254,11 @@ static int sv26_admit(sv26_enemy26 *s, uint32_t now)
     sv_put(e, p);
     MEMF(e + 0x90) = MEMF(e + 0xF0); MEMF(e + 0x94) = MEMF(e + 0xF4); MEMF(e + 0x98) = MEMF(e + 0xF8);
     if (!(MEM32(e + 0x110) & 0x1000u)) tt_gcall(MEM32(MEM32(e) + 0x30u), e, 1, &one);
-    if (s->saved) MEM32(e + 0x110) = (MEM32(e + 0x110) & ~SV26_MASK) | s->bits;
+    if (s->saved && !(s->bits & 0x20100u) && !getenv("TT_VS_OLDSVBITS")) {   /* (SVBITS, 2026-12-20) jefes18 video: Lurtz, parked with bits 0 at the
+        * level start (not yet in the level), came back invisible and unhittable (AL J 0=0 for 97 s; 64 orcs parked with 29120). TT_VS_OLDSVBITS=1: as before */
+        MEM32(e + 0x110) |= 0x29120u;
+        tt_dbg("[SVBITS] admit e %08X saved bits %X: shown with 29120\n", e, s->bits); }
+    else if (s->saved) MEM32(e + 0x110) = (MEM32(e + 0x110) & ~SV26_MASK) | s->bits;
     else MEM32(e + 0x110) |= 0x29120u;
     c = MEM32(e + 0x494);
     if (coop_va_ok(c, 0x240u)) tt_gcall(0x00053C40u, c, 0, NULL);
@@ -4043,6 +6278,8 @@ static int sv26_admit(sv26_enemy26 *s, uint32_t now)
         sv_f[i].elite = sv_mod == SVM_CAPTAINS;
         if (sv_mod == SVM_HUNT && !sv41_on("TT_VS_SVNOCURVE") && !getenv("TT_VS_OLDF8E"))   /* (F8E) the hunt: 30 % elites */
             sv_f[i].elite = ((e >> 4) ^ ((unsigned)sv_wave * 2654435761u)) % 100u < 30u;
+        if (svpr_elite(e)) sv_f[i].elite = 1;   /* (SVPROF) */
+        svvar_life(e, 1);   /* (SVVAR) assign after elite/escort decision, before HP */
         MEM32(e + 0x300) = (uint32_t)sv_hp_for(i); tt_foe_revive(e, sv_hp_for(i));
         tt_gcall(0x00053000u, e + 0x3D8u, 1, &zero);
         /* Same retirement-byte cleanup as the pre-B26 revive path. */
@@ -4050,6 +6287,8 @@ static int sv26_admit(sv26_enemy26 *s, uint32_t now)
         s->scaled = 1;
     }
     s->hp = (int32_t)MEM32(e + 0x2FC); s->saved = 0;
+    svvar_life(e, 0);   /* (SVVAR) same life when re-admitted from parking */
+    svvar_admitted(e);   /* (SVVAR) record actual admission */
     while (s->weapons) { sv26_weapon26 *w = s->weapons; s->weapons = w->next; free(w); }
     if (i >= 0) { sv_f[i].last_hp = s->hp; sv_f[i].dead_t = 0; }
     memcpy(sv26_recent26[sv26_recentnext26].p, p, sizeof p);
@@ -4058,12 +6297,15 @@ static int sv26_admit(sv26_enemy26 *s, uint32_t now)
     if (sv26_recentcount26 < SV26_RECENT_N) sv26_recentcount26++;
     sv26_lastadmit26 = now;
     s->f4j_at[0] = p[0]; s->f4j_at[1] = p[1]; s->f4j_at[2] = p[2]; s->f4j_set = 1;   /* (F4J) */
-    s->b45_admit = now; s->b45_contact = 0; s->still_since = s->idle_since49 = 0;
+    s->pause_death=s->react_sent=0;
+    if (!getenv("TT_VS_OLDSVBOSSIN") && svlz_pass(e))
+        tt_dbg("[SVBOSSIN] admit %08X P%d d %.1f reach %d screen %d\n",e,who+1,sv26_distance(p,who),sv_f4h_reach(p,who),sv26_seen(p));
+    s->b45_admit = now; s->b45_contact = 0; s->j_set = 0; s->still_since = s->idle_since49 = 0;
     s->ground_check = now + 800u + ((e >> 4) & 511u);
     s->bad_ground_since = 0;
     MEMF(e + 0x2B0u) = MEMF(e + 0x2B4u) = 0.0f;
     s->reach_plane=s->reach_progress=s->unreachable=0;
-    s->r3_retry = 0; s->r3_t = s->r3_near = now | 1u; s->r3_best = 1e9f; s->r3_hp = (int32_t)MEM32(e + 0x2FC); s->r3_ranged = 0;   /* (REV3S) */
+    s->r3_retry = 0; s->r3_t = s->r3_near = now | 1u; s->r3_best = 1e9f; s->r3_hp = (int32_t)MEM32(e + 0x2FC); s->r3_ranged = 0; s->trp_set = 0;   /* (REV3S, SVTRAP2) */
     if (getenv("TT_VS_SVLOG")) tt_dbg("[SV45] admit t %u arena %u wave %d e %08X name %08X at %.2f %.2f %.2f d1 %.2f d2 %.2f screen %d\n",
         now, MEM32(0x1BB2A4u), sv_wave, e, s->name, p[0], p[1], p[2] + 0.5f,
         sv26_distance(p, 0), sv26_distance(p, 1), sv26_seen(p));
@@ -4073,7 +6315,7 @@ static int sv26_admit(sv26_enemy26 *s, uint32_t now)
         tt_gcall(0x00053B30u, c, 0, NULL);
         tt_gcall(0x00053F20u, c, 1, &h);
         if (!getenv("TT_VS_SVNOCHASE") && !(MEM32(c) & 0x68000u)) {
-            uint32_t alert[4] = { h, 0x42C80000u, 1u, 0x41200000u };
+            uint32_t alert[4] = { h, 0x42C80000u, getenv("TT_VS_OLDSVAM3") ? 1u : 3u, 0x41200000u };   /* (SVAM3) mode 3 */
             tt_gcall(0x00054410u, c, 4, alert);
         }
         if (r3 && !getenv("TT_VS_SVNOCHASE") && MEM32(c + 4u) == e && !(MEM32(c) & 0x68000u) && coop_va_ok(h, 0x500u)
@@ -4097,9 +6339,13 @@ static int sv26_admit(sv26_enemy26 *s, uint32_t now)
     if (s->name != MEM32(s->e + 0x18)) return sv26_skip26(SV26_SKIP_IDENTITY);
     if (s->state == SV26_ACTIVE) return sv26_skip26(SV26_SKIP_ACTIVE);
     if (s->dead && (int32_t)(now - s->dead) < 12000) return sv26_skip26(SV26_SKIP_DEAD);
-    if (!sv_variant_ok25(s->e)) return sv26_skip26(SV26_SKIP_VARIANT);
-    if (coop_is_lurtz(s->e)) return sv26_skip26(SV26_SKIP_LURTZ);
+    if (!sv_variant_ok25(s->e) && !svlz_pass(s->e)) return sv26_skip26(SV26_SKIP_VARIANT);
+    if (coop_is_lurtz(s->e) && !svlz_pass(s->e)) return sv26_skip26(SV26_SKIP_LURTZ);   /* (SVLURTZ) */
+    if (s->badput >= 2 && !getenv("TT_VS_OLDSVBADPUT")) return sv26_skip26(SV26_SKIP_VARIANT);   /* (SVBADPUT) */
     who = sv26_assigned26();
+    if (!getenv("TT_VS_OLDSVBOSSIN") && svlz_pass(s->e) && (sv19_r = sv19_enter2(s->e,who,p,now)) >= 0) {   /* (SVBOSSIN2) -1: the ordinary site below */
+        if (!sv19_r) return sv26_skip26(SV26_SKIP_SPOT);
+    } else
     if (!sv26_spot26(p, who)) { sv26_skip26(SV26_SKIP_SPOT); return -1; }
     e = s->e;
     if((MEM32(e+0x110u)&0x200000u) && s->dead && now-s->dead>=12000u && (s->counted || s->scaled) && !sv_owner(e)) {
@@ -4138,7 +6384,11 @@ static int sv26_admit(sv26_enemy26 *s, uint32_t now)
     sv_put(e, p);
     MEMF(e + 0x90) = MEMF(e + 0xF0); MEMF(e + 0x94) = MEMF(e + 0xF4); MEMF(e + 0x98) = MEMF(e + 0xF8);
     if (!(MEM32(e + 0x110) & 0x1000u)) tt_gcall(MEM32(MEM32(e) + 0x30u), e, 1, &one);
-    if (s->saved) MEM32(e + 0x110) = (MEM32(e + 0x110) & ~SV26_MASK) | s->bits;
+    if (s->saved && !(s->bits & 0x20100u) && !getenv("TT_VS_OLDSVBITS")) {   /* (SVBITS, 2026-12-20) jefes18 video: Lurtz, parked with bits 0 at the
+        * level start (not yet in the level), came back invisible and unhittable (AL J 0=0 for 97 s; 64 orcs parked with 29120). TT_VS_OLDSVBITS=1: as before */
+        MEM32(e + 0x110) |= 0x29120u;
+        tt_dbg("[SVBITS] admit e %08X saved bits %X: shown with 29120\n", e, s->bits); }
+    else if (s->saved) MEM32(e + 0x110) = (MEM32(e + 0x110) & ~SV26_MASK) | s->bits;
     else MEM32(e + 0x110) |= 0x29120u;
     c = MEM32(e + 0x494);
     if (coop_va_ok(c, 0x240u)) tt_gcall(0x00053C40u, c, 0, NULL);
@@ -4158,11 +6408,13 @@ static int sv26_admit(sv26_enemy26 *s, uint32_t now)
         sv_f[i].elite = sv_mod == SVM_CAPTAINS;
         if (sv_mod == SVM_HUNT && !sv41_on("TT_VS_SVNOCURVE") && !getenv("TT_VS_OLDF8E"))   /* (F8E) the hunt: 30 % elites */
             sv_f[i].elite = ((e >> 4) ^ ((unsigned)sv_wave * 2654435761u)) % 100u < 30u;
+        if (svpr_elite(e)) sv_f[i].elite = 1;   /* (SVPROF) */
         if (sv41_on("TT_VS_SVNOCURVE") && sv_wave >= 3 && sv_mod != SVM_CAPTAINS) {
             unsigned chance = sv_mod == SVM_HUNT ? 30u : (unsigned)(sv_wave < 10 ? 2 * sv_wave : 20);
             sv_f[i].elite = ((e >> 4) ^ ((unsigned)sv_wave * 2654435761u)) % 100u < chance;
         }
         sv42_escort(i, e); /* already passed ordinary B26 site/identity/cap checks */
+        svvar_life(e, 1);   /* (SVVAR) assign after elite/escort decision, before HP */
         MEM32(e + 0x300) = (uint32_t)sv_hp_for(i); tt_foe_revive(e, sv_hp_for(i));
         tt_gcall(0x00053000u, e + 0x3D8u, 1, &zero);
         /* Same retirement-byte cleanup as the pre-B26 revive path. */
@@ -4170,6 +6422,8 @@ static int sv26_admit(sv26_enemy26 *s, uint32_t now)
         s->scaled = 1;
     }
     s->hp = (int32_t)MEM32(e + 0x2FC); s->saved = 0;
+    svvar_life(e, 0);   /* (SVVAR) same life when re-admitted from parking */
+    svvar_admitted(e);   /* (SVVAR) record actual admission */
     while (s->weapons) { sv26_weapon26 *w = s->weapons; s->weapons = w->next; free(w); }
     if (i >= 0) { sv_f[i].last_hp = s->hp; sv_f[i].dead_t = 0; }
     memcpy(sv26_recent26[sv26_recentnext26].p, p, sizeof p);
@@ -4178,9 +6432,12 @@ static int sv26_admit(sv26_enemy26 *s, uint32_t now)
     if (sv26_recentcount26 < SV26_RECENT_N) sv26_recentcount26++;
     sv26_lastadmit26 = now;
     s->f4j_at[0] = p[0]; s->f4j_at[1] = p[1]; s->f4j_at[2] = p[2]; s->f4j_set = 1;   /* (F4J) */
-    s->b45_admit = now; s->b45_contact = 0;
+    s->pause_death=s->react_sent=0;
+    if (!getenv("TT_VS_OLDSVBOSSIN") && svlz_pass(e))
+        tt_dbg("[SVBOSSIN] admit %08X P%d d %.1f reach %d screen %d\n",e,who+1,sv26_distance(p,who),sv_f4h_reach(p,who),sv26_seen(p));
+    s->b45_admit = now; s->b45_contact = 0; s->j_set = 0;
     s->reach_plane=s->reach_progress=s->unreachable=0;
-    s->r3_retry = 0; s->r3_t = s->r3_near = now | 1u; s->r3_best = 1e9f; s->r3_hp = (int32_t)MEM32(e + 0x2FC); s->r3_ranged = 0;   /* (REV3S) */
+    s->r3_retry = 0; s->r3_t = s->r3_near = now | 1u; s->r3_best = 1e9f; s->r3_hp = (int32_t)MEM32(e + 0x2FC); s->r3_ranged = 0; s->trp_set = 0;   /* (REV3S, SVTRAP2) */
     if (getenv("TT_VS_SVLOG")) tt_dbg("[SV45] admit t %u arena %u wave %d e %08X name %08X at %.2f %.2f %.2f d1 %.2f d2 %.2f screen %d\n",
         now, MEM32(0x1BB2A4u), sv_wave, e, s->name, p[0], p[1], p[2] + 0.5f,
         sv26_distance(p, 0), sv26_distance(p, 1), sv26_seen(p));
@@ -4318,7 +6575,10 @@ static void sv26_round26(int fresh)
          * Ordinary round transitions retain the final accepted positions. */
         for (w = 0; w < (sv_solo() ? 1 : 2); w++) {
             uint32_t e = w ? coop_p2 : coop_first_char;
-            if (coop_va_ok(e, 0x500u)) {
+            if (coop_va_ok(e, 0x500u) && !getenv("TT_VS_OLDSVSTAY") && fabsf(MEMF(e + 0xF0) - sv26_between26[w][0]) < 1.5f
+                && fabsf(MEMF(e + 0xF4) - sv26_between26[w][1]) < 1.5f) {   /* (SVSTAY) already where he stood: no set (it drops him from +1.2 u, a jolt) */
+                tt_dbg("[SVSTAY] wave %d P%d kept at %.1f %.1f\n", sv_wave, w + 1, MEMF(e + 0xF0), MEMF(e + 0xF4)); }
+            else if (coop_va_ok(e, 0x500u)) {
                 vs_set_position(e, sv26_between26[w]);
                 MEMF(e + 0x90) = sv26_between26[w][0]; MEMF(e + 0x94) = sv26_between26[w][1]; MEMF(e + 0x98) = sv26_between26[w][2];
             }
@@ -4337,6 +6597,7 @@ static void sv26_invalidate26(int w)
 }
 /* B30: economy lives outside the B26 admission/placement director. */
 static double sv30_points;
+double svpay_points_now(void) { return sv30_points; }   /* (SVPAY) for its log, above */
 static unsigned char sv30_moves[5][40], sv30_bought[5][40];
 static int sv30_changed;
 static uint32_t sv30_rng = 301u, sv30_buttons;
@@ -4346,6 +6607,15 @@ static uint32_t sv30_sitetry;
 static int sv30_menu, sv30_row, sv30_site = -1, sv30_neargate;
 static int c6e_any;   /* (C6E) the shop opened with BACK, away from its spots */
 static int c6e_on(void) { static int v = -1; if (v < 0) { v = getenv("TT_VS_OLDC6E") == NULL; tt_dbg("[C6E] Survival economy: %s\n", v ? "start points, gates bought without waves, BACK shop" : "TT_VS_OLDC6E=1, as before"); } return v; }
+static uint32_t svshop2_buy_t;   /* (SVSHOP2) the last buy press: its answer is shown for a moment, then the shop again */
+static int svshop2_on(void) { static int v = -1; if (v < 0) { v = getenv("TT_VS_OLDSVSHOP2") == NULL; tt_dbg("[SVSHOP2] shop: %s\n", v ? "player 1's own pad, between waves too, A or X buys, stick or d-pad picks, his hero's input held while it is open" : "TT_VS_OLDSVSHOP2=1, as before"); } return v; }
+extern void tt_svshop_eat(uint32_t port, uint32_t ms); extern int tt_svshop_raw(uint32_t port, void *out, unsigned n);
+/* (SVSHOP3, jefes25) the jefes23 playtest ("la tienda no vale para nada", log: "press 6" = A and the stick down in one frame,
+ * so the row moved before the buy; BACK pressed again and again: the open shop was one line among the notices):
+ * a buy press moves no row that frame nor for 250 ms after it, the stick must come back to the middle (|y| < 8000) before
+ * it moves again, and the open shop is a panel in the middle of the screen (every row, its price green or red, the
+ * answer to a buy in its foot). TT_VS_OLDSVSHOP3=1: as before. Log [SVSHOP3] */
+static int svshop3_on(void) { static int v = -1; if (v < 0) { v = getenv("TT_VS_OLDSVSHOP3") == NULL; tt_dbg("[SVSHOP3] shop: %s\n", v ? "panel, a buy moves no row, the stick re-centres" : "TT_VS_OLDSVSHOP3=1, as before"); } return v; }
 static char sv30_text[128];
 static const int sv30_prices[6] = { 400, 900, 350, 500, 250, 300 };
 static const char *const sv30_names[6] = {
@@ -4411,6 +6681,7 @@ static void sv30_xp(uint32_t e, uint32_t r, float before)
     }
     if (sv9_on() && sv_double_until && (int32_t)(coop_now() - sv_double_until) < 0) delta *= 2.0;   /* (F9A) DOUBLE POINTS */
     delta *= sv9n_pts_mult();   /* (F9N) the pact */
+    delta *= svpr_tab[svpr_k()].pay;   /* (SVPROF) */
     sv30_points += delta;
     if (!getenv("TT_VS_OLDF8H")) {   /* (F8H) add up the gains that come close together */
         uint32_t now8 = coop_now();
@@ -4452,7 +6723,7 @@ static int svdir_full(const char *who)   /* 1: the wave has its specials (F9B's 
     if (!svdir_on()) return 0;
     svdir_sync();
     n = svdir_n + (sv9b_on() && sv9b_kind ? 1 : 0);
-    if (n < (sv_solo() ? 2 : 3)) return 0;
+    if (n < (svpace_on() ? svpace_specials() : sv_solo() ? 2 : 3)) return 0;   /* (SVPACE) none in the first 2, 1 till the 4th */
     if (getenv("TT_VS_SVLOG")) tt_dbg("[F10G] wave %d full (%d): no %s\n", sv_wave, n, who);
     return 1;
 }
@@ -4782,7 +7053,7 @@ static void sv9d_frame(uint32_t now)
     if (!sv9d_on() || !sv26_on() || vs_state != 0 || sv_over || sv_noloot()) { sv9d_car = 0; return; }
     if (wave != sv_wave) {
         wave = sv_wave; sv9d_car = 0; warned = 0; tried = 0;
-        plan = sv_wave - sv_base >= 2 && sv_rand() % 100u < 40u;
+        plan = sv_wave - sv_base >= (svpace_on() ? 3 : 2) && sv_rand() % 100u < 40u;   /* (SVPACE) */
     }
     if (sv9d_car) {
         if (!coop_va_ok(sv9d_car, 0x500u)) { sv9d_car = 0; return; }
@@ -5548,7 +7819,7 @@ static int sv9u_on(void) { return sv9c_on() && !getenv("TT_VS_OLDF9U"); }
 static void sv9u_kill(int who, int el, int boss)
 {
     int was = sv9u_charge, add;
-    if (!sv9u_on() || who != 0 || sv9u_charge >= SV9U_FULL) return;
+    if (!sv9u_on() || who != 0 || sv9u_charge >= SV9U_FULL || (svpace_on() && svpace_p() < 3)) return;   /* (SVPACE) */
     add = boss ? 30 : el ? 10 : 4;
     sv9u_charge = sv9u_charge + add > SV9U_FULL ? SV9U_FULL : sv9u_charge + add;
     if (was < SV9U_FULL && sv9u_charge >= SV9U_FULL) {
@@ -5562,7 +7833,7 @@ static void sv9u_frame(uint32_t now)
     uint32_t port, held, press, p1 = coop_first_char; XBOX_INPUT_STATE st; float px, py, pz; int i, hit = 0, slain = 0; char t[64];
     if (!sv9u_on() || !sv_on() || sv_over || vs_state != 0) { prev = 0xFFFFFFFFu; return; }
     if (p1 < 0x10000u || !coop_va_ok(p1, 0x500u) || coop_down[0] || vs_fell[0] || (int32_t)MEM32(p1 + 0x2FCu) <= 0) { prev = 0xFFFFFFFFu; return; }
-    port = MEM32(0x1CB8B4u); if (port >= 4u) port = 0;
+    port = MEM32(0x1CB8B4u); if (svshop2_on()) { extern uint32_t coop_blk_val(int who, uint32_t a); port = coop_blk_val(0, 0x1CB8B4u); } if (port >= 4u) port = 0;   /* (SVSHOP2) player 1's own pad */
     memset(&st, 0, sizeof st);
     if (xbox_InputGetState(port, &st) != 0) { prev = 0xFFFFFFFFu; return; }
     held = st.Gamepad.wButtons & 2u;   /* (D-pad down) */
@@ -5631,7 +7902,7 @@ static void sv9x_frame(uint32_t now)
         } else if (getenv("TT_VS_SVLOG")) tt_dbg("[F9X] elixir kept (one held) wave %d\n", sv_wave);
     }
     if (p1 < 0x10000u || !coop_va_ok(p1, 0x500u) || coop_down[0] || vs_fell[0] || (int32_t)MEM32(p1 + 0x2FCu) <= 0) { prev = 0xFFFFFFFFu; return; }
-    port = MEM32(0x1CB8B4u); if (port >= 4u) port = 0;
+    port = MEM32(0x1CB8B4u); if (svshop2_on()) { extern uint32_t coop_blk_val(int who, uint32_t a); port = coop_blk_val(0, 0x1CB8B4u); } if (port >= 4u) port = 0;   /* (SVSHOP2) player 1's own pad */
     memset(&st, 0, sizeof st);
     if (xbox_InputGetState(port, &st) != 0) { prev = 0xFFFFFFFFu; return; }
     held = st.Gamepad.wButtons & 4u;   /* (D-pad left) */
@@ -6240,6 +8511,7 @@ static void sv10s_reset(void)   /* (F10S) a new game */
 {
     sv10s_n = 0; sv10s_st[0] = sv10s_st[1] = 0; sv10s_paid[0] = sv10s_paid[1] = -1;
     sv10s_rw = -1; sv10s_rn = 0; sv10s_rt[0] = sv10s_rt[1] = 0; sv10s_scan = 0;
+    g8c_newgame();   /* (G8C) */
 }
 /* (F10T) the swift wave: cleared under par (2.5 s an orc needed + 15 s), points */
 static void sv10t_wave_done(uint32_t now)
@@ -6441,7 +8713,7 @@ static void sv10b_frame(uint32_t now)
         vs_notice_post(t, 2600u, 0, 0xFF40FF80u, 1);
     }
     if (p1 < 0x10000u || !coop_va_ok(p1, 0x500u) || coop_down[0] || vs_fell[0] || (int32_t)MEM32(p1 + 0x2FCu) <= 0) { prev = 0xFFFFFFFFu; return; }
-    port = MEM32(0x1CB8B4u); if (port >= 4u) port = 0;
+    port = MEM32(0x1CB8B4u); if (svshop2_on()) { extern uint32_t coop_blk_val(int who, uint32_t a); port = coop_blk_val(0, 0x1CB8B4u); } if (port >= 4u) port = 0;   /* (SVSHOP2) player 1's own pad */
     memset(&st, 0, sizeof st);
     if (xbox_InputGetState(port, &st) != 0) { prev = 0xFFFFFFFFu; return; }
     held = st.Gamepad.wButtons & 8u;   /* (D-pad right) */
@@ -6502,7 +8774,7 @@ static void sv10d_drop(const float *p, float ox, float oy)
     if (sv9_lv != coop_level_n) { sv9_lv = coop_level_n; sv9_nd = 0; }
     k = sv9_roll();
     if (sv9_nd < SV9_MAXD) i = sv9_nd++;
-    else { int j; for (i = 0, j = 1; j < sv9_nd; j++) if (now - sv9_drop[j].t > now - sv9_drop[i].t) i = j; }   /* (the oldest gives way) */
+    else { int j; for (i = 0, j = 1; j < sv9_nd; j++) if ((int32_t)(sv9_drop[j].t - sv9_drop[i].t) < 0) i = j; }   /* (the oldest gives way) */
     sv9_drop[i].p[0] = p[0] + ox; sv9_drop[i].p[1] = p[1] + oy; sv9_drop[i].p[2] = p[2];
     sv9_drop[i].kind = k; sv9_drop[i].t = now | 1u;
     if (getenv("TT_VS_SVLOG")) tt_dbg("[F10D] drop %s at %.1f %.1f %.1f\n", sv9_name(k), sv9_drop[i].p[0], sv9_drop[i].p[1], sv9_drop[i].p[2]);
@@ -6771,6 +9043,13 @@ static void sv10e_draw(uint32_t tmpl)
     MEM32(el + 8) = 170u; MEM32(el + 0xC) = 82u; MEM32(el + 0x10) = 300u; MEM32(el + 0x14) = 22u;
     if (!getenv("TT_VS_OLDREV4M")) { MEM32(el + 8) = 120u; MEM32(el + 0x10) = 400u; }   /* (REV4M) its seconds did not fit 300 */
     if (!getenv("TT_VS_OLDFIN7")) MEM32(el + 0xC) = sv_fin7_low ? (uint32_t)sv_fin7_low + 4u : 128u;   /* (FIN7) under the status line, one or two lines */
+    if (sv19_hud()) {
+        int ly=sv_fin7_low+4;
+        if (ly<84) ly=84;
+        MEM32(el+0xC)=(uint32_t)(ly+32); /* stable even while F8B blinks */
+        if (svdbg_on() && ly+54>170) { MEM32(el+8)=12u; MEM32(el+0x10)=466u; }
+        else { MEM32(el+8)=50u; MEM32(el+0x10)=540u; }
+    }
     MEM32(el + 0x20) = (left <= 5u || sv10e_out) && ((now / 200u) & 1u) ? 0xFF40A0FFu : 0xFF40C0FFu;   /* (gold; orange blink at the end, or off the ground) */
     coop_el_text(el, t); MEM8(el + 0x24) = 1; coop_el_draw(el);
     if (sv10e_kind == SV10E_HOLD && coop_first_char >= 0x10000u && coop_va_ok(coop_first_char, 0x500u)) {   /* (F10F) the ground's mark, 5 u off it */
@@ -6854,7 +9133,7 @@ static void sv9v_frame(uint32_t now)
         sv9v_until = 0;
         if (++sv9v_parts >= 3) {
             sv9v_parts = 0; sv9v_owner = w;
-            sv9v_dur0 = sv9v_dur = 8.0f * (50.0f + 10.0f * (float)sv_wave);
+            sv9v_dur0 = sv9v_dur = 8.0f * (50.0f + 10.0f * (float)sv_wave) * sv50r_shield();
             if (sv_solo()) snprintf(t, sizeof t, "%s", tt_mode_text("SHIELD OF ROHAN FORGED!", "ESCUDO DE ROHAN FORJADO!"));
             else snprintf(t, sizeof t, tt_mode_text("P%d: SHIELD OF ROHAN FORGED!", "P%d: ESCUDO DE ROHAN FORJADO!"), w + 1);
             vs_big_next = 0xFF40C0FFu; vs_say_big(t, 1800u); sv_msg_until = now + 1800u;
@@ -7091,7 +9370,7 @@ static void sv9w_frame(uint32_t now)
             dx = MEMF(e + 0xF0) - x0; dy = MEMF(e + 0xF4) - y0; d2 = dx * dx + dy * dy;
             if (d2 < 18.0f * 18.0f || d2 > 45.0f * 45.0f) continue;
             sv9w_e = e; sv9w_fuse_t = 0; svdir_mark(now);
-            vs_notice_post(tt_mode_text("A SAPPER WITH ORTHANC'S FIRE: KILL HIM FROM AFAR!", "ZAPADOR CON FUEGO DE ORTHANC: MATALO DE LEJOS!"), 2600u, 1, 0xFF3030FFu, 1);
+            vs_notice_post(tt_mode_text("SAPPER WITH ORTHANC'S FIRE: KILL HIM FROM AFAR!", "ZAPADOR CON FUEGO DE ORTHANC: MATALO DE LEJOS!"), 2600u, 1, 0xFF3030FFu, 1);
             if (getenv("TT_VS_SVLOG")) tt_dbg("[F9W] sapper %08X at %.1f u wave %d\n", e, sqrtf(d2), sv_wave);
             return;
         }
@@ -7127,13 +9406,19 @@ static void sv30_buy(void)
     if (sv9c_isbox()) { sv9c_box(); return; }   /* (F9C) */
     cost = sv30_prices[sv30_row];
     h = (coop_hero_rec() - 0x4AB598u) / 0x348u;
-    if (sv30_points < (double)cost) { sv_msg(tt_mode_text("NOT ENOUGH POINTS", "FALTAN PUNTOS"), 900u); return; }
-    if (sv30_row == 0) {
+    if (sv30_points < (double)cost) { sv_msg(tt_mode_text("NOT ENOUGH POINTS", "FALTAN PUNTOS"), 900u); tt_dbg("[SVSHOPLOG] refused row %d price %d points %.0f: %s\n", sv30_row, cost, sv30_points, "NOT ENOUGH POINTS"); return; }
+    if (sv30_row == 0 && g8c_shop()) {   /* (G8C) one more combo learned */
+        if (!g8c_buy(0)) { sv_msg(tt_mode_text("YOU HAVE EVERY COMBO", "YA TIENES TODOS LOS COMBOS"), 1200u); tt_dbg("[SVSHOPLOG] refused row %d price %d points %.0f: %s\n", sv30_row, cost, sv30_points, "YOU HAVE EVERY COMBO"); return; }
+        (void)id; (void)args;
+    } else if (sv30_row == 0) {
         id = sv30_combo(h);
-        if (id < 0) { sv_msg(tt_mode_text("COMBO: TRY OTHER ATTACKS", "COMBO: PRUEBA OTROS ATAQUES"), 1200u); return; }
+        if (id < 0) { sv_msg(tt_mode_text("COMBO: TRY OTHER ATTACKS", "COMBO: PRUEBA OTROS ATAQUES"), 1200u); tt_dbg("[SVSHOPLOG] refused row %d price %d points %.0f: %s\n", sv30_row, cost, sv30_points, "COMBO: TRY OTHER ATTACKS"); return; }
         args[0] = (uint32_t)id; args[1] = 1; args[2] = h;
         tt_gcall(0x000D2570u, 0, 3, args);
-        if (!MEM8(0x4AC5B0u + h * 0x50u + (uint32_t)id)) return;
+        if (!MEM8(0x4AC5B0u + h * 0x50u + (uint32_t)id)) {
+            if (svshop2_on()) { sv_msg(tt_mode_text("COMBO NOT AVAILABLE", "COMBO NO DISPONIBLE"), 1200u); tt_dbg("[SVSHOP2] combo %d for hero %u refused by the game: no points taken\n", id, h); }   /* (was silent) */
+            return;
+        }
         sv30_bought[h][id] = 1;
         sv30_changed = 1;
         if (getenv("TT_VS_SVLOG")) tt_dbg("[SV30] combo unlocked hero %u id %d D2570 verified 1\n", h, id);
@@ -7146,32 +9431,86 @@ static void sv30_buy(void)
         MEMF(o + 0x430) = 4.0f; MEMF(o + 0x434) = 6.0f;
     } else {
         k = sv30_row - 2;
-        if (sv_noup() || sv_up[0][k] >= 3) { sv_msg(tt_mode_text("UPGRADE UNAVAILABLE", "MEJORA NO DISPONIBLE"), 900u); return; }
+        if (sv_noup() || sv_up[0][k] >= 3 || (k == SVU_QUICK && sv_solo() && svh5_on())) {   /* (SVHUD5) alone there is nobody to raise: 300 points for nothing */ sv_msg(tt_mode_text("UPGRADE UNAVAILABLE", "MEJORA NO DISPONIBLE"), 900u); tt_dbg("[SVSHOPLOG] refused row %d price %d points %.0f: %s\n", sv30_row, cost, sv30_points, "UPGRADE UNAVAILABLE"); return; }
         sv_up[0][k]++;
         if (k == SVU_ARCHER) sv_ammo_add(0, 10);
     }
     sv30_points -= (double)cost;
+    if (svshop2_on()) {   /* (SVSHOP2) say it was bought (it was silent: no telling a buy from nothing) */
+        static const char *const bought_en[6] = { "COMBO", "POTION", "ARMOUR", "LIFE LEECH", "ARROWS", "REVIVE" };
+        char b2[48]; snprintf(b2, sizeof b2, tt_mode_text("BOUGHT: %s (-%d)", "COMPRADO: %s (-%d)"),
+            tt_mode_text(bought_en[sv30_row], sv30_names[sv30_row]), cost);
+        sv_msg(b2, 1200u); sv_sfx25(3);
+        tt_dbg("[SVSHOP2] bought row %d price %d points left %.0f wave %d state %d\n", sv30_row, cost, sv30_points, sv_wave, vs_state);
+    }
     if (getenv("TT_VS_SVLOG")) tt_dbg("[SV30] buy site %d row %d price %d points %.3f\n",
         sv30_site, sv30_row, cost, sv30_points);
+}
+static int svshop2_rawok;   /* (jefes23 SVSHOPLOG) */
+/* (SVSHOP4, jefes42) BACK only opens the shop and only B closes it (four of six openings of a played match were closed by a second BACK).
+ * Opened, no press counts until every button is up; a pad read that fails keeps the last one; the B that closes does nothing else to the hero
+ * until it is up; pushed away from a stall it stays open. Every closing is logged with its time and why. TT_VS_OLDSVSHOP4: as before */
+static int svshop4_wait, svshop4_open; static uint32_t svshop4_t, svshop4_drain;
+static const char *svshop4_why;
+static int svshop4_on(void) { static int v = -1; if (v < 0) { v = getenv("TT_VS_OLDSVSHOP4") == NULL; tt_dbg("[SVSHOP4] BACK opens, only B closes: %s\n", v ? "on" : "off"); } return v && svshop2_on(); }
+static void svshop4_watch(void)   /* the opening and the closing, whoever did it */
+{
+    int o = sv30_menu != 0;
+    if (o == svshop4_open) return;
+    svshop4_open = o;
+    if (o) { svshop4_t = coop_now(); svshop4_wait = 1; svshop4_why = NULL; }
+    else tt_dbg("[SVSHOP4] shop closed at t %u after %u ms: %s\n", coop_now(), coop_now() - svshop4_t, svshop4_why ? svshop4_why : "out of the frame (oil, a new match)");
 }
 static void sv30_frame(void)
 {
     uint32_t port, held, press; XBOX_INPUT_STATE st;
     int i, zone, oldsite, price; float p[3], dx, dy, dz;
+    svh5_add[0] = 0; svh5_dir = NULL;   /* (SVHUD5) */
     if (!sv30_enabled(NULL)) { sv30_text[0] = 0; return; }
     if (!sv26_ready26 || !coop_va_ok(coop_first_char, 0x500u) ||
         (int32_t)MEM32(coop_first_char + 0x2FCu) <= 0 || coop_down[0] || vs_fell[0]) {
-        sv30_menu = 0; c6e_any = 0; sv30_text[0] = 0; sv30_buttons = 0xFFFFFFFFu; return;
+        if (svshop4_on()) { if (sv30_menu) svshop4_why = "the hero is down"; svshop4_drain = 0; }
+        sv30_menu = 0; c6e_any = 0; sv30_text[0] = 0; sv30_buttons = 0xFFFFFFFFu; if (svshop4_on()) svshop4_watch(); return;
     }
-    port = MEM32(0x1CB8B4u); if (port >= 4u) port = 0;
+    port = MEM32(0x1CB8B4u);
+    if (svshop2_on()) { extern uint32_t coop_blk_val(int who, uint32_t a); port = coop_blk_val(0, 0x1CB8B4u); }   /* (SVSHOP2) player 1's own port: the frame
+         * could run with player 2's context in place (port 1, no pad there) and BACK was never seen (jefes21: no shop open in a whole match) */
+    if (port >= 4u) port = 0;
     memset(&st, 0, sizeof st);
     if (xbox_InputGetState(port, &st) == 0) {
+        svshop2_rawok = 0;
+        if (svshop2_on()) { XBOX_INPUT_STATE raw; if (tt_svshop_raw(port, &raw, sizeof raw)) { st = raw; svshop2_rawok = 1; } }   /* (SVSHOP2) as pressed, before the hold below */
         held = (st.Gamepad.bAnalogButtons[2] > 64 ? 4u : 0u)
             | (st.Gamepad.bAnalogButtons[1] > 64 ? 8u : 0u)
             | (st.Gamepad.wButtons & 3u)
             | (c6e_on() && (st.Gamepad.wButtons & 0x20u) ? 16u : 0u);   /* (C6E) BACK */
+        if (svshop2_on() && sv30_menu) {   /* (SVSHOP2) in the shop: A buys as X does, the stick picks as the d-pad does */
+            if (st.Gamepad.bAnalogButtons[0] > 64) held |= 4u;
+            if (svshop3_on()) {   /* (SVSHOP3) one row per push of the stick: back to the middle before the next */
+                static int armed3 = 1; int ly3 = st.Gamepad.sThumbLY;
+                if (ly3 > -8000 && ly3 < 8000) armed3 = 1;
+                else if (armed3 && (ly3 > 16000 || ly3 < -16000)) { held |= ly3 > 0 ? 1u : 2u; armed3 = 0; }
+            } else {
+            if (st.Gamepad.sThumbLY > 16000) held |= 1u;
+            if (st.Gamepad.sThumbLY < -16000) held |= 2u;
+            }
+        }
+        if (svshop2_on() && (held & 16u) && !(sv30_buttons & 16u)) tt_dbg("[SVSHOP2] BACK on port %u (context port %u) menu %d state %d\n", port, MEM32(0x1CB8B4u), sv30_menu, vs_state);
+        if (svshop2_on() && sv30_menu && (held & ~sv30_buttons & 15u) && !getenv("TT_VS_OLDSVSHOPLOG"))   /* (jefes23 SVSHOPLOG) every press in the shop: jefes22 showed it open twice
+            * and no buy nor refusal at all; the pad as read (A, B, X analog, the buttons), so the next log says where it stops */
+            tt_dbg("[SVSHOPLOG] press %X in the shop: row %d points %.0f A %u B %u X %u buttons %04X raw %d\n", held & ~sv30_buttons & 15u, sv30_row, sv30_points,
+                st.Gamepad.bAnalogButtons[0], st.Gamepad.bAnalogButtons[1], st.Gamepad.bAnalogButtons[2], st.Gamepad.wButtons, svshop2_rawok);
+        if (svshop4_on() && (sv30_menu || svshop4_drain) && !svshop2_rawok && sv30_buttons != 0xFFFFFFFFu) held = sv30_buttons;   /* (SVSHOP4) the pad as pressed not read: what was held still is */
         press = held & ~sv30_buttons;
         sv30_buttons = held;
+        if (svshop4_on()) {
+            svshop4_watch();   /* (closed since the last frame by something else) */
+            if (svshop4_wait) { if (held) press = 0; else svshop4_wait = 0; }
+            if (svshop4_drain) {   /* the B that closed it */
+                if (!sv30_menu && (held & 8u) && coop_now() - svshop4_drain < 3000u) tt_svshop_eat(port, 60u);
+                else svshop4_drain = 0;
+            }
+        }
     } else {
         press = 0;
         sv30_buttons = 0xFFFFFFFFu;
@@ -7194,7 +9533,7 @@ static void sv30_frame(void)
         dz = p[2] - sv30_sites[i][2];
         if (dx * dx + dy * dy + dz * dz <= 16.0f) { sv30_site = i; break; }
     }
-    if (!(c6e_any && sv30_menu) && (oldsite != sv30_site || sv30_site < 0)) sv30_menu = 0;
+    if (!(c6e_any && sv30_menu) && !(svshop4_on() && sv30_menu) && (oldsite != sv30_site || sv30_site < 0)) sv30_menu = 0;   /* (SVSHOP4: pushed off the stall, still open) */
     if (!sv30_menu) c6e_any = 0;
     sv30_neargate = (!sv30_gatefree() || c6e_on()) && sv30_atgate(p);   /* (C6E: the gate for sale even while waves open it free) */
     /* Gate priority over opening a shop; an already-open menu owns its presses. */
@@ -7222,20 +9561,27 @@ static void sv30_frame(void)
         }
     } else if (sv30_menu) {
         int rows = sv9d_rows();   /* (F9C) the box, (F9D) the blade */
-        if ((press & 8u) || (c6e_any && (press & 16u))) { sv30_menu = 0; c6e_any = 0; }
+        if ((press & 8u) || (c6e_any && (press & 16u) && !svshop4_on())) { if (svshop4_on()) { svshop4_why = "B"; svshop4_drain = coop_now() | 1u; tt_svshop_eat(port, 60u); } sv30_menu = 0; c6e_any = 0; if (svshop3_on()) tt_dbg("[SVSHOP3] shop closed (press %X) points %.0f\n", press, sv30_points); }
         else {
-            if (press & 1u) sv30_row = (sv30_row + rows - 1) % rows;
-            if (press & 2u) sv30_row = (sv30_row + 1) % rows;
-            if (press & 4u) sv30_buy();
+            int mv3 = 1;
+            if (svshop3_on()) {   /* (SVSHOP3) the buy's frame and the 250 ms after it move no row */
+                if ((press & 4u) || (svshop2_buy_t && coop_now() - svshop2_buy_t < 250u)) mv3 = 0;
+                if (!mv3 && (press & 3u)) { static int lg3; if (lg3++ < 30) tt_dbg("[SVSHOP3] move %X ignored: with or just after a buy (row %d)\n", press & 3u, sv30_row); }
+            }
+            if (mv3 && (press & 1u)) sv30_row = (sv30_row + rows - 1) % rows;
+            if (mv3 && (press & 2u)) sv30_row = (sv30_row + 1) % rows;
+            if (press & 4u) { svshop2_buy_t = coop_now() | 1u; if (svshop3_on()) tt_dbg("[SVSHOP3] buy row %d of %d points %.0f\n", sv30_row, rows, sv30_points); sv30_buy(); }
         }
     } else if (c6e_on() && (press & 16u) && sv30_enabled("TT_VS_SVNOSHOP")) {   /* (C6E) BACK: the shop here */
         sv30_menu = 1; c6e_any = 1;
+        if (svshop3_on()) tt_dbg("[SVSHOP3] shop open (BACK) points %.0f rows %d\n", sv30_points, sv9d_rows());
         if (getenv("TT_VS_SVLOG")) tt_dbg("[C6E] shop open anywhere points %.0f\n", sv30_points);
     } else if (sv30_site >= 0 && (press & 4u)) {
         sv30_menu = 1;
         if (getenv("TT_VS_SVLOG")) tt_dbg("[SV30] shop open site %d zone %d live_time 1\n",
             sv30_site, sv30_site == 0 ? 1 : sv30_site == 1 ? 2 : sv26_total26());
     }
+    if (svshop4_on()) svshop4_watch();
     if (sv30_menu) {
         static const char *const names_en[6] = {
             "COMBO", "1 POTION", "ARMOUR", "LIFE LEECH", "ARROWS", "REVIVE"
@@ -7248,13 +9594,18 @@ static void sv30_frame(void)
         else
         snprintf(sv30_text, sizeof sv30_text, tt_mode_text("POINTS %d - %s %d - ^v X B", "PUNTOS %d - %s %d - ^v X B"),
             (int)sv30_points, tt_mode_text(names_en[sv30_row], sv30_names[sv30_row]), sv30_prices[sv30_row]);
+        if (svshop2_on()) {   /* (SVSHOP2) the keys said in words; his hero holds still while it is open */
+            char *k = strstr(sv30_text, "^v X B");
+            if (k && (size_t)(k - sv30_text) + 24u < sizeof sv30_text) snprintf(k, sizeof sv30_text - (size_t)(k - sv30_text), "%s", tt_mode_text("^v A BUY B EXIT", "^v A COMPRA B SALE"));
+            tt_svshop_eat(port, 150u);
+        }
     }
     else if (sv30_neargate && !getenv("TT_VS_SVNOGATEHINT"))
         snprintf(sv30_text, sizeof sv30_text, tt_mode_text("ZONE LOCKED | %d POINTS | %s", "ZONA CERRADA | %d PUNTOS | %s"),
             300 * sv26_open26, sv30_gate_ready() ? tt_mode_text("# OPEN", "# ABRIR") : tt_mode_text("# OPEN AFTER WAVES", "# ABRIR TRAS OLEADAS"));
     else if (sv30_neargate) snprintf(sv30_text, sizeof sv30_text, tt_mode_text("POINTS %d | # OPEN (%d)%s", "PUNTOS %d | # ABRIR (%d)%s"),
         (int)sv30_points, 300 * sv26_open26, sv30_gate_ready() ? "" : tt_mode_text(" MORE WAVES NEEDED", " FALTAN RONDAS"));
-    else if (sv30_site >= 0) snprintf(sv30_text, sizeof sv30_text,
+    else if (sv30_site >= 0 && !sv19_shop_panel()) snprintf(sv30_text, sizeof sv30_text,
         tt_mode_text("X SHOP - %d POINTS", "X COMPRAR - %d PUNTOS"), (int)sv30_points);
     else if (sv26_open26 < sv26_total26()) {
         int interval = sv26_option26("TT_VS_SV26OPEN", 3, 1, 100000);
@@ -7289,9 +9640,16 @@ static void sv30_frame(void)
             else if (!strcmp(d8, "BEHIND")) t8 = tt_mode_text("BEHIND", "DETRAS");
             else if (!strcmp(d8, "LEFT")) t8 = tt_mode_text("TO THE LEFT", "A LA IZQUIERDA");
             else if (!strcmp(d8, "RIGHT")) t8 = tt_mode_text("TO THE RIGHT", "A LA DERECHA");
+            svh5_dir = t8 ? (!strcmp(d8, "AHEAD") ? tt_mode_text("ORCS AHEAD", "ORCOS DELANTE") : !strcmp(d8, "BEHIND") ? tt_mode_text("ORCS BEHIND", "ORCOS DETRAS") : t8) : NULL;   /* (SVHUD5) */
             if (t8) snprintf(sv30_text, sizeof sv30_text, tt_mode_text("WAVE %d - %d LEFT - ORCS %s", "OLEADA %d - QUEDAN %d - ORCOS %s"),
                 sv_wave, sv_need > sv_kills ? sv_need - sv_kills : 0, t8);
         }
+    }
+    if (!getenv("TT_VS_OLDSVLEFTBOSS") && sv_need <= sv_kills && sv_boss_e && sv_boss_required && sv_standing(sv_boss_e)) {
+        /* (SVLEFTBOSS) bots L8 Westfold: "QUEDAN 0" for minutes with the captain's bar up: the wave was waiting for him */
+        char *z = strstr(sv30_text, "QUEDAN 0"), *y = strstr(sv30_text, " 0 LEFT");
+        if (z && (z[8] == 0 || z[8] == ' ')) { char rest[128]; snprintf(rest, sizeof rest, "%s", z + 8); snprintf(z, sizeof sv30_text - (size_t)(z - sv30_text), "QUEDA JEFE%s", rest); }
+        else if (y && (y[7] == 0 || y[7] == ' ')) { char rest[128]; snprintf(rest, sizeof rest, "%s", y + 7); snprintf(y, sizeof sv30_text - (size_t)(y - sv30_text), " BOSS LEFT%s", rest); }
     }
     if (sv9_on() && !getenv("TT_VS_SVOLDHUD") && !sv30_menu && !sv30_neargate && sv30_site < 0
         && sv30_text[0] && vs_state == 0 && !sv_over) {   /* (F9A) "- IRA 7 - X2 15" */
@@ -7328,6 +9686,7 @@ static void sv30_frame(void)
         if (u9 < 46) u9 += sv9l_hud(add9 + u9, (int)(sizeof add9) - u9, n9);   /* (F9L) */
         if (u9 < 48) u9 += sv9n_hud(add9 + u9, (int)(sizeof add9) - u9, n9);   /* (F9N) */
         if (u9 > 0) {
+            snprintf(svh5_add, sizeof svh5_add, "%s", add9);   /* (SVHUD5) */
             char *b9 = strstr(sv30_text, " (BACK");   /* (room for it: the shop's hint off meanwhile) */
             size_t l9;
             if (b9) *b9 = 0;
@@ -7345,19 +9704,94 @@ static void sv30_frame(void)
     }
     if (!sv30_enabled("TT_VS_SVNOPOINTS")) sv30_text[0] = 0;
 }
+/* (SVSHOP3, jefes25) the open shop as a panel: title and points, one row per item (name; price green if it can be
+ * paid, red if not, grey if sold out), the chosen row lit, the keys (or the last buy's answer) in its foot.
+ * Split screen keeps the old line (the HUD is cut per view there). */
+static int svshop3_panel(void)
+{
+    extern int tt_split_marks_views(void);
+    return svshop3_on() && svshop2_on() && sv30_menu && sv_on() && !sv_over && !tt_split_marks_views();
+}
+static void svshop3_draw(uint32_t tmpl)
+{
+    extern uint32_t xbox_ContiguousAlloc(uint32_t size, uint32_t alignment);
+    static uint32_t el, logt;
+    static const char *const en3[6] = { "COMBO", "1 POTION", "ARMOUR", "LIFE LEECH", "ARROWS", "REVIVE" };
+    int rows, r, keep, x0 = 140, w0 = 360, y0, rh = 26, n = 0, price, ok, h;
+    char name[48], pr[24], t[64]; const char *foot; uint32_t fcol;
+    if (!svshop3_panel() || tt_vs_results_shown() || !coop_va_ok(tmpl, 0xDCu)) return;
+    if (svh5_on()) { svh5_shop(tmpl); return; }   /* (SVHUD5) the list and its card */
+    if (!el) el = xbox_ContiguousAlloc(40u * 0xDCu, 16u);   /* (5 + 3 a row + 2: ten rows fit) */
+    if (!el) return;
+    rows = sv9d_rows(); if (rows > 10) rows = 10;
+    h = 40 + rows * rh + 42;
+    y0 = (480 - h) / 2; if (y0 < 64) y0 = 64;
+    cq_hud_bar(el + 0xDCu * (uint32_t)n++, x0 - 3, y0 - 3, w0 + 6, h + 6, 0xF0406080u);   /* bronze frame (ABGR) */
+    cq_hud_bar(el + 0xDCu * (uint32_t)n++, x0, y0, w0, h, 0xEC100C0Cu);
+    cq_hud_text(el + 0xDCu * (uint32_t)n++, tmpl, x0 + 8, y0 + 2, 150, 32, 0xFF40C0FFu, tt_mode_text("SHOP", "TIENDA"));
+    snprintf(t, sizeof t, tt_mode_text("%d POINTS", "%d PUNTOS"), (int)sv30_points);
+    cq_hud_text(el + 0xDCu * (uint32_t)n++, tmpl, x0 + w0 - 188, y0 + 2, 180, 32, 0xFF80FFFFu, t);
+    cq_hud_bar(el + 0xDCu * (uint32_t)n++, x0 + 8, y0 + 36, w0 - 16, 2, 0xFF40C0FFu);
+    keep = sv30_row;
+    for (r = 0; r < rows; r++) {
+        int y = y0 + 40 + r * rh;
+        sv30_row = r; ok = 1; price = 0;
+        if (sv9l_istrap()) { snprintf(name, sizeof name, "%s", tt_mode_text("BOILING OIL", "ACEITE HIRVIENDO")); price = SV9L_PRICE; if (sv9l_until) ok = -1; }
+        else if (sv9d_issharp()) {
+            if (sv9d_sharp >= 3) { snprintf(name, sizeof name, "%s 3/3", tt_mode_text("SHARPEN", "AFILAR")); ok = -1; }
+            else { snprintf(name, sizeof name, "%s %d/3", tt_mode_text("SHARPEN", "AFILAR"), sv9d_sharp + 1); price = sv9d_price(); }
+        } else if (sv9c_isbox()) {
+            price = sv9t_price();
+            snprintf(name, sizeof name, "%s", price < SV9C_PRICE ? tt_mode_text("BOX AT THE FAIR", "COFRE DE FERIA") : tt_mode_text("MYSTERY BOX", "COFRE MISTERIOSO"));
+        } else if (r < 6) { snprintf(name, sizeof name, "%s", tt_mode_text(en3[r], sv30_names[r])); price = sv30_prices[r]; }
+        else { snprintf(name, sizeof name, "?"); ok = -1; }
+        if (ok > 0 && sv30_points < (double)price) ok = 0;
+        if (r == keep) cq_hud_bar(el + 0xDCu * (uint32_t)n++, x0 + 6, y + 1, w0 - 12, rh - 2, 0xD0285A8Cu);   /* the chosen row: amber */
+        cq_hud_text(el + 0xDCu * (uint32_t)n++, tmpl, x0 + 12, y - 3, 230, 32, r == keep ? 0xFFFFFFFFu : 0xFFB4B4B4u, name);
+        if (ok < 0) snprintf(pr, sizeof pr, "%s", tt_mode_text("SOLD OUT", "AGOTADO")); else snprintf(pr, sizeof pr, "%d", price);
+        cq_hud_text(el + 0xDCu * (uint32_t)n++, tmpl, x0 + w0 - 112, y - 3, 102, 32, ok < 0 ? 0xFF808080u : ok ? 0xFF50E050u : 0xFF4848FFu, pr);
+    }
+    sv30_row = keep;
+    foot = tt_mode_text("A BUY  B EXIT  ^v CHOOSE", "A COMPRAR  B SALIR  ^v ELEGIR"); fcol = 0xFFC8C8C8u;
+    if (svshop2_buy_t && coop_now() - svshop2_buy_t < 1500u && vs_text[0] && (int32_t)(coop_now() - vs_banner_until) < 0) { foot = vs_text; fcol = 0xFF40E0FFu; }
+    cq_hud_bar(el + 0xDCu * (uint32_t)n++, x0 + 8, y0 + h - 40, w0 - 16, 2, 0xFF40C0FFu);
+    cq_hud_text(el + 0xDCu * (uint32_t)n++, tmpl, x0 + 8, y0 + h - 36, w0 - 16, 32, fcol, foot);
+    if (!logt || coop_now() - logt >= 5000u) { logt = coop_now() | 1u; tt_dbg("[SVSHOP3] panel rows %d row %d points %.0f box %d,%d %dx%d elements %d\n", rows, keep, sv30_points, x0, y0, w0, h, n); }
+}
+static void sv19_shop(uint32_t tmpl)
+{
+    extern uint32_t xbox_ContiguousAlloc(uint32_t size,uint32_t alignment);
+    extern int tt_split_marks_views(void);
+    static uint32_t el;
+    int x; char text[32];
+    if (!sv30_enabled("TT_VS_SVNOPOINTS") || !sv26_ready26 || sv30_site<0 || sv30_menu ||
+        sv30_neargate || vs_state!=0 || sv_over || tt_vs_results_shown() ||
+        !coop_va_ok(tmpl,0xDCu) || tt_split_marks_views() || coop_now()-vs_round_t0<1200u ||
+        (vs_notice_live && (int32_t)(vs_banner_until-coop_now())>0)) return;
+    if (!el) el=xbox_ContiguousAlloc(2u*0xDCu,16u);
+    if (!el) return;
+    x=sv_solo()?420:214;
+    snprintf(text,sizeof text,tt_mode_text("X SHOP %d","X COMPRAR %d"),(int)sv30_points);
+    { int y5=svh5_bar_on()?300:390;   /* (SVHUD5) clear of the boss's bar and of the notices */
+    cq_hud_bar(el,x,y5,212,36,0xD0141010u);
+    cq_hud_text(el+0xDCu,tmpl,x+4,y5+2,204,32,0xFF80D0FFu,text); }
+}
 static const char *sv30_banner(void)
 {
     static uint32_t last;
-    if (sv_on() && (getenv("TT_VS_SVOLDHUD") || vs_notice_live || getenv("TT_VS_NOMSGQUEUE"))
+    int shop2 = svshop2_on() && sv30_menu;   /* (SVSHOP2) the open shop is shown over notices, and between waves */
+    if (svshop3_panel()) return NULL;   /* (SVSHOP3) the panel shows it: the line shows the wave */
+    if (!shop2 && sv_on() && (getenv("TT_VS_SVOLDHUD") || vs_notice_live || getenv("TT_VS_NOMSGQUEUE"))
         && vs_text[0] && (int32_t)(coop_now() - vs_banner_until) < 0) {
         uint32_t remaining = vs_banner_until - coop_now();
         if (getenv("TT_VS_NOMSGQUEUE") && sv44_notice(vs_text, remaining)) { vs_text[0] = 0; vs_banner_until = 0; }
         else if (!getenv("TT_VS_NOMSGQUEUE")) return NULL;
     }
-    if (!sv30_enabled(NULL) || vs_state != 0 || sv_over || !sv26_ready26
-        || tt_vs_results_shown() || coop_now() - vs_round_t0 < 1200u) return NULL;
+    if (!sv30_enabled(NULL) || (vs_state != 0 && !(shop2 && vs_state == 1)) || sv_over || !sv26_ready26
+        || tt_vs_results_shown() || (!shop2 && coop_now() - vs_round_t0 < 1200u)) return NULL;
     if (sv30_neargate && !sv30_menu && !getenv("TT_VS_SVNOGATEHINT")) return NULL;
     /* Brief native notices (including denial) remain readable. */
+    if (sv19_shop_panel() && sv30_site>=0 && !sv30_neargate && !sv30_menu) return NULL;
     if ((getenv("TT_VS_NOMSGQUEUE") && coop_now() < sv_msg_until) || !sv30_text[0]) return NULL;
     if (getenv("TT_VS_SVLOG") && coop_now() - last >= 5000u) {
         last = coop_now(); tt_dbg("[SV30] hud menu %d row %d site %d gate %d: %s\n",
@@ -7413,6 +9847,7 @@ static void sv26_complete(void)
         if (coop_va_ok(e, 0x500u)) sv26_xyz26(e, sv26_between26[w]);
     }
     sv26_completed26++; z = 1 + sv26_completed26 / interval;
+    if (sv50r_on()) z = sv50r_zone(sv_wave + 1);   /* (SV50R) the 6th and the 11th open a zone */
     if (z > sv26_total26()) z = sv26_total26();
     if (z > sv26_open26 && sv30_gatefree()) {
         sv26_open26 = z;
@@ -7566,7 +10001,29 @@ static int sv48_height(float *p,int who)
     for(pass=0;pass<2 && !found;++pass)for(i=0;i<sizeof sv45_table/sizeof sv45_table[0]+sizeof sv26_seeds26/sizeof sv26_seeds26[0];++i) {
         unsigned nt=sizeof sv45_table/sizeof sv45_table[0];float d;
         if(i<nt){if(sv45_table[i].level!=li)continue;memcpy(q,sv45_table[i].p,sizeof q);}
-        else {unsigned j=i-nt;if(sv26_seeds26[j].level!=li)continue;memcpy(q,sv26_seeds26[j].p,sizeof q);}
+        else {
+            /* (A9SV) try the seed's substitute(s) first, same checks, same zone. */
+            unsigned j=i-nt,which; float sub[3]; int tried=0;
+            if(sv26_seeds26[j].level!=li)continue;
+            for(which=0;!a9sv_old26() && a9sv_sub_lookup26(li,sv26_seeds26[j].p,which,sub);++which) {
+                int u=vs_union_walk(sub[0],sub[1]);
+                float ray=vs_ray(sub[0],sub[1],sub[2]+6.0f,sub[0],sub[1],sub[2]-18.0f);
+                int zreal=sv26_zone(sub),zwant=(int)sv26_seeds26[j].zone;
+                int f4h=sv_f4h_reach(sub,who); uint32_t pm=coop_va_ok(h,0x500u)?MEM32(h+0x2ECu):~0u;
+                int ok = u==1 && ray>=0.0f && ray<1.0f && zreal==zwant
+                    && sv26_ground26(sub,6,18) && fabsf(sub[2]+.5f-MEMF(h+0xF8u))<=3 && !sv26_seen(sub);
+                ++a9sv_tries26;
+                if (ok) ++a9sv_accepts26;
+                else if (u==-1) ++a9sv_rejects26[A9SV_UNKNOWN];
+                else if (u!=1) ++a9sv_rejects26[A9SV_BADU];
+                else if (!(ray>=0.0f && ray<1.0f)) ++a9sv_rejects26[A9SV_RAY];
+                else if (zreal!=zwant) ++a9sv_rejects26[A9SV_FLOOR];
+                else ++a9sv_rejects26[A9SV_BLOCKED];
+                a9sv_log26(li, zwant, zreal, "sust", (int)(j*10u+which), u, ray, pm, f4h, sub, ok);
+                if (ok) { memcpy(q, sub, sizeof q); tried = 1; break; }
+            }
+            if (!tried) memcpy(q,sv26_seeds26[j].p,sizeof q);
+        }
         if(!sv26_ground26(q,6,18) || fabsf(q[2]+.5f-MEMF(h+0xF8u))>3 || sv26_seen(q))continue;
         d=sv26_nearest26(q);if(d<(pass?20:30))continue;
         if(d<score){score=d;memcpy(best,q,sizeof best);found=1;}
@@ -7631,6 +10088,7 @@ static void sv48_reach(uint32_t now)
     sv48_allbad=0;
 }
 
+static uint32_t svvar_draw_entry(uint32_t e);   /* (SVFROZEN) versus_svvar.inc */
 static void sv26_tick(uint32_t now)
 {
     static unsigned diag48; if(getenv("TT_VS_SV48DIAG") && diag48++<100u) tt_dbg("[SV48] tick_enter t %u ready %d wave %d\n",now,sv26_ready26,sv_wave);
@@ -7648,6 +10106,7 @@ static void sv26_tick(uint32_t now)
     sv41_sound_tick = 0;
     if (!sv26_ready26) { sv26_skip26(SV26_SKIP_READY); sv26_place(sv26_pending26 ? sv26_pending26 : 1, sv26_pendingheal26); return; }
     sv26_scan26();
+    zona_learn_heroes();   /* (ZONA) */
     if (getenv("TT_VS_SVS2RECOVERY")) {
         sv48_reconcile(now);
         sv48_reach(now);
@@ -7665,13 +10124,105 @@ static void sv26_tick(uint32_t now)
             continue;
         }
         sv26_xyz26(e, p);
+        if (!getenv("TT_VS_OLDSVJUMP")) {   /* (SVJUMP, from Conquest's CQ2J) a foe that jumps 15 u+ in one tick (a native revive /
+            * level script no code of ours logs) and lands within 40 u of a player, in view: hidden at once, brought back far off */
+            if (s->j_set && e != sv_boss_e && now - s->b45_admit > 1000u) {
+                float jx = p[0] - s->j_at[0], jy = p[1] - s->j_at[1];
+                if (jx * jx + jy * jy > 225.0f && sv26_nearest26(p) < 40.0f && sv26_seen(p)) {
+                    static int jn; if (jn++ < 60 || getenv("TT_VS_SVLOG"))
+                        tt_dbg("[SVJUMP] t %u wave %d e %08X from %.1f %.1f to %.1f %.1f %.1f: %.1f u from a player, in view: parked\n",
+                            now, sv_wave, e, s->j_at[0], s->j_at[1], p[0], p[1], p[2], sv26_nearest26(p));
+                    s->j_set = 0; sv26_park26(s, "face_jump"); continue;
+                }
+            }
+            memcpy(s->j_at, p, sizeof s->j_at); s->j_set = 1;
+        }
+        if (!getenv("TT_VS_OLDSVUNSEEN") && e != sv_boss_e && !coop_is_lurtz(e) && !coop_boss_kind(e)) {   /* (SVUNSEEN) an orc in
+            * view, under 30 u from a hero, that no frame draws (+0x49C bit 0x100 off: the mark the unseen player 2 had, COOPUNSEEN) for 3 s,
+            * unhurt and not swinging: parked, the ledger brings it back elsewhere. A second time in the wave: left out and its kill
+            * counted. A playtest, Amon Hen wave 1 (jefes20): the last orc, a fresh clone, stood 15 s at 8-15 u from Aragorn, locked on
+            * and never hit (+0x49C 8000/8400, the others 8100/8500); every park waited for it out of view, and the wave never ended */
+            int32_t hpu = (int32_t)MEM32(e + 0x2FC); float du = sv26_nearest26(p);
+            if (s->unseen_wave != sv_wave) { s->unseen_wave = sv_wave; s->unseen_n = 0; }
+            if ((MEM32(e + 0x49C) & 0x100u) || MEM8(e + 0x466) || du >= 30.0f || hpu != s->unseen_hp || now - s->b45_admit < 1500u
+                || coop_down[0] || vs_fell[0] || !sv26_seen(p)) { s->unseen_t = 0; s->unseen_hp = hpu; }
+            else if (!s->unseen_t) s->unseen_t = now | 1u;
+            else if (now - s->unseen_t >= 3000u) {
+                ++s->unseen_n; s->unseen_t = 0;
+                { static unsigned n; if (n++ < 60u || !(n % 100u)) tt_dbg("[SVUNSEEN] t %u wave %d e %08X in view %.1f u off, not drawn 3 s (+49C %08X +110 %08X hp %d pm %d): %s (n %d)\n",
+                    now, sv_wave, e, du, MEM32(e + 0x49C), MEM32(e + 0x110), hpu, (int)MEM32(e + 0x2ECu), s->unseen_n >= 2 ? "left out, kill counted" : "parked", s->unseen_n); }
+                if (s->unseen_n >= 2) { s->badput = 2; if (sv_kills < sv_need) ++sv_kills; }
+                sv26_park26(s, "unseen"); continue;
+            }
+        }
+        if ((svtp_park_e && e == svtp_park_e) || (svtp2_on() && svtp2_take(e))) { if (e == svtp_park_e) svtp_park_e = 0;   /* (SVTAILPARK) the tail no site could take; (SVTAILPARK2) per orc, this wave only */
+            if (e != sv_boss_e && !coop_is_lurtz(e) && !coop_boss_kind(e)) { sv26_park26(s, "tail_nosite"); continue; } }
+        if (!getenv("TT_VS_OLDSVFROZEN") && e != sv_boss_e && !coop_is_lurtz(e) && !coop_boss_kind(e) && !svbow_recent(e, now)) {   /* (SVFROZEN, 2026-12-21) jefes31,
+            * Amon Hen wave 1: the last orc (a Fangorn donor, 81DF99E0) sat 50 s in state 6 / pose 0x29 at 1-20 u from Aragorn, unseen,
+            * never hit (hp 150 to the end), marked; SVUNSEEN skips a "swinging" orc, A10WD would close the wave at 40 s and the player
+            * quit at 38. Now an orc within 14 u of a hero whose state, pose and life stay the same 5 s: first its body is readied
+            * (0x53000 on +0x3D8, as B24 does for a riser) and its swing flag cleared; 5 s more, parked (the ledger brings it back
+            * fresh); a third time in the wave, left out and its kill counted. TT_VS_OLDSVFROZEN=1: off. Log tag [SVFROZEN] */
+            int32_t hpf = (int32_t)MEM32(e + 0x2FC); float df = sv26_nearest26(p);
+            uint32_t stf = MEM32(e + 0x408), pof = MEM32(e + 0x41C);
+            /* (SVFROZEN2, 2026-12-22) state, pose and life alone also match a healthy orc that circles or waits his turn 5 s: J38, at
+             * 20-30 fps, 15-35 a game were readied, parked in the player's view or had their kill given away, their clips running all
+             * the while. Frozen now = no frame draws him, or his clip (+0x248 slot, +0x24C ms of the instance at +0x3D0) stands still;
+             * one whose clip runs counts only after 20 s within 1 u of the same spot. The time adds up tick by tick, 100 ms at most
+             * each, so a hitch of the whole game freezes nobody. TT_VS_OLDSVFROZEN2=1: as before. Log tag [SVFROZEN2] */
+            int f2 = !getenv("TT_VS_OLDSVFROZEN2"); uint32_t fin = MEM32(e + 0x3D0), fdt = now - s->frz_last; s->frz_last = now;
+            if (f2) {
+                uint32_t c0 = 0, c1 = 0; int still;
+                if (coop_va_ok(fin, 0x260u)) { c0 = MEM32(fin + 0x248u); c1 = MEM32(fin + 0x24Cu); }
+                still = !(MEM32(e + 0x49C) & 0x100u) || (c0 == s->frz_c0 && c1 == s->frz_c1);
+                s->frz_c0 = c0; s->frz_c1 = c1;
+                if (s->frz_t && fdt > 100u) s->frz_t += fdt - 100u;   /* a long tick counts 100 ms */
+                s->frz_still = still ? s->frz_still + (fdt < 100u ? fdt : 100u) : 0u;
+                if (!still) {
+                    float fx = p[0] - s->frz_at[0], fy = p[1] - s->frz_at[1];
+                    if (fx * fx + fy * fy > 1.0f) { s->frz_t = 0; s->frz_at[0] = p[0]; s->frz_at[1] = p[1]; }
+                }
+            }
+            if (s->frz_wave != sv_wave) { s->frz_wave = sv_wave; s->frz_n = 0; }
+            if (hpf != s->frz_hp || stf != s->frz_st || pof != s->frz_po || df >= 14.0f || now - s->b45_admit < 3000u || coop_down[0] || vs_fell[0]) {
+                s->frz_t = 0; s->frz_still = 0; s->frz_hp = hpf; s->frz_st = stf; s->frz_po = pof; }
+            else if (!s->frz_t) s->frz_t = now | 1u;
+            else if (f2 ? s->frz_still >= 5000u || now - s->frz_t >= 20000u : now - s->frz_t >= 5000u) {
+                uint32_t lived = now - s->frz_t, stood = s->frz_still;
+                uint32_t a0 = 0; int drawn = svvar_draw_entry(e) != 0;
+                ++s->frz_n; s->frz_t = 0; s->frz_still = 0;
+                { static unsigned n; if (n++ < 60u || !(n % 100u)) tt_dbg("[SVFROZEN%s] t %u wave %d e %08X %.1f u off, state %X pose %X swing %u hp %d %u ms unchanged, clip still %u ms (+49C %08X +110 %08X pm %d draw entry %d seen %d): %s (n %d)\n",
+                    f2 ? "2" : "", now, sv_wave, e, df, stf, pof, (unsigned)MEM8(e + 0x466), hpf, lived, stood, MEM32(e + 0x49C), MEM32(e + 0x110), (int)MEM32(e + 0x2ECu), drawn, sv26_seen(p),
+                    s->frz_n >= 3 ? "left out, kill counted" : s->frz_n == 2 ? "parked" : "readied", s->frz_n); }
+                if (s->frz_n == 1) { MEM8(e + 0x466) = 0; tt_gcall(0x00053000u, e + 0x3D8u, 1, &a0); s->frz_st = MEM32(e + 0x408); s->frz_po = MEM32(e + 0x41C); }
+                else { if (s->frz_n >= 3) { s->badput = 2; if (sv_kills < sv_need) ++sv_kills; }
+                    sv26_park26(s, "frozen"); continue; }
+            }
+        }
+        {   /* (ZONA) out of the heroes' floor, under it or over it: back where he stood; the third time, parked (the boss: put back only) */
+            int zg = zona_guard(e, p, now, "SV");
+            if (zg == 2 && e != sv_boss_e && !coop_is_lurtz(e) && !coop_boss_kind(e)) { sv26_park26(s, "outside"); continue; }
+            if (zg) sv26_xyz26(e, p);
+        }
         if ((int32_t)(now - s->ground_check) >= 0) {
             s->ground_check = now + 750u;
             if (!vs_bad_npc_ground(p, now - s->r3_near >= 3500u)) s->bad_ground_since = 0;
             else if (!s->bad_ground_since) s->bad_ground_since = now | 1u;
-            else if ((int32_t)(now - s->bad_ground_since) >= 2200 && e != sv_boss_e
+            else if ((int32_t)(now - s->bad_ground_since) >= (svwg_is(e) ? 5000 : 2200) && e != sv_boss_e
                      && !coop_is_lurtz(e) && !coop_boss_kind(e)) {
-                sv_r3_trap(p);
+                if (getenv("TT_VS_SVGNDLOG")) {   /* (SVGND) which test said bad ground, and would a longer ray have found the floor */
+                    static int gn; if (gn++ < 400) tt_dbg("[SVGND] t %u e %08X at %.2f %.2f %.2f cell %d near_ms %u ray13 %.2f ray36 %.2f ray510 %.2f knock %X\n",
+                        now, e, p[0], p[1], p[2], vs_union_walk(p[0], p[1]), now - s->r3_near,
+                        vs_ray(p[0], p[1], p[2] + 1.0f, p[0], p[1], p[2] - 3.0f), vs_ray(p[0], p[1], p[2] + 3.0f, p[0], p[1], p[2] - 6.0f),
+                        vs_ray(p[0], p[1], p[2] + 5.0f, p[0], p[1], p[2] - 10.0f), MEM32(e + 0x49C));
+           if (gn < 400) { int w; for (w = 0; w < 2; w++) { uint32_t a = w ? coop_p2 : coop_first_char; float hx, hy, hz;   /* (SVGND) the heroes: the same rays at their feet */
+               if (a < 0x10000u) continue; hx = MEMF(a + 0xF0); hy = MEMF(a + 0xF4); hz = MEMF(a + 0xF8);
+               tt_dbg("[SVGND]   P%d at %.2f %.2f %.2f d %.1f dz %.2f ray13 %.2f ray36 %.2f cell %d | orc 0x104 %.2f\n", w + 1, hx, hy, hz,
+                   sqrtf((hx - p[0]) * (hx - p[0]) + (hy - p[1]) * (hy - p[1])), hz - p[2],
+                   vs_ray(hx, hy, hz + 1.0f, hx, hy, hz - 3.0f), vs_ray(hx, hy, hz + 3.0f, hx, hy, hz - 6.0f), vs_union_walk(hx, hy), MEMF(e + 0x104)); } }
+                }
+                if (vs_ground_rescue(e, p)) { s->bad_ground_since = 0; continue; }   /* (SVGR) */
+                sv_r3_trap2(p, 180000u);   /* (SVBAN) bad ground: 3 min */
                 s->bad_ground_since = 0;
                 sv26_park26(s, "invalid_ground");
                 continue;
@@ -7736,7 +10287,7 @@ static void sv26_tick(uint32_t now)
             } else if (!s->idle_t) {
                 s->idle_t = now | 1u;
             } else if (now - s->idle_t >= 20000u) {
-                sv26_idle26++; sv26_park26(s, "idle"); continue;
+                if (sv_seen_hold(s, p, "idle")) s->idle_t = now | 1u; else { sv26_idle26++; sv26_park26(s, "idle"); continue; }
             }
             if (!getenv("TT_VS_SVNOB49") &&
                 fabsf(p[2] - MEMF((d1 < d0 ? coop_p2 : coop_first_char) + 0xF8u)) > 4.0f)
@@ -7753,23 +10304,44 @@ static void sv26_tick(uint32_t now)
                 if (s->stuck_from - s->stuck_best >= 3.0f) {
                     s->stuck_t = now | 1u; s->stuck_from = s->stuck_best = d;
                 } else if (now - s->stuck_t >= stuck_limit) {
-                    sv26_stuck26++; sv26_park26(s, "stuck"); continue;
+                    if (sv_seen_hold(s, p, "stuck")) { s->stuck_t = now | 1u; s->stuck_from = s->stuck_best = d; }
+                    else { sv26_stuck26++; sv26_park26(s, "stuck"); continue; }
                 }
             }
         }
         if (!getenv("TT_VS_OLDREV3S") && s->r3_t) {   /* (REV3S) trapped: no blow either way, never at arm's length, no nearer */
             float dn = sv26_nearest26(p); int32_t hpn = (int32_t)MEM32(e + 0x2FC);
             int big = e == sv_boss_e || coop_is_lurtz(e) || coop_boss_kind(e) || sv_variant_actor25(e) == 3;
+            /* (SVTRAP2, 2026-12-22) J38: 283 of 330 'trapped' orcs had walked more than 20 u from where they were let in -- they chased
+             * a hero who runs, or SVTAIL1 had just brought them -- and yet both spots were barred (SVBAN: at the third time for the
+             * whole level), so the sites ran out (Gimli: 83 'tail_nosite'). Now one who walks 12 u is on his way (60 s at most),
+             * one put elsewhere starts afresh, bodies in contact (5.5 u) count as arm's length, and an orc who walked bars nothing.
+             * TT_VS_OLDSVTRAP2=1: as before. Log tag [SVTRAP2] */
+            int trp = !getenv("TT_VS_OLDSVTRAP2");
+            if (trp) {
+                float jx = p[0] - s->trp_prev[0], jy = p[1] - s->trp_prev[1], wx = p[0] - s->trp_from[0], wy = p[1] - s->trp_from[1];
+                if (!s->trp_set || jx * jx + jy * jy > 36.0f) {
+                    s->trp_set = 1; s->trp_walked = 0; s->trp_from[0] = p[0]; s->trp_from[1] = p[1];
+                    s->r3_t = s->r3_near = now | 1u; s->r3_best = dn;
+                } else if (wx * wx + wy * wy > 144.0f) {
+                    s->trp_walked = 1; s->trp_from[0] = p[0]; s->trp_from[1] = p[1];
+                    if (now - s->r3_t < 60000u) s->r3_near = now | 1u;
+                }
+                s->trp_prev[0] = p[0]; s->trp_prev[1] = p[1];
+            }
             if (MEM8(e + 0x466) && dn > 8.0f && dn < 1e9f) s->r3_ranged = 1;
             if (big || s->r3_ranged || coop_down[0] || vs_fell[0] || (!sv_solo() && (coop_down[1] || vs_fell[1]))
-                || hpn != s->r3_hp || dn <= 3.5f || dn >= 1e9f) {
+                || hpn != s->r3_hp || dn <= (trp ? 5.5f : 3.5f) || dn >= 1e9f) {
                 s->r3_t = s->r3_near = now | 1u; s->r3_hp = hpn; s->r3_best = dn;
             } else {
                 if (dn < s->r3_best - 3.0f || s->r3_best >= 1e9f) { s->r3_best = dn; s->r3_near = now | 1u; }
-                if (now - s->r3_t >= 20000u && now - s->r3_near >= 10000u) {
+                if (now - s->r3_t >= 20000u && now - s->r3_near >= 10000u && sv_seen_hold(s, p, "trapped")) {
+                    s->r3_t = (now - 10000u) | 1u; s->r3_near = now | 1u;
+                } else if (now - s->r3_t >= 20000u && now - s->r3_near >= 10000u) {
                     tt_dbg("[REV3S] trapped t %u wave %d e %08X d %.1f at %.1f %.1f %.1f site %.1f %.1f %.1f seen %d\n", now, sv_wave, e, dn,
                         p[0], p[1], p[2], s->f4j_at[0], s->f4j_at[1], s->f4j_at[2], sv26_seen(p));
-                    sv_r3_trap(p); if (s->f4j_set) sv_r3_trap(s->f4j_at);
+                    if (!trp || !s->trp_walked) { sv_r3_trap(p); if (s->f4j_set) sv_r3_trap(s->f4j_at); }
+                    else { static unsigned tn; if (tn++ < 40u || !(tn % 100u)) tt_dbg("[SVTRAP2] t %u wave %d e %08X walked here from %.1f %.1f: no spot barred (n %u)\n", now, sv_wave, e, s->f4j_at[0], s->f4j_at[1], tn); }
                     s->r3_t = 0; sv26_park26(s, "trapped"); continue;
                 }
             }
@@ -7788,10 +10360,13 @@ static void sv26_tick(uint32_t now)
                 uint32_t c4 = MEM32(e + 0x494u);
                 if (getenv("TT_VS_SVLOG")) tt_dbg("[F4M] planted t %u wave %d e %08X d %.1f at %.1f %.1f %.1f brain %u seen %d\n", now, sv_wave, e, dm,
                     p[0], p[1], p[2], coop_va_ok(c4, 0x240u) ? MEM32(c4 + 0x58u) : 99u, sv26_seen(p));
-                if (!sv26_seen(p)) { sv_f4m_parks++; sv26_park26(s, "standoff"); continue; }
+                if (!sv26_seen(p)) {
+                    if (!sv_nearkeep_on()) { sv_f4m_parks++; sv26_park26(s, "standoff"); continue; }
+                    sv_nearkeep(s, p, "standoff");   /* (SVNEARKEEP) */
+                }
                 s->f4m_go = now | 1u; sv_f4m_starts++;
             } else if (s->f4m_go) {
-                if (!sv26_seen(p)) { sv_f4m_parks++; sv26_park26(s, "standoff"); continue; }
+                if (!sv26_seen(p) && !sv_nearkeep_on()) { sv_f4m_parks++; sv26_park26(s, "standoff"); continue; }   /* (SVNEARKEEP) */
                 if (!sv_f4m_step(s, p, pull_dt) && now - s->f4m_go >= 8000u) {
                     float fl[3]; memcpy(fl, p, sizeof fl);
                     if (sv26_ground26(fl, 1.5f, 3.0f)) sv28_flame(fl, 1.5f);
@@ -7801,7 +10376,7 @@ static void sv26_tick(uint32_t now)
                 s->stuck_t = 0; s->idle_t = 0;
             }
         }
-        if (!sv26_enemy_point26(p)) { sv26_park26(s, "closed"); continue; }
+        if (!sv26_enemy_point26(p) && !sv_closed_near(p)) { sv26_park26(s, "closed"); continue; }   /* (SVCLOSEDNEAR) */
         if (sv26_nearest26(p) > (tt_sv_horde() ? 160.0f : 80.0f) && sv26_zone(p) <= sv26_open26) {   /* (C34H) the horde comes from far */
             if (!s->far) s->far = now | 1u;
             else if (now - s->far > 3000u) { sv26_park26(s, "far_3s"); continue; }
@@ -7809,15 +10384,25 @@ static void sv26_tick(uint32_t now)
         s->hp = (int32_t)MEM32(e + 0x2FC);
     }
     sv26_view26();
-    if (now - sv26_refill26 >= (uint32_t)sv26_option26("TT_VS_SV26REFILL", tt_sv_horde() ? 250 : sv41_refill(), 50, 60000)) {   /* (F4D) was 400; (C34H) the horde pours in */
+    if (now - sv26_refill26 >= (uint32_t)sv26_option26("TT_VS_SV26REFILL", svstg_on() ? svstg_gap() : tt_sv_horde() ? 250 : sv41_refill(), 50, 60000)) {   /* (SVSTG) */   /* (F4D) was 400; (C34H) the horde pours in */
         int c34h_n = 0;
         sv26_refill26 = now;
         if (!sv26_enemies26) sv26_skip26(SV26_SKIP_EMPTY);
-        for (s = sv26_enemies26; s; s = s->next) {
+        if (svlz_on() && sv50r_lurtz() && sv_boss_required && !sv_boss_e && !sv_over)   /* (SVLURTZ) the boss wave: Lurtz first */
+            for (s = sv26_enemies26; s; s = s->next) if (coop_is_lurtz(s->e) && s->state != SV26_ACTIVE) {
+                int a = sv26_admit(s, now); static unsigned lzn;
+                if (a > 0 || (getenv("TT_VS_SVLOG") && lzn++ < 20u)) tt_dbg("[SVLURTZ] t %u wave %d: Lurtz %08X let in %d (state %d)\n", now, sv_wave, s->e, a, s->state);
+                break; }
+        { int mixed = svvar_refill(now);   /* (SVVAR) try one underrepresented native model first */
+          if (mixed > 0) c34h_n = 1;
+          s = sv26_enemies26;
+          if (mixed >= 0 && !(mixed > 0 && (tt_sv_horde() ? svstg_on() : (!sv45_sites() || sv26_count() >= 8))))
+          for (; s; s = s->next) {
             if (!sv26_foe26(s->e)) { sv26_skip26(SV26_SKIP_FOE); continue; }
             /* 1 admitted, -1 no destination for anyone this refill. */
             { int admitted = sv26_admit(s, now);
-              if (admitted < 0 || (admitted > 0 && (tt_sv_horde() ? ++c34h_n >= 6 : (!sv45_sites() || sv26_count() >= 8)))) break; }   /* (C34H) up to 6 a refill */
+              if (admitted < 0 || (admitted > 0 && (tt_sv_horde() ? ++c34h_n >= (svstg_on() ? 1 : 6) : (!sv45_sites() || sv26_count() >= 8)))) break; }   /* (C34H) up to 6 a refill */
+          }
         }
         if (!s && sv26_enemies26) sv26_skip26(SV26_SKIP_EXHAUSTED);
     } else sv26_skip26(SV26_SKIP_WAIT);
@@ -7901,7 +10486,7 @@ static void sv26_tick(uint32_t now)
             } else if (!s->idle_t) {
                 s->idle_t = now ? now : 1u;
             } else if ((int32_t)(now - s->idle_t) >= 20000) {
-                sv26_idle26++; sv26_park26(s, "idle"); continue;
+                if (sv_seen_hold(s, p, "idle")) s->idle_t = now | 1u; else { sv26_idle26++; sv26_park26(s, "idle"); continue; }
             }
             if (boss || MEM8(e + 0x466) || coop_down[0] || vs_fell[0]
                 || (!sv_solo() && (coop_down[1] || vs_fell[1])) || d <= 15.0f || d >= 1e9f || s->reach_plane || s->reach_progress) {
@@ -7914,11 +10499,12 @@ static void sv26_tick(uint32_t now)
                 if (s->stuck_from - s->stuck_best >= 3.0f) {
                     s->stuck_t = now ? now : 1u; s->stuck_from = s->stuck_best = d;
                 } else if ((int32_t)(now - s->stuck_t) >= 12000) {
-                    sv26_stuck26++; sv26_park26(s, "stuck"); continue;
+                    if (sv_seen_hold(s, p, "stuck")) { s->stuck_t = now | 1u; s->stuck_from = s->stuck_best = d; }
+                    else { sv26_stuck26++; sv26_park26(s, "stuck"); continue; }
                 }
             }
         }
-        if (!sv26_enemy_point26(p)) { sv26_park26(s, "closed"); continue; }
+        if (!sv26_enemy_point26(p) && !sv_closed_near(p)) { sv26_park26(s, "closed"); continue; }   /* (SVCLOSEDNEAR) */
         float nearest = sv26_nearest26(p);
         if (s->long_ingress && nearest <= 75.0f) s->long_ingress = 0;
         if (nearest > (tt_sv_horde() ? 160.0f : s->long_ingress ? 125.0f : 80.0f) && sv26_zone(p) <= sv26_open26) {   /* (C34H) */
@@ -7931,11 +10517,20 @@ static void sv26_tick(uint32_t now)
     if (now - sv26_refill26 >= (uint32_t)sv26_option26("TT_VS_SV26REFILL", sv41_refill(), 50, 60000)) {
         sv26_refill26 = now;
         if (!sv26_enemies26) sv26_skip26(SV26_SKIP_EMPTY);
-        for (s = sv26_enemies26; s; s = s->next) {
+        if (svlz_on() && sv_boss_required && !sv_boss_e && !sv_over)   /* (SVLURTZ) the boss wave: Lurtz first */
+            for (s = sv26_enemies26; s; s = s->next) if (coop_is_lurtz(s->e) && s->state != SV26_ACTIVE) {
+                int a = sv26_admit(s, now); static unsigned lzn;
+                if (a > 0 || (getenv("TT_VS_SVLOG") && lzn++ < 20u)) tt_dbg("[SVLURTZ] t %u wave %d: Lurtz %08X let in %d (state %d)\n", now, sv_wave, s->e, a, s->state);
+                break; }
+        { int mixed = svvar_refill(now);   /* (SVVAR) same priority in B44 rules */
+          s = sv26_enemies26;
+          if (mixed >= 0 && !(mixed > 0 && (!sv45_sites() || sv26_count() >= 8)))
+          for (; s; s = s->next) {
             if (!sv26_foe26(s->e)) { sv26_skip26(SV26_SKIP_FOE); continue; }
             /* 1 admitted, -1 no destination for anyone this refill. */
             { int admitted = sv26_admit(s, now);
               if (admitted < 0 || (admitted > 0 && (!sv45_sites() || sv26_count() >= 8))) break; }
+          }
         }
         if (!s && sv26_enemies26) sv26_skip26(SV26_SKIP_EXHAUSTED);
     } else sv26_skip26(SV26_SKIP_WAIT);
@@ -8810,11 +11405,85 @@ static void sv_rise_menu(uint32_t now)
     sv_rise(now);
 }
 
+/* (A10WD) the wave that still never ends.  SVTAIL1 brings back only unseen orcs past 40 u, and its last resort is for the
+ * boss alone; F4K lowers the need to kills + 3 -- but when those last three stand out of reach (seen far off, stuck on a
+ * ledge, a pathmap apart) nothing ever moves them, and "WAVE N" sits on screen with nobody to fight (user: "tras 3 rondas
+ * no salen enemigos").  So, a kill clock of its own:
+ *   40 s with no kill: every 3 s the farthest standing orc past 32 u is set down by a hero (out of sight if it can, else
+ *   anywhere by him: FIN3's spot, 16-30 u) and sent at him; 12 at most a wave;
+ *   the boss (his kills done) more than 40 u off for 30 s: the same, seen or not (SVTAIL1 waits for him out of sight);
+ *   120 s with no kill (180 s while an orc stands within 10 u of a hero): the wave's kills are counted as done.
+ * TT_VS_OLDA10WD=1: off.  Log tag [A10WD]. */
+static uint32_t a10wd_t, a10wd_move_t, a10wd_boss_t; static int a10wd_wave = -100, a10wd_kills = -1, a10wd_moves;
+static int a10wd_bring(uint32_t e, int i, uint32_t h, const char *what, float d, uint32_t now)
+{
+    float p[3];
+    if (!sv_fin3_spot(p)) return 0;
+    sv_put(e, p);
+    if (i >= 0 && i < SV_MAXF) { sv_f[i].far_t = 0; sv_chase25[i].e = 0; }
+    sv_tail_chase(e, h);
+    ++a10wd_moves; a10wd_move_t = now | 1u;
+    { static unsigned n; if (n++ < 40u || !(n % 200u)) tt_dbg("[A10WD] wave %d: %s %08X brought from %.0f u (no kill for %u s, n %d)\n", sv_wave, what, e, d, (now - a10wd_t) / 1000u, a10wd_moves); }
+    return 1;
+}
+static void sv_a10wd(uint32_t now)
+{
+    /* (SVWARGTAIL, 2026-12-22) the last warg: his run takes him 30-50 u past the hero and back, and he was set down again every
+     * 3 s in the middle of it (R50H round 26: brought from 32-34 u six times in 20 s, never a bite, then the wave closed over
+     * him). A warg is fetched only from 90 u, no sooner than 10 s after the last time, and the last one has 45 s, not 25.
+     * TT_VS_OLDSVWARGTAIL=1: as before. Log tag [SVWARGTAIL] */
+    static int wt = -1; int wargs = 0;
+    int i, near = 0, far_i = -1; float far_d = 32.0f; uint32_t far_h = 0;   /* (past FIN3's farthest ring, 30 u: one set down is not fetched again) */
+    if (wt < 0) wt = !getenv("TT_VS_OLDSVWARGTAIL");
+    if (getenv("TT_VS_OLDA10WD") || !sv_on() || sv_over || vs_state != 0 || sv_wave <= 0 || sv44_play()) return;
+    if (a10wd_wave != sv_wave || a10wd_kills != sv_kills) {
+        a10wd_wave = sv_wave; a10wd_kills = sv_kills; a10wd_t = now | 1u; a10wd_move_t = a10wd_boss_t = 0; a10wd_moves = 0; return; }
+    if (sv_kills >= sv_need) {   /* (the boss alone is left) */
+        uint32_t e = sv_boss_e, h; float d; int who = 0;
+        a10wd_t = now | 1u;
+        if (!sv_boss_required || !e || !coop_va_ok(e, 0x530u) || !sv_standing(e)) { a10wd_boss_t = 0; return; }
+        h = sv_tail_hero(e, &d, &who);
+        if (!h || d <= 40.0f) { a10wd_boss_t = 0; return; }
+        if (!a10wd_boss_t) { a10wd_boss_t = now | 1u; return; }
+        if (now - a10wd_boss_t >= 30000u && a10wd_bring(e, sv_find(e), h, "boss", d, now)) a10wd_boss_t = 0;
+        return;
+    }
+    {   /* (SVTAILFAST) the wave's last 1-2 kills: the tail fetched from 20 s with no kill (not 40) and the wave closed at 60 s (not
+         * 120/180: an orc standing near a hero for a minute without a blow is one no one can see or reach -- a playtest, Amon Hen
+         * wave 1 at 8 of 9, the last orc unseen, then on another pathmap 35 u off: "the round ends and no other comes").
+         * TT_VS_OLDSVTAILFAST=1: as before. Log tag [A10WD] */
+    int tailfast = !getenv("TT_VS_OLDSVTAILFAST") && sv_need - sv_kills <= 2;
+    int t2w = !getenv("TT_VS_OLDSVTAIL2");   /* (SVTAIL2) the tail fetched from 14 s (was 20), the wave closed at 40 s (was 60), 90 s with none near (was 120) */
+    int svlast = tailfast && !getenv("TT_VS_OLDSVLAST") && sv_need - sv_kills <= 1;   /* (SVLAST, 2026-12-21) one orc left: fetched from
+        * 10 s, the wave closed at 25 s with no kill (jefes31: the player gave up on the last one at 38 s). TT_VS_OLDSVLAST=1: off */
+    if (now - a10wd_t < (svlast ? 10000u : tailfast ? (t2w ? 14000u : 20000u) : 40000u)) return;
+    for (i = 0; i < sv_nf && i < SV_MAXF; i++) {
+        uint32_t e = sv_f[i].e, h; float d; int who = 0;
+        if (!sv_standing(e) || e == sv_boss_e || coop_is_lurtz(e)) continue;
+        h = sv_tail_hero(e, &d, &who);
+        if (!h) continue;
+        if (d < 10.0f) near = 1;
+        if (wt && svwg_is(e)) { ++wargs; if (d < 90.0f || (a10wd_move_t && now - a10wd_move_t < 10000u)) continue; }   /* (SVWARGTAIL) */
+        if (d > far_d) { far_d = d; far_i = i; far_h = h; }
+    }
+    if (far_i >= 0 && a10wd_moves < 12 && (!a10wd_move_t || now - a10wd_move_t >= 3000u)) a10wd_bring(sv_f[far_i].e, far_i, far_h, "orc", far_d, now);
+    if (now - a10wd_t >= (svlast ? (wargs ? 45000u : 25000u) : tailfast ? (t2w ? 40000u + (wargs ? 20000u : 0u) : 60000u) : near || svrk_active() ? 180000u : (t2w ? 90000u : 120000u)) && sv_tail_hero(coop_first_char, NULL, NULL)) {   /* (a hero standing: not while all wait to rise) */
+        if (wargs) tt_dbg("[SVWARGTAIL] wave %d: %d wargs left, no kill for %u s\n", sv_wave, wargs, (now - a10wd_t) / 1000u);
+        if (svlast) tt_dbg("[SVLAST] wave %d: the last orc, no kill for %u s: wave closed\n", sv_wave, (now - a10wd_t) / 1000u);
+        tt_dbg("[A10WD] wave %d: no kill for %u s, kills %d of %d, %d brought, orc near %d tail %d: the wave's kills counted as done\n",
+            sv_wave, (now - a10wd_t) / 1000u, sv_kills, sv_need, a10wd_moves, near, tailfast);
+        sv_kills = sv_need; a10wd_kills = sv_kills;
+        sv_say_ev(tt_mode_text("THE LAST ONES FLEE", "LOS ULTIMOS HUYEN"), 1);
+    }
+    }   /* (SVTAILFAST) */
+}
+
 static void sv_frame(uint32_t now)   /* (vs_frame, the enemies placed) the wave: the slain back, revives, rewards, the line on screen */
 {
     sv12_lean_init();   /* (SV12A) */
+    if (sv_on()) { svseeds_tick(); svrohan_tick(); }   /* (SVSEEDS) extra wave sites, checked on the loaded level; (SVROHAN) its rows' log */
     int i, w; static unsigned diag48; int trace48=getenv("TT_VS_SV48DIAG") && diag48++<100u;
-    if (sv_on()) c6v_tick(now);   /* (C6V) */
+    if (sv_on()) { if (vs_strip_on()) vs_strip_level(now,0); else c6v_tick(now); }
     if(trace48)tt_dbg("[SV48] frame_enter t %u state %d over %d\n",now,vs_state,sv_over);
     if (sv_on() && !sv_over) sv_bench(now);   /* (B20) alone: P2 kept out, the countdown and the wave's end too */
     if (sv_on() && !sv_over) sv11b_watch(now);   /* (F11B) the boss on the clock */
@@ -8822,7 +11491,31 @@ static void sv_frame(uint32_t now)   /* (vs_frame, the enemies placed) the wave:
     if (sv_on() && !sv_over) sv11a_watch();   /* (F11A) who went down */
     if (sv_on() && !sv_over) sv11c_watch(now);   /* (F11C) the arrows loosed */
     if (sv_on() && !sv_over) sv11e_frame(now);   /* (F11E) the sweep */
+    if (sv_on() && !sv_over) g8_frame(now);   /* (G8C, G8R) */
+    if (sv_on() && !sv_over && vs_state == 1 && sv26_on() && !getenv("TT_VS_OLDSVSTAY")) {   /* (SVSTAY, 2026-12-20) jefes18: "each round you respawn in
+        * the same place": the hero was put back where the last wave ended (sv26_complete) after walking in the pause. Now the spot
+        * follows him in the pause, so the next wave starts where he stands. TT_VS_OLDSVSTAY=1: as before */
+        int k; for (k = 0; k < (sv_solo() ? 1 : 2); k++) { uint32_t h = k ? coop_p2 : coop_first_char;
+            if (coop_va_ok(h, 0x500u) && (int32_t)MEM32(h + 0x2FCu) > 0) sv26_xyz26(h, sv26_between26[k]); }
+    }
+    if (sv_on() && !sv_over && vs_state==1 && sv26_on()) {
+        sv26_enemy26 *s;
+        if (!getenv("TT_VS_OLDSVGHOSTKILL")) for (s=sv26_enemies26;s;s=s->next) {
+            if (s->state!=SV26_ACTIVE || !sv26_foe26(s->e) || s->name!=MEM32(s->e+0x18)) continue;
+            if ((int32_t)MEM32(s->e+0x2FC)<=0 || (MEM32(s->e+0x49C)&0x40u)) {
+                if (!s->pause_death) s->pause_death=now;
+            } else s->pause_death=0;
+        }
+        if (!getenv("TT_VS_OLDSVNOFULLHP") && getenv("TT_VS_SVNOFULLHP"))
+            for (w=0;w<(sv_solo()?1:2);++w) {
+                uint32_t h=w?coop_p2:coop_first_char;
+                sv19_hp[w]=coop_va_ok(h,0x500u) && !coop_down[w]?(int32_t)MEM32(h+0x2FCu):0;
+            }
+    }
+    if (sv_on() && !sv_over && vs_state == 1 && sv26_on() && svshop2_on()) sv30_frame();   /* (SVSHOP2) the shop in the pause between waves too
+         * (the quiet time to buy): it ran only while a wave was on */
     if (!sv_on() || vs_state != 0 || sv_over) return;
+    svvar_frame(now);   /* (SVVAR) periodic active roster summary */
     sv41_health();
     if (sv_rise_t) {
         sv_rise_menu(now);
@@ -8833,15 +11526,19 @@ static void sv_frame(uint32_t now)   /* (vs_frame, the enemies placed) the wave:
         if(trace48)tt_dbg("[SV48] tick_before t %u\n",now);
         sv26_tick(now);
         if(trace48)tt_dbg("[SV48] tick_after t %u\n",now);
-        sv_loot_frame(now); sv_hunt(now);
+        sv_loot_frame(now); sv50b_frame(now); svrole_frame(now); sv_hunt(now); svaim_frame(now); svdr_tick(now);   /* (SVDIRREACH) */
         sv30_frame();
+        sv_tail_frame(now);   /* (SVTAIL1) boss announced, far tail brought back, last resort */
+        sv_a10wd(now);   /* (A10WD) no kill for long: the tail brought, seen or not; then the wave closed */
         if (!getenv("TT_VS_SVNOPULL") && (!sv41_on("TT_VS_SVNOGAPS")
             || MEM32(0x1BB2A4u) == 3u)) sv_pull25(now);
         goto sv26_heroes26;
     }
     if (!sv_old24()) { sv_boss_frame(now); sv_loot_frame(now); }
+    sv_tail_frame(now);   /* (SVTAIL1) */
+    sv_a10wd(now);   /* (A10WD) */
     sv_event_frame25(now);
-    sv_spot_sample(now); sv_ev_frame(now); sv_hunt(now);
+    sv_spot_sample(now); sv_ev_frame(now); sv50b_frame(now); svrole_frame(now); sv_hunt(now); svaim_frame(now); svdr_tick(now);   /* (SVDIRREACH) */
     if (getenv("TT_VS_TRIGDUMP")) { static unsigned lv = ~0u; static uint32_t prof; uint32_t cm = MEM32(0x43B164u), a = coop_first_char;   /* (B24, research) the level's triggers and cameras */
         if (lv != coop_level_n) { uint32_t nd, tr, d = MEM32(0x8D2480u); int n = 0; lv = coop_level_n;
             tt_dbg("[TRIG] default camera %08X vt %08X name '%.32s' +E38 %08X, cm %08X profile %08X\n", d, d >= 0x10000u ? MEM32(d) : 0, d >= 0x10000u && MEM32(d + 0x18) >= 0x10000u && MEM32(d + 0x18) < 0x88000000u ? (const char *)XBOX_PTR(MEM32(d + 0x18)) : "?", d >= 0x10000u ? MEM32(d + 0xE38) : 0, cm, cm >= 0x10000u ? MEM32(cm + 0x18) : 0);
@@ -8863,7 +11560,7 @@ static void sv_frame(uint32_t now)   /* (vs_frame, the enemies placed) the wave:
         if (sv_patrol()) dl = 300u;   /* (B21: the patrol at once) */
         int cap = sv_cap();
         if (!(sv_batches25 > 0 && sv_event_enabled25(sv_event25)) && up < left && up < cap && now - sv_up_t >= 400u) for (i = 0; i < sv_nf; i++) { uint32_t e = sv_f[i].e; float p[3];
-            if (sv_fix25("TT_VS_SVNOVAR") && sv_variant_actor25(e)) continue;
+            if (sv_fix25("TT_VS_SVNOVAR") && sv_variant_actor25(e) && !svvar_native_approved(e)) continue;   /* (SVVAR) selected native types can recycle */
             if ((int32_t)MEM32(e + 0x2FC) > 0 && !(MEM32(e + 0x49C) & 0x40u) && !SV_GONE(e)) continue;
             if (!sv_f[i].dead_t) sv_f[i].dead_t = now | 1u;
             if (now - sv_f[i].dead_t < dl) continue;
@@ -8877,13 +11574,14 @@ static void sv_frame(uint32_t now)   /* (vs_frame, the enemies placed) the wave:
             if (!sv_old24() && (MEM32(e + 0x110) & 0x200000u)) {   /* (B24) back in his spawner's ready list: a revive there left a ghost; the spawner sends one out */
                 uint32_t sp = sv_owner(e), v = 0, got = sp ? tt_gcall(MEM32(MEM32(sp) + 0xC4u), sp, 1, &v) : 0; int j;
                 if (getenv("TT_VS_SVLOG")) tt_dbg("[SURV] enemy %08X in a spawner's pool: spawner %08X sends out %08X\n", e, sp, got);
-                if (got < 0x10000u || MEM32(got) != 0x1741C0u || !sv_is_foe(got) || (sv_fix25("TT_VS_SVNOVAR") && sv_variant_actor25(got))) { sv_f[i].dead_t = now | 1u; continue; }
+                if (got < 0x10000u || MEM32(got) != 0x1741C0u || !sv_is_foe(got) || (sv_fix25("TT_VS_SVNOVAR") && sv_variant_actor25(got) && !svvar_native_approved(got))) { sv_f[i].dead_t = now | 1u; continue; }   /* (SVVAR) same identity check */
                 if (got != e) { int32_t h0 = sv_f[i].hp0; j = sv_find(got);
                     if (j >= 0) { sv_f[j].e = e; sv_f[i].hp0 = sv_f[j].hp0; sv_f[j].hp0 = h0; sv_f[j].dead_t = now | 1u; sv_f[j].far_t = 0; }
                     sv_f[i].e = e = got; }
             }
             sv_f[i].elite = sv_mod == SVM_CAPTAINS || (sv_wave >= 3 && (int)(sv_rand() % 100u) < (sv_mod == SVM_HUNT ? 30 : (2 * sv_wave < 20 ? 2 * sv_wave : 20)));
             sv_put(e, p);
+            svvar_life(e, 1);   /* (SVVAR) legacy riser: new life and new class */
             { int32_t h = sv_hp_for(i); MEM32(e + 0x300) = (uint32_t)h; tt_foe_revive(e, h); }
             if (!sv_old24() && !(MEM32(e + 0x110) & 0x1000u)) { uint32_t a1 = 1; extern int tt_nspawners;   /* (B24) the body's end deactivated him (+0x110 0x9000 off): @Activate (vtable +0x30, 1), as a spawner's send-out does */
                 tt_gcall(MEM32(MEM32(e) + 0x30u), e, 1, &a1);
@@ -8894,6 +11592,7 @@ static void sv_frame(uint32_t now)   /* (vs_frame, the enemies placed) the wave:
             if (!sv_old20()) { MEM8(e + 0x3B8) = 0; MEM32(e + 0x110) |= getenv("TT_VS_SVWAKE") ? (uint32_t)strtoul(getenv("TT_VS_SVWAKE"), NULL, 16) : 0x9000u; }   /* (B20) not back to the spawner's pool, awake */
             if (!sv_old24()) sv_f[i].last_hp = (int32_t)MEM32(e + 0x2FC);
             sv_f[i].dead_t = 0; sv_f[i].far_t = 0; sv_up_t = now;
+            svvar_admitted(e);   /* (SVVAR) real legacy re-admission */
             if (!sv_old25()) { float dot; int hidden = sv_hidden25(p, &dot); sv_chase25[i].e = 0;
                 tt_dbg("[SURV] riser behind e %08X t %u distance %.1f minimum %.1f dot %.3f hidden %d\n", e, now, sv_distance25(p), sv_mod == SVM_AMBUSH ? 18.0f : 22.0f, dot, hidden);
             }
@@ -8913,7 +11612,7 @@ static void sv_frame(uint32_t now)   /* (vs_frame, the enemies placed) the wave:
         sv_far_ok = sv_old20() || (nn < sv_cap() && now - sv_far_t >= (sv_old23() ? 1500u : 900u)); }
     for (i = 0; i < sv_nf; i++) { uint32_t e = sv_f[i].e; float d = 1e9f, p[3];   /* one standing far off (45+) for 12 s: nearer */
         if ((int32_t)MEM32(e + 0x2FC) <= 0 || (MEM32(e + 0x49C) & 0x40u) || SV_GONE(e)) { sv_f[i].far_t = 0; continue; }
-        if (now < sv_wrath_until && (int32_t)MEM32(e + 0x2FC) > 1) MEM32(e + 0x2FC) = 1u;   /* (WRATH) */
+        if (now < sv_wrath_until && (int32_t)MEM32(e + 0x2FC) > 1 && (e != sv_boss_e || getenv("TT_VS_OLDSVWRATHBOSS"))) MEM32(e + 0x2FC) = 1u;   /* (WRATH; SVWRATHBOSS jf4l: not the boss, it left him at 1 health) */
         if (!sv_old25()) { sv_f[i].far_t = 0; continue; }   /* B25 fetched above; keep WRATH in this shared loop */
         for (w = 0; w < 2; w++) { uint32_t h = w ? coop_p2 : coop_first_char; float dx = MEMF(e + 0xF0) - MEMF(h + 0xF0), dy = MEMF(e + 0xF4) - MEMF(h + 0xF4); if (!coop_down[w] && dx * dx + dy * dy < d) d = dx * dx + dy * dy; }
         if (d < sv_far_d() * sv_far_d()) { sv_f[i].far_t = 0; continue; }
@@ -9018,10 +11717,30 @@ static void sv_round_end(uint32_t now, char *t, size_t n)   /* (vs_frame, state 
     }
     if (!getenv("TT_VS_OLDF4K") && !sv44_play() && !sv_boss_required && sv_kills < sv_need - 3) {   /* (F4K) the round's slow tail */
         uint32_t cap = getenv("TT_VS_F4KCAP") ? (uint32_t)atoi(getenv("TT_VS_F4KCAP")) * 1000u : 80000u;
+        /* (SVLONG, J38 2026-12-21) the cap cut nearly every round of the bots' games, wave 13 from 50 kills to 12 at
+         * 160 s with orcs still falling, and "QUEDAN" fell from 22 to 3 at once. Now it grows with the kills wanted (40 s + 4.5 s
+         * each), waits while a kill is under 25 s old (up to twice the cap, 6 minutes at most), and takes the wave down one by one,
+         * 1.2 s each, to the last three. TT_VS_OLDSVLONG=1: as before. Log [SVLONG] */
+        static int lg_on = -1, lg_w = -1, lg_k = -1, lg_said; static uint32_t lg_kt, lg_dt, lg_r;
+        if (lg_on < 0) { lg_on = !getenv("TT_VS_OLDSVLONG"); tt_dbg("[SVLONG] %s\n", lg_on ? "on" : "off (TT_VS_OLDSVLONG)"); }
+        if (lg_on) {
+            uint32_t age = now - vs_round_t0, top;
+            if (lg_w != sv_wave || lg_r != vs_round_t0) { lg_w = sv_wave; lg_r = vs_round_t0; lg_k = sv_kills; lg_kt = lg_dt = now; lg_said = 0; }
+            if (lg_k != sv_kills) { lg_k = sv_kills; lg_kt = now; }
+            if (!getenv("TT_VS_F4KCAP") && !lg_said) cap = 40000u + 4500u * (uint32_t)sv_need;
+            if (lg_said) cap = 0u;   /* once it has begun it goes on: sv_need itself is falling */
+            top = cap * 2u > 360000u ? 360000u : cap * 2u; if (top < cap) top = cap;
+            if (age >= cap && (now - lg_kt >= 25000u || (!lg_said && age >= top)) && now - lg_dt >= 1200u) {
+                if (!lg_said) { lg_said = 1; tt_dbg("[SVLONG] t %u wave %d at %u s, last kill %u s ago: need %d comes down one by one (kills %d)\n",
+                    now, sv_wave, age / 1000u, (now - lg_kt) / 1000u, sv_need, sv_kills); }
+                lg_dt = now; --sv_need;
+            }
+        } else {
         if (sv_wave > 5) cap *= 2u;
         if (now - vs_round_t0 >= cap) {
             tt_dbg("[F4K] wave %d at %u s: need %d -> %d (kills %d)\n", sv_wave, (now - vs_round_t0) / 1000u, sv_need, sv_kills + 3, sv_kills);
             sv_need = sv_kills + 3;
+        }
         }
     }
     if (sv_kills >= sv_need && (sv_old24() || !sv_boss_required) && !sv_hold_active25()
@@ -9029,6 +11748,7 @@ static void sv_round_end(uint32_t now, char *t, size_t n)   /* (vs_frame, state 
         if (!sv_old24()) sv_loot_clear();
         int previous_zone = sv26_open26;
         if (sv26_on()) sv26_complete();
+        if (!getenv("TT_VS_OLDSVGHOSTKILL")) sv19_pause_start=now;
         vs_state = 1; vs_t = now; tt_vs_st[0].rounds++; tt_vs_st[1].rounds++;
         sv_sfx25(2);
         snprintf(t, n, "WAVE %d CLEARED", sv_wave);
@@ -9037,7 +11757,8 @@ static void sv_round_end(uint32_t now, char *t, size_t n)   /* (vs_frame, state 
         sv41_clear(t, n);
         if (sv26_on() && sv26_open26 > previous_zone)
             snprintf(t, n, tt_mode_text("WAVE CLEARED | ZONE %d OPEN", "OLEADA SUPERADA | ZONA %d ABIERTA"), sv26_open26);   /* (F10P) */
-        if (sv41_on("TT_VS_SVNOWARN")) { vs_say_big(t, 4000u); sv_msg_until = now + 4000u; }
+        if (sv50r_on() && sv_wave == 50) snprintf(t, n, "%s", tt_mode_text("50 WAVES: VICTORY! THE EYE STILL LOOKS FOR YOU", "50 OLEADAS: VICTORIA! PERO EL OJO TE BUSCA"));   /* (SV50EYE) and it goes on */
+        if (sv41_on("TT_VS_SVNOWARN")) { uint32_t ms = sv50r_on() && sv_wave == 50 ? 9000u : 4000u; vs_say_big(t, ms); sv_msg_until = now + ms; }
         { extern void tt_vs_play_mode_wav(const char *name, float vol); tt_vs_play_mode_wav("round_win.wav", 1.0f); }
         tt_dbg("[SURV] wave %d cleared in %u s (kills P1 %d P2 %d)\n", sv_wave, (now - vs_round_t0) / 1000u, sv_pk[0], sv_pk[1]);
         sv9b_wave_done(now);   /* (F9B) */
@@ -9053,7 +11774,8 @@ static void sv_round_end(uint32_t now, char *t, size_t n)   /* (vs_frame, state 
 static uint32_t sv_f4i_gap(void)   /* (F4I) the pause between rounds; 0: the old one */
 {
     if (!sv_on() || getenv("TT_VS_OLDF4I") || sv44_play()) return 0u;
-    return getenv("TT_VS_F4IGAP") ? (uint32_t)atoi(getenv("TT_VS_F4IGAP")) : 8000u;
+    if (getenv("TT_VS_F4IGAP")) return (uint32_t)atoi(getenv("TT_VS_F4IGAP"));
+    return sv50r_gap() ? sv50r_gap() : 8000u;   /* (SV50GAP) */
 }
 static const char *sv8i(const char *en, const char *es)   /* (F8I) the panel in the game's language */
 {
@@ -9133,7 +11855,7 @@ static int sv_results(int *n, uint32_t tmpl)   /* (vs_results_hud) Survival's ow
     vs_res_line(n, tmpl, 110, 330, 420, t, 0xFF40E0FFu);
     if (!getenv("TT_VS_OLDF10X")) {   /* (F10X) the grade */
         char g = sv10x_grade();
-        snprintf(t, sizeof t, sv8i("REACHED WAVE %d (%d/%d)   RATING %c", "OLEADA %d ALCANZADA (%d/%d)  VALORACION %c"), sv_wave, sv_kills, sv_need, g);
+        snprintf(t, sizeof t, sv8i("REACHED WAVE %d (%d/%d)   RATING %c", "OLEADA %d ALCANZADA (%d/%d)  NOTA %c"), sv_wave, sv_kills, sv_need, g);
         vs_res_line(n, tmpl, 110, 352, 420, t, g == 'S' ? 0xFF40C0FFu : g == 'A' ? 0xFF40FF80u : g == 'B' ? 0xFFFFFFFFu : g == 'C' ? 0xFFC8E0E8u : 0xFF909090u);
     } else {
     snprintf(t, sizeof t, sv8i("REACHED WAVE %d (%d OF %d KILLS)", "OLEADA %d ALCANZADA (%d DE %d BAJAS)"), sv_wave, sv_kills, sv_need);
@@ -9177,7 +11899,7 @@ static int sv_results(int *n, uint32_t tmpl)   /* (vs_results_hud) Survival's ow
         } else if (y9 && w9 == n9 + h9 + m9 + x9) {   /* (F10Y) */
             unsigned sec = sv10y_secs(), wv = (unsigned)(sv_wave - 1 - sv_base > 0 ? sv_wave - 1 - sv_base : 1), pw = sec / wv;
             int kills = sv_pk[0] + (sv_solo() ? 0 : sv_pk[1]);
-            snprintf(t, sizeof t, sv8i("TIME %u:%02u  PER WAVE %u:%02u  KILLS/MIN %d", "TIEMPO %u:%02u  POR OLEADA %u:%02u  BAJAS/MIN %d"),
+            snprintf(t, sizeof t, sv8i("TIME %u:%02u  PER WAVE %u:%02u  KILLS/MIN %d", "TIEMPO %u:%02u  OLEADA %u:%02u  BAJAS/MIN %d"),
                 sec / 60u, sec % 60u, pw / 60u, pw % 60u, sec >= 60u ? (int)((unsigned)kills * 60u / sec) : kills);
             vs_res_line(n, tmpl, 110, 404, 420, t, 0xFFFFFFFFu);
         } else if (z9 && w9 == n9 + h9 + m9 + x9 + y9) {   /* (F11A) */
@@ -9233,3 +11955,4 @@ static int sv_results(int *n, uint32_t tmpl)   /* (vs_results_hud) Survival's ow
     return 1;
 }
 int tt_vs_surv_kills(int w) { return sv_pk[w & 1]; }
+#include "versus_svvar.inc"   /* (SVVAR) native mix */

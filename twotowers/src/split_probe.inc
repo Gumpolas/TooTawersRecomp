@@ -240,6 +240,7 @@ static void split_end(void)
     split_pb_rect(0, 0, 0, 0);
     if (cm >= 0x10000u) { split_cam_restore(cm); split_view_rebuild(); }
     split_pending = 0;
+    a9dr_view = -1;   /* (A9DR) split frame fully wrapped up (its last view's deferred objects pass included): back to the shared bucket */
 }
 /* (tests, TT_SPLIT_DBG&16) the frame pushbuffer's begin, end and run, with the write pointer */
 extern void sub_0011AFC0_gen(void);
@@ -401,6 +402,7 @@ static void split_frame(int n, uint32_t sp, uint32_t ra, uint32_t arg, uint32_t 
         split_heading_step(n, fx * fx + fy * fy > 0.01f ? atan2f(fy, fx) : 1.5707963f);
     }
     for (v = 0; v < nv; v++) {
+        a9dr_view = v;   /* (A9DR) this view's world/objects pass, for sub_00052090/sub_00052230/sub_00051B20's per-view counters */
         if (v < n && !(split_dbg & 4)) split_cam_player(cm, v); else split_cam_restore(cm);
         if (!(split_dbg & 8)) split_persp_near(n == 2 ? (split_layout == 1 ? 2.0f : 0.5f) : 1.0f, v < n && !(split_dbg & 4) ? split_near_for(v) : 0.0f);   /* (PD4) */
         split_view_rebuild();

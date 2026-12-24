@@ -89,7 +89,7 @@ static void sv9_draw(uint32_t tmpl)
     xbox_PresentMap(pm); kk = pm[4] > 1.0f ? pm[4] : 1.0f;
     for (i = 0; i < sv9_nd && n < 10; i++) {
         float fx, fy, hx, hy, dx = sv9_drop[i].p[0] - MEMF(p1 + 0xF0), dy = sv9_drop[i].p[1] - MEMF(p1 + 0xF4);
-        uint32_t age = now - sv9_drop[i].t, el;
+        uint32_t age = (int32_t)(now - sv9_drop[i].t) < 0 ? 0u : now - sv9_drop[i].t, el;   /* (DROPLIFE) */
         if (dx * dx + dy * dy > 50.0f * 50.0f) continue;
         if (age >= SV9_LIFE - 6000u && ((now / 200u) & 1u)) continue;   /* (about to go) */
         if (!coop_project(sv9_drop[i].p[0], sv9_drop[i].p[1], sv9_drop[i].p[2] + 1.5f, &fx, &fy)) continue;
@@ -207,6 +207,7 @@ static void sv32_draw(uint32_t tmpl)
         sv32_box(el + 0xDCu, box, x + 2, y + 2, width, 3,
             !f8c || ratio > 0.5f ? 0xFF40FF80u : ratio > 0.25f ? F8J_COL(0xFF40D0FFu) : F8J_COL(0xFF4040FFu));   /* (F8C) green, yellow, red (F8J: ABGR) */
         sv9f_label(e, x, y, n, tmpl);   /* (F9F) the elite's trait */
+        svcl_label(e, x, y, n, tmpl);   /* (SVCLASS) the orc's class */
         n++;
     }
     }

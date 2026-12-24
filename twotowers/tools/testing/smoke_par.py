@@ -80,6 +80,7 @@ while queue or live:
     while queue and free:
         case, d = queue.pop(0), free.pop(0)
         env_add, secs = CASES[case]
+        secs = min(secs, int(os.environ.get("SMOKE_SECS", secs)))   # (RESTO) cap the case length, e.g. for WALKDUMP
         out = OUT / ("%s_%s" % (prefix, case))
         out.mkdir(parents=True, exist_ok=True)
         env = {k: v for k, v in os.environ.items() if not k.startswith("TT_")}

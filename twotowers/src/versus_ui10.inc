@@ -107,7 +107,7 @@ static int vs10_banner(uint32_t e, const char *vb)
     coop_el_copy(e, 0x4A3D80u + 14u * 0xDCu); MEM8(e + 0x24) = 1;
     {   /* (the big letters start 25 to the right of the box and do not centre: ~19.2 a letter, measured on "TEAM 2 WINS ROUND 1") */
         int x = 320 - (int)(19.2f * (float)n * 0.5f) - 25; if (x < 0) x = 0;
-        MEM32(e + 8) = (uint32_t)x; MEM32(e + 0xC) = 150; MEM32(e + 0x10) = 600; MEM32(e + 0x14) = 60; MEM32(e + 0x20) = vs_text_col; }
+        MEM32(e + 8) = (uint32_t)x; MEM32(e + 0xC) = vs10_low ? 352 : 150; MEM32(e + 0x10) = 600;   /* (BANLOW) */ MEM32(e + 0x14) = 60; MEM32(e + 0x20) = vs_text_col; }
     coop_el_text(e, h);
     if (!el2) el2 = xbox_ContiguousAlloc(0xDC, 16u);
     if (el2 && s && *s) {
@@ -122,9 +122,9 @@ static int vs10_banner(uint32_t e, const char *vb)
         }
         w[o] = 0; s = w;
         coop_el_copy(el2, COOP_P1SWORD + 26u * 0xDCu);
-        MEM32(el2 + 8) = 120; MEM32(el2 + 0xC) = 214; MEM32(el2 + 0x10) = 400; MEM32(el2 + 0x14) = 30; MEM32(el2 + 0x20) = 0xFFF0F0F0u;
+        MEM32(el2 + 8) = 120; MEM32(el2 + 0xC) = vs10_low ? 408 : 214; MEM32(el2 + 0x10) = 400; MEM32(el2 + 0x14) = 30; MEM32(el2 + 0x20) = 0xFFF0F0F0u;
         coop_el_text(el2, s); MEM8(el2 + 0x24) = 1; coop_el_draw(el2); }
-    xbox_hud_excl[0] = 10.0f; xbox_hud_excl[1] = 630.0f; xbox_hud_excl[2] = 240.0f + (140.0f - 240.0f) * 0.93f; xbox_hud_excl[3] = 240.0f + (252.0f - 240.0f) * 0.93f;
+    xbox_hud_excl[0] = 10.0f; xbox_hud_excl[1] = 630.0f; xbox_hud_excl[2] = 240.0f + ((vs10_low ? 342.0f : 140.0f) - 240.0f) * 0.93f; xbox_hud_excl[3] = 240.0f + ((vs10_low ? 452.0f : 252.0f) - 240.0f) * 0.93f;
     xbox_hud_excl[4] = 1.0f;   /* (both lines kept in the middle in widescreen) */
     return 1;
 }

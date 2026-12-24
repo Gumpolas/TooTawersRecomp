@@ -55,7 +55,7 @@ extern uint32_t tt_gcall(uint32_t va, uint32_t thisptr, int n, const uint32_t *a
 #define ITEM_COOP   4
 #define ITEM_VS     5   /* (1.9.7) Versus, under Co-op: Exit moves down to item 6 */
 /* (B22) Survival, its own mode under Versus: Exit moves down to item 7. TT_VS_OLD22=1 (or OLD21/OLD20, OLD19): not there */
-/* (2.0.4) Survival and Conquest taken out of the release (too much to keep working on every map): the column and the modes only with TT_VS_NEWMODES=1 */
+/* (2.0.4) Survival and Conquest taken out of the release (too much to keep working on every map): since then finished and back in: TT_VS_NEWMODES=0 takes them out */
 static int mm_sv_on(void) { const char *e; extern int tt_newmodes_on(void); return tt_newmodes_on() && !getenv("TT_VS_OLD19") && !((e = getenv("TT_VS_OLD22")) && atoi(e) == 1) && !((e = getenv("TT_VS_OLD21")) && atoi(e) == 1) && !((e = getenv("TT_VS_OLD20")) && atoi(e) == 1); }
 /* (B28) Conquest, its own mode under Survival. TT_VS_OLD28=1: not there */
 static int mm_cq_on(void) { const char *e = getenv("TT_VS_OLD28"); return mm_sv_on() && !(e && atoi(e) == 1); }
@@ -3161,9 +3161,43 @@ done:
 /* (2.0.1) co-op: Start in a level's own scene (play, no HUD, not paused) goes nowhere -- it paused under the scene, the camera
  * went its way, and the scene's picture was gone with its sound still playing (a playtest: Enter at the Gates of Moria's opening).
  * Back still skips a scene, as the game has it. TT_SCENESTART: as before */
+/* (jefes22 SVSHOP2) Survival's shop open: player 1's presses go to the shop, not to his hero (X bought and swung, B closed and
+ * rolled, the stick moved the row and the hero). The shop reads them raw (tt_svshop_raw); the game gets Start and the camera
+ * stick only, while the shop keeps asking (tt_svshop_eat, renewed each frame: it lapses on its own). TT_VS_OLDSVSHOP2: as before */
+static volatile DWORD s_svshop_until; static volatile unsigned long s_svshop_port = 0xFFFFFFFFul; static XState s_svshop_raw[4]; static DWORD s_svshop_raw_t[4];
+void tt_svshop_eat(uint32_t port, uint32_t ms) { s_svshop_port = port; s_svshop_until = (GetTickCount() + ms) | 1u; }
+int tt_svshop_raw(uint32_t port, void *out, unsigned n)
+{
+    /* (SVSHOPRAW, jefes42) the stamp is `tick | 1`: on an even tick it was 1 ms ahead, the unsigned age huge and the read refused, so the shop saw the
+     * held-back pad (nothing pressed) and one tick later the same press again: BACK opened and closed the shop, one A bought twice */
+    static int old_ = -1; DWORD age_;
+    if (old_ < 0) old_ = getenv("TT_VS_OLDSVSHOPRAW") != NULL;
+    if (port >= 4 || !s_svshop_raw_t[port] || n > sizeof(XState)) return 0;
+    age_ = GetTickCount() - s_svshop_raw_t[port];
+    if (age_ > 200u && (old_ || (int32_t)age_ > 0)) return 0;
+    memcpy(out, &s_svshop_raw[port], n); return 1;
+}
+static void svshop_filter(unsigned long port, XState *st)
+{
+    if (port >= 4) return;
+    s_svshop_raw[port] = *st; s_svshop_raw_t[port] = GetTickCount() | 1u;
+    if (s_svshop_until && port == s_svshop_port && (int32_t)(s_svshop_until - GetTickCount()) > 0) {
+        uint16_t keep = st->Gamepad.wButtons & PAD_START; int16_t rx = st->Gamepad.sThumbRX, ry = st->Gamepad.sThumbRY;
+        memset(&st->Gamepad, 0, sizeof st->Gamepad);
+        st->Gamepad.wButtons = keep; st->Gamepad.sThumbRX = rx; st->Gamepad.sThumbRY = ry;
+    }
+}
 static void pad_filter_all(unsigned long port, XState *st)
 {
     pad_filter(port, st);
+    if (port == 0 && getenv("TT_TESTBACKTAPS")) {   /* (test, jefes42) every 6 s BACK tapped twice, 30, 80 or 150 ms apart, then an A held 300 ms, then B: the shop opens once, buys once, closes once */
+        static DWORD t1; static int lk = -1; DWORD d, k, gap, w0 = (DWORD)atoi(getenv("TT_TESTBACKTAPS")); if (!t1) t1 = GetTickCount(); d = GetTickCount() - t1;
+        if (d > w0) { d -= w0; k = d / 6000u; d %= 6000u; gap = k % 3u == 0 ? 30u : k % 3u == 1 ? 80u : 150u;
+            if ((int)k != lk) { lk = (int)k; tt_dbg("[SVSHOP4] test %d: BACK twice, %u ms apart\n", lk, gap); }
+            st->Gamepad.wButtons &= (WORD)~PAD_BACK; st->Gamepad.bAnalogButtons[0] = st->Gamepad.bAnalogButtons[1] = 0;
+            if (d < 100u || (d >= 100u + gap && d < 200u + gap)) st->Gamepad.wButtons |= PAD_BACK;
+            if (d >= 1500u && d < 1800u) st->Gamepad.bAnalogButtons[0] = 255;
+            if (d >= 3000u && d < 3200u) st->Gamepad.bAnalogButtons[1] = 255; } }
     if (port == 0 && getenv("TT_TESTBACKAT")) { static DWORD t0; if (!t0) t0 = GetTickCount(); { DWORD d = GetTickCount() - t0, a = (DWORD)atoi(getenv("TT_TESTBACKAT")); if ((d > a && d < a + 300u) || (d > a + 3000u && d < a + 3300u) || (d > a + 6000u && d < a + 6300u)) st->Gamepad.wButtons |= PAD_BACK; } }   /* (test) Back pressed three times */
     if (port < 4 && (st->Gamepad.wButtons & PAD_BACK) && !getenv("TT_SCENEBACKSKIP")) {   /* (2.0.1) no cutscene skipping: Back (Tab) skipped a level's cutscene, a playtest */
         extern int tt_cine_active(void);
@@ -3176,6 +3210,7 @@ static void pad_filter_all(unsigned long port, XState *st)
             static DWORD lt; st->Gamepad.wButtons &= (WORD)~(PAD_START | (getenv("TT_SCENEBACK") ? 0 : PAD_BACK));
             if (GetTickCount() - lt > 2000u) { lt = GetTickCount(); tt_dbg("[COOP] Start in a scene: held back (port %lu)\n", port); } }
     }
+    svshop_filter(port, st);   /* (jefes22 SVSHOP2) */
 }
 
 /* once a frame (twotowers_manual.c: the game's wait for the next frame) */
