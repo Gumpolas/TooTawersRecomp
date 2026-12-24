@@ -1,5 +1,6 @@
 /* testing: the processor watches one word of the game's memory (a debug register) and logs who writes a coordinate there. Only armed
- * by TT_SV50_HWATCH (versus_sv50.inc); nothing runs without it. */
+ * by TT_SV50_HWATCH (versus_sv50.inc); nothing runs without it. Windows on x86-64 only: elsewhere it does nothing. */
+#if defined(_WIN32) && defined(__x86_64__)
 #include <windows.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -37,3 +38,7 @@ void tt_hwatch(void *at, uint32_t *sp, uint32_t *(*ptr)(uint32_t))
     h = CreateThread(NULL, 0, hw_set, NULL, 0, NULL); if (h) { WaitForSingleObject(h, 2000); CloseHandle(h); }
 }
 void tt_hwatch_jump(void *at, uint32_t *sp, uint32_t *(*ptr)(uint32_t)) { if (hw_at) return; hw_jump = 1; hw_last = *(float *)at; tt_hwatch(at, sp, ptr); }
+#else
+void tt_hwatch(void *at, uint32_t *sp, uint32_t *(*ptr)(uint32_t)) { (void)at; (void)sp; (void)ptr; }
+void tt_hwatch_jump(void *at, uint32_t *sp, uint32_t *(*ptr)(uint32_t)) { (void)at; (void)sp; (void)ptr; }
+#endif

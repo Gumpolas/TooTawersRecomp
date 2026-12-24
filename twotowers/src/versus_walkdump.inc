@@ -5,8 +5,8 @@
  * two rays), ANCHOR (CQ bases and flags, players, SV seeds), WRITE (walkdump_<level>_<mode>_<epoch>_<capture>.tsv.part, then .tsv).
  * Three reachabilities: strict (a shared open pathmap), ext (+ seams between two pathmaps that overlap there), geo (rays only).
  * Height joins, sight lines and a grid are approximations: a native link needs an actor's walk to confirm it. */
-extern void *fopen(const char *, const char *); extern int fclose(void *); extern size_t fwrite(const void *, size_t, size_t, void *);
-extern int vsnprintf(char *, size_t, const char *, __builtin_va_list); extern int remove(const char *); extern int rename(const char *, const char *);
+TT_LIBC(void *fopen(const char *, const char *)) TT_LIBC(int fclose(void *)) TT_LIBC(size_t fwrite(const void *, size_t, size_t, void *))
+TT_LIBC(int vsnprintf(char *, size_t, const char *, __builtin_va_list)) TT_LIBC(int remove(const char *)) TT_LIBC(int rename(const char *, const char *))
 typedef struct { float x0, x1, y0, y1, z0, z1; } wd_box_t;
 static const wd_box_t wd_boxes[12] = {
     [4]  = { -61, 704, -545, 121, -81, 45 },
@@ -100,7 +100,7 @@ static int wd_new_job(unsigned li, uint32_t now)
     wd.nx = (int)floorf((wd.b.x1 - wd.b.x0) / wd.step) + 1; wd.ny = (int)floorf((wd.b.y1 - wd.b.y0) / wd.step) + 1;
     wd.ncol = (long)wd.nx * wd.ny; wd.cur = 0; wd.wrow = 0;
     wd.hits = wd.nohit = wd.overcol = wd.floors = wd.seams = wd.rays = 0; wd.links[0] = wd.links[1] = wd.links[2] = 0;
-    wd.fnv = 2166136261u; wd.captures++; wd.epoch = (uint32_t)_time64(0); wd.paused = 0;
+    wd.fnv = 2166136261u; wd.captures++; wd.epoch = (uint32_t)GetTickCount(); wd.paused = 0;
     wd.cfirst = (int *)malloc(sizeof(int) * (size_t)wd.ncol); wd.cn = (uint8_t *)calloc((size_t)wd.ncol, 1);
     wd.cap = wd.ncol + wd.ncol / 2; wd.s = (wd_site *)malloc(sizeof(wd_site) * (size_t)wd.cap);
     if (!wd.cfirst || !wd.cn || !wd.s) { wd_abort("alloc"); return 0; }

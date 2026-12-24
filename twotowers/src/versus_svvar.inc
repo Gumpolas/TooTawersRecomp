@@ -523,8 +523,8 @@ static void svvar_wr32(unsigned char *p, uint32_t v)
 }
 static unsigned char *svvar_read_host(const char *path, size_t *len)
 {
-    extern void *fopen(const char *,const char *); extern int fclose(void *), fseek(void *,long,int);
-    extern long ftell(void *); extern size_t fread(void *,size_t,size_t,void *);
+    TT_LIBC(void *fopen(const char *,const char *)) TT_LIBC(int fclose(void *)) TT_LIBC(int fseek(void *,long,int))
+    TT_LIBC(long ftell(void *)) TT_LIBC(size_t fread(void *,size_t,size_t,void *))
     void *f=fopen(path,"rb"); long n; unsigned char *data=NULL;
     if (!f) return NULL;
     if (!fseek(f,0,2) && (n=ftell(f)) > 8 && n <= 256*1024*1024 && !fseek(f,0,0)) {
@@ -601,8 +601,8 @@ static uint32_t svvar_archive_placement(const SvvarArchive *a,const char *name)
 static int svvar_cache_file(const char *base,const unsigned char *data,size_t len,char out[900])
 {
     extern int tt_c6v_file(const char *,char *,size_t);
-    extern void *fopen(const char *,const char *); extern int fclose(void *), remove(const char *);
-    extern size_t fwrite(const void *,size_t,size_t,void *);
+    TT_LIBC(void *fopen(const char *,const char *)) TT_LIBC(int fclose(void *)) TT_LIBC(int remove(const char *))
+    TT_LIBC(size_t fwrite(const void *,size_t,size_t,void *))
     uint64_t hash=UINT64_C(14695981039346656037); size_t i,oldlen=0; char rel[100];
     unsigned char *old; void *f; int ok;
     for(i=0;i<len;++i) { hash^=data[i]; hash*=UINT64_C(1099511628211); }

@@ -10,10 +10,15 @@
  *   bit 12: u8 ports, 36 bytes each (raw pad, the pad the game saw); bit 13: u8 n, n camera counts; bit 14: u32 hash. */
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wbuiltin-requires-header"
-extern void *fopen(const char *, const char *); extern int fclose(void *), fflush(void *);
-extern size_t fread(void *, size_t, size_t, void *), fwrite(const void *, size_t, size_t, void *);
+TT_LIBC(void *fopen(const char *, const char *)) TT_LIBC(int fclose(void *)) TT_LIBC(int fflush(void *))
+TT_LIBC(size_t fread(void *, size_t, size_t, void *)) TT_LIBC(size_t fwrite(const void *, size_t, size_t, void *))
 #pragma clang diagnostic pop
 
+#if defined(_WIN32)
+#define TAS_SEP "\\"
+#else
+#define TAS_SEP "/"
+#endif
 #define TAS_KEEP 8
 #define TAS_CLK 0x4B8B94u   /* 12 words: total ms, dt ms, total s, dt s; the same again (never paused); the base ones */
 #define TAS_MENUMAX 64
@@ -86,7 +91,7 @@ static void tas_dir(char *out, size_t n)
     extern __declspec(dllimport) tt_dword __stdcall GetModuleFileNameA(void *, char *, tt_dword); extern __declspec(dllimport) int __stdcall CreateDirectoryA(const char *, void *);
     const char *e = getenv("TT_TAS_DIR"); char *s;
     if (e && *e) snprintf(out, n, "%s", e);
-    else { char p[512]; tt_dword c = GetModuleFileNameA(NULL, p, sizeof p); if (!c || c >= sizeof p) p[0] = 0; s = strrchr(p, '\\'); if (s) *s = 0; snprintf(out, n, "%s\\partidas", p[0] ? p : "."); }
+    else { char p[512]; tt_dword c = GetModuleFileNameA(NULL, p, sizeof p); if (!c || c >= sizeof p) p[0] = 0; s = strrchr(p, TAS_SEP[0]); if (s) *s = 0; snprintf(out, n, "%s" TAS_SEP "partidas", p[0] ? p : "."); }
     CreateDirectoryA(out, NULL);
 }
 static int tas_add(char *b, int at, int max, const char *s) { int n = (int)strlen(s); if (at + n >= max) return at; memcpy(b + at, s, (size_t)n); b[at + n] = 0; return at + n; }
@@ -94,10 +99,12 @@ static int tas_open(void)
 {
     static char h[98304]; char dir[512], path[600], line[1200], l[32]; int n = 0, i, k, slot = 1; uint32_t low = 0xFFFFFFFFu, high = 0; void *f;
     extern __declspec(dllimport) void __stdcall GetLocalTime(uint16_t *); uint16_t t[8];
+#if defined(_WIN32)
     extern __declspec(dllimport) char *__stdcall GetEnvironmentStringsA(void); extern __declspec(dllimport) int __stdcall FreeEnvironmentStringsA(char *);
+#endif
     tas_dir(dir, sizeof dir);
     for (i = 1; i <= TAS_KEEP; i++) {   /* the oldest one's place, an empty one before */
-        uint32_t s = 0; snprintf(path, sizeof path, "%s\\partida_%d.tas", dir, i); memset(l, 0, sizeof l);
+        uint32_t s = 0; snprintf(path, sizeof path, "%s" TAS_SEP "partida_%d.tas", dir, i); memset(l, 0, sizeof l);
         f = fopen(path, "rb"); if (f) { if (fread(l, 1, 31, f) == 31u && !strncmp(l, "TTAS1 seq=", 10)) s = (uint32_t)strtoul(l + 10, NULL, 10); fclose(f); }
         if (s < low) { low = s; slot = i; } if (s > high) high = s;
     }
@@ -109,11 +116,15 @@ static int tas_open(void)
     n = tas_add(h, n, (int)sizeof h, line);
     for (k = 0; k < tas_menu_n; k++) { snprintf(line, sizeof line, "%s%d", k ? " " : "", (int)tas_menu_w[k]); n = tas_add(h, n, (int)sizeof h, line); }
     n = tas_add(h, n, (int)sizeof h, "\n");
+#if defined(_WIN32)
     { char *env = GetEnvironmentStringsA(), *p = env; for (; p && *p; p += strlen(p) + 1) if (!strncmp(p, "TT_", 3) || !strncmp(p, "RECOMP_", 7)) { snprintf(line, sizeof line, "env:%s\n", p); n = tas_add(h, n, (int)sizeof h, line); } if (env) FreeEnvironmentStringsA(env); }
+#else
+    { extern char **environ; char **p = environ; for (; p && *p; p++) if (!strncmp(*p, "TT_", 3) || !strncmp(*p, "RECOMP_", 7)) { snprintf(line, sizeof line, "env:%s\n", *p); n = tas_add(h, n, (int)sizeof h, line); } }
+#endif
     { char p[512] = "", *q, *e; static char b[32768]; size_t c; tt_tas_ini(p, sizeof p); f = p[0] ? fopen(p, "rb") : NULL;   /* the settings, but no online address */
         if (f) { c = fread(b, 1, sizeof b - 1u, f); b[c] = 0; fclose(f);
             for (q = b; *q; q = e) { e = strchr(q, '\n'); if (e) *e++ = 0; else e = q + strlen(q); if (strstr(q, "address") || !*q) continue; { size_t z = strlen(q); if (z && q[z - 1] == '\r') q[z - 1] = 0; } snprintf(line, sizeof line, "ini:%s\n", q); n = tas_add(h, n, (int)sizeof h, line); } } }
-    snprintf(path, sizeof path, "%s\\partida_%d.tas", dir, slot);
+    snprintf(path, sizeof path, "%s" TAS_SEP "partida_%d.tas", dir, slot);
     tas_f = fopen(path, "wb");
     if (!tas_f) { tt_dbg("[TAS] cannot write %s: this match is not recorded\n", path); return 0; }
     snprintf(l, sizeof l, "TTAS1 seq=%08u hdr=%08u", tas_seq % 100000000u, (unsigned)n); l[31] = '\n';

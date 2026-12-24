@@ -16380,7 +16380,7 @@ static void coop_lad_keep(uint32_t fn, uint32_t ctx, unsigned n0)   /* a ladder 
         for (q = 0; q < ns; q++) coop_ladarg[j].seq[k].slot[q] = MEM32(b + q * 4u);
         if (fn == 0x000ADFC0u && getenv("TT_SVLADDER_CAPTURE")) {   /* (SVLADDER) the climb as the campaign's script gives it, kept for Survival,
              * whose level loads no campaign script (nothing there calls @ClimbLadder): ladder, climber, each command's time, header and slots */
-            extern void *fopen(const char *, const char *); extern int fprintf(void *, const char *, ...); extern int fclose(void *);
+            TT_LIBC(void *fopen(const char *, const char *)) TT_LIBC(int fprintf(void *, const char *, ...)) TT_LIBC(int fclose(void *))
             void *f = fopen("tt_svladder_capture.txt", "a"); int s2, q2;
             if (f) {
                 fprintf(f, "ladder %08X '%s' level %u at %.2f %.2f %.2f climber '%s' top %.2f %.2f %.2f\n", coop_ladarg[j].lad, coop_nm(coop_ladarg[j].lad), MEM32(0x1BB2A4u),

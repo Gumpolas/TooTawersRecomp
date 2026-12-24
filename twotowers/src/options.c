@@ -985,7 +985,9 @@ static void cq19u_cursor(int start)
     extern int xbox_InputGameInFront(void), xbox_GfxMenuIsOpen(void);
     static int loading;
     static DWORD began;
+#if defined(_WIN32)   /* (elsewhere fb_present.c's SDL cursor follows xbox_fb_hide_cursor by itself) */
     static HCURSOR saved;
+#endif
     if (start>0 && s_vs_mode==3 && vs_cqm() && !getenv("TT_VS_OLDCQ19U")) {
         loading=1; began=GetTickCount();
         tt_dbg("[CQ19U] cursor loading\n");
@@ -994,14 +996,18 @@ static void cq19u_cursor(int start)
     if (start<0 || !vs_cqm() || s_vs_mode!=3 || GetTickCount()-began>120000u ||
         (!start && !tt_vs_start_pending && !tt_coop_menu_go && G32(0x4AD050u)!=6u && GetTickCount()-began>1500u)) {
         loading=0;
+#if defined(_WIN32)
         if (saved && !GetCursor() && xbox_InputGameInFront()) SetCursor(saved);
         saved=NULL;
+#endif
         tt_dbg("[CQ19U] cursor released to menu or gameplay\n");
         return;
     }
     if (!xbox_InputGameInFront() || xbox_GfxMenuIsOpen()) return;
     xbox_fb_hide_cursor=1;
+#if defined(_WIN32)
     if (GetCursor()) saved=SetCursor(NULL);
+#endif
 }
 void tt_cq19u_loaded(void) { cq19u_cursor(-1); }
 static void vs_arena_roll(void)
@@ -2784,7 +2790,12 @@ int tt_tas_menu(int32_t *w, int n, int set)
     TAS_V(s_vs_cpu_over); TAS_V(s_vs_format); TAS_V(s_cq3_class); TAS_V(s_vs_camera);
     v = tt_vs_cqx_menu_size(); TAS_V(v); if (set && k <= n) s_tas_cqsize = v;
 #undef TAS_V
-    if (set) { vs_px_picks(); tt_dbg("[TAS] the menu's choices put back: mode %d, arena %d, hero %d\n", s_vs_mode, s_vs_arena, s_vs_hero[0]); }
+    if (set) {   /* (a file from elsewhere: nothing out of its table) */
+        if (s_vs_mode < 0 || s_vs_mode > 3) s_vs_mode = 0;
+        if (s_vs_arena < 0 || s_vs_arena >= VS_NARENA) s_vs_arena = 0;
+        for (i = 0; i < 4; i++) if (s_vs_hero[i] < 0 || s_vs_hero[i] >= VS_NHERO) s_vs_hero[i] = 0;
+        for (i = 0; i < CO_N; i++) if (s_coop_v[i] >= s_coop_cnt[i]) s_coop_v[i] = s_coop_def[i];
+        vs_px_picks(); tt_dbg("[TAS] the menu's choices put back: mode %d, arena %d, hero %d\n", s_vs_mode, s_vs_arena, s_vs_hero[0]); }
     return k < n ? k : n;
 }
 void tt_tas_ini(char *out, int n) { coop_ini(out, n); }
