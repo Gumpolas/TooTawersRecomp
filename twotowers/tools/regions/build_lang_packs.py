@@ -30,8 +30,7 @@ Sources:
     official text of its language when there is no PAL Xbox disc, and the dub of the films
     (ps2_content.py; the films need ttfmv.exe, built from ttfmv.cs).
 
-Discs and
-folders are only read: their size and modification time are checked before and after,
+Discs and folders are only read: their size and modification time are checked before and after,
 and the output folder must be new or empty. Nothing from the discs is ever stored
 outside <out>. Pure Python standard library (3.11+).
 """

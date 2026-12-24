@@ -1,10 +1,10 @@
 # Survival & Conquest — guide for modders (Gumpolas and the community)
 
-This mod adds two modes on top of the port's 2.0.3 code: **Survival (SV)** and **Conquest (CQ)**. This guide tells you where things live and how to change them without having to read everything.
+This mod adds two modes on top of the port's code (this version: 2.0.5): **Survival (SV)** and **Conquest (CQ)**. This guide tells you where things live and how to change them without having to read everything.
 
 ## 1. Where the code is
 
-All of it lives in `twotowers/src/` beside the port's own files. The two modes are `.inc` files `#include`d into `twotowers_manual.c` (lines ~9251 and ~9955-9960; the CPU-player blocks near line 19690). The full, detailed guides are in [`docs/modding/`](docs/modding/README.md).
+All of it lives in `twotowers/src/` beside the port's own files. The two modes are `.inc` files `#include`d into `twotowers_manual.c` (search `#include "versus_`). The full, detailed guides are in [`docs/modding/`](docs/modding/README.md).
 
 | File | What it holds |
 |---|---|
@@ -14,6 +14,15 @@ All of it lives in `twotowers/src/` beside the port's own files. The two modes a
 | `versus_conquest_b48_graph.inc`, `versus_conquest_b48_nav.inc` | Conquest navigation graph: where soldiers walk and spawn |
 | `versus_ia_nativa.inc` | Drives the game's own AI (brain at actor +0x494, orders) instead of scripting moves by hand |
 | `versus_voices_c6.inc` | Faction voices and horns |
+| `versus_sv50.inc`, `versus_sv50r.inc`, `versus_sv50b.inc` | The 50 rounds of Amon Hen: enemies brought from other levels, the table of rounds, the bosses' fights |
+| `versus_sv_class.inc`, `versus_svrole.inc`, `versus_svwarg.inc`, `versus_svbomb.inc` | Survival: what each kind of enemy is and does |
+| `versus_svspawn.inc`, `versus_svtail.inc`, `versus_svhud5.inc` | Survival: choosing the spawn site, ending a wave, the screen and shop |
+| `versus_cqphase.inc`, `versus_cqboss.inc`, `versus_cq2.inc` | Conquest: the five acts, classes and the boss, returns away from the players |
+| `versus_cqduel.inc`, `versus_cqmind.inc`, `versus_cqroles.inc`, `versus_cqflank.inc`, `versus_cqmarch.inc` | Conquest: how the soldiers fight, choose, hold posts and walk |
+| `versus_respawn.inc`, `versus_zona.inc`, `versus_gravity.inc` | Both: valid spawn sites, where a hero can walk, falling and following the ground |
+| `versus_aim.inc`, `versus_contact.inc`, `versus_ruta.inc`, `versus_g8.inc` | Both: facing the foe, blows that reach, a way round, combo strength and answers to a hit |
+| `versus_jefes.inc` | Survival: the bosses' attacks |
+| `versus_tas.inc` | Records a match and plays it again |
 | `twotowers_manual.c` | Shared hooks: the hit filter `coop_hit_in()`, the SV horde builder `sv_build_horde()`, co-op slots |
 | `heroes.c` | Extra heroes, weapon profiles (e.g. Rohan swords in Conquest) |
 
@@ -37,7 +46,7 @@ Useful tuning switches:
 | Variable | Effect |
 |---|---|
 | `TT_VS_SVHORDE=N` | SV: orcs on the map at once (default 64, 8..120; 0 = no horde) |
-| `TT_VS_CQTESTSECONDS=N` | CQ: length of a match in seconds (default 600) |
+| `TT_VS_CQTESTSECONDS=N` | CQ: length of a match in seconds (default 900) |
 | `TT_VS_CQWAVE=N` | CQ: reinforcement wave period, 3..60 s (default 10) |
 | `TT_VS_CQHEROSECS=N` | CQ: how long player 1 stays a hero after ascending (default 90) |
 | `TT_VS_CQASCENDAT=N` | CQ: start with N merit (testing) |
@@ -79,7 +88,7 @@ HUD colours are **ABGR** (`0xAABBGGRR`): `0xFF2020E0` is red, `0xFF40D040` is gr
 
 The build is the port's normal one: CMake + Ninja with llvm-mingw (UCRT, x86_64). The `ninja` target writes `twotowers_recomp.exe`.
 
-To test, drop that exe into a port 2.0.3 folder, replacing the existing `twotowers_recomp.exe`. Everything else in the 2.0.3 package stays as it is.
+To test, drop that exe into a folder of the same port version, replacing the existing `twotowers_recomp.exe`. Everything else in the package stays as it is.
 
 ## 6. Logs
 
@@ -101,5 +110,7 @@ The language follows the game's language setting; the `TT_LANG=de` environment v
 
 - Gandalf the White as a playable hero, with his blast that breaks the Plains of Rohan door (beta). He needs his own model and moves.
 - Proper Rohan soldier animations in Conquest: they need another level's animation bank to be loaded.
-- Conquest: soldiers that stand still at a point after a fight, and enemies that sometimes spawn in the air or under the ground.
-- Survival: orcs joining the fight a few at a time instead of all at once.
+- Survival: people to play rounds 28 to 50 of Amon Hen and say what is too hard or broken.
+- Survival: the 50 rounds for the evil side (it still gets the older waves) and for the other maps.
+- Conquest: Rohan's side can come out uneven; the leaves of Amon Hen's trees can stand in front of the camera.
+- Conquest: a recorded match that stays the same to its end when it is played again.

@@ -4255,3 +4255,28 @@ twotowers/src/twotowers_manual.c, heroes.c, menus.c, options.c, e3hud.c
     is checked (the USA retail default.xbe, by its SHA-256) and extracted into game_files at the first start, with a
     progress screen (android_main.c install_from_iso, android_tools.cpp tt_android_iso_install). The disc image reader
     moved from linux_setup.cpp into src/xiso_read.h, shared by twotowers-setup and the app.
+  - Next version, Survival and Conquest (The128ReBits; versus_survival.inc, versus_conquest.inc and the new
+    versus_*.inc): both modes are back in the Versus menu (TT_VS_NEWMODES=0 takes them out). What had them removed in
+    2.0.4: bodies that vanished or flickered at high waves (the skinned-draw pool had 64 entries, now 256: G1),
+    Conquest men entering outside the Breached Wall (G2), Amon Hen enemies that never attacked (orders sent on another
+    pathmap: SVPMX, CQPMX; brains left in mode 1: SVAM3, CQAM3) and the captain with another body.
+  - Next version, spawns: every site is asked last whether a hero can reach it and a body fits (versus_respawn.inc,
+    versus_zona.inc); men raised again fall and follow the ground (versus_gravity.inc); in Conquest nobody returns
+    within 50 units of a player or in view when another site will do (versus_cq2.inc); a wave can no longer hang on
+    orcs that went away (versus_svtail.inc).
+  - Next version, Survival: 50 rounds on Amon Hen with enemies of other levels and a boss table (versus_sv50.inc,
+    versus_sv50r.inc, versus_sv50b.inc; built from the player's own game files), enemy classes and roles, wargs and
+    bombers, prophecies, difficulty that keeps climbing, points per kill, a new shop and screen. The other maps keep
+    the open-ended waves.
+  - Next version, Conquest: matches of 15 minutes in five acts, three classes (sword, pike, archer), Lurtz as a
+    visible and mortal boss, soldiers that fight each other, second routes, archer posts, retreats, and a prophecy
+    that changes the rules half way.
+  - Next version, Survival and Conquest matches can be recorded and played again for tests (versus_tas.inc, TT_TAS=1;
+    off by default). A Conquest replay can still part from the match.
+  - Next version, Better lighting (dlss5.inc, twotowers/lighting): on Windows with Direct3D 11 the game can load
+    ReShade from <game>/lighting: contact shadows, bounced light, sun shafts, fire light and reflections. No RTX
+    needed; F8 compares; launcher check box, [Display] lighting. Without that folder nothing changes. Only the sources
+    are in the repository.
+  - Next version, languages: the PAL PS2 disc of a language adds its official texts, dubbed films and missing voices
+    (tools/regions/build_lang_packs.py --ps2, ps2_content.py, ttfmv.cs), with or without the Xbox PAL disc. Packs with
+    official text are named pal-<language>, and the game reads them as that language (lang.c).
