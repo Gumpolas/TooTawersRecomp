@@ -1406,9 +1406,10 @@ static uint32_t vg_pcol(int k) { k &= 3; if (tt_vs_team_mode() && !getenv("TT_VS
 #define VG_X0 14                /* the grid: 5 across, 64-unit pictures 68 apart */
 #define VG_Y0 64
 static int vg_compact(void);   /* (U203) 24 heroes and Random: 6 across at 56 (the 5th row ran under the players' cards) */
-#define VG_PITCH (vg_compact() ? 56 : 68)
-#define VG_CELL (vg_compact() ? 52 : 64)
-#define VG_COLS (vg_compact() ? 6 : 5)
+static int vg_seven(void);
+#define VG_PITCH (vg_seven() ? 50 : vg_compact() ? 56 : 68)
+#define VG_CELL (vg_seven() ? 46 : vg_compact() ? 52 : 64)
+#define VG_COLS (vg_seven() ? 7 : vg_compact() ? 6 : 5)
 #define VG_PX 392               /* the settings' column (the Start marker left of it, clear of the grid) */
 #define VG_PY 64
 #define VG_PSTEP 24
@@ -1455,6 +1456,7 @@ static int vg_n(void) { if (s_vs_mode == 3 && vs_cqm() && !vs44_cqclassic()) ret
 static int vg_list(int *out) { int h, n = 0; for (h = 0; h < VS_NHERO; h++) if (vs_hero_mode_ok(1, h)) out[n++] = h; return n; }   /* (the mode's heroes; block 8: the other side's dimmed) */
 static int vg_pos(int h) { int l[VS_NHERO], n = vg_list(l), i; for (i = 0; i < n; i++) if (l[i] == h) return i; return 0; }
 static int vg_compact(void) { static int off = -1; int l[VS_NHERO]; if (off < 0) off = getenv("TT_VS_OLDGRID") != NULL; return !off && vg_list(l) + 1 > 20; }
+static int vg_seven(void) { int l[VS_NHERO]; return vg_compact() && vg_list(l) + 1 > 30; }   /* (2.0.6) a sixth row would run under the players' cards: 7 across at 48 */
 static void vg_reset(void)
 {
     s_vg_turn = 0; s_vg_focus = 0; s_vg_row = 0; s_vg_help = 0; s_vg_lock = 0;
@@ -2800,4 +2802,5 @@ int tt_tas_menu(int32_t *w, int n, int set)
 }
 void tt_tas_ini(char *out, int n) { coop_ini(out, n); }
 
+#include "roster.inc"      /* the campaign's character grid, over the character select */
 #include "tt_hwatch.inc"   /* (testing) who writes over a word of the game's memory */

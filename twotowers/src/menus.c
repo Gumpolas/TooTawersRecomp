@@ -222,8 +222,14 @@ static void go_done(uint32_t el)
         tt_gcall(0x000C8940u, w, 0, NULL);
     }
 }
+/* (2.0.6) the roster (roster.inc) over the character select: the select's own elements are not drawn meanwhile (their words
+ * would show through it: the game puts words over pictures whatever the order) */
+extern int tt_roster_open(void);
+static uint32_t s_ro_hid_el; static uint8_t s_ro_hid_v;
+int tt_menu_kb(void) { return press_kb(); }
 void tt_menu_el(uint32_t el, uint32_t ret)
 {
+    if (ret >= 0x00076E00u && ret < 0x00077000u && el >= 0x10000u && el < 0x04000000u && G32(FE_SCREEN) == 1 && tt_roster_open()) { s_ro_hid_el = el; s_ro_hid_v = G8(el + 0x24); G8(el + 0x24) = 0; }
     if ((el == 0x0042D590u || el == 0x0042D66Cu || el == 0x0042D748u || el == 0x0042D824u) && ret == 0x00076F17u && beaten_here()) {   /* (co-op: "Already Beaten" in the hero lines' place) */
         if (el == 0x0042D590u) {
             if (!s_beaten_txt) {
@@ -306,12 +312,13 @@ void tt_menu_list(uint32_t obj, int x, int y)
 /* after it is drawn: its own colour back */
 void tt_menu_el_done(uint32_t el)
 {
+    if (s_ro_hid_el && el == s_ro_hid_el) { G8(el + 0x24) = s_ro_hid_v; s_ro_hid_el = 0; }
     if (el == 0x0042D590u && s_beaten_on) { G32(el + 0x34) = s_beaten_saved34; s_beaten_on = 0; }
     if (el == 0x0042D66Cu || el == 0x0042D748u || el == 0x0042D824u) { int k = el == 0x0042D66Cu ? 0 : el == 0x0042D748u ? 1 : 2; if (s_beaten_hid[k]) { G8(el + 0x24) = (uint8_t)(s_beaten_hid[k] - 1); s_beaten_hid[k] = 0; } }
     { int k = replay_slot(el); if (k >= 0 && s_replay_hidden[k]) { s_replay_hidden[k] = 0; G8(el + 0x24) = 1; } }
     if (s_unav_on && el == tt_unav_word_el) { G32(el + 0x34) = s_unav_saved; s_unav_on = 0; }
     if (G32(FE_SCREEN) == 1) { extern void tt_map_research(void); tt_map_research(); }
-    if (el == 0x00430ADCu) { extern void tt_coop_select_draw(void); tt_coop_select_draw(); }   /* the character select's last element (Help): co-op's prompt on top */
+    if (el == 0x00430ADCu) { extern void tt_coop_select_draw(void); extern void tt_roster_draw(void); if (!tt_roster_open()) tt_coop_select_draw(); tt_roster_draw(); }   /* the character select's last element (Help): co-op's prompt on top */
     if (el == DIFF_EXPERT) diff_imp_draw();
     go_done(el);
     if (s_tint_on && el == s_tint_el) { G32(el + 0x20) = s_tint_saved; s_tint_on = 0; }
@@ -1326,6 +1333,11 @@ extern int tt_coop_nplayers(void);
 static DWORD s_p2wait;
 static char s_p2msg[80], s_p1msg[80];
 static char s_p1tmpl[48], s_p2tmpl[48], s_p1name[40], s_p2name[40];   /* (1.9.9) a line with a hero's name: its template and the name, for the translation */   /* the two status lines: player 1's, player 2's under it */
+/* (2.0.6) the picks by name: hero 4's place may hold any character of the roster, so a place says little once the next
+ * player has looked at another */
+extern int tt_roster_pick(const char *n);
+static char s_p1skin[32], s_ptitle[4][40];
+static void pick_keep(int pl, int p) { const char *sk = tt_select_place_skin(p); if (!pl) snprintf(s_p1skin, sizeof s_p1skin, "%s", sk ? sk : ""); snprintf(s_ptitle[pl], sizeof s_ptitle[pl], "%s", tt_select_place_title(p)); }
 int tt_coop_p2_turn(void) { return s_p2t == 2; }
 /* (2.0.4) heroes.c stamps it by its clock (tt_sim_tick, odd since REV2: up to 1 ms ahead of GetTickCount here) -- the plain
  * difference went round to 4294967295 ms, the select taken as left the moment player 1 had picked (a playtest: co-op's hero
@@ -1347,7 +1359,7 @@ static void p2_turn_tick(void)
         snprintf(s_p1msg, sizeof s_p1msg, "Player 1: choose your hero"); s_p1tmpl[0] = 0;
         snprintf(s_p2msg, sizeof s_p2msg, "Player 2: waiting"); s_p2tmpl[0] = 0;
         if (mode == 3) {
-            s_p1place = p; tt_coop_p2_selected[0] = 0; tt_coop_px_selected[0][0] = tt_coop_px_selected[1][0] = 0; s_pk = 2; s_pxplace[0] = s_pxplace[1] = -1; s_p2place = -1;
+            s_p1place = p; pick_keep(0, p); tt_coop_p2_selected[0] = 0; tt_coop_px_selected[0][0] = tt_coop_px_selected[1][0] = 0; s_pk = 2; s_pxplace[0] = s_pxplace[1] = -1; s_p2place = -1;
             snprintf(s_p1msg, sizeof s_p1msg, "Player 1: %s", tt_select_place_title(p)); snprintf(s_p1tmpl, sizeof s_p1tmpl, "Player 1: {1}"); snprintf(s_p1name, sizeof s_p1name, "%s", tt_select_place_title(p));
             tt_dbg("[P2SELECT] player 1 picked place %d (%s): player 2's turn\n", p, tt_select_place_title(p));
             press(INJ_B); s_p2t = 1; s_p2wait = GetTickCount();
@@ -1364,7 +1376,7 @@ static void p2_turn_tick(void)
             const char *sk = tt_select_place_skin(p);
             int lvq = tt_coop_select_level(), dup_ok = getenv("TT_COOP_SAMEHEROES") || ((lvq == 0 || lvq == 1) && !getenv("TT_COOP_UNIQUEHEROES"));   /* (2.0.1) one hero to a player
                 * -- the same one only on the prologue and Weathertop (their heroes are few: Isildur alone; Aragorn, Legolas and Gimli), a playtest */
-            int taken = !dup_ok && (p == s_p1place || (s_pk > 2 && p == s_p2place) || (s_pk > 3 && p == s_pxplace[0]));
+            int taken = !dup_ok && sk && (!strcmp(sk, s_p1skin) || (s_pk > 2 && !strcmp(sk, tt_coop_p2_selected)) || (s_pk > 3 && !strcmp(sk, tt_coop_px_selected[0])));
             { static int n; if (n++ < 20) tt_dbg("[P2SELECT] level %d (1BB2A4 %d, map %d): %s\n", lvq, (int)G32(0x1BB2A4u), (int)G32(0x4AD050u + 8u + 0x10u), dup_ok ? "a hero may be taken twice" : "one hero to a player"); }   /* (2.1: any hero for any player, the same one
                 * as another player's too -- a playtest: "every character can be selected for any player"; TT_COOP_UNIQUEHEROES: a hero is one player's) */
             if (!sk || taken) {   /* not player 1's hero */
@@ -1375,6 +1387,7 @@ static void p2_turn_tick(void)
                 press(INJ_B); s_p2t = 1; s_p2wait = GetTickCount();
                 break;
             }
+            pick_keep(s_pk - 1, p);
             if (s_pk == 2) { snprintf(tt_coop_p2_selected, 32, "%s", sk); s_p2place = p; }
             else { snprintf(tt_coop_px_selected[s_pk - 3], 32, "%s", sk); s_pxplace[s_pk - 3] = p; }
             tt_dbg("[P2SELECT] player %d picked place %d (%s): \"%s\"\n", s_pk, p, tt_select_place_title(p), sk);
@@ -1383,6 +1396,7 @@ static void p2_turn_tick(void)
         }
         break;
     case 4:   /* the ring back to player 1's hero, a step at a time (each one seen before the next) */
+        { const char *sk = tt_select_place_skin(p); if (s_p1skin[0] && (!sk || strcmp(sk, s_p1skin)) && !s_p2steps && tt_roster_pick(s_p1skin)) { s_p2steps = 1; s_p2last = p; s_p2wait = GetTickCount(); break; } }   /* (2.0.6) at once, whatever stands at hero 4's place */
         if (p == s_p1place) { press(PAD_START); s_p2t = 5; s_p2wait = GetTickCount(); break; }
         if (p != s_p2last || GetTickCount() - s_p2wait > 1200) {
             if (++s_p2steps > 24) { tt_dbg("[P2SELECT] could not turn back to place %d (at %d)\n", s_p1place, p); s_p2t = 6; break; }
@@ -1391,11 +1405,11 @@ static void p2_turn_tick(void)
         break;
     case 5:
         if (mode == 3) {
-            const char *t2 = s_p2place >= 0 ? tt_select_place_title(s_p2place) : "Frodo";
+            const char *t2 = s_p2place >= 0 ? s_ptitle[1] : "Frodo";
             snprintf(s_p2msg, sizeof s_p2msg, "Player 2: %s", t2); snprintf(s_p2tmpl, sizeof s_p2tmpl, "Player 2: {1}"); snprintf(s_p2name, sizeof s_p2name, "%s", t2);
-            if (tt_coop_nplayers() > 2) { char t3[24], t4[24]; snprintf(t3, sizeof t3, "%s", s_pxplace[0] >= 0 ? tt_select_place_title(s_pxplace[0]) : "-"); snprintf(t4, sizeof t4, "%s", s_pxplace[1] >= 0 ? tt_select_place_title(s_pxplace[1]) : "");
+            if (tt_coop_nplayers() > 2) { char t3[24], t4[24]; snprintf(t3, sizeof t3, "%s", s_pxplace[0] >= 0 ? s_ptitle[2] : "-"); snprintf(t4, sizeof t4, "%s", s_pxplace[1] >= 0 ? s_ptitle[3] : "");
                 if (tt_coop_nplayers() > 3) snprintf(s_p2msg, sizeof s_p2msg, "P2 %s, P3 %s, P4 %s", t2, t3, t4); else snprintf(s_p2msg, sizeof s_p2msg, "P2 %s, P3 %s", t2, t3); s_p2tmpl[0] = 0; }
-            tt_dbg("[P2SELECT] done: player 1 %s, player 2 %s (\"%s\")\n", tt_select_place_title(s_p1place), t2, tt_coop_p2_selected);
+            tt_dbg("[P2SELECT] done: player 1 %s, player 2 %s (\"%s\")\n", s_ptitle[0], t2, tt_coop_p2_selected);
             s_p2t = 6;
         } else if (GetTickCount() - s_p2wait > 1500) { press(PAD_START); s_p2wait = GetTickCount(); }
         break;
@@ -1404,6 +1418,15 @@ static void p2_turn_tick(void)
         break;
     }
 }
+/* (2.0.6) may the roster be opened now: the ring up and nobody's choice made, none of our own presses under way; and whose
+ * turn it is (0: one player) */
+extern int tt_roster_ready(void), tt_net_joiner_waiting(void);
+int tt_roster_allowed(void)
+{
+    uint32_t o = sel_obj();
+    return o && charsel_here() && tt_roster_ready() && G32(o + 0x20) == 2u && !s_phase && !tt_net_joiner_waiting() && (!tt_coop_menu_on || getenv("TT_NOP2SELECT") || s_p2t == 0 || s_p2t == 2);
+}
+int tt_roster_turn(void) { return !tt_coop_menu_on || getenv("TT_NOP2SELECT") ? 0 : s_p2t == 2 ? s_pk : 1; }
 /* the prompt, drawn with the select's own (heroes.c: the carousel's drawing, after it) */
 extern uint32_t xbox_ContiguousAlloc(uint32_t size, uint32_t alignment);
 extern uint32_t tt_gcall(uint32_t va, uint32_t thisptr, int n, const uint32_t *args);
@@ -2248,8 +2271,9 @@ static void pad_filter(unsigned long port, XState *st)
     }
     coop_pause_p2upg_pad(port, st);   /* (after the merge: every pad's A) */
     {   /* the Options pages of ours (options.c) */
-        extern void tt_opt_filter(unsigned long port, XState *st);
+        extern void tt_opt_filter(unsigned long port, XState *st); extern void tt_roster_filter(unsigned long port, XState *st);
         tt_opt_filter(port, st);
+        tt_roster_filter(port, st);   /* (the character grid) */
     }
     { extern void tt_hero_size_filter(unsigned long port,void *state);
       tt_hero_size_filter(port,st); }
@@ -2866,6 +2890,8 @@ static void pointer_frame(void)
     {   /* our options pages: their own pointer handling (options.c) */
         extern int tt_opt_mouse(float x, float y, int moved, int clk, int down);
         if (tt_opt_mouse(s_gx, s_gy, moved && s_shown && inside, clk && s_shown && inside, down && inside)) { go_clear(); return; }
+        { extern int tt_roster_mouse(float x, float y, int moved, int clk, int down);
+          if (tt_roster_mouse(s_gx, s_gy, moved && s_shown && inside, clk && s_shown && inside, down && inside)) { go_clear(); return; } }
     }
 
     {
@@ -3300,8 +3326,9 @@ void tt_menus_tick(void)
     }
     pointer_frame();
     {
-        extern void tt_opt_tick(void);
+        extern void tt_opt_tick(void); extern void tt_roster_tick(void);
         tt_opt_tick();
+        tt_roster_tick();
     }
     p2_turn_tick();
     mm_net_tick();
@@ -3372,10 +3399,7 @@ void tt_menus_tick(void)
 /* (2.1, online Co-op) player 1's hero from the host's character select, for every machine's start (net.c) */
 const char *tt_net_p1_key(void)
 {
-    static char k[32]; const char *t = s_p1place >= 0 ? tt_select_place_title(s_p1place) : NULL; int i;
-    static const char *const ok[] = { "aragorn", "legolas", "gimli", "isildur", "boromir", "gandalf", "frodo", "lurtz", "elrond", "sauron", "saruman", "eomer" };
-    if (!t) return "aragorn";
-    for (i = 0; t[i] && i < 31; i++) k[i] = (char)(t[i] >= 'A' && t[i] <= 'Z' ? t[i] + 32 : t[i]); k[i] = 0;
-    for (i = 0; i < (int)(sizeof ok / sizeof ok[0]); i++) if (!strcmp(k, ok[i])) return k;
+    /* (2.0.6) the skin's own name: every one of the roster, not only those whose title was their key */
+    if (s_p1skin[0]) return s_p1skin;
     return "aragorn";
 }

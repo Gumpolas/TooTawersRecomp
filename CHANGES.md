@@ -4280,3 +4280,8 @@ twotowers/src/twotowers_manual.c, heroes.c, menus.c, options.c, e3hud.c
   - Next version, languages: the PAL PS2 disc of a language adds its official texts, dubbed films and missing voices
     (tools/regions/build_lang_packs.py --ps2, ps2_content.py, ttfmv.cs), with or without the Xbox PAL disc. Packs with
     official text are named pal-<language>, and the game reads them as that language (lang.c).
+  - Next version, extra heroes of the campaign: every step of their light chains lands a blow, health and weight of
+    their own, Gandalf the White as a hero apart from Gandalf the Grey, upgrade screens and end-of-level records for
+    the 28 extra heroes (saved in records_extra.dat).
+  - Next version, hero selection: Y opens a grid with the 32 heroes in six groups, with portraits, a large figure,
+    how each one fights and what unlocks it (roster.inc; TT_NOROSTER=1 leaves it out).
