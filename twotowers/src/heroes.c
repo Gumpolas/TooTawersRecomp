@@ -424,6 +424,17 @@ void tt_heroes_online_set_ini(void)
     paths();
     if (GetPrivateProfileIntA("Mods", "extra_heroes", 0, s_ini) != 2) { WritePrivateProfileStringA("Mods", "extra_heroes", "2", s_ini); tt_dbg("[HEROES] online: the Extra heroes mod set to on, unlocked for testing (%s)\n", s_ini); }
 }
+/* (The128ReBits) the character select's own choice, kept in the ini ([Mods] roster_free): 0 the original characters (the game's four and its
+ * own way to Isildur), 1 free mode (everybody), -1 not chosen yet (as free; the select asks once). Online everybody has everybody. TT_ROSTERMODE: tests */
+static int s_ro_mode = -2;
+int tt_roster_mode(void)
+{
+    if (s_ro_mode == -2) { const char *e = getenv("TT_ROSTERMODE"); paths(); s_ro_mode = e ? atoi(e) : GetPrivateProfileIntA("Mods", "roster_free", -1, s_ini); if (s_ro_mode < -1 || s_ro_mode > 1) s_ro_mode = 1; }
+    return s_ro_mode;
+}
+int tt_vs_portrait_pixels_n(const char *name, int N, uint32_t *out);
+int tt_figure_pixels(const char *n, uint32_t *out);
+static int free_on(void) { extern int tt_net_lobby_state(void); return tt_roster_mode() != 0 || tt_net_lobby_state() != 0; }
 static int skin_by_name(const char *e)
 {
     int i;
@@ -506,7 +517,7 @@ static int active_skin(void)
 static int unlocked(void)
 {
     int h, a = 0, b = 0;
-    if (tt_heroes_on() && (s_test_unlock || s_heroes_mode == 3)) return 1;
+    if (tt_heroes_on() && (s_test_unlock || s_heroes_mode == 3) && free_on()) return 1;
     for (h = 1; h <= 3; h++) {
         if (G8(0x4AB68Fu + h * 15 + 0xB) == 1) a = 1;
         if (G8(0x4AB68Fu + h * 15 + 0xD) == 1) b = 1;
@@ -7241,7 +7252,7 @@ uint32_t tt_fe_room(uint32_t room)
 }
 static int places(void)
 {
-    return (tt_heroes_on() && s_fe_extra == N_SEL) ? tt_athelas() ? 4 : N_PLACES : 0;
+    return (tt_heroes_on() && s_fe_extra == N_SEL) ? tt_athelas() || !free_on() ? 4 : N_PLACES : 0;
 }
 /* how faint a locked place stands (TT_LOCKALPHA, testing) */
 static float lock_alpha(void)
@@ -7276,6 +7287,14 @@ static void cursor_changed(uint32_t menu)
     }
 }
 
+/* hero 4 is Isildur again, and whoever is in front if it was not one of the other three: Aragorn */
+static void guest_off(uint32_t menu)
+{
+    s_guest = -1; s_roster_g = -1;
+    rec_switch(-1); hero4_actor(-1); name_set("Isildur"); upn_set(-1);
+    if (s_cursor >= 3) { s_cursor = 0; cursor_changed(menu); }
+    s_ang_ok = 0;
+}
 /* the ring: place p's angle, degrees, with c at the front */
 static float target_deg(int p, int c, int n) { return 180.0f + 360.0f / n * (float)(((p - c) % n + n) % n); }
 
@@ -7372,6 +7391,7 @@ static void layout(uint32_t menu)
     /* scratch room for the calls' out-parameters: well below the stack */
     scratch = (tt_guest_esp() - 0x3000u) & ~0xFu;
     if (s_h4_pending) { s_h4_pending = 0; if (!getenv("TT_FE_H4EARLY")) hero4_actor(s_guest); }
+    if (n && !free_on() && (s_guest >= 0 || s_roster_g >= 0)) guest_off(menu);   /* the original characters only: nobody from before */
     if (n == 4 && s_guest >= 0 && s_guest < N_SEL) s_guest = -1;   /* (the Athelas edition) one of the port's seven, from before */
     if (s_actor[3]) G8(s_actor[3] + 0x1C0) = 1;   /* (2.0.6) the game leaves Isildur undrawn on a save that has not finished it: his place in the ring stood empty */
     if (s_cursor < 0 || s_cursor >= n || G32(menu + 0x18) != (uint32_t)(s_cursor < 4 ? s_cursor : 3)) {
@@ -7421,12 +7441,12 @@ static void layout(uint32_t menu)
              * where the four's front is, the ring's centre moved back), so
              * they stand further apart */
             static float wide = -1;
-            float rad;
+            float rad, wd;
             if (wide < 0) wide = getenv("TT_FE_RING") ? (float)atof(getenv("TT_FE_RING")) : 2.6f;   /* (testing) */
-            if (n == 4) wide = 0.0f;   /* (the Athelas edition) the game's own ring of four */
-            rad = 3.0f + wide - (i >= 4 ? back[place_guest(i)] : 0.0f);
+            wd = n == 4 ? 0.0f : wide;   /* (the original characters, the Athelas edition) the game's own ring of four */
+            rad = 3.0f + wd - (i >= 4 ? back[place_guest(i)] : 0.0f);
             GF(scratch + 0x20) = center[0] - rad * sinf(a);
-            GF(scratch + 0x24) = center[1] + wide + rad * cosf(a);
+            GF(scratch + 0x24) = center[1] + wd + rad * cosf(a);
             GF(scratch + 0x28) = center[2] - (i >= 4 ? down[place_guest(i)] : 0.0f);
         }
         { uint32_t aa[2] = { aid(i), scratch + 0x20 }; tt_gcall(0x000CAA10u, FE_MGR, 2, aa); }
@@ -9645,14 +9665,14 @@ int tt_hk(int id, int phase, uint32_t *r)
         /* the guest may play where the others may */
         /* testing: Hornburg Courtyard (0xB) and the Tower of Orthanc (0xD)
          * count as finished, as far as the game asks; nothing is written */
-        if (id == 14 && phase == 0 && s_test_unlock) {
+        if (id == 14 && phase == 0 && s_test_unlock && free_on()) {
             uint32_t level = G32(r[3] + 4) & 0xFFu, hero = G32(r[3] + 8);
             if ((level == 0xB || level == 0xD) && hero >= 1 && hero <= 3) { r[0] = 1; r[3] += 4; return 1; }
         }
         /* (2.0.1) "unlocked from the start" (3): the game's own Isildur test (the final and secret missions finished, 0x00073960)
          * refused the pick of place 4 and on (Isildur, the guests) on a save that has not finished them -- a playtest: Boromir
          * could not be chosen on a new save. Asked while the cursor is on those places, they count as finished; nothing is written */
-        if (id == 14 && phase == 0 && !s_test_unlock && s_heroes_mode == 3 && tt_heroes_on() && places() && (s_cursor >= 3 || select_drawn()) && !getenv("TT_H3OLD")) {   /* (2.0.6) and for Isildur himself, place 3: he was neither shown nor to be chosen; shown as a shadow in the ring from the other places too */
+        if (id == 14 && phase == 0 && !s_test_unlock && s_heroes_mode == 3 && tt_heroes_on() && free_on() && places() && (s_cursor >= 3 || select_drawn()) && !getenv("TT_H3OLD")) {   /* (2.0.6) and for Isildur himself, place 3: he was neither shown nor to be chosen; shown as a shadow in the ring from the other places too */
             uint32_t level = G32(r[3] + 4) & 0xFFu, hero = G32(r[3] + 8);
             if ((level == 0xB || level == 0xD) && hero >= 1 && hero <= 3) {
                 static int said; if (!said++) tt_dbg("[SELECT] unlocked from the start: the final and secret missions count as finished for place %d\n", s_cursor);
@@ -9905,6 +9925,59 @@ int tt_roster_pick(const char *n)
     tt_dbg("[ROSTER] %s: place %d\n", n, s_cursor);
     return 1;
 }
+/* the select's choice between the original characters (0) and free mode (1); 0: not now */
+int tt_roster_set_mode(int m)
+{
+    uint32_t menu = tt_select_obj;
+    if (!places() || menu < 0x10000u || G32(menu + 0x20) == 3u) return 0;
+    m = m != 0; paths(); s_ro_mode = m;
+    WritePrivateProfileStringA("Mods", "roster_free", m ? "1" : "0", s_ini);
+    if (!m && (s_guest >= 0 || s_roster_g >= 0 || s_cursor >= 3)) guest_off(menu);
+    s_ang_ok = 0;
+    tt_dbg("[ROSTER] %s\n", m ? "free mode" : "the original characters");
+    return 1;
+}
+/* ---- the pictures made of the models are kept on the disc (heroes\\pictures): made once, there at once ever after ---- */
+#define PIC_VER 0x31504954u   /* "TIP1": change it when the pictures do */
+static int pic_cached(const char *n, int w, int h, uint32_t *out)   /* out NULL: is it there */
+{
+    char p[700]; FILE *f; uint32_t hd[3]; int ok;
+    paths(); snprintf(p, sizeof p, "%s/heroes/pictures/%s_%d.bin", s_dir, n, h);
+    if (getenv("TT_NOPICCACHE") || !(f = fopen(p, "rb"))) return 0;
+    ok = fread(hd, 4, 3, f) == 3 && hd[0] == PIC_VER && hd[1] == (uint32_t)w && hd[2] == (uint32_t)h;
+    if (ok && out) ok = fread(out, 4, (size_t)w * h, f) == (size_t)w * h;
+    else if (ok) { fseek(f, 0, SEEK_END); ok = ftell(f) == 12 + 4 * w * h; }
+    fclose(f);
+    return ok;
+}
+static void pic_keep(const char *n, int w, int h, const uint32_t *px)
+{
+    char p[700]; FILE *f; uint32_t hd[3]; hd[0] = PIC_VER; hd[1] = (uint32_t)w; hd[2] = (uint32_t)h;
+    paths();
+    snprintf(p, sizeof p, "%s/heroes", s_dir); CreateDirectoryA(p, NULL);
+    snprintf(p, sizeof p, "%s/heroes/pictures", s_dir); CreateDirectoryA(p, NULL);
+    snprintf(p, sizeof p, "%s/heroes/pictures/%s_%d.bin", s_dir, n, h);
+    if ((f = fopen(p, "wb")) != NULL) { fwrite(hd, 4, 3, f); fwrite(px, 4, (size_t)w * h, f); fclose(f); }
+}
+int tt_picture_ready(const char *n) { char k[64]; snprintf(k, sizeof k, "%s", !_stricmp(n, "yardtroll") ? "troll2" : n); return pic_cached(k, 128, 128, NULL); }
+int tt_figure_ready(const char *n) { return pic_cached(n, 256, 512, NULL); }
+/* a menu with nothing to do (options.c): the next one not made yet. 0: all there */
+int tt_pictures_next(int make)
+{
+    static int at; static uint32_t px[256 * 512];
+    if (!tt_heroes_on() || getenv("TT_NOPICCACHE")) return 0;
+    for (; at < 2 * (N_EXTRA + 4); at++) {
+        static const char *const retail[4] = { "aragorn", "legolas", "gimli", "isildur" };
+        int fig = at >= N_EXTRA + 4, i = at % (N_EXTRA + 4); const char *n = i < 4 ? retail[i] : s_skins[i - 4].name; DWORD t;
+        if (tt_not_ours(n) || (fig ? tt_figure_ready(n) : tt_picture_ready(n))) continue;
+        if (!make) return 1;
+        t = GetTickCount();
+        if (fig) tt_figure_pixels(n, px); else tt_vs_portrait_pixels_n(n, 128, px);
+        tt_dbg("[ROSTER] %s: %s made beforehand in %u ms\n", n, fig ? "figure" : "picture", (unsigned)(GetTickCount() - t));
+        at++; return 1;
+    }
+    return 0;
+}
 /* his whole figure, standing, as large as it goes with his feet at the bottom: 256 x 512 swizzled 32-bit with its alpha */
 int tt_figure_pixels(const char *n, uint32_t *out)
 {
@@ -9912,6 +9985,7 @@ int tt_figure_pixels(const char *n, uint32_t *out)
     int g = skin_by_name(n), x, y, k, x0 = SW, x1 = -1, y0 = SH, y1 = -1;
     uint32_t *fig;
     float sc, cx;
+    if (pic_cached(n, W, H, out)) return 1;
     if (g < 0 || !(fig = figure_render_wh(g, SW, SH))) return 0;
     for (y = 0; y < SH; y++) for (x = 0; x < SW; x++) if (fig[y * SW + x] >> 24) {
         if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
@@ -9932,6 +10006,7 @@ int tt_figure_pixels(const char *n, uint32_t *out)
         out[swz_index((uint32_t)x, (uint32_t)y, W, H)] = a ? (a / 4) << 24 | (c[0] / a) << 16 | (c[1] / a) << 8 | c[2] / a : 0;
     }
     free(fig);
+    pic_keep(n, W, H, out);
     return 1;
 }
 /* (co-op) the guests player 2 can reach in the ring: unlocked ones */
@@ -10091,8 +10166,9 @@ int tt_vs_portrait_pixels_n(const char *name, int N, uint32_t *out)
     snprintf(p, sizeof p, "%s/versus/portraits/%s.bmp", s_dir, name);
     if ((src = bmp_load_argb(p, &sw, &sh, NULL)) != NULL) { cx = sw * 0.5f; cy = sh * 0.5f; half = (sw < sh ? sw : sh) * 0.5f; tt_dbg("[VS] picture for %s: %s\n", name, p); }
     if (!src && !getenv("TT_VS_OLDPORT")) {
-        static uint32_t lin[128 * 128];
-        if (bust_pixels(skin_by_name(!_stricmp(name, "yardtroll") ? "troll2" : name), N, lin)) {
+        static uint32_t lin[128 * 128]; const char *kn = !_stricmp(name, "yardtroll") ? "troll2" : name; int have = pic_cached(kn, N, N, lin);
+        if (have || bust_pixels(skin_by_name(kn), N, lin)) {
+            if (!have) pic_keep(kn, N, N, lin);
             for (y = 0; y < N; y++) for (x = 0; x < N; x++) out[swz_index((uint32_t)x, (uint32_t)y, (uint32_t)N, (uint32_t)N)] = lin[y * N + x];
             return 1;
         }

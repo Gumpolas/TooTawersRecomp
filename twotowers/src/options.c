@@ -1493,12 +1493,13 @@ static void vg_tc_watch(uint32_t obj, const char *name)
 }
 static uint32_t s_vg_tex[VS_NHERO + 1]; static signed char s_vg_tex_st[VS_NHERO + 1];
 static int s_vg_made;                               /* (2.0.6) a character's picture made this frame: the next waits its own (each reads a level's file) */
+extern int tt_picture_ready(const char *n), tt_figure_ready(const char *n), tt_pictures_next(int make);   /* (heroes.c) kept on the disc already: no wait */
 static uint32_t ro_tex_have(const char *vskey);     /* (2.0.6, roster.inc) the campaign's select has made it already */
 static uint32_t vg_tex_have(const char *vskey) { int i; for (i = 0; i < VS_NHERO; i++) if (s_vg_tex_st[i] == 1 && !strcmp(s_vs_heroes[i][0], vskey)) return s_vg_tex[i]; return 0; }
 static uint32_t vg_tex(int i)
 {
     if (!s_vg_tex_st[i] && i < VS_NHERO && (s_vg_tex[i] = ro_tex_have(s_vs_heroes[i][0])) != 0) s_vg_tex_st[i] = 1;
-    if (!s_vg_tex_st[i] && (i == VS_NHERO || !s_vg_made)) {
+    if (!s_vg_tex_st[i] && (i == VS_NHERO || !s_vg_made || tt_picture_ready(s_vs_heroes[i][0]))) {
         extern int tt_vs_portrait_pixels_n(const char *name, int N, uint32_t *out);
         static uint32_t px[128 * 128]; const uint32_t N = i == VS_NHERO ? 64u : 128u;   /* (2.0.6) 128: his bust, clear at any size of window */
         uint32_t base = G32(T_BG + 0xB8), so = base >= 0x80000000u && base < 0x84000000u ? base + 0x40u : 0, sd = so ? G32(so + 0x10) : 0, blk, obj, k;
@@ -1508,7 +1509,7 @@ static uint32_t vg_tex(int i)
             return 0;
         }
         if (i == VS_NHERO) { for (k = 0; k < 64u * 64u; k++) px[k] = 0xFFFFFFFFu; }
-        else if (s_vg_made = 1, !tt_vs_portrait_pixels_n(s_vs_heroes[i][0], 128, px)) { tt_dbg("[VSGRID] %s: no picture (his name shown)\n", s_vs_heroes[i][1]); return 0; }
+        else if (s_vg_made |= !tt_picture_ready(s_vs_heroes[i][0]), !tt_vs_portrait_pixels_n(s_vs_heroes[i][0], 128, px)) { tt_dbg("[VSGRID] %s: no picture (his name shown)\n", s_vs_heroes[i][1]); return 0; }
         if (!(blk = xbox_ContiguousAlloc(0x80u + N * N * 4u, 4096u)) || !(obj = xbox_ContiguousAlloc(0x40u, 16u))) return 0;
         for (k = 0; k < 0x80u; k += 4) G32(blk + k) = G32(sd + k);
         G32(blk + 4) = N; G32(blk + 8) = N;
