@@ -9801,11 +9801,11 @@ static const char *sv30_banner(void)
 }
 static int sv30_text16(const char *t, uint16_t *u, int max)
 {
-    int i;
+    extern int tt_accents16(uint16_t *u, int n, int max); int i;
     if (t != sv30_text) return 0;
     for (i = 0; t[i] && i < max - 1; i++)
         u[i] = t[i] == '#' ? 0x25A1u : t[i] == '@' ? 0x25CBu : (uint8_t)t[i];
-    u[i] = 0; return i;
+    u[i] = 0; return tt_accents16(u, i, max);
 }
 
 static void sv30_gate_draw(uint32_t tmpl)

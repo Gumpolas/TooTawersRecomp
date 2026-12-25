@@ -13,7 +13,7 @@ extern int tt_roster_allowed(void), tt_roster_turn(void), tt_menu_kb(void);   /*
 extern int xbox_BindKey(int action, int i); extern const char *xbox_BindKeyName(int vk);
 extern const char *tt_lang_code(void);
 
-/* the words: English, Spanish, German, Italian, French (no accents: the game's own fonts have none) */
+/* the words: English, Spanish, German, Italian, French (plain letters: lang.c gives them their accents) */
 extern int tt_net_lobby_state(void);
 typedef const char *RoText[5];
 static const char *ro_t(const char *const *t)

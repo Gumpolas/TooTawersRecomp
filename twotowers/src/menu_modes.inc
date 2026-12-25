@@ -4,7 +4,7 @@
  * the grid who the character is; under the settings what the chosen row does; the cards with the picture and as wide as the
  * players allow (vm_cx, vm_cw); Conquest's two sides face to face; the class page with the soldiers; rules of each mode.
  * A text is measured with the game's own font, and drawn smaller, or cut at a word, when its place is too narrow.
- * In five languages (no accents: the game's fonts have none). TT_VS_OLDMENU206=1: the page as before */
+ * In five languages (plain letters: lang.c gives them their accents). TT_VS_OLDMENU206=1: the page as before */
 #define VM_LINE  0xFF38424Au
 #define VM_BACK  0xD8100E0Cu
 #define VM_CELL  0xFF1C1814u

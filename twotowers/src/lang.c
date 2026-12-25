@@ -520,6 +520,61 @@ static const char *tt_mode_fallback(const char *english)
     return english;
 }
 
+#include "accents_i18n.h"
+/* our own words are written plain ("CAPITAN", "SCHLAEGE"); the game's fonts do have the Latin-1 letters, so what is shown gets
+ * them back: whole words (or phrases) of tt_accents[], in the case they were written in. In place, up to max units with the
+ * ending 0; the new length. A text that would not fit stays as it was. TT_NOACCENTS=1: plain */
+static int acc_letter(uint16_t c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= 0xC0 && c <= 0xFF && c != 0xD7 && c != 0xF7); }
+int tt_accents16(uint16_t *u, int n, int max)
+{
+    static int off = -1; static char cur[3]; static int first[128], end;
+    const char *c = tt_lang_code();
+    uint16_t o[600]; int i = 0, m = 0, k, any = 0;
+    if (off < 0) off = getenv("TT_NOACCENTS") != NULL;
+    if (off || n <= 0 || n >= 590 || !c[0]) return n;
+    if (_strnicmp(c, cur, 2) || !cur[0]) {   /* where each first letter starts, for this language */
+        cur[0] = (char)tolower((unsigned char)c[0]); cur[1] = (char)tolower((unsigned char)c[1]);
+        for (k = 0; k < 128; k++) first[k] = -1;
+        for (k = 0, end = 0; k < (int)(sizeof tt_accents / sizeof tt_accents[0]); k++) if (!strcmp(tt_accents[k].lang, cur)) {
+            if (first[(int)tt_accents[k].from[0]] < 0) first[(int)tt_accents[k].from[0]] = k;
+            end = k + 1; }
+    }
+    if (!end) return n;
+    while (i < n) {
+        const char *to = NULL; int j = 0, up = 1, letters = 0;
+        if (u[i] < 128 && acc_letter(u[i]) && (!i || !acc_letter(u[i - 1])) && (k = first[tolower(u[i])]) >= 0)
+            for (; k < end && tt_accents[k].from[0] == tolower(u[i]); k++) {
+                const char *f = tt_accents[k].from;
+                for (j = 0; f[j] && i + j < n && u[i + j] < 128 && tolower(u[i + j]) == f[j]; j++) ;
+                if (!f[j] && (i + j == n || !acc_letter(u[i + j]))) { to = tt_accents[k].to; break; }
+            }
+        if (m + 2 >= 598) return n;
+        if (!to) { o[m++] = u[i++]; continue; }
+        for (k = 0; k < j; k++) if (acc_letter(u[i + k])) { letters++; if (u[i + k] >= 'a') up = 0; }
+        if (letters == 1) up = 0;   /* (a letter on its own: as a first letter) */
+        for (k = 0, letters = 0; to[k] && m < 597; k++) {
+            uint16_t x = (uint8_t)to[k];
+            if (x == 0xDF && up) { o[m++] = 'S'; o[m++] = 'S'; continue; }
+            if (acc_letter(x) && ((up || (!letters && u[i] < 'a'))) && x != 0xDF) x = (uint16_t)(x - 0x20);
+            if (acc_letter(x)) letters++;
+            o[m++] = x;
+        }
+        i += j; any = 1;
+    }
+    if (!any || m > max - 1) return n;
+    memcpy(u, o, 2 * (size_t)m); u[m] = 0;
+    return m;
+}
+/* one of our texts in the game's characters, with its accents */
+int tt_own16(const char *t, uint16_t *u, int max)
+{
+    int n = 0;
+    if (max <= 0) return 0;
+    for (; t && t[n] && n < max - 1; n++) u[n] = (uint8_t)t[n];
+    u[n] = 0;
+    return tt_accents16(u, n, max);
+}
+
 /* (research) TT_LANGMISS=file: each key the pack has no text for, once, in that file (what is left to translate) */
 static int s_miss_off;
 static void lang_miss(const char *key)
@@ -556,7 +611,7 @@ int tt_tr16(const char *en, uint16_t *out, int max)
     if (r) { n = r->n < max - 1 ? r->n : max - 1; memcpy(out, r->v, 2 * (size_t)n); }
     else if (en) {
         const char *text = tt_mode_fallback(en); if (tt_lang_on()) lang_miss(k);
-        for (; text[n] && n < max - 1; n++) out[n] = (uint8_t)text[n];
+        return tt_own16(text, out, max);
     }
     out[n] = 0;
     return n;
@@ -606,7 +661,8 @@ int tt_tr16n(const char *en, uint16_t *out, int max)
         if (fallback == k + 2) return tt_tr16(en, out, max);
         for (i = 0; fallback[i] && i < 599; ++i) translated[i] = (uint8_t)fallback[i];
         translated[i] = 0;
-        return put_tmpl(translated, i, (const char (*)[48])args, na, out, max);
+        i = put_tmpl(translated, i, (const char (*)[48])args, na, out, max);
+        return tt_accents16(out, i, max);
     }
     return put_tmpl(r->v, r->n, (const char (*)[48])args, na, out, max);
 }

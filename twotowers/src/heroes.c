@@ -34,6 +34,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "tt_env.h"   /* (1.9.3) getenv looked up once per name */
+int tt_own16(const char *t, uint16_t *u, int max);   /* lang.c: one of our texts, with its accents */
 #include <string.h>
 #include <math.h>
 #include <sys/stat.h>
@@ -6224,11 +6225,11 @@ static int hl_set(int g)
             if(strcmp(s_new_es[z].guest,s_skins[g].name) ||s_new_es[z].hash!=s_hla[i].from)continue;
             const char *text=NULL;
             if(!strncmp(tt_lang_code(),"es",2))text=s_new_es[z].text; else if(s_hla[i].from==0xDEEF44C1u)text=s_new_es[z].en;   /* (1.9.9: his title in English outside Spanish) */
-            if(text){tn=(int)strlen(text);for(k=0;k<tn;k++)own[k]=(uint16_t)(unsigned char)text[k];tu=own;}break;
+            if(text){tn=tt_own16(text,own,256);tu=own;}break;
         }
         { char cb[256]; const char *text = NULL; int cn = cmb_text(g, s_hla[i].from, cb, sizeof cb);
           if (cn > 0) text = cb; else if (nuevo && tn <= 0 && s_hla[i].from == 0xDEEF44C1u) text = s_skins[g].title;
-          if (text) { tn = (int)strlen(text); for (k = 0; k < tn; k++) own[k] = (uint16_t)(unsigned char)text[k]; tu = own; } }
+          if (text) { tn = tt_own16(text, own, 256); tu = own; } }
         if (tn <= 0 || tn > on + HL_ROOM || tn > 255) { tu = ou; tn = on; }
         for (k = 0; k < tn; k++) G16(at + 2 * k) = tu[k];
         { int end = s_hla[i].lastn > on ? s_hla[i].lastn : on; if (end < tn) end = tn; for (; k <= end; k++) G16(at + 2 * k) = 0; }
@@ -6270,7 +6271,7 @@ uint32_t tt_heroes_name_for_slot(uint32_t tp)
 have:
     buf = buf_[bs_]; if (!buf) { extern uint32_t xbox_ContiguousAlloc(uint32_t size, uint32_t alignment); buf = buf_[bs_] = xbox_ContiguousAlloc(1024u, 16u); }
     if (!buf) return 0;
-    for (k = 0; t[k] && k < 250; k++) G16(buf + 2 * k) = (uint16_t)(unsigned char)t[k];
+    { uint16_t u[256]; int n = tt_own16(t, u, 251); for (k = 0; k < n; k++) G16(buf + 2 * k) = u[k]; }
     G16(buf + 2 * k) = 0;
     return buf;
 }
@@ -6295,7 +6296,7 @@ uint32_t tt_heroes_p2_popup_text(uint32_t tp)
         if (strlen(t) - fl + nl >= 250) break; snprintf(o, sizeof o, "%.*s%s%s", (int)(p - t), t, L[j].to, p + fl); p = t + (p - t) + nl; strcpy(t, o); } }
     buf = buf_[bs_]; if (!buf) { extern uint32_t xbox_ContiguousAlloc(uint32_t size, uint32_t alignment); buf = buf_[bs_] = xbox_ContiguousAlloc(1024u, 16u); }
     if (!buf) return 0;
-    for (k = 0; t[k] && k < 250; k++) G16(buf + 2 * k) = (uint16_t)(unsigned char)t[k];
+    { uint16_t u[256]; int n = tt_own16(t, u, 251); for (k = 0; k < n; k++) G16(buf + 2 * k) = u[k]; }
     G16(buf + 2 * k) = 0;
     return buf;
 }
@@ -6324,7 +6325,8 @@ static void upn_set(int g)
                 strcpy(t, o);
             }
         }
-        for (k = 0; k <= l; k++) G16(q + 2 * k) = s_upn_now[i][k] = k < (int)strlen(t) ? (uint16_t)(unsigned char)t[k] : 0;
+        { uint16_t u[256]; int n = tt_own16(t, u, l + 1 < 256 ? l + 1 : 256);   /* (with its accents if there is room) */
+          for (k = 0; k <= l; k++) G16(q + 2 * k) = s_upn_now[i][k] = k < n ? u[k] : 0; }
     }
     s_upn_cur = g;
     if (getenv("TT_UPNLOG")) for (i = 0; i < s_upn_n && i < 90; i++) {   /* testing */
@@ -6387,7 +6389,7 @@ static void name_long_prep(int k, uint32_t q)
 }
 static void name_long_set(int k, uint32_t q, const char *title)
 {
-    uint32_t B = s_nl[k].base, pre, i, L = (uint32_t)strlen(title);
+    uint16_t u[128]; uint32_t B = s_nl[k].base, pre, i, L = (uint32_t)tt_own16(title, u, 128);
     if (!B || G32(B) != 0x5353424Fu) return;
     if (G32(s_nl[k].ent) != s_nl[k].orig && G32(s_nl[k].ent) != s_nl[k].slot - B) return;   /* (not the table it was) */
     if (L <= 7) { G32(s_nl[k].ent) = s_nl[k].orig; return; }
@@ -6395,7 +6397,7 @@ static void name_long_set(int k, uint32_t q, const char *title)
     if (pre + L >= s_nl[k].slotlen) return;
     if (s_nl[k].dent) G32(s_nl[k].dent) = s_nl[k].dto;   /* the twin reads the first copy */
     for (i = 0; i < pre; i++) G16(s_nl[k].slot + 2 * i) = G16(B + s_nl[k].orig + 2 * i);
-    for (i = 0; i <= L; i++) G16(s_nl[k].slot + 2 * (pre + i)) = i < L ? (uint16_t)(unsigned char)title[i] : 0;
+    for (i = 0; i <= L; i++) G16(s_nl[k].slot + 2 * (pre + i)) = i < L ? u[i] : 0;
     G32(s_nl[k].ent) = s_nl[k].slot - B;
     if (getenv("TT_NAMELOG")) { char t[64]; uint32_t a = B + G32(s_nl[k].ent); for (i = 0; i < 63 && G16(a + 2 * i); i++) t[i] = (char)G16(a + 2 * i); t[i] = 0; tt_dbg("[HEROES] name entry %08X now reads \"%s\"\n", s_nl[k].ent, t); }
 }
