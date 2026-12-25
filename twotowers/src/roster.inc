@@ -102,8 +102,9 @@ static DWORD s_ro_move_t;                   /* the chosen one last changed */
 static volatile uint32_t s_ro_acc, s_ro_last[4]; static volatile int s_ro_block;
 static int ro_up(void) { return s_ro_t && (int32_t)((uint32_t)GetTickCount() - (uint32_t)s_ro_t) < (s_ro_open ? 3000 : 400); }   /* (open, a stall of the disc's must not shut it) */
 int tt_roster_open(void) { return s_ro_open && ro_up(); }
-static int ro_count(int grp) { int i, n = 0; for (i = 0; i < RO_N; i++) n += s_ro[i].grp == grp; return n; }
-static int ro_at(int grp, int c) { int i; for (i = 0; i < RO_N; i++) if (s_ro[i].grp == grp && c-- == 0) return i; return -1; }
+extern int tt_not_ours(const char *n);   /* (the Athelas edition: heroes.c) */
+static int ro_count(int grp) { int i, n = 0; for (i = 0; i < RO_N; i++) n += s_ro[i].grp == grp && !tt_not_ours(s_ro[i].key); return n; }
+static int ro_at(int grp, int c) { int i; for (i = 0; i < RO_N; i++) if (s_ro[i].grp == grp && !tt_not_ours(s_ro[i].key) && c-- == 0) return i; return -1; }
 
 /* the select's pictures: our pixels under a copy of a texture the menu has up. Object and data in one block */
 #define RO_F64    0x06610629u   /* 64 x 64, swizzled A8R8G8B8 */
@@ -300,7 +301,7 @@ void tt_roster_filter(unsigned long port, XState *st)
 static void ro_open_now(void)
 {
     int i = ro_index(tt_select_places() > 0 ? tt_select_place_skin(tt_select_place()) : NULL), k;
-    if (i >= 0) { s_ro_grp = s_ro[i].grp; for (k = s_ro_cur = 0; ro_at(s_ro_grp, k) != i; k++) s_ro_cur = k + 1; }
+    if (i >= 0 && !tt_not_ours(s_ro[i].key)) { s_ro_grp = s_ro[i].grp; for (k = s_ro_cur = 0; ro_at(s_ro_grp, k) != i; k++) s_ro_cur = k + 1; }
     s_ro_open = 1; s_ro_move_t = GetTickCount(); move_sound();
     tt_dbg("[ROSTER] opened at %s\n", i >= 0 ? s_ro[i].key : "?");
 }

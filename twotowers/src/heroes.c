@@ -399,6 +399,24 @@ int tt_heroes_on(void)
     return s_on;
 }
 
+/* (The128ReBits) the edition handed out for the Athelas launcher ([Mods] athelas=1; TT_ATHELAS for tests): it holds only its own author's
+ * work, so the port's own seven extra heroes (Gumpolas) and the co-op campaign (Volverine-Dude) are left out of its menus. 0, as
+ * ever, in the port */
+int tt_athelas(void)
+{
+    static int v = -1;
+    if (v < 0) { const char *e = getenv("TT_ATHELAS"); paths(); v = e ? atoi(e) != 0 : GetPrivateProfileIntA("Mods", "athelas", 0, s_ini) != 0; if (v) tt_dbg("[MODS] the Athelas edition: the port's seven heroes and co-op left out\n"); }
+    return v;
+}
+int tt_not_ours(const char *n)
+{
+    static const char *const o[] = { "boromir", "gandalf", "frodo", "lurtz", "elrond", "uruk", "sauron" };
+    int i;
+    if (!n || !tt_athelas()) return 0;
+    for (i = 0; i < (int)(sizeof o / sizeof o[0]); i++) if (!_stricmp(n, o[i])) return 1;
+    return 0;
+}
+
 /* (2.1) online: the Extra heroes mod "on, unlocked for testing" (2) -- set in the ini as the Online menu opens, and kept */
 int tt_heroes_online_ready(void) { tt_heroes_on(); return s_on && s_test_unlock; }
 void tt_heroes_online_set_ini(void)
@@ -7223,7 +7241,7 @@ uint32_t tt_fe_room(uint32_t room)
 }
 static int places(void)
 {
-    return (tt_heroes_on() && s_fe_extra == N_SEL) ? N_PLACES : 0;
+    return (tt_heroes_on() && s_fe_extra == N_SEL) ? tt_athelas() ? 4 : N_PLACES : 0;
 }
 /* how faint a locked place stands (TT_LOCKALPHA, testing) */
 static float lock_alpha(void)
@@ -7354,6 +7372,7 @@ static void layout(uint32_t menu)
     /* scratch room for the calls' out-parameters: well below the stack */
     scratch = (tt_guest_esp() - 0x3000u) & ~0xFu;
     if (s_h4_pending) { s_h4_pending = 0; if (!getenv("TT_FE_H4EARLY")) hero4_actor(s_guest); }
+    if (n == 4 && s_guest >= 0 && s_guest < N_SEL) s_guest = -1;   /* (the Athelas edition) one of the port's seven, from before */
     if (s_actor[3]) G8(s_actor[3] + 0x1C0) = 1;   /* (2.0.6) the game leaves Isildur undrawn on a save that has not finished it: his place in the ring stood empty */
     if (s_cursor < 0 || s_cursor >= n || G32(menu + 0x18) != (uint32_t)(s_cursor < 4 ? s_cursor : 3)) {
         s_cursor = (int)G32(menu + 0x18);
@@ -7404,6 +7423,7 @@ static void layout(uint32_t menu)
             static float wide = -1;
             float rad;
             if (wide < 0) wide = getenv("TT_FE_RING") ? (float)atof(getenv("TT_FE_RING")) : 2.6f;   /* (testing) */
+            if (n == 4) wide = 0.0f;   /* (the Athelas edition) the game's own ring of four */
             rad = 3.0f + wide - (i >= 4 ? back[place_guest(i)] : 0.0f);
             GF(scratch + 0x20) = center[0] - rad * sinf(a);
             GF(scratch + 0x24) = center[1] + wide + rad * cosf(a);
@@ -7421,6 +7441,7 @@ static void layout(uint32_t menu)
         { uint32_t aa[2] = { aid(i), fbits(alpha) }; tt_gcall(0x000CAAD0u, FE_MGR, 2, aa); }
         s_lab_alpha[i] = alpha;
     }
+    for (i = n; i < N_PLACES; i++) { uint32_t aa[2] = { (uint32_t)i, fbits(0.0f) }; tt_gcall(0x000CAAD0u, FE_MGR, 2, aa); }   /* (the Athelas edition: not in its ring) */
     s_ang_ok = 1;
     /* Aragorn's and Gimli's idles, as the game keeps them going */
     {
@@ -9857,6 +9878,7 @@ int tt_roster_locked(const char *n)
 {
     int p = roster_retail(n), g;
     if (p >= 0) return place_locked(p);
+    if (tt_not_ours(n)) return 1;
     g = skin_by_name(n);
     return g < 0 || g >= N_EXTRA || !unlocked() || !guest_unlocked(g);
 }

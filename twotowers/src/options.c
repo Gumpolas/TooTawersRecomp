@@ -936,8 +936,9 @@ extern int tt_heroes_on(void);
  * hero (the level has no Legolas, Gimli or Isildur of its own); never both the same */
 static int vs_hero_mode_ok(int pl, int h)
 {
+    extern int tt_not_ours(const char *n);
     if (h < 0 || h >= VS_NHERO) return 0;
-    if (h >= 4 && !tt_heroes_on()) return 0;
+    if (h >= 4 && (!tt_heroes_on() || tt_not_ours(s_vs_heroes[h][0]))) return 0;
     if (h == VS_URUKHAI_HERO && getenv("TT_VS_OLD14")) return 0;   /* (B14) rollback: no Uruk-hai */
     if (h == VS_URUKARCHER_HERO && getenv("TT_VS_OLD15")) return 0;   /* (B15) rollback: no Uruk archer */
     if ((h == VS_ROHANWARRIOR_HERO || h == VS_ROHANARCHER_HERO) && getenv("TT_VS_OLD17")) return 0;   /* (B17) rollback: no Rohirrim */
