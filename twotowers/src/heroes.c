@@ -6252,6 +6252,8 @@ static int hl_set(int g)
         }
         { char cb[256]; const char *text = NULL; int cn = cmb_text(g, s_hla[i].from, cb, sizeof cb);
           if (cn > 0) text = cb; else if (nuevo && tn <= 0 && s_hla[i].from == 0xDEEF44C1u) text = s_skins[g].title;
+          if (nuevo || (g >= 0 && g < N_EXTRA && !strcmp(s_skins[g].name, "gandalf"))) if (s_hla[i].from == 0xDEEF44C1u) {   /* (his name as the grid has it, in the player's language) */
+              extern const char *tt_roster_title(const char *key); const char *own_t = tt_roster_title(s_skins[g].name); if (own_t) text = own_t; }
           if (text) { tn = tt_own16(text, own, 256); tu = own; } }
         if (tn <= 0 || tn > on + HL_ROOM || tn > 255) { tu = ou; tn = on; }
         for (k = 0; k < tn; k++) G16(at + 2 * k) = tu[k];

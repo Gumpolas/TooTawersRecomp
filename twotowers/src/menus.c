@@ -2528,7 +2528,7 @@ static void pointer_frame(void)
     int held, clk, rclk, want_rel = 0, script = getenv("TT_MOUSE_SCRIPT") != NULL;
     static float lmx = -1, lmy = -1;
     float mx, my, m[5];
-    int inside, btn, down, rdown, moved = 0, scr = (int)G32(FE_SCREEN), menu, front = xbox_InputGameInFront();
+    int inside, btn, down, rdown, moved = 0, scr = (int)G32(FE_SCREEN), menu, front = xbox_InputGameInFront() || script;   /* (a test's mouse needs no window in front) */
     if (!inited) {
         inited = 1;
         cursor_art();

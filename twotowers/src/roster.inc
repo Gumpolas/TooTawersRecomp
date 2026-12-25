@@ -99,6 +99,7 @@ static const char *ro_name(int i)
     for (h = 0; h < VS_NHERO; h++) if (!strcmp(s_vs_heroes[h][0], ro_vskey(i))) return s_vs_heroes[h][1];
     return s_ro[i].key;
 }
+const char *tt_roster_title(const char *key) { int i = ro_index(key); return i < 0 ? NULL : ro_name(i); }   /* (heroes.c: the name over the character wheel) */
 
 static int s_ro_open, s_ro_grp, s_ro_cur;   /* open: 1 the grid, 2 the choice of mode; cur: the place in the group */
 static int s_ro_card;   /* the choice of mode: the card on */
