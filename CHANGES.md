@@ -4257,7 +4257,7 @@ twotowers/src/twotowers_manual.c, heroes.c, menus.c, options.c, e3hud.c
     moved from linux_setup.cpp into src/xiso_read.h, shared by twotowers-setup and the app.
   - Next version, Survival and Conquest (The128ReBits; versus_survival.inc, versus_conquest.inc and the new
     versus_*.inc): both modes are back in the Versus menu (TT_VS_NEWMODES=0 takes them out). What had them removed in
-    2.0.4: bodies that vanished or flickered at high waves (the skinned-draw pool had 64 entries, now 256: G1),
+    2.0.4: bodies that vanished or flickered at high waves (the skinned-draw pool had 64 entries, now 512: G1),
     Conquest men entering outside the Breached Wall (G2), Amon Hen enemies that never attacked (orders sent on another
     pathmap: SVPMX, CQPMX; brains left in mode 1: SVAM3, CQAM3) and the captain with another body.
   - Next version, spawns: every site is asked last whether a hero can reach it and a body fits (versus_respawn.inc,
