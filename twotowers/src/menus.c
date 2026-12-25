@@ -64,8 +64,8 @@ static int mm_cq_on(void) { const char *e = getenv("TT_VS_OLD28"); return mm_sv_
 #define ITEM_EXIT   6
 #define ITEM_SV     7
 #define ITEM_CQ     8
-#define SIDE_CX     505   /* the column's middle (640-wide frame) */
-#define SIDE_W      200
+#define SIDE_CX     512   /* the column's middle (640-wide frame) */
+#define SIDE_W      250
 static int s_side_from = ITEM_VS;   /* (the list's item the column was entered from: left goes back there) */
 static uint32_t s_vs_el, s_vs_txt;   /* its element and words (contiguous memory of ours) */
 static uint32_t s_sv_el, s_sv_txt;   /* (B22) Survival's */
