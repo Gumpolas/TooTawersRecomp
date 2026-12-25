@@ -394,14 +394,14 @@ static int32_t mm_step(void)
     int32_t d = (int32_t)G32(MM_CREDITS + 0x0C) - (int32_t)G32(MM_CREDITS - EL_SIZE + 0x0C);
     return d >= 16 && d <= 40 ? d : 26;
 }
-extern int tt_athelas(void);   /* (heroes.c) the edition for the Athelas launcher: no Co-op, Versus and Exit a row higher */
+extern int tt_athelas(void);   /* (heroes.c) the edition for the Athelas launcher: no Co-op and no Versus, Exit two rows higher */
 static void exit_el_setup(void)
 {
     extern int tt_tr16(const char *en, uint16_t *out, int max);
     uint16_t txt[24];
     uint32_t i, n = (uint32_t)tt_tr16("Exit", txt, 24);   /* (in the chosen language: lang.c) */
     for (i = 0; i < EL_SIZE; i += 4) G32(EXIT_EL + i) = G32(MM_CREDITS + i);
-    G32(EXIT_EL + 0x0C) = G32(MM_CREDITS + 0x0C) + (3 - tt_athelas()) * mm_step();   /* (under Co-op and Versus) */
+    G32(EXIT_EL + 0x0C) = G32(MM_CREDITS + 0x0C) + (tt_athelas() ? 1 : 3) * mm_step();   /* (under Co-op and Versus) */
     for (i = 0; i < n; i++) G16(EXIT_TXT + 2 * i) = txt[i];
     G16(EXIT_TXT + 2 * i) = 0;
     G32(EXIT_EL + 0x34) = EXIT_TXT;
@@ -415,7 +415,7 @@ static void exit_el_setup(void)
     if (s_vs_el) {
         n = (uint32_t)tt_tr16("Versus", txt, 24);
         for (i = 0; i < EL_SIZE; i += 4) G32(s_vs_el + i) = G32(MM_CREDITS + i);
-        G32(s_vs_el + 0x0C) = G32(MM_CREDITS + 0x0C) + (2 - tt_athelas()) * mm_step();
+        G32(s_vs_el + 0x0C) = G32(MM_CREDITS + 0x0C) + 2 * mm_step();
         for (i = 0; i < n; i++) G16(s_vs_txt + 2 * i) = txt[i];
         G16(s_vs_txt + 2 * i) = 0;
         G32(s_vs_el + 0x34) = s_vs_txt;
@@ -453,7 +453,7 @@ static void play_sound(uint32_t id, float pan)
 }
 static void swoosh_to(int idx)
 {
-    uint32_t a[3] = { 0x1A, 0x140, (uint32_t)((idx - (idx >= ITEM_VS && idx < ITEM_SV && tt_athelas())) * 0x1C + 0x104) };
+    uint32_t a[3] = { 0x1A, 0x140, (uint32_t)((idx - (idx == ITEM_EXIT && tt_athelas() ? 2 : 0)) * 0x1C + 0x104) };
     if (idx >= ITEM_SV) {   /* (2.0.4) the right-hand column: across from its word, at its height (Credits', row 3, by its element's y) */
         uint32_t el = idx == ITEM_SV ? s_sv_el : s_cq_el;
         if (!el) return;
@@ -468,7 +468,7 @@ int tt_mm_down(uint32_t scr)
     if (getenv("TT_MMLOG")) tt_dbg("[MMDOWN] scr %08X cur %u here %d sub %u screen %u\n", scr, cur, mm_here(scr), G32(scr + 0x10), G32(FE_SCREEN));
     if (mm_here(scr) && cur >= ITEM_SV) return 1;   /* (2.0.4: the right-hand column moves by side_pad) */
     if (!mm_here(scr) || cur < 3 || to > (uint32_t)(exit_on() ? ITEM_EXIT : ITEM_VS)) return 0;   /* Credits -> Co-op -> Versus -> Exit */
-    if (to == ITEM_COOP && tt_athelas()) to = ITEM_VS;
+    if (to == ITEM_COOP && tt_athelas()) { if (!exit_on()) return 0; to = ITEM_EXIT; }
     G32(scr + 0x14) = to;
     swoosh_to((int)to);
     play_sound(0xA9D, -1.0f);   /* (the game's two cues for a move) */
@@ -670,15 +670,14 @@ void tt_mm_draw(uint32_t scr)
     launcher_prompt();
     exit_el_setup();
     online_draw(scr);
-    { static uint32_t last; uint32_t c = G32(scr + 0x14);   /* (the Athelas edition) the game's own "up" from Versus: past the Co-op that is not there */
-      if (c == ITEM_COOP && tt_athelas() && G32(scr + 0x10) == 0) { c = last == 3 ? ITEM_VS : 3; G32(scr + 0x14) = c; swoosh_to((int)c); }
-      else if (c == ITEM_VS && last == ITEM_EXIT && tt_athelas()) swoosh_to((int)c);   /* (its own swoosh is a row too low) */
+    { static uint32_t last; uint32_t c = G32(scr + 0x14);   /* (the Athelas edition) the game's own "up" from Exit: past the Versus and the Co-op that are not there */
+      if ((c == ITEM_COOP || c == ITEM_VS) && tt_athelas() && G32(scr + 0x10) == 0) { c = last == 3 && exit_on() ? ITEM_EXIT : 3; G32(scr + 0x14) = c; swoosh_to((int)c); }
       last = c; }
     G32(COOP_EL + 0x20) = (G32(scr + 0x14) == ITEM_COOP && !s_on_sel) || (s_coop_opening && !tt_vs_menu_on) ? COL_ON : COL_OFF;
     if (getenv("TT_MMLOG")) { static int n2; if (n2++ % 120 == 0) tt_dbg("[MMDRAW] y: credits %d coop %d vs %d sv %d exit %d, h %d, step %d\n", (int)G32(MM_CREDITS + 0x0C), (int)G32(COOP_EL + 0x0C), s_vs_el ? (int)G32(s_vs_el + 0x0C) : -1, s_sv_el ? (int)G32(s_sv_el + 0x0C) : -1, (int)G32(EXIT_EL + 0x0C), (int)G32(MM_CREDITS + 0x14), (int)mm_step()); }
     G8(COOP_EL + 0x24) = 1;
     if (!tt_athelas()) tt_gcall(0x000C8940u, COOP_EL, 0, NULL);
-    if (s_vs_el) {
+    if (s_vs_el && !tt_athelas()) {
         G32(s_vs_el + 0x20) = (G32(scr + 0x14) == ITEM_VS && !s_on_sel) || (s_coop_opening && tt_vs_menu_on && !(tt_sv_menu_on && mm_sv_on()) && !(tt_cq_menu_on && mm_cq_on())) ? COL_ON : COL_OFF;
         G8(s_vs_el + 0x24) = 1;
         tt_gcall(0x000C8940u, s_vs_el, 0, NULL);
@@ -713,7 +712,7 @@ static int tt_mm_input(unsigned long port, int a_down, int start_down)
      * press that reached the game without it left the game acting on item 4 or 5, which it has no screen for (a black
      * screen, the front end calling a null screen object, 0x000D1907, in a playtest). Once acted on the item is 2 */
     if (getenv("TT_TEST_RAWCOOP") && (cur == ITEM_COOP || cur == ITEM_VS || cur == ITEM_SV || cur == ITEM_CQ)) return 0;   /* (testing: the game gets the press itself, for the safety net in tt_mm_colors_post) */
-    if (cur == ITEM_COOP && tt_athelas()) return now;   /* (one frame at most: tt_mm_draw moves it on) */
+    if ((cur == ITEM_COOP || cur == ITEM_VS) && tt_athelas()) return now;   /* (one frame at most: tt_mm_draw moves it on) */
     if (cur == ITEM_COOP) {   /* co-op on, and the press goes to the game as Options: opened on the Co-op menu (options.c) */
         if (now) { extern volatile int tt_coop_screen_req; tt_coop_menu_on = 1; tt_vs_menu_on = 0; tt_sv_menu_on = 0; tt_cq_menu_on = 0; tt_coop_screen_req = 1; s_coop_opening = 1; s_open_t = GetTickCount(); s_open_item = ITEM_COOP; s_open_tries = 0; G32(MM_OBJ + 0x14) = 2; tt_dbg("[MENU] Co-op chosen: co-op on, into the Co-op menu\n"); }
         return getenv("TT_TEST_EATNET") != NULL;   /* (testing: the press lost) */
@@ -1742,7 +1741,7 @@ static void vs_return_nav(XState *st)
     if (tt_vs_played && (fe == 6 || fe == 8)) {
         if (mm_cq_on() && tt_vs_conquest()) return_item = ITEM_CQ;
         else if (mm_sv_on() && tt_vs_survival()) return_item = ITEM_SV;
-        else return_item = ITEM_VS;
+        else return_item = tt_athelas() ? ITEM_SV : ITEM_VS;
     }
     if (tt_vs_played && !tt_vs_return && fe == 4) { tt_vs_return = 2; t0 = now; tt_dbg("[VSMENU] a Versus game left (screen %u): back to the Versus menu\n", fe); }
     if (!tt_vs_return) { s_vs_cover = 0; return; }
@@ -2004,7 +2003,7 @@ static void side_pad(unsigned long port, XState *st)
         else return;
         st->Gamepad.wButtons &= (uint16_t)~PAD_RIGHT; if (st->Gamepad.sThumbLX > 0) st->Gamepad.sThumbLX = 0;
     } else {
-        if (edge & (2 | 16)) to = s_side_from >= 0 && s_side_from <= (exit_on() ? ITEM_EXIT : ITEM_VS) ? s_side_from : ITEM_VS;
+        if (edge & (2 | 16)) to = s_side_from >= 0 && s_side_from <= (exit_on() ? ITEM_EXIT : ITEM_VS) ? s_side_from : tt_athelas() ? 3 : ITEM_VS;
         else if ((edge & 8) && cur == ITEM_SV && mm_cq_on()) to = ITEM_CQ;
         else if ((edge & 4) && cur == ITEM_CQ) to = ITEM_SV;
         st->Gamepad.wButtons &= (uint16_t)~(PAD_UP | PAD_DOWN | PAD_LEFT | PAD_RIGHT);   /* (the game's list keeps still meanwhile) */

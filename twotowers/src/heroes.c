@@ -400,12 +400,12 @@ int tt_heroes_on(void)
 }
 
 /* (The128ReBits) the edition handed out for the Athelas launcher ([Mods] athelas=1; TT_ATHELAS for tests): it holds only its own author's
- * work, so the port's own seven extra heroes (Gumpolas) and the co-op campaign (Volverine-Dude) are left out of its menus. 0, as
+ * work, so the port's own seven extra heroes and Versus (Gumpolas) and the co-op campaign (Volverine-Dude) are left out of its menus. 0, as
  * ever, in the port */
 int tt_athelas(void)
 {
     static int v = -1;
-    if (v < 0) { const char *e = getenv("TT_ATHELAS"); paths(); v = e ? atoi(e) != 0 : GetPrivateProfileIntA("Mods", "athelas", 0, s_ini) != 0; if (v) tt_dbg("[MODS] the Athelas edition: the port's seven heroes and co-op left out\n"); }
+    if (v < 0) { const char *e = getenv("TT_ATHELAS"); paths(); v = e ? atoi(e) != 0 : GetPrivateProfileIntA("Mods", "athelas", 0, s_ini) != 0; if (v) tt_dbg("[MODS] the Athelas edition: the port's seven heroes, co-op and Versus left out\n"); }
     return v;
 }
 int tt_not_ours(const char *n)

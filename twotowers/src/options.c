@@ -368,7 +368,7 @@ extern int tt_coop_active(void);
  * machine's own, set before), no Co-op Options (bots, teleport: not online's) */
 static const char *s_hub_net[3] = { "General Options", "Controls", "Online Options" };
 static int hub_net(void) { extern int tt_net_on(void); return tt_net_on(); }
-static int hub_n(void) { uint32_t fe = G32(0x4AD050u); if (hub_net()) return 3; return fe == 6 || fe == 8 ? (tt_coop_active() ? 4 : 3) : 4; }
+static int hub_n(void) { extern int tt_athelas(void); uint32_t fe = G32(0x4AD050u); if (hub_net() || tt_athelas()) return 3; /* (the Athelas edition: no co-op) */ return fe == 6 || fe == 8 ? (tt_coop_active() ? 4 : 3) : 4; }
 static int hub_page(int i) { if (hub_net()) return i == 0 ? PG_GENERAL : i == 1 ? PG_CONTROLS : PG_ONLINE; return i == 0 ? PG_GENERAL : i == 1 ? PG_DISPLAY : i == 2 ? PG_CONTROLS : PG_COOP; }
 static int s_online_hub;   /* (Online Options opened from the hub: Back goes there) */
 static const char *hub_label(int i) { return hub_net() ? s_hub_net[i < 3 ? i : 2] : s_hub[i]; }
