@@ -801,6 +801,7 @@ static const struct { const char *en, *de, *it, *fr; } tt_mode_i18n[] = {
     { "WRATH! 10 S: EVERY ORC FALLS AT A BLOW", "ZORN! 10 S: JEDER ORK FAELLT MIT EINEM SCHLAG", "IRA! 10 S: OGNI ORCO CADE AL PRIMO COLPO", "COLERE! 10 S: CHAQUE ORC TOMBE D'UN COUP" },
     { "Waiting", "Wartet", "In attesa", "En attente" },
     { "Wave:", "Welle:", "Ondata:", "Vague:" },
+    { "Westfold", "Westfold", "Ovestfalda", "Ouestfolde" },
     { "Whole fight", "Ganzer Kampf", "Tutta l'arena", "Toute l'arene" },
     { "X OPEN - %d POINTS%s", "X OEFFNEN - %d PUNKTE%s", "X APRI - %d PUNTI%s", "X OUVRIR - %d POINTS%s" },
     { "X SHOP - %d POINTS", "X LADEN - %d PUNKTE", "X NEGOZIO - %d PUNTI", "X BOUTIQUE - %d POINTS" },

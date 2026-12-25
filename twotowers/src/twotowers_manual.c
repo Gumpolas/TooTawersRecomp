@@ -3043,6 +3043,7 @@ void sub_00068DC0(void)
         sub_00068DC0_gen();
         if (getenv("TT_VS_V150LOG") && cmq >= 0x10000u && (MEM32(cmq + 0x150) != b150 || MEM32(cmq + 0x18) != b18)) { static int n; if (n++ < 40) tt_dbg("[V150] in 68DC0: +150 %08X -> %08X, +18 %08X -> %08X\n", b150, MEM32(cmq + 0x150), b18, MEM32(cmq + 0x18)); } }
         if (r > 0) tt_coop_camera_post(sv);
+        else { extern void tt_tall_camera(void); tt_tall_camera(); }
         { extern int tt_vs_camera_after(void); if (tt_vs_camera_after() && !getenv("TT_VS_NOCAMREDO")) {   /* (Versus: ours, before the frame's view is made of it) */
             uint32_t sp = esp, r0 = eax, r1 = ecx, r2 = edx, cm = MEM32(0x43B164u);
             if (cm >= 0x10000u) { ecx = cm; PUSH32(esp, 0x000684C0u); sub_000684C0(); esp = sp;
@@ -17432,6 +17433,21 @@ void coop_view_after(void)   /* (2.1, TT_COOP_VIEW=n, per-camera mode) after pla
         if (n >= 2 && n - 2 < coop_nx()) coop_slot_peek(n - 2, &coop_cam, &c, 4);
         if (c >= 0x10000u && !coop_view_p1cam) { coop_view_p1cam = MEM32(0x43B164u); MEM32(0x43B164u) = c; }
     }
+}
+/* the campaign alone, as one far taller than the four heroes: the view opened, so that his head is in it (TT_TALLZOOM=<x>: another, 1 none) */
+void tt_tall_camera(void)
+{
+    static float force = -1.0f; static int was; const char *k; float z = 1.0f;
+    extern int tt_in_scene(void); extern void coop_persp_reapply(void);
+    if (force < 0.0f) force = getenv("TT_TALLZOOM") ? (float)atof(getenv("TT_TALLZOOM")) : 0.0f;
+    if (tt_vs_on() || coop_p2 >= 0x10000u || (MEM32(0x4AD050u) != 6 && MEM32(0x4AD050u) != 8)) { if (was) coop_cam_zoom = 1.0f; was = 0; return; }
+    k = vs_skin_name(0);
+    if (!strcmp(k, "ent")) z = 1.45f; else if (!strncmp(k, "troll", 5) || !strcmp(k, "yardtroll")) z = 1.18f;
+    if (z > 1.0f && force > 0.0f) z = force;
+    if (z == 1.0f && !was) return;
+    if (tt_in_scene()) z = 1.0f;   /* (the game's own shots stay as they are) */
+    was = 1; coop_cam_zoom = z;
+    coop_persp_reapply();
 }
 void tt_coop_camera_post(const uint32_t *saved)
 {

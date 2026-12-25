@@ -1,6 +1,6 @@
 # Environment switches (generated)
 
-All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). Set them in a `.bat` before starting the game (`set "TT_VS_SURVIVAL=1"`), or in the shell. They are read once (`tt_env.h`), so set them before the game starts.
+All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3047 of them). Set them in a `.bat` before starting the game (`set "TT_VS_SURVIVAL=1"`), or in the shell. They are read once (`tt_env.h`), so set them before the game starts.
 *Where*: the first places it is read. *Comment*: the comment on that line or just above it — open the file for the whole story.
 *New*: not read anywhere in the port's 2.0.5. Some switches are built at run time (`snprintf(k, ..., "TT_VS_OLD%s", tag)`), see TAGS.md for those.
 
@@ -9,16 +9,16 @@ All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). S
 | Switch | New | Where | Comment |
 |---|---|---|---|
 | `TT_VS_OLD1` |  | versus_arena.inc:27 | static void vs_arena_grid(void); static void vs_toggles_log(void); /* (block 6, versus_arena_grid.inc) |
-| `TT_VS_OLD10` |  | menus.c:1854, options.c:717, options.c:1624 (+5) | static int s_vs_bots_shown; /* (the level the note shows; 0 none) |
-| `TT_VS_OLD10BIG` |  | twotowers_manual.c:8795 | static void vs_say_big(const char *t, uint32_t ms) /* (B10a) a round's notice: big letters (vs10_banner); TT_VS_OLD10BIG: as vs_say |
-| `TT_VS_OLD10COL` |  | twotowers_manual.c:21588, versus_ui10.inc:12 | (B10a: P4 light blue, P2's side) |
-| `TT_VS_OLD10END` |  | twotowers_manual.c:8663 | (The128ReBits v2, B10b) the end of a match's buttons (versus_end10.inc; the pads and the mouse in menus.c): tt_vs_end_choice * 1 Rematch, 2 Swap sides, 3 Change heroes -- live 1.5 s after the match is won (a blow pressed at the end chooses nothing); * the res… |
+| `TT_VS_OLD10` |  | menus.c:1861, options.c:717, options.c:1624 (+5) | static int s_vs_bots_shown; /* (the level the note shows; 0 none) |
+| `TT_VS_OLD10BIG` |  | twotowers_manual.c:8796 | static void vs_say_big(const char *t, uint32_t ms) /* (B10a) a round's notice: big letters (vs10_banner); TT_VS_OLD10BIG: as vs_say |
+| `TT_VS_OLD10COL` |  | twotowers_manual.c:21604, versus_ui10.inc:12 | (B10a: P4 light blue, P2's side) |
+| `TT_VS_OLD10END` |  | twotowers_manual.c:8664 | (The128ReBits v2, B10b) the end of a match's buttons (versus_end10.inc; the pads and the mouse in menus.c): tt_vs_end_choice * 1 Rematch, 2 Swap sides, 3 Change heroes -- live 1.5 s after the match is won (a blow pressed at the end chooses nothing); * the res… |
 | `TT_VS_OLD10FEED` |  | versus_ui10.inc:61, versus_ui10.inc:68 |  |
 | `TT_VS_OLD10GRID` |  | options.c:1624 | ---- (The128ReBits v2, B10b) the character select's additions: a Random cell after the heroes (one drawn for the player * choosing); Y (the I key, or a click on its hint at the bottom left) fills the places not chosen with the CPU (the level of * the CPU alre… |
 | `TT_VS_OLD10NAMES` |  | versus_ui10.inc:34, versus_ui10.inc:50 |  |
-| `TT_VS_OLD10PAUSE` |  | menus.c:1854, options.c:717 | static int s_vs_bots_shown; /* (the level the note shows; 0 none) |
+| `TT_VS_OLD10PAUSE` |  | menus.c:1861, options.c:717 | static int s_vs_bots_shown; /* (the level the note shows; 0 none) |
 | `TT_VS_OLD10TEXT` |  | options.c:1625 |  |
-| `TT_VS_OLD13` |  | options.c:733, twotowers_manual.c:13314, twotowers_manual.c:13314 | (B20: out of the row; TT_VS_4V4=1 brings it back) |
+| `TT_VS_OLD13` |  | options.c:733, twotowers_manual.c:13315, twotowers_manual.c:13315 | (B20: out of the row; TT_VS_4V4=1 brings it back) |
 | `TT_VS_OLD14` |  | options.c:942 | (B14) rollback: no Uruk-hai |
 | `TT_VS_OLD15` |  | options.c:943 | (B15) rollback: no Uruk archer |
 | `TT_VS_OLD17` |  | options.c:944 | (B17) rollback: no Rohirrim |
@@ -29,14 +29,14 @@ All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). S
 | `TT_VS_OLD21` |  | menus.c:59, options.c:402, options.c:494 (+2) | (2.0.4) Survival and Conquest taken out of the release (too much to keep working on every map): since then finished and back in: TT_VS_NEWMODES=0 takes them out |
 | `TT_VS_OLD22` |  | menus.c:59, options.c:402, versus_survival.inc:120 | (2.0.4) Survival and Conquest taken out of the release (too much to keep working on every map): since then finished and back in: TT_VS_NEWMODES=0 takes them out |
 | `TT_VS_OLD23` |  | versus_survival.inc:124 | (B23) a playtest: the orcs on your track (the hunt), one thing a wave at most, said plainly, one event a wave at most; * alone, no P2 on the HUD; the camera nearer and lower, as the game's own. TT_VS_OLD23=1: as in B22 |
-| `TT_VS_OLD24` |  | twotowers_manual.c:21434, versus_ai5.inc:48, versus_survival.inc:125 | (B23) a playtest: the orcs on your track (the hunt), one thing a wave at most, said plainly, one event a wave at most; * alone, no P2 on the HUD; the camera nearer and lower, as the game's own. TT_VS_OLD23=1: as in B22 |
+| `TT_VS_OLD24` |  | twotowers_manual.c:21450, versus_ai5.inc:48, versus_survival.inc:125 | (B23) a playtest: the orcs on your track (the hunt), one thing a wave at most, said plainly, one event a wave at most; * alone, no P2 on the HUD; the camera nearer and lower, as the game's own. TT_VS_OLD23=1: as in B22 |
 | `TT_VS_OLD25` |  | versus_survival.inc:127 | (B25) leave all earlier opt-outs intact, including their historical behaviour. |
 | `TT_VS_OLD26` |  | versus_survival.inc:4832, versus_survival.inc:6556 |  |
 | `TT_VS_OLD28` |  | menus.c:61, options.c:406 | (B28) Conquest, its own mode under Survival. TT_VS_OLD28=1: not there |
 | `TT_VS_OLD28WALL` |  | versus_survival.inc:10604 | (B28) the closed zones' edge, seen and soft: the wall slides the hero along it (the step kept along the edge, only the * part into the closed zone taken off; INVESTIGACION_BARRERAS_B28.md D) instead of putting him back where he last stood, * and the game's ow… |
 | `TT_VS_OLD3` |  | heroes.c:808, versus_combat_probe.inc:5 | static void vs_hit_assist_end(VsCombatProbe *p); static int vs_hit_flag_begin(uint32_t box, uint32_t a); static void vs_hit_flag_end(uint32_t a, int on); /* (hits block 1, versus_hit_assist.inc) |
 | `TT_VS_OLD4` |  | versus_arrow.inc:8 |  |
-| `TT_VS_OLD47` |  | twotowers_manual.c:12446, twotowers_manual.c:12458 | (2.0.1) dead (47) and held there: as from lying -- the block mask cleared, its time 0, INP_RESSURECT. A test: |
+| `TT_VS_OLD47` |  | twotowers_manual.c:12447, twotowers_manual.c:12459 | (2.0.1) dead (47) and held there: as from lying -- the block mask cleared, its time 0, INP_RESSURECT. A test: |
 | `TT_VS_OLD5` |  | versus_ai5.inc:46 |  |
 | `TT_VS_OLD6` |  | versus_arena.inc:67, versus_arena.inc:67 | (block 6) |
 | `TT_VS_OLD7` |  | options.c:652 | (The128ReBits v2, block 7) the map selector: Random, an arena of the mode drawn at the start ([Versus] arena_random=1), * and the arenas' pictures (vg_draw_gallery). TT_VS_OLD7=1: the arena row as before (the name only, no Random) |
@@ -44,38 +44,38 @@ All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). S
 | `TT_VS_OLD9` |  | versus_ai9.inc:29 |  |
 | `TT_VS_OLDA10AS` | new | versus_conquest.inc:3903, versus_conquest.inc:3908 | && !cq19_hero() && (!cq_spawn_menu_on() \|\| !cq_asc_on() \|\| !getenv("TT_VS_OLDC34A")) /* (C34A) also with the spawn menu |
 | `TT_VS_OLDA10CM` | new | versus_conquest.inc:5842 |  |
-| `TT_VS_OLDA10DP` | new | twotowers_manual.c:20658 | (A10DP) 512 entries (256 bodies) by default: the Survival horde goes up to 120 (tt_sv_horde, 8..120) plus the * heroes, the boss and the CQ armies, and two entries a body -- 128 bodies was right at the edge (43 KB more of the * memory above the console's 64 M… |
-| `TT_VS_OLDA10G5` | new | twotowers_manual.c:6449 | (A10G5) against player 1 of Isengard, not from a shield orc: the shield orc's set-up and brain hold back at 4.5-5 u from * him and never strike (bots g7s_cqi10: 6 copies of orcShieldObj40 aimed at him -- [CQ14N] melee at 4.55-4.69 u -- and he * took 0 blows i… |
-| `TT_VS_OLDA10GR` | new | twotowers_manual.c:20688 | { /* (A10GR) the 36-row group table: sub_00052090_gen matches (k1 = ebp+0x10, k2 = ebp+0x14) against the rows in use * (loc_000520FC..0005211C) and, with no match, opens row 0x18F018 at loc_00052123 with no cap -- row 36 writes the * first list's slot into th… |
-| `TT_VS_OLDA10NAN` | new | twotowers_manual.c:9660 |  |
+| `TT_VS_OLDA10DP` | new | twotowers_manual.c:20674 | (A10DP) 512 entries (256 bodies) by default: the Survival horde goes up to 120 (tt_sv_horde, 8..120) plus the * heroes, the boss and the CQ armies, and two entries a body -- 128 bodies was right at the edge (43 KB more of the * memory above the console's 64 M… |
+| `TT_VS_OLDA10G5` | new | twotowers_manual.c:6450 | (A10G5) against player 1 of Isengard, not from a shield orc: the shield orc's set-up and brain hold back at 4.5-5 u from * him and never strike (bots g7s_cqi10: 6 copies of orcShieldObj40 aimed at him -- [CQ14N] melee at 4.55-4.69 u -- and he * took 0 blows i… |
+| `TT_VS_OLDA10GR` | new | twotowers_manual.c:20704 | { /* (A10GR) the 36-row group table: sub_00052090_gen matches (k1 = ebp+0x10, k2 = ebp+0x14) against the rows in use * (loc_000520FC..0005211C) and, with no match, opens row 0x18F018 at loc_00052123 with no cap -- row 36 writes the * first list's slot into th… |
+| `TT_VS_OLDA10NAN` | new | twotowers_manual.c:9661 |  |
 | `TT_VS_OLDA10NS` | new | versus_survival.inc:6121 |  |
 | `TT_VS_OLDA10WD` | new | versus_survival.inc:11438 | int i, near = 0, far_i = -1; float far_d = 32.0f; uint32_t far_h = 0; /* (past FIN3's farthest ring, 30 u: one set down is not fetched again) |
 | `TT_VS_OLDA9AR` | new | versus_conquest.inc:1762, versus_conquest.inc:1782, versus_conquest_b48_nav.inc:184 |  |
 | `TT_VS_OLDA9CB` | new | versus_g8.inc:50 |  |
-| `TT_VS_OLDA9DR` | new | twotowers_manual.c:20605 | guards sub_00052090_gen puts in front of its own three lists (R5:20154-20158,20200-20203,20239-20242) and no * check at all against the 36-group table (0x18F018; confirmed by reading the header addresses themselves: * 0x18F01C,0x18F0AC,0x18F13C,0x18F1CC,0x18F… |
+| `TT_VS_OLDA9DR` | new | twotowers_manual.c:20621 | guards sub_00052090_gen puts in front of its own three lists (R5:20154-20158,20200-20203,20239-20242) and no * check at all against the 36-group table (0x18F018; confirmed by reading the header addresses themselves: * 0x18F01C,0x18F0AC,0x18F13C,0x18F1CC,0x18F… |
 | `TT_VS_OLDA9ID` | new | versus_conquest.inc:9932 | static uint32_t cq13h_rec[2], cq13h_gen[2], cq13h_key[2]; /* (A9ID) the title is bound to this reign's actor instance: the placement-record snapshot read when he rises (cq13h_rec), a per-side rise counter as its generation (cq13h_gen) and the model key kept f… |
 | `TT_VS_OLDA9OP` | new | versus_conquest.inc:3173 | (A9OP) state for the Amon Hen opening; a9op_open (defined below a9sp_place_ok) does the work. * TT_VS_OLDA9OP=1: skip it entirely, same as not having this task at all. |
-| `TT_VS_OLDA9RT` | new | twotowers_manual.c:16733 |  |
+| `TT_VS_OLDA9RT` | new | twotowers_manual.c:16734 |  |
 | `TT_VS_OLDA9SP` | new | versus_conquest.inc:5093 | (U==1, not -1 "unknown/transient"; ray; zone; vs_spot_ok via sv26_ground26, which already requires * U==1) plus the Breached Wall's side band (cq_hole_band) when it applies. p is adjusted in place to * the ray's actual height (as sv_put's own +0.5 vertical of… |
 | `TT_VS_OLDA9SV` | new | versus_survival.inc:5699 |  |
-| `TT_VS_OLDAIM` |  | twotowers_manual.c:7362, versus_aim.inc:6 | (1.9.7) not while he draws his bow (LT): then the game's own aim pick (0x5A150, the stick and his heading) locks him * onto the other or onto nothing, as on an enemy -- a shot counts only with that lock (tt_vs_shot_launched): before, * the lock was kept on th… |
-| `TT_VS_OLDAIM4` |  | twotowers_manual.c:8904, twotowers_manual.c:8934 | (2.0.1) and he faces him: within TT_VS_SHOTCONE (35) degrees -- a lock kept from before hit from any way he faced |
+| `TT_VS_OLDAIM` |  | twotowers_manual.c:7363, versus_aim.inc:6 | (1.9.7) not while he draws his bow (LT): then the game's own aim pick (0x5A150, the stick and his heading) locks him * onto the other or onto nothing, as on an enemy -- a shot counts only with that lock (tt_vs_shot_launched): before, * the lock was kept on th… |
+| `TT_VS_OLDAIM4` |  | twotowers_manual.c:8905, twotowers_manual.c:8935 | (2.0.1) and he faces him: within TT_VS_SHOTCONE (35) degrees -- a lock kept from before hit from any way he faced |
 | `TT_VS_OLDAIMYAW` | new | versus_aim.inc:13 | (AIMYAW, 2026-12-22) our turns did not last: the game keeps a fighter's heading as a yaw (+0xE8, the wanted one +0x158: heading * less 90 degrees) and builds the matrix from it, so a facing written in the matrix alone was undone. jefes40, Amon Hen, 95 s: 44 o… |
 | `TT_VS_OLDAMMO` |  | versus_ai5.inc:228 | (2.0.4) arrows (axes, stones) left: its count (+0x304), as player 2's bot reads it. TT_VS_OLDAMMO: not looked at |
-| `TT_VS_OLDAMONCAM` |  | twotowers_manual.c:11456 | if (svh5_fallen(0)) { vs_camera_solo(0); return; } /* (SVHUD5) |
-| `TT_VS_OLDBACK` |  | twotowers_manual.c:10035, twotowers_manual.c:10047, twotowers_manual.c:20518 | (2.0.1: by number -- his teammate, 1 and 3, 2 and 4) |
-| `TT_VS_OLDBAL` |  | twotowers_manual.c:9748 |  |
-| `TT_VS_OLDBANLOW` | new | twotowers_manual.c:13742, versus_svtail.inc:449, versus_svtail.inc:529 | (BANLOW, 2026-12-20) a playtest: the notices over the hero's head ("ISENGARD AL ATAQUE" mid-screen), wanted further off: low, under the fight (the gauges keep x &lt; 170 and &gt; 470 there); the top band is the objective's and the boss bar's. TT_VS_OLDBANLOW=1: as… |
+| `TT_VS_OLDAMONCAM` |  | twotowers_manual.c:11457 | if (svh5_fallen(0)) { vs_camera_solo(0); return; } /* (SVHUD5) |
+| `TT_VS_OLDBACK` |  | twotowers_manual.c:10036, twotowers_manual.c:10048, twotowers_manual.c:20534 | (2.0.1: by number -- his teammate, 1 and 3, 2 and 4) |
+| `TT_VS_OLDBAL` |  | twotowers_manual.c:9749 |  |
+| `TT_VS_OLDBANLOW` | new | twotowers_manual.c:13743, versus_svtail.inc:449, versus_svtail.inc:529 | (BANLOW, 2026-12-20) a playtest: the notices over the hero's head ("ISENGARD AL ATAQUE" mid-screen), wanted further off: low, under the fight (the gauges keep x &lt; 170 and &gt; 470 there); the top band is the objective's and the boss bar's. TT_VS_OLDBANLOW=1: as… |
 | `TT_VS_OLDBOSSBAR` | new | versus_cqboss.inc:396, versus_svtail.inc:30 |  |
-| `TT_VS_OLDBOT` |  | twotowers_manual.c:5502 |  |
-| `TT_VS_OLDBOTREACH` | new | twotowers_manual.c:4839 |  |
-| `TT_VS_OLDBOWCAP` |  | twotowers_manual.c:5286 | (2.0.4) no arrows left, or |
-| `TT_VS_OLDC2G` |  | twotowers_manual.c:5278, twotowers_manual.c:5291 | else if (now &gt;= c-&gt;fire_until) { /* (C2g) he kept up: an archer 5 or more off shoots from there, not the sword |
-| `TT_VS_OLDC2H` |  | twotowers_manual.c:20974 | (C2h) the CPU's count: every player in the match -- vs_nslots() is 2 up to four (2.0.1's Versus runs 3-4) |
+| `TT_VS_OLDBOT` |  | twotowers_manual.c:5503 |  |
+| `TT_VS_OLDBOTREACH` | new | twotowers_manual.c:4840 |  |
+| `TT_VS_OLDBOWCAP` |  | twotowers_manual.c:5287 | (2.0.4) no arrows left, or |
+| `TT_VS_OLDC2G` |  | twotowers_manual.c:5279, twotowers_manual.c:5292 | else if (now &gt;= c-&gt;fire_until) { /* (C2g) he kept up: an archer 5 or more off shoots from there, not the sword |
+| `TT_VS_OLDC2H` |  | twotowers_manual.c:20990 | (C2h) the CPU's count: every player in the match -- vs_nslots() is 2 up to four (2.0.1's Versus runs 3-4) |
 | `TT_VS_OLDC2I` |  | versus_ai5.inc:235, versus_ai5.inc:239 | (C2i: two players too -- the lock on his twin) |
-| `TT_VS_OLDC2J` |  | twotowers_manual.c:21045 |  |
-| `TT_VS_OLDC2K` |  | twotowers_manual.c:5821 | (C2k) Versus players 5-8 (slots 3-6): the game reads 4 ports, so slots 3 and up share port 4's (port 3) record -- each * his own copy, put in place with his slot (coop_slot_set) and once more for each in the poll (c2k_poll_extra, as B12's * vs8_poll_extra). T… |
-| `TT_VS_OLDC2K4` |  | twotowers_manual.c:19861 |  |
+| `TT_VS_OLDC2J` |  | twotowers_manual.c:21061 |  |
+| `TT_VS_OLDC2K` |  | twotowers_manual.c:5822 | (C2k) Versus players 5-8 (slots 3-6): the game reads 4 ports, so slots 3 and up share port 4's (port 3) record -- each * his own copy, put in place with his slot (coop_slot_set) and once more for each in the poll (c2k_poll_extra, as B12's * vs8_poll_extra). T… |
+| `TT_VS_OLDC2K4` |  | twotowers_manual.c:19877 |  |
 | `TT_VS_OLDC33A` |  | versus_conquest.inc:7882 | (C33A) |
 | `TT_VS_OLDC33C` |  | versus_conquest.inc:5288 |  |
 | `TT_VS_OLDC33E` |  | versus_conquest.inc:3007, versus_conquest.inc:3613 | (C33E) the campaign's start |
@@ -83,15 +83,15 @@ All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). S
 | `TT_VS_OLDC34F` |  | versus_survival.inc:4516, versus_survival.inc:4530 | (C34F) too far to swing: walk in. (SVSWING) past 3.4 u, was 5: the blow reaches ~3.6 |
 | `TT_VS_OLDC34R` |  | versus_conquest.inc:2179 |  |
 | `TT_VS_OLDC35D` |  | versus_conquest.inc:1721, versus_conquest.inc:1815, versus_conquest.inc:9924 (+2) | (C35D) was x0.35; (CQTHREAT) 55/75/95 % by the menu difficulty, was 60 |
-| `TT_VS_OLDC36L` |  | lang.c:427 |  |
-| `TT_VS_OLDC3B` |  | twotowers_manual.c:21668 |  |
+| `TT_VS_OLDC36L` |  | lang.c:439 |  |
+| `TT_VS_OLDC3B` |  | twotowers_manual.c:21684 |  |
 | `TT_VS_OLDC5R` |  | versus_arena.inc:253 | { /* (C5r) outside the arena and no nearer for 4 s: held behind something, the pull below undone each frame -- back to a * curated point (FFA8 on Amon Hen: a CPU a minute or more at one spot past the edge). TT_VS_OLDC5R=1: never |
 | `TT_VS_OLDC6E` |  | versus_survival.inc:6609 | static int c6e_any; /* (C6E) the shop opened with BACK, away from its spots |
 | `TT_VS_OLDC6S` |  | options.c:1168, versus_conquest.inc:1393 | (C6S) the sides by map: the good one and the evil one each level is about. TT_VS_OLDC6S=1: no factions |
 | `TT_VS_OLDC6V` |  | versus_voices_c6.inc:65 |  |
 | `TT_VS_OLDCLIPFIX` | new | heroes.c:939, heroes.c:947 | { /* (CLIPFIX) clips measured in Blender (atlas todos_los_clips.csv) with defects, swapped for clean ones of the same * body: the scout's 108 sinks a foot 47 cm and his 43 crosses bones 17 % (fierce "43,108" -&gt; "113,91"), his parry 69 * crosses bones and snap… |
-| `TT_VS_OLDCOLS` |  | options.c:1406, twotowers_manual.c:21582 | (the match's own red and orange, to the shade) |
-| `TT_VS_OLDCOMBOSYNC` | new | twotowers_manual.c:4754 |  |
+| `TT_VS_OLDCOLS` |  | options.c:1406, twotowers_manual.c:21598 | (the match's own red and orange, to the shade) |
+| `TT_VS_OLDCOMBOSYNC` | new | twotowers_manual.c:4755 |  |
 | `TT_VS_OLDCQ10A` |  | versus_conquest.inc:9044 | (CQ10A) spotting: D-pad right marks the foes ahead for 10 s -- they take more, and slain they pay |
 | `TT_VS_OLDCQ10B` |  | versus_conquest.inc:8917 | (CQ10B) "follow me": D-pad left, the allied soldiers near player 1 escort him for 25 s |
 | `TT_VS_OLDCQ10D` |  | versus_conquest.inc:8471 |  |
@@ -115,7 +115,7 @@ All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). S
 | `TT_VS_OLDCQ10T` |  | versus_conquest.inc:10733 |  |
 | `TT_VS_OLDCQ10U` |  | versus_conquest.inc:10757 |  |
 | `TT_VS_OLDCQ10V` |  | versus_conquest.inc:8257, versus_conquest.inc:10999 | (CQ10V) the kill milestones |
-| `TT_VS_OLDCQ10V10` | new | twotowers_manual.c:6087, twotowers_manual.c:6107, versus_cq10v10.inc:14 (+1) | (CQ12P) |
+| `TT_VS_OLDCQ10V10` | new | twotowers_manual.c:6088, twotowers_manual.c:6108, versus_cq10v10.inc:14 (+1) | (CQ12P) |
 | `TT_VS_OLDCQ10W` |  | versus_conquest.inc:8261, versus_conquest.inc:10725, versus_conquest.inc:10749 (+1) | (gold; CQ10W forced) |
 | `TT_VS_OLDCQ10X` |  | versus_conquest.inc:6931, versus_conquest.inc:7143 | (CQ10X forced) |
 | `TT_VS_OLDCQ10Y` |  | versus_conquest.inc:11607 | (CQ10Y) the grade |
@@ -143,25 +143,25 @@ All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). S
 | `TT_VS_OLDCQ11U` |  | versus_conquest.inc:11552 |  |
 | `TT_VS_OLDCQ12A` |  | versus_conquest.inc:7100 | (FIN11S, CQ12A: same level only) |
 | `TT_VS_OLDCQ12E01` |  | versus_conquest.inc:3414 | { /* (CQ12E01) a Rohan P1 off the walk (the Breached Wall's stair): moved as an Isengard one |
-| `TT_VS_OLDCQ12E02` |  | twotowers_manual.c:11373 | (CQ12E02) Conquest: an eye under the ground or behind the slope; (SVCAMBLK, jf3w) Survival too: the level eye behind the Amon Hen ruins walls |
+| `TT_VS_OLDCQ12E02` |  | twotowers_manual.c:11374 | (CQ12E02) Conquest: an eye under the ground or behind the slope; (SVCAMBLK, jf3w) Survival too: the level eye behind the Amon Hen ruins walls |
 | `TT_VS_OLDCQ12E03` |  | versus_conquest.inc:6287, versus_conquest.inc:6288 | (C7H3) the enemy: two of three attack |
-| `TT_VS_OLDCQ12E04` |  | twotowers_manual.c:13360 | (CQ12E04) Conquest: the chest |
-| `TT_VS_OLDCQ12E11` |  | menus.c:1864 | (CQ12E11) the game's language, lines that fit |
+| `TT_VS_OLDCQ12E04` |  | twotowers_manual.c:13361 | (CQ12E04) Conquest: the chest |
+| `TT_VS_OLDCQ12E11` |  | menus.c:1871 | (CQ12E11) the game's language, lines that fit |
 | `TT_VS_OLDCQ12E9` |  | versus_conquest.inc:3457 | (CQ12E9) |
 | `TT_VS_OLDCQ12L` |  | versus_conquest.inc:7311 |  |
-| `TT_VS_OLDCQ12P` |  | twotowers_manual.c:6087, twotowers_manual.c:6100, twotowers_manual.c:6106 (+1) | (CQ12P) |
+| `TT_VS_OLDCQ12P` |  | twotowers_manual.c:6088, twotowers_manual.c:6101, twotowers_manual.c:6107 (+1) | (CQ12P) |
 | `TT_VS_OLDCQ13H` |  | versus_conquest.inc:9920 |  |
 | `TT_VS_OLDCQ13N` |  | versus_conquest.inc:1540 | (CQ13N) fewer Conquest notices: the ones that tell nothing new or change nothing go quiet; the effects stay. TT_VS_OLDCQ13N=1 all as before |
 | `TT_VS_OLDCQ13T` |  | versus_conquest.inc:3512, versus_conquest.inc:3540 | CQ14A: the native dead/inactive bits can flicker with HP left. Preserve a living AI actor's ledger entry until its health actually reaches zero. |
 | `TT_VS_OLDCQ14A` |  | versus_conquest.inc:3512 | CQ14A: the native dead/inactive bits can flicker with HP left. Preserve a living AI actor's ledger entry until its health actually reaches zero. |
 | `TT_VS_OLDCQ14AA` |  | versus_conquest.inc:6921 |  |
 | `TT_VS_OLDCQ14AB` |  | versus_conquest.inc:3129 |  |
-| `TT_VS_OLDCQ14AC` |  | twotowers_manual.c:5068 | static uint32_t sb_t[2]; static int sb_on[2]; static uint32_t svbw_wall_e[2], svbw_wall_t[2], svbw_ban_e[2], svbw_ban_t[2]; int k2 = me & 1; extern int tt_vs_sv_solo(void); int solo = tt_vs_sv_solo(); /* (B20) alone: no partner |
+| `TT_VS_OLDCQ14AC` |  | twotowers_manual.c:5069 | static uint32_t sb_t[2]; static int sb_on[2]; static uint32_t svbw_wall_e[2], svbw_wall_t[2], svbw_ban_e[2], svbw_ban_t[2]; int k2 = me & 1; extern int tt_vs_sv_solo(void); int solo = tt_vs_sv_solo(); /* (B20) alone: no partner |
 | `TT_VS_OLDCQ14AD` |  | versus_ai5.inc:99 |  |
 | `TT_VS_OLDCQ14AE` |  | versus_conquest.inc:6254 |  |
 | `TT_VS_OLDCQ14AF` |  | versus_conquest.inc:6748 |  |
 | `TT_VS_OLDCQ14AG` |  | versus_conquest.inc:6726 |  |
-| `TT_VS_OLDCQ14B` |  | twotowers_manual.c:18506 |  |
+| `TT_VS_OLDCQ14B` |  | twotowers_manual.c:18522 |  |
 | `TT_VS_OLDCQ14C` |  | versus_conquest.inc:11321 |  |
 | `TT_VS_OLDCQ14D` |  | versus_conquest.inc:3829 |  |
 | `TT_VS_OLDCQ14E` |  | versus_conquest.inc:2360 |  |
@@ -175,17 +175,17 @@ All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). S
 | `TT_VS_OLDCQ14M` |  | versus_conquest.inc:3835 | Lower-priority notices wait out the ordinary HUD queue. Captures enter it right away, as they did before CQ14D. |
 | `TT_VS_OLDCQ14N` |  | versus_conquest.inc:6083 |  |
 | `TT_VS_OLDCQ14O` |  | versus_conquest.inc:5753, versus_conquest.inc:5754 | (IA1) every Conquest, not only the simple one |
-| `TT_VS_OLDCQ14P` |  | twotowers_manual.c:4936 |  |
+| `TT_VS_OLDCQ14P` |  | twotowers_manual.c:4937 |  |
 | `TT_VS_OLDCQ14Q` |  | versus_survival.inc:4579 | A target already within swing range and actively fighting is expected to stop advancing. Do not restart its engagement. |
-| `TT_VS_OLDCQ14R` |  | twotowers_manual.c:5137 | (v2, AI) contact counts only where a blow reaches: 3-4 players, the judge's reach (vs4_reach) and his body; two, its own * reach and a little (the big ones' bodies more). A playtest log had it at 6-7 units: a tree, or two CPUs holding off * each other, and bo… |
-| `TT_VS_OLDCQ14S` |  | twotowers_manual.c:3757 |  |
+| `TT_VS_OLDCQ14R` |  | twotowers_manual.c:5138 | (v2, AI) contact counts only where a blow reaches: 3-4 players, the judge's reach (vs4_reach) and his body; two, its own * reach and a little (the big ones' bodies more). A playtest log had it at 6-7 units: a tree, or two CPUs holding off * each other, and bo… |
+| `TT_VS_OLDCQ14S` |  | twotowers_manual.c:3758 |  |
 | `TT_VS_OLDCQ14T` |  | versus_conquest_b48_nav.inc:625 |  |
-| `TT_VS_OLDCQ14U` |  | twotowers_manual.c:19864 | if (old_ \|\| !at_ \|\| t_ != at_) { v_ = tt_vs_n(); at_ = t_ ? t_ : 1; } /* (C2k4) once a tick: coop_nx() calls this thousands of times a frame |
-| `TT_VS_OLDCQ14V` |  | twotowers_manual.c:4345 |  |
+| `TT_VS_OLDCQ14U` |  | twotowers_manual.c:19880 | if (old_ \|\| !at_ \|\| t_ != at_) { v_ = tt_vs_n(); at_ = t_ ? t_ : 1; } /* (C2k4) once a tick: coop_nx() calls this thousands of times a frame |
+| `TT_VS_OLDCQ14V` |  | twotowers_manual.c:4346 |  |
 | `TT_VS_OLDCQ14W` |  | versus_survival.inc:4391 | if (sv_old23() \|\| getenv("TT_VS_SVNOHUNT") \|\| now - t &lt; (getenv("TT_VS_OLDSVFAST") ? 500u : 250u)) return; /* (SVFAST) 4 Hz, was 2 |
-| `TT_VS_OLDCQ14X` |  | twotowers_manual.c:7851, twotowers_manual.c:8060 |  |
-| `TT_VS_OLDCQ14Y` |  | twotowers_manual.c:4936 |  |
-| `TT_VS_OLDCQ14Z` |  | twotowers_manual.c:5141 |  |
+| `TT_VS_OLDCQ14X` |  | twotowers_manual.c:7852, twotowers_manual.c:8061 |  |
+| `TT_VS_OLDCQ14Y` |  | twotowers_manual.c:4937 |  |
+| `TT_VS_OLDCQ14Z` |  | twotowers_manual.c:5142 |  |
 | `TT_VS_OLDCQ15` | new | options.c:784 | (CQ15) Amon Hen: 15 vs 15 unless picked (TT_VS_OLDCQ15=1: 10) |
 | `TT_VS_OLDCQ19A` | new | versus_conquest.inc:1858, versus_conquest.inc:1951, versus_conquest.inc:3373 (+6) | cqs_surge_until = now; /* (C7H4) |
 | `TT_VS_OLDCQ19B` | new | versus_conquest.inc:5040, versus_conquest.inc:5243, versus_conquest.inc:5269 (+5) |  |
@@ -196,10 +196,10 @@ All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). S
 | `TT_VS_OLDCQ19K` | new | options.c:818, versus_conquest.inc:1526, versus_conquest.inc:3354 | (CQ19K2, Claude 19) a match started by TT_VS_CONQUEST=1 (the .bat way, no menu) has tt_vs_menu_on 0: the class picked on * death was deployed (body, weapon) but the class rules stayed the menu's. tt_cq19_class_live answers only inside a * Conquest match of th… |
 | `TT_VS_OLDCQ19K2` | new | options.c:818, versus_conquest.inc:3354 | (CQ19K2, Claude 19) a match started by TT_VS_CONQUEST=1 (the .bat way, no menu) has tt_vs_menu_on 0: the class picked on * death was deployed (body, weapon) but the class rules stayed the menu's. tt_cq19_class_live answers only inside a * Conquest match of th… |
 | `TT_VS_OLDCQ19P` | new | versus_conquest.inc:1415 |  |
-| `TT_VS_OLDCQ19S` | new | twotowers_manual.c:10586, twotowers_manual.c:10590 | static int sw = -1; /* bit 0 TT_VS_OLDSTRIP, bit 1 TT_VS_OLDCQ19S, bit 2 TT_VS_OLDSTRIPC |
+| `TT_VS_OLDCQ19S` | new | twotowers_manual.c:10587, twotowers_manual.c:10591 | static int sw = -1; /* bit 0 TT_VS_OLDSTRIP, bit 1 TT_VS_OLDCQ19S, bit 2 TT_VS_OLDSTRIPC |
 | `TT_VS_OLDCQ19U` | new | options.c:992, versus_conquest.inc:3756 |  |
 | `TT_VS_OLDCQ2` | new | versus_cq2.inc:8, versus_cq2.inc:10, versus_cq2.inc:309 | (CQ2) Conquest rework, Dec 2026 ("los enemigos reaparecen JUSTO EN TU CARA y no van a A, B o C"): * - CQ2SP: every enemy that comes back to life or jumps more than 15 u in one frame is logged with its distance to the * players and whether a camera sees it (th… |
-| `TT_VS_OLDCQ20` |  | twotowers_manual.c:10775 | (CQ20) Conquest: no 3-2-1, 0.5 s to land |
+| `TT_VS_OLDCQ20` |  | twotowers_manual.c:10776 | (CQ20) Conquest: no 3-2-1, 0.5 s to land |
 | `TT_VS_OLDCQ28` |  | versus_conquest.inc:4503, versus_conquest.inc:4540 | (CQ28) who bleeds |
 | `TT_VS_OLDCQ2A` | new | versus_conquest.inc:7334, versus_conquest.inc:7855, versus_conquest.inc:7869 (+1) | (CQ2A) our own jump: not one for CQ2X to send back to the base |
 | `TT_VS_OLDCQ2B` | new | versus_conquest.inc:7559 | (CQ2B) a fall |
@@ -218,7 +218,7 @@ All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). S
 | `TT_VS_OLDCQ2M` | new | versus_cq2.inc:208 |  |
 | `TT_VS_OLDCQ2N` | new | versus_conquest_b48_nav.inc:710 | (CQ2N) 15 u was "in your face": L8_L_cq_r10 had 48 of 147 reinforcements 15-30 u from a player (postspawn ring 0 at * 14.6-15.1 u from a base player 1 stood by). 30 u first (the players' foe 50 u, as CQ2R); * 15 u only when no node anywhere passes. TT_VS_OLDC… |
 | `TT_VS_OLDCQ2O` | new | versus_conquest.inc:11750 | (CQ2O) last only |
-| `TT_VS_OLDCQ2P` | new | twotowers_manual.c:9976 | (CQ2P) the hidden P2 parked at +500 u -100 by cq_swap_roles |
+| `TT_VS_OLDCQ2P` | new | twotowers_manual.c:9977 | (CQ2P) the hidden P2 parked at +500 u -100 by cq_swap_roles |
 | `TT_VS_OLDCQ2Q` | new | versus_conquest.inc:7766 | (CQ2Q) the foes on the point he |
 | `TT_VS_OLDCQ2R` | new | versus_conquest.inc:2129, versus_conquest.inc:3028, versus_conquest.inc:7575 | (CQ2R) |
 | `TT_VS_OLDCQ2S` | new | versus_conquest.inc:7750 | (CQ2S) the whole army on the one next flag: |
@@ -226,10 +226,10 @@ All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). S
 | `TT_VS_OLDCQ2V` | new | versus_conquest.inc:7849 | (CQ2V) a jump in sight by player 1: |
 | `TT_VS_OLDCQ2W` | new | versus_cq2.inc:10 | (CQ2W) the watch and its put-back (CQ2J) on every simple Conquest: Amon Hen as Isengard and the other maps too |
 | `TT_VS_OLDCQ2X` | new | versus_cq2.inc:144 | (CQ2X) the Breached Wall's bots (L8_L_cq_r10): archers and bombers stuck in a |
-| `TT_VS_OLDCQ2Y` | new | twotowers_manual.c:13378 | (CQ2Y) Conquest: under the |
+| `TT_VS_OLDCQ2Y` | new | twotowers_manual.c:13379 | (CQ2Y) Conquest: under the |
 | `TT_VS_OLDCQ2Z` | new | versus_conquest.inc:7837, versus_conquest.inc:7896 | int cq2z_need = 3; /* (CQ2Z) a known trap: the same spot (8 u) put on toward the same node twice this match already. The logs: * one soldier jumped 12 times from 225,-120 (L7_L_cq_r4), 22 of 24 men 5+ times (L6), the base pit at 557,-332 every match; * the ga… |
 | `TT_VS_OLDCQ3` | new | options.c:823, options.c:1442 | static int vg_class_row(int r) /* (CQ3) simple Conquest's Class in the Camera row's place (hidden there) |
-| `TT_VS_OLDCQ30` |  | twotowers_manual.c:11463 | (CQ30) every map |
+| `TT_VS_OLDCQ30` |  | twotowers_manual.c:11464 | (CQ30) every map |
 | `TT_VS_OLDCQ32` |  | versus_conquest.inc:4109 | (CQ32) one of his side's points: only enemies on it |
 | `TT_VS_OLDCQ3A` | new | heroes.c:976 |  |
 | `TT_VS_OLDCQ3F` | new | versus_cqboss.inc:34 |  |
@@ -277,7 +277,7 @@ All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). S
 | `TT_VS_OLDCQCHARGE` | new | versus_cqduel.inc:79 | (CQCHARGE, J38 2026-12-21) P1 of Isengard, cq_i11: 13 blows of his Uruk-hai on Rohan against 321. 40 s of the * running game: Rohan's 11 men began 465 swings, the Uruk-hai 22; with their rival held at 4-6 u they stood in state 10 of their * graph (28 states)… |
 | `TT_VS_OLDCQCLASS` | new | versus_cqboss.inc:19 |  |
 | `TT_VS_OLDCQCONTACT` | new | versus_contact.inc:45 |  |
-| `TT_VS_OLDCQCOPYWPN` | new | twotowers_manual.c:7929 |  |
+| `TT_VS_OLDCQCOPYWPN` | new | twotowers_manual.c:7930 |  |
 | `TT_VS_OLDCQCUSTOMCOMBOS` | new | heroes.c:996 | (CQCUSTOMCOMBOS) a guest's own attack clip is used only if it is a real motion: a record inside the set, with a * length (a 0 ms clip froze him in its first pose and the hero's strike times collapsed onto one frame). A clip that * fails gives way to the next… |
 | `TT_VS_OLDCQDIR2` | new | versus_cqduel.inc:393 | (CQDIR2, jefes25) one director. CQ2I shares each side's men out over the flags every 2 s (the flags held under attack * first, then the front, a cap per flag), and CQXD and cq33 march them by it; but CQMIND's Conquerors and Defenders chose * their own flag, a… |
 | `TT_VS_OLDCQDOM10` | new | versus_conquest.inc:9647, versus_conquest.inc:9678 | (CQDOM10, J38 2026-12-21) cq_i11: Rohan held all |
@@ -336,15 +336,15 @@ All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). S
 | `TT_VS_OLDCQSTEPIN` | new | versus_cqduel.inc:480 | static unsigned cqsi_n[2][6]; /* own blows, already the duel's, at his foe, at another, at a hero, nobody near |
 | `TT_VS_OLDCQTHREAT` | new | versus_conquest.inc:1693 | (CQTHREAT, 2026-12-20) see cqth_frame below; TT_VS_OLDCQTHREAT=1: as before |
 | `TT_VS_OLDCQTIMEWIN` | new | versus_conquest.inc:9370 | static uint32_t cqtw_won; /* the match (cq44_start) player 1 took in overtime |
-| `TT_VS_OLDCQVAR` | new | heroes.c:5505, twotowers_manual.c:6347, twotowers_manual.c:6418 |  |
-| `TT_VS_OLDCQVARARC` | new | heroes.c:5513, twotowers_manual.c:6347 |  |
-| `TT_VS_OLDCQVARN` | new | twotowers_manual.c:6349 | (CQVARN: 3 = to come) |
+| `TT_VS_OLDCQVAR` | new | heroes.c:5509, twotowers_manual.c:6348, twotowers_manual.c:6419 |  |
+| `TT_VS_OLDCQVARARC` | new | heroes.c:5517, twotowers_manual.c:6348 |  |
+| `TT_VS_OLDCQVARN` | new | twotowers_manual.c:6350 | (CQVARN: 3 = to come) |
 | `TT_VS_OLDCQVIA` | new | versus_cqduel.inc:324 |  |
 | `TT_VS_OLDCQVIABOW` | new | versus_cqduel.inc:350 | (CQVIABOW: a bowman shooting from 22 u is not stuck) |
 | `TT_VS_OLDCQW10ALL` | new | versus_conquest.inc:5779 | (CQW10ALL, J35 2026-12-21) CQXW10's wake on every Conquest map, not only inside Amon Hen's director: on the Breached * Wall (j35_cq_r10) the marches to A were accepted (CQ46 assign A 6-7) but the Uruk-hai stood 100-200 s around B, and * 182 of the 295 "still… |
 | `TT_VS_OLDCQWAKE` | new | versus_conquest.inc:7384 | (CQWAKE, 2026-12-22) most of the soldiers standing still 5 s (Q20A: 554 lines as Rohan, 272 as Isengard) had a flag or a foe to go to * and a sleeping brain: idle 0/1/2 (or 8/9/10 of the Uruk graph), or a foe within 28 u behind a corner, which the reorder bel… |
 | `TT_VS_OLDCQWALKUP` | new | versus_cqmarch.inc:13 |  |
-| `TT_VS_OLDCQX` |  | heroes.c:5464, heroes.c:5505, options.c:1176 (+1) | (CQX, 2026-12-01: Amon Hen made from scratch is Rohan against Isengard) |
+| `TT_VS_OLDCQX` |  | heroes.c:5468, heroes.c:5509, options.c:1176 (+1) | (CQX, 2026-12-01: Amon Hen made from scratch is Rohan against Isengard) |
 | `TT_VS_OLDCQX3` |  | versus_conquest.inc:1602 | (CQX3) Amon Hen CQX: the three middle points (the old B, C, D, now A, B, C), the same walk from both bases. TT_VS_OLDCQX3: five |
 | `TT_VS_OLDCQX5` | new | versus_conquest.inc:1608 | (CQX5, 2026-12-20) the user: "aprovecharlo todo y que hayan 5 puntos", 15 vs 15. Five flags along the whole walk between * the bases (nodes 4 and 17, 727 u of chain): nodes 6, 8, 10, 12, 14 = 92, 216, 341, 478, 600 u from Rohan's base (127 u * from Isengard's… |
 | `TT_VS_OLDCQXD` |  | versus_conquest.inc:5600, versus_conquest.inc:5601 |  |
@@ -360,14 +360,14 @@ All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). S
 | `TT_VS_OLDCQXK` |  | versus_conquest.inc:7722 | (CQXK) a foe at hand: never a march to the flag over the chase (it cancelled it in the |
 | `TT_VS_OLDCQXM` |  | options.c:520 | static int vs_cqxm_on(void) /* (CQXM) Army size for non-classic Conquest. |
 | `TT_VS_OLDCQXP` |  | versus_conquest.inc:7676 | (CQXP) a live soldier |
-| `TT_VS_OLDCQXPM2` |  | twotowers_manual.c:9874 | (CQXPM2) keep it only when his cell is walkable on it: inside its box but off its cells (Amon Hen's Rohan base pit, * pathmap 7, holds node 16 in its box) the engine pulled a soldier put there straight back onto it; TT_VS_OLDCQXPM2=1 |
+| `TT_VS_OLDCQXPM2` |  | twotowers_manual.c:9875 | (CQXPM2) keep it only when his cell is walkable on it: inside its box but off its cells (Amon Hen's Rohan base pit, * pathmap 7, holds node 16 in its box) the engine pulled a soldier put there straight back onto it; TT_VS_OLDCQXPM2=1 |
 | `TT_VS_OLDCQXPUT` |  | versus_survival.inc:1238 | (CQXPUT) and the other copies of his place, as vs_set_position writes them: a Rohan soldier |
-| `TT_VS_OLDCQXQ` |  | twotowers_manual.c:6500 |  |
+| `TT_VS_OLDCQXQ` |  | twotowers_manual.c:6501 |  |
 | `TT_VS_OLDCQXR` |  | versus_conquest.inc:2124 | (CQXR) Amon Hen CQX: a soldier comes back at his own side's base, spread around it, out of sight when it can (the * respawns at the front, around player 1 or by the points stood in pits and on rocks: 60 % still against 20 % for * the first life, walked from t… |
 | `TT_VS_OLDCQXR2` |  | versus_conquest.inc:2127 | (CQXR2) Rohan's base never passed (0 of 20): a low ray, and the base itself at last |
 | `TT_VS_OLDCQXW` |  | versus_conquest.inc:7941 | (CQXW) after a fight the brain idles (0/1/2) and input 21 keeps it there; it ignored the march. Clear 21, then 22 (0-&gt;1) and 6 (1/2-&gt;hub 8) |
 | `TT_VS_OLDCQXW10` |  | versus_conquest.inc:7950 |  |
-| `TT_VS_OLDCQXWPN` |  | twotowers_manual.c:17971 | (C34W) a Rohan soldier: the Rohirrim's sword |
+| `TT_VS_OLDCQXWPN` |  | twotowers_manual.c:17987 | (C34W) a Rohan soldier: the Rohirrim's sword |
 | `TT_VS_OLDCQXZ` |  | versus_conquest.inc:7120, versus_conquest.inc:7811, versus_conquest.inc:7877 | (CQXZ) the CQX director walks them; still on a flag is taking it |
 | `TT_VS_OLDCQXZ2` |  | versus_conquest.inc:7848 |  |
 | `TT_VS_OLDCQXZ3` |  | versus_conquest.inc:7913 | (CQXZ3) stuck by the point itself (its nearest node is the point's): |
@@ -472,9 +472,9 @@ All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). S
 | `TT_VS_OLDF9X` |  | versus_survival.inc:7871 | (F9X) the Ents' elixirs (Black Ops' GobbleGum): one every 3 waves from the 4th, D-pad left drinks it |
 | `TT_VS_OLDF9Y` |  | versus_survival.inc:7925 | (F9Y) the last breath: a deadly blow leaves 1, then 3 s untouched and 30 % back; once in 2 waves a hero, from the 3rd |
 | `TT_VS_OLDF9Z` |  | versus_survival.inc:7959 | (F9Z) where a blow came from: a red mark at the side of the screen, the orc out of sight |
-| `TT_VS_OLDFALL` |  | twotowers_manual.c:10026, twotowers_manual.c:10033 | (landed lower, not falling still: his new ground becomes |
-| `TT_VS_OLDFFACOL` |  | twotowers_manual.c:21579 |  |
-| `TT_VS_OLDFFASPOT` |  | twotowers_manual.c:10547 | (2.1) one of the level's points |
+| `TT_VS_OLDFALL` |  | twotowers_manual.c:10027, twotowers_manual.c:10034 | (landed lower, not falling still: his new ground becomes |
+| `TT_VS_OLDFFACOL` |  | twotowers_manual.c:21595 |  |
+| `TT_VS_OLDFFASPOT` |  | twotowers_manual.c:10548 | (2.1) one of the level's points |
 | `TT_VS_OLDFIN1` |  | versus_survival.inc:3448 | (FIN1) the status line lost its tail (a word that does not fit is not drawn): wider, then two lines |
 | `TT_VS_OLDFIN10A` |  | versus_arena.inc:66 | { extern int tt_vs_conquest(void); /* (FIN10A) Amon Hen's Conquest: the whole river walk, not the duel ring (its fence pulled P1 back), as the old .bat's empty folder; TT_VS_OLDFIN10A=1 |
 | `TT_VS_OLDFIN10B` |  | versus_conquest_b48_nav.inc:704 | (F1Y) 15 u from the heroes; a wider ring when the first has none |
@@ -498,17 +498,17 @@ All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). S
 | `TT_VS_OLDFIN7` |  | versus_survival.inc:3449, versus_survival.inc:3606, versus_survival.inc:9045 | (FIN7) 11 px a letter |
 | `TT_VS_OLDFIN8` |  | versus_conquest.inc:4395, versus_conquest.inc:4437, versus_conquest.inc:4653 (+3) | (FIN8) the corners' gauges, also when moved down |
 | `TT_VS_OLDFIN9` |  | options.c:1183 | (FIN9) simple Conquest's menu: only the side (no hero grid) -- P1 that side's soldier, ascending to its hero. TT_VS_OLDFIN9: the grid |
-| `TT_VS_OLDFLOOR` |  | twotowers_manual.c:20486, twotowers_manual.c:20501, twotowers_manual.c:20504 | (2.1: standing still |
-| `TT_VS_OLDG1` | new | twotowers_manual.c:20652 |  |
+| `TT_VS_OLDFLOOR` |  | twotowers_manual.c:20502, twotowers_manual.c:20517, twotowers_manual.c:20520 | (2.1: standing still |
+| `TT_VS_OLDG1` | new | twotowers_manual.c:20668 |  |
 | `TT_VS_OLDG2A` | new | versus_conquest.inc:3306, versus_conquest.inc:6373 | (G2A) the Breached Wall's bases inside the play (Gumpolas, 2.0.4): |
 | `TT_VS_OLDG2B` | new | versus_conquest.inc:6382 |  |
 | `TT_VS_OLDG2C` | new | versus_conquest.inc:6403 |  |
 | `TT_VS_OLDG3A` | new | versus_conquest.inc:1762, versus_conquest.inc:1778, versus_conquest_b48_nav.inc:184 (+2) | (A9AR) a real blow clears the clock before the bonus filters below can hide or zero it |
-| `TT_VS_OLDG3B` | new | twotowers_manual.c:6116 | (G3B) the archers one kind: the Hornburg's yard (11) names them orcArcher#, orcArcherObj#, orcArcher11s -- three kinds, so 6 of Isengard's 10 were archers (E0 census, e0_cqr11) |
+| `TT_VS_OLDG3B` | new | twotowers_manual.c:6117 | (G3B) the archers one kind: the Hornburg's yard (11) names them orcArcher#, orcArcherObj#, orcArcher11s -- three kinds, so 6 of Isengard's 10 were archers (E0 census, e0_cqr11) |
 | `TT_VS_OLDG3C` | new | versus_ia_nativa.inc:51 | (G3C) ammo alone is not a bow: Amon Hen's Uruk-hai (and the Rohan copies of Uruk01) |
 | `TT_VS_OLDG4A` | new | versus_conquest.inc:9941 |  |
 | `TT_VS_OLDG4B` | new | versus_conquest.inc:9942, versus_conquest.inc:9950 | (G4B) the Deeping Wall's "elf" was variableFellowObj, the fellow the player |
-| `TT_VS_OLDG5` | new | heroes.c:5465, twotowers_manual.c:6439, versus_conquest_b48_nav.inc:418 | (G5) the Breached Wall's Rohan men (either side for P1) |
+| `TT_VS_OLDG5` | new | heroes.c:5469, twotowers_manual.c:6440, versus_conquest_b48_nav.inc:418 | (G5) the Breached Wall's Rohan men (either side for P1) |
 | `TT_VS_OLDG5B` | new | versus_conquest.inc:6142 | (G5B) the Breached Wall's G5 men: copies of a level orc that |
 | `TT_VS_OLDG7B` | new | versus_conquest.inc:2377 |  |
 | `TT_VS_OLDG7Q` | new | versus_survival.inc:4564 | (G7Q) "15 s without a kill" only in the wave's tail (a third left, 4 at least): the long bot runs had it in the * middle of a wave of captains (22 left, two heroes swamped, no kill) -- then every orc within 30 u swung at once, * no turn-taking, and both heroe… |
@@ -516,19 +516,19 @@ All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). S
 | `TT_VS_OLDG7S` | new | versus_survival.inc:4558 | (G7S) the wave's tail: the last 3, or 15 s without a kill -&gt; whoever is within 30 u walks in and swings, no turn-taking |
 | `TT_VS_OLDG8C` | new | versus_g8.inc:70 |  |
 | `TT_VS_OLDG8D` | new | versus_survival.inc:3768, versus_survival.inc:3871, versus_survival.inc:4243 (+1) | if (svhd_on()) pat = wv &gt;= 11 ? 1200u : 5000u - 380u * (uint32_t)(wv - 1); /* (SVHARD) |
-| `TT_VS_OLDG8G` | new | twotowers_manual.c:16968 |  |
+| `TT_VS_OLDG8G` | new | twotowers_manual.c:16969 |  |
 | `TT_VS_OLDG8P` | new | versus_g8.inc:77 |  |
 | `TT_VS_OLDG8P2` | new | versus_g8.inc:358 | (G8P2) players 2-4: slot p-1's actor (Conquest co-op has up to 4; it stopped at 2, so player 3 stayed at 50 %) |
 | `TT_VS_OLDG8R` | new | versus_g8.inc:89 |  |
 | `TT_VS_OLDGALHOVER` |  | options.c:2505 | (2.0.4) the arenas' pictures open (the Arena row chosen): passing over the other rows on the way to them leaves them open -- * the rows between closed them and the heroes' grid came back under the pointer, a click there chose a hero (a playtest: the * arena s… |
-| `TT_VS_OLDGLOWRESET` | new | twotowers_manual.c:19004 | (jefes22 GLOWRESET) the Perfect glow's nodes (0x43B240/244/25C/260, 0x43B3DA) are the last level's objects: a |
+| `TT_VS_OLDGLOWRESET` | new | twotowers_manual.c:19020 | (jefes22 GLOWRESET) the Perfect glow's nodes (0x43B240/244/25C/260, 0x43B3DA) are the last level's objects: a |
 | `TT_VS_OLDGRAVBACK` | new | versus_gravity.inc:8 | GRAVBACK (2026-12-22): every character that moves is on one of the game's lists (the object at [0x49E8D8], run once a * frame by 0x000C79B0), and only the ones on it fall, land and follow the ground (0x000B9530). OnSpawn (0x80E50 -&gt; * 0xB8E40) puts him there;… |
 | `TT_VS_OLDGRAVCATCH` | new | versus_gravity.inc:90 |  |
 | `TT_VS_OLDGRAVHOLD` | new | versus_gravity.inc:91 |  |
 | `TT_VS_OLDGRID` |  | options.c:1462 | static int vg_list(int *out) { int h, n = 0; for (h = 0; h &lt; VS_NHERO; h++) if (vs_hero_mode_ok(1, h)) out[n++] = h; return n; } /* (the mode's heroes; block 8: the other side's dimmed) |
 | `TT_VS_OLDGRIDNAMES` |  | options.c:1812, options.c:1826 | (B16) |
 | `TT_VS_OLDHOLESPAWN` |  | versus_conquest.inc:3306, versus_conquest.inc:3586 | (G2A) the Breached Wall's bases inside the play (Gumpolas, 2.0.4): |
-| `TT_VS_OLDI18NMODES` | new | lang.c:475 |  |
+| `TT_VS_OLDI18NMODES` | new | lang.c:487 |  |
 | `TT_VS_OLDIA1` |  | versus_conquest.inc:5754, versus_conquest_b48_nav.inc:37, versus_ia_nativa.inc:109 | (IA1) every Conquest, not only the simple one |
 | `TT_VS_OLDIA2` |  | versus_ia_nativa.inc:167, versus_ia_nativa.inc:181, versus_ia_nativa.inc:221 | ia6_tick(now); /* (IA6) |
 | `TT_VS_OLDIA3` |  | versus_conquest_b48_nav.inc:77, versus_conquest_b48_nav.inc:99, versus_conquest_b48_nav.inc:110 |  |
@@ -561,55 +561,55 @@ All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). S
 | `TT_VS_OLDJFVARY` | new | versus_jefes.inc:570 |  |
 | `TT_VS_OLDJFVARY2` | new | versus_jefes.inc:580 |  |
 | `TT_VS_OLDJFVARYBODY` | new | versus_jefes.inc:591 | (JFVARYBODY, J36 2026-12-21) the pool above is Lurtz's (by his clips), but every boss body took it: the Westfold * captain (UrukHaiMelee_Moe, body urukhai) had 2 of 3 of his 41/43 blows turned into his slot 69 = "Bloqueo o impacto en * guardia" (a parry, A2 U… |
-| `TT_VS_OLDJIGGLE` |  | twotowers_manual.c:9631 | { /* (2.0.4) at most 30 times a second: a step every frame at a high frame rate was a quick slide to and fro, and a hero * standing in a long move (the kill move's thrust) went skating off with it (a playtest at an unlocked frame rate, Weathertop). * TT_VS_OL… |
-| `TT_VS_OLDJUDGE` |  | twotowers_manual.c:9131 | (1.9.9) judged on every arena, not only where the game's own contact never lands: that contact needs the blade to * sweep through the other, so a blow from the side or behind -- or on Frodo, small and close -- often missed (a playtest: * "only if their oppone… |
+| `TT_VS_OLDJIGGLE` |  | twotowers_manual.c:9632 | { /* (2.0.4) at most 30 times a second: a step every frame at a high frame rate was a quick slide to and fro, and a hero * standing in a long move (the kill move's thrust) went skating off with it (a playtest at an unlocked frame rate, Weathertop). * TT_VS_OL… |
+| `TT_VS_OLDJUDGE` |  | twotowers_manual.c:9132 | (1.9.9) judged on every arena, not only where the game's own contact never lands: that contact needs the blade to * sweep through the other, so a blow from the side or behind -- or on Frodo, small and close -- often missed (a playtest: * "only if their oppone… |
 | `TT_VS_OLDLG1` | new | versus_survival.inc:4531 | { extern int tt_sv_horde(void); if (!getenv("TT_VS_OLDC34F") && tt_sv_horde()) { /* (C34F) the horde: more at once |
 | `TT_VS_OLDLG2` | new | versus_survival.inc:4908 | (LG2) by the wave: the long bot runs had all 64 up in wave 1 (12 kills |
 | `TT_VS_OLDMENU206` | new | menu_modes.inc:18 |  |
 | `TT_VS_OLDMENUCOL` |  | options.c:1406 | (the match's own red and orange, to the shade) |
-| `TT_VS_OLDMODELCENTRE` |  | twotowers_manual.c:9920, twotowers_manual.c:9950 | (2.0.4) every character's: the enemies were gone too |
+| `TT_VS_OLDMODELCENTRE` |  | twotowers_manual.c:9921, twotowers_manual.c:9951 | (2.0.4) every character's: the enemies were gone too |
 | `TT_VS_OLDNOBOW` |  | versus_ai5.inc:241 | (2.0.4: 5 s -- at him with the blade between, not arrow after arrow) |
 | `TT_VS_OLDNPC` | new | options.c:946 | (NPC1) rollback: no playable extras |
 | `TT_VS_OLDORDSTALE` | new | versus_survival.inc:2223 |  |
-| `TT_VS_OLDP34` |  | twotowers_manual.c:20959, versus_arrow.inc:111 | (2.0.4: player 3 or 4 hit by an arrow, as by a blow) |
-| `TT_VS_OLDPLACE` |  | twotowers_manual.c:9689 | tt_gcall(0x000865D0u, a, 3, a3); /* (the character's SetPosition) |
-| `TT_VS_OLDPORT` | new | heroes.c:10204 |  |
-| `TT_VS_OLDPXPAIRS` |  | heroes.c:6933 | (2.0.4 hotfix) players 3 and 4 of their own while player 2 is player 1's copy (players 1 and 2 the shield orc, 3 and 4 * Eomer: 3 and 4 came in as the shield orc, a playtest). The co-op's machinery that builds their twins wears s_slot_pairs, * filled only whe… |
-| `TT_VS_OLDRESPAWN` |  | twotowers_manual.c:10695 | (1.9.9) he was down: back at one of the level's own points, on its main ground |
+| `TT_VS_OLDP34` |  | twotowers_manual.c:20975, versus_arrow.inc:111 | (2.0.4: player 3 or 4 hit by an arrow, as by a blow) |
+| `TT_VS_OLDPLACE` |  | twotowers_manual.c:9690 | tt_gcall(0x000865D0u, a, 3, a3); /* (the character's SetPosition) |
+| `TT_VS_OLDPORT` | new | heroes.c:10265 |  |
+| `TT_VS_OLDPXPAIRS` |  | heroes.c:6994 | (2.0.4 hotfix) players 3 and 4 of their own while player 2 is player 1's copy (players 1 and 2 the shield orc, 3 and 4 * Eomer: 3 and 4 came in as the shield orc, a playtest). The co-op's machinery that builds their twins wears s_slot_pairs, * filled only whe… |
+| `TT_VS_OLDRESPAWN` |  | twotowers_manual.c:10696 | (1.9.9) he was down: back at one of the level's own points, on its main ground |
 | `TT_VS_OLDRESPAWNOK` | new | versus_respawn.inc:9 | floor a hero can reach, and does a body fit. Until now each chooser had its own tests and none asked the heroes' floor of the * Blender export (versus_zona.inc, only the pulls did) nor for room round the body: soldiers and orcs came up past the map's * edge,… |
-| `TT_VS_OLDRETURN` |  | menus.c:1766 | (2.0.4) the mode chosen here, as tt_mm_input does for a press on it (the game left as for Options, item 2), and the * press given on item 2 itself: the menu's item was set to Versus' (5) each poll, and a press the game read before * tt_mm_input turned it into… |
+| `TT_VS_OLDRETURN` |  | menus.c:1773 | (2.0.4) the mode chosen here, as tt_mm_input does for a press on it (the game left as for Options, item 2), and the * press given on item 2 itself: the menu's item was set to Versus' (5) each poll, and a press the game read before * tt_mm_input turned it into… |
 | `TT_VS_OLDREV1` |  | versus_conquest.inc:1838, versus_survival.inc:1045 |  |
 | `TT_VS_OLDREV2B` |  | versus_conquest.inc:7259, versus_conquest.inc:7261 | static const uint32_t rv2_in[2][3] = { { 11u, 5u, 30u }, { 30u, 5u, 11u } }; /* (REV2B) the ways out, in turn |
-| `TT_VS_OLDREV3A` |  | twotowers_manual.c:5688 | (REV3A) no bow: no aiming stance (the M / T pose, turning on the spot) |
-| `TT_VS_OLDREV3C` |  | twotowers_manual.c:11290, versus_conquest.inc:6540 | (B24) the level's own camera, its zones; (REV3C) only on Amon Hen -- elsewhere its planes flipped the stick and hung the eye |
+| `TT_VS_OLDREV3A` |  | twotowers_manual.c:5689 | (REV3A) no bow: no aiming stance (the M / T pose, turning on the spot) |
+| `TT_VS_OLDREV3C` |  | twotowers_manual.c:11291, versus_conquest.inc:6540 | (B24) the level's own camera, its zones; (REV3C) only on Amon Hen -- elsewhere its planes flipped the stick and hung the eye |
 | `TT_VS_OLDREV3D` |  | versus_conquest.inc:3029, versus_conquest.inc:3953, versus_conquest.inc:8096 | (REV3D) |
-| `TT_VS_OLDREV3P` |  | twotowers_manual.c:9443, twotowers_manual.c:9459 | (2.0.1: Versus' own most health -- players 3 and 4's records said more, so at full health they "took" it; REV3P: up to twice it -- Conquest's +1/3 upgrade) |
+| `TT_VS_OLDREV3P` |  | twotowers_manual.c:9444, twotowers_manual.c:9460 | (2.0.1: Versus' own most health -- players 3 and 4's records said more, so at full health they "took" it; REV3P: up to twice it -- Conquest's +1/3 upgrade) |
 | `TT_VS_OLDREV3S` |  | versus_survival.inc:4912, versus_survival.inc:5161, versus_survival.inc:6095 (+5) | (F4D) 6+3R, at most 24 (+6 with two heroes); (REV3S) 8+4R, 30/36 |
 | `TT_VS_OLDREV4A` |  | versus_conquest.inc:4367, versus_conquest.inc:4371 |  |
 | `TT_VS_OLDREV4F` |  | versus_conquest.inc:7275 | static uint32_t rev4g_low; static float rev4g_d0[2]; static int rev4g_turned; /* (REV4G) the stick's first way, turned since |
 | `TT_VS_OLDREV4G` |  | versus_conquest.inc:7279, versus_conquest.inc:7298 | (REV4G) let go a moment: flicked through the middle |
-| `TT_VS_OLDREV4H` |  | twotowers_manual.c:13771, versus_conquest.inc:4633, versus_conquest.inc:9579 (+1) | (REV4H) the whole box: a label crossing the exclusion box is pulled apart by the widescreen grouping |
-| `TT_VS_OLDREV4I` |  | twotowers_manual.c:13024, twotowers_manual.c:13030 | { int j = 0; for (i = 0; t[i] && i &lt; 40; i++) { uint16_t c = n ? u[i] : (uint8_t)t[i]; /* (REV4I) no '%' |
-| `TT_VS_OLDREV4J` |  | twotowers_manual.c:13763 | (REV4J) a long notice: its end was lost past ~38 letters |
+| `TT_VS_OLDREV4H` |  | twotowers_manual.c:13772, versus_conquest.inc:4633, versus_conquest.inc:9579 (+1) | (REV4H) the whole box: a label crossing the exclusion box is pulled apart by the widescreen grouping |
+| `TT_VS_OLDREV4I` |  | twotowers_manual.c:13025, twotowers_manual.c:13031 | { int j = 0; for (i = 0; t[i] && i &lt; 40; i++) { uint16_t c = n ? u[i] : (uint8_t)t[i]; /* (REV4I) no '%' |
+| `TT_VS_OLDREV4J` |  | twotowers_manual.c:13764 | (REV4J) a long notice: its end was lost past ~38 letters |
 | `TT_VS_OLDREV4K` |  | versus_ui10.inc:99 | (REV4K) too long for the big letters: the rest in the small line |
 | `TT_VS_OLDREV4L` |  | versus_conquest.inc:4473, versus_conquest.inc:4557, versus_conquest.inc:4701 | (REV4L) half the box each: FELLOWSHIP did not fit 105 and was not drawn |
 | `TT_VS_OLDREV4M` |  | versus_survival.inc:9044 | (REV4M) its seconds did not fit 300 |
 | `TT_VS_OLDREV4N` |  | versus_conquest.inc:8302, versus_conquest.inc:9857 |  |
 | `TT_VS_OLDREV4O` |  | versus_survival.inc:3445, versus_survival.inc:8265 | (REV4O) its last word did not fit |
-| `TT_VS_OLDROHANSEC` |  | twotowers_manual.c:12315 | (2.0.0: Westfold too -- its lost ground and player 1 were the heroes set under the ground, vs_place now) |
+| `TT_VS_OLDROHANSEC` |  | twotowers_manual.c:12316 | (2.0.0: Westfold too -- its lost ground and player 1 were the heroes set under the ground, vs_place now) |
 | `TT_VS_OLDROWHIT` |  | options.c:2498 | (2.0.4) the row's box on its words: they sit 16 below the row's top |
 | `TT_VS_OLDRUTA` | new | versus_ruta.inc:31 |  |
 | `TT_VS_OLDRUTA2` | new | versus_ruta.inc:37 |  |
-| `TT_VS_OLDSAMEHERO` |  | heroes.c:5744, heroes.c:5757 | extern int tt_vs_on(void); /* (2.0.4) not in Versus: there the same hero for everyone is a choice (a playtest: Aragorn chosen for all four * in a free-for-all, the others came in as Legolas, Gimli and Isildur) -- players 3 and 4 of their own come by vsx_decid… |
-| `TT_VS_OLDSIDE` |  | twotowers_manual.c:10559 |  |
+| `TT_VS_OLDSAMEHERO` |  | heroes.c:5748, heroes.c:5761 | extern int tt_vs_on(void); /* (2.0.4) not in Versus: there the same hero for everyone is a choice (a playtest: Aragorn chosen for all four * in a free-for-all, the others came in as Legolas, Gimli and Isildur) -- players 3 and 4 of their own come by vsx_decid… |
+| `TT_VS_OLDSIDE` |  | twotowers_manual.c:10560 |  |
 | `TT_VS_OLDSITE2` | new | versus_survival.inc:5556, versus_survival.inc:5970 | (SITE2) 6 s each: one orc every 6 s |
-| `TT_VS_OLDSOLOZOOM` |  | twotowers_manual.c:17449 | (2.0.4) Survival alone (P2 benched far off) and Conquest (P2 the CPU's rival hero): no partner |
+| `TT_VS_OLDSOLOZOOM` |  | twotowers_manual.c:17465 | (2.0.4) Survival alone (P2 benched far off) and Conquest (P2 the CPU's rival hero): no partner |
 | `TT_VS_OLDSPAWNSCORE` | new | versus_svspawn.inc:11 |  |
-| `TT_VS_OLDSPREAD` |  | twotowers_manual.c:21460 |  |
-| `TT_VS_OLDSTABGUARD` |  | twotowers_manual.c:9025 | (2.0.4: no stab guard then, nor its banner -- the thrust only misses: a |
-| `TT_VS_OLDSTABWHO` |  | twotowers_manual.c:9000 | (2.0.4) the thrust known by the hit itself: its kind (+0x18, 6 the kill move) and its source (the |
-| `TT_VS_OLDSTRIP` | new | twotowers_manual.c:10586, twotowers_manual.c:10590 | static int sw = -1; /* bit 0 TT_VS_OLDSTRIP, bit 1 TT_VS_OLDCQ19S, bit 2 TT_VS_OLDSTRIPC |
-| `TT_VS_OLDSTRIPC` | new | twotowers_manual.c:10586 | static int sw = -1; /* bit 0 TT_VS_OLDSTRIP, bit 1 TT_VS_OLDCQ19S, bit 2 TT_VS_OLDSTRIPC |
+| `TT_VS_OLDSPREAD` |  | twotowers_manual.c:21476 |  |
+| `TT_VS_OLDSTABGUARD` |  | twotowers_manual.c:9026 | (2.0.4: no stab guard then, nor its banner -- the thrust only misses: a |
+| `TT_VS_OLDSTABWHO` |  | twotowers_manual.c:9001 | (2.0.4) the thrust known by the hit itself: its kind (+0x18, 6 the kill move) and its source (the |
+| `TT_VS_OLDSTRIP` | new | twotowers_manual.c:10587, twotowers_manual.c:10591 | static int sw = -1; /* bit 0 TT_VS_OLDSTRIP, bit 1 TT_VS_OLDCQ19S, bit 2 TT_VS_OLDSTRIPC |
+| `TT_VS_OLDSTRIPC` | new | twotowers_manual.c:10587 | static int sw = -1; /* bit 0 TT_VS_OLDSTRIP, bit 1 TT_VS_OLDCQ19S, bit 2 TT_VS_OLDSTRIPC |
 | `TT_VS_OLDSV12` |  | versus_survival.inc:1590 |  |
 | `TT_VS_OLDSV12B` |  | versus_survival.inc:916, versus_survival.inc:919, versus_survival.inc:2002 (+2) | if (tb &gt;= 0) return tb; /* (SV50R) the table says |
 | `TT_VS_OLDSV12C` |  | versus_survival.inc:2593 | (SV12C) the reward said, once in 10 s |
@@ -660,18 +660,18 @@ All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). S
 | `TT_VS_OLDSVBOSSSEAM` | new | versus_sv_bo2.inc:400 | (SVBOSSSEAM, J36 2026-12-21) a seam step that only relabels his pathmap (the game puts the old one back * next frame) reset this clock every second: j36_sv_le_ah's Uruk captain stood 150 s at 16.7 u on pathmap 9 * (hero 11), 'seam step 1' each second, until S… |
 | `TT_VS_OLDSVBOSSUP` | new | versus_survival.inc:2524 | (SVBOSSUP, J35 2026-12-21) the game's own finisher |
 | `TT_VS_OLDSVBOSSWARP` | new | versus_survival.inc:2175 |  |
-| `TT_VS_OLDSVBOTWALL` | new | twotowers_manual.c:5095 | (SVBOTWALL, jf3u) a "wall" at sword's reach was rubble or the slope: it walked round |
+| `TT_VS_OLDSVBOTWALL` | new | twotowers_manual.c:5096 | (SVBOTWALL, jf3u) a "wall" at sword's reach was rubble or the slope: it walked round |
 | `TT_VS_OLDSVBOW` | new | versus_survival.inc:4333 | static unsigned svbow_n[4]; /* arrived, bolts, forced, bolts within 1.5 s of a forced one |
 | `TT_VS_OLDSVBRINGCAP` | new | versus_svtail.inc:198 |  |
 | `TT_VS_OLDSVBRINGFAR` | new | versus_svtail.inc:209 | (SVBRINGFAR) and far: the horde's spots 42-101 u off, out of sight, a way to him (not the ring by his face) |
 | `TT_VS_OLDSVBWREPEAT` | new | versus_survival.inc:2174 |  |
-| `TT_VS_OLDSVCAMBLK` | new | twotowers_manual.c:11373 | (CQ12E02) Conquest: an eye under the ground or behind the slope; (SVCAMBLK, jf3w) Survival too: the level eye behind the Amon Hen ruins walls |
+| `TT_VS_OLDSVCAMBLK` | new | twotowers_manual.c:11374 | (CQ12E02) Conquest: an eye under the ground or behind the slope; (SVCAMBLK, jf3w) Survival too: the level eye behind the Amon Hen ruins walls |
 | `TT_VS_OLDSVCAPT` | new | versus_sv_class.inc:49 | (SVCAPT) a captain stands over the Uruks: he came in with less life than one |
 | `TT_VS_OLDSVCHARGE` | new | versus_survival.inc:4237 | holds. Now an Uruk (28-state graph) charging a hero from under 9 u, on his level, keeps mode 3 and input 6 every frame until the * blow, while fewer than the director's cap are at that hero (2 + wave, 3 to 10; hard +2, easy -1). TT_VS_OLDSVCHARGE=1: as before… |
 | `TT_VS_OLDSVCHARGE2` | new | versus_survival.inc:4242 |  |
 | `TT_VS_OLDSVCLASS` | new | versus_sv_class.inc:15 | static int svcl_told; /* the classes already announced this match (bits) |
 | `TT_VS_OLDSVCLOSEDNEAR` | new | versus_survival.inc:5217 |  |
-| `TT_VS_OLDSVCOMBOS` | new | twotowers_manual.c:3224 |  |
+| `TT_VS_OLDSVCOMBOS` | new | twotowers_manual.c:3225 |  |
 | `TT_VS_OLDSVCONTACT` | new | versus_contact.inc:45 |  |
 | `TT_VS_OLDSVDBGUP` | new | versus_svtail.inc:529 | (SVDBGUP, 2026-12-20) video 07-14: BANLOW's low notices (y 352-430, as wide as 600) sat on the lines at 294-444 ("DON - PIEL DE HIERRO" over them): up to 170-305, as co-op's |
 | `TT_VS_OLDSVDIR` | new | versus_ia_nativa.inc:112, versus_survival.inc:3707 | (SVDIR) only coming closer counts: circling is moving too |
@@ -698,7 +698,7 @@ All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). S
 | `TT_VS_OLDSVLONG` | new | versus_survival.inc:11725 | (SVLONG, J38 2026-12-21) the cap cut nearly every round of the bots' games, wave 13 from 50 kills to 12 at * 160 s with orcs still falling, and "QUEDAN" fell from 22 to 3 at once. Now it grows with the kills wanted (40 s + 4.5 s * each), waits while a kill is… |
 | `TT_VS_OLDSVLULL` | new | versus_survival.inc:5945 |  |
 | `TT_VS_OLDSVLUNGE` | new | versus_survival.inc:3749 | - a frame with no time passed is no failure; * - from up to 9 u (it was 7: 7-9 u was one more walk order), with the time that way takes at 5 u/s plus 0.4 s; * - the brain is told too (the attack edge 0x14: its charge, state 4), so he runs instead of sliding,… |
-| `TT_VS_OLDSVLURTZ` | new | twotowers_manual.c:6145, versus_survival.inc:2409 | (SVLURTZ) the boss of Amon Hen |
+| `TT_VS_OLDSVLURTZ` | new | twotowers_manual.c:6146, versus_survival.inc:2409 | (SVLURTZ) the boss of Amon Hen |
 | `TT_VS_OLDSVMARK2` | new | versus_conquest.inc:4733, versus_conquest.inc:4736, versus_cqboss.inc:405 (+1) | cq9q_edge(tmpl); /* (CQ9Q) the points out of sight |
 | `TT_VS_OLDSVMARKLOW` | new | versus_svtail.inc:449 | (SVMARKLOW, 2026-12-20) video 07-14: pinned at the bottom (boss below or off the side) the mark sat in BANLOW's notice band (y 342-452); and on SVDBG's lines at the right |
 | `TT_VS_OLDSVMARKTOP` | new | versus_svtail.inc:447 | { /* (SVMARKTOP) solo, the wave's line (and its second line) sits under the bar: bots L8 had JEFE on "FURIA 4" |
@@ -732,7 +732,7 @@ All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). S
 | `TT_VS_OLDSVSHOP3` | new | versus_survival.inc:6618 | (SVSHOP3, jefes25) the jefes23 playtest ("la tienda no vale para nada", log: "press 6" = A and the stick down in one frame, * so the row moved before the buy; BACK pressed again and again: the open shop was one line among the notices): * a buy press moves no… |
 | `TT_VS_OLDSVSHOP4` | new | versus_survival.inc:9455 |  |
 | `TT_VS_OLDSVSHOPLOG` | new | versus_survival.inc:9499 | (jefes23 SVSHOPLOG) every press in the shop: jefes22 showed it open twice |
-| `TT_VS_OLDSVSHOPRAW` | new | menus.c:3216 | (SVSHOPRAW, jefes42) the stamp is `tick \| 1`: on an even tick it was 1 ms ahead, the unsigned age huge and the read refused, so the shop saw the * held-back pad (nothing pressed) and one tick later the same press again: BACK opened and closed the shop, one A… |
+| `TT_VS_OLDSVSHOPRAW` | new | menus.c:3223 | (SVSHOPRAW, jefes42) the stamp is `tick \| 1`: on an even tick it was 1 ms ahead, the unsigned age huge and the read refused, so the shop saw the * held-back pad (nothing pressed) and one tick later the same press again: BACK opened and closed the shop, one A… |
 | `TT_VS_OLDSVSPLIT` | new | versus_survival.inc:4396 | (SVSPLIT, 2026-12-21) "que te persigan en este modo todos los enemigos o a x jugador si hay 2 jugadores": two heroes, and * all the orcs went at the nearer -- the other hero stood alone. The orcs a hero has now (the chase table) weigh on him: past * an even s… |
 | `TT_VS_OLDSVSPOTREACH` | new | versus_survival.inc:5995 | (SVSPOTREACH, jf4s) not where his map's |
 | `TT_VS_OLDSVSPREAD` | new | versus_svtail.inc:113, versus_svtail.inc:138 | if (svsp_taken(q)) { if (!have) { memcpy(spare, q, sizeof spare); have = 1; } continue; } /* (SVSPREAD) |
@@ -758,24 +758,24 @@ All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). S
 | `TT_VS_OLDSVVARIETY` | new | versus_survival.inc:349 | (jefes22 SVVARIETY) "always the same enemies": 2 distinct variants (uruk archers...) |
 | `TT_VS_OLDSVW` |  | versus_survival.inc:4501, versus_survival.inc:4503, versus_svstates.inc:36 | (B25) idle 1/2 -&gt; combat 8. (SVW) at any distance, from 0 too, and input 21 (back to idle) cleared first |
 | `TT_VS_OLDSVW10` | new | versus_survival.inc:2429, versus_survival.inc:4593 | (SVW10) 45 of 84 passive orcs that did not move sat in state 10: out to the hub, and held there |
-| `TT_VS_OLDSVWAKEUP` | new | twotowers_manual.c:8274 | (SVWAKEUP, 2026-12-22) R50F, wargs: P1 lay or was rising 57 % of the time and P2 77 %, knocked down again while he * stood up (52 -&gt; 49 -&gt; 52, 81 times): he could not play. In Survival one fall by a foe each 5 s (4 s from wave 25, * 3.2 s from 40): meanwhile,… |
+| `TT_VS_OLDSVWAKEUP` | new | twotowers_manual.c:8275 | (SVWAKEUP, 2026-12-22) R50F, wargs: P1 lay or was rising 57 % of the time and P2 77 %, knocked down again while he * stood up (52 -&gt; 49 -&gt; 52, 81 times): he could not play. In Survival one fall by a foe each 5 s (4 s from wave 25, * 3.2 s from 40): meanwhile,… |
 | `TT_VS_OLDSVWARG` | new | versus_sv_class.inc:47, versus_svwarg.inc:15 | (SVWARG) quick and frail |
 | `TT_VS_OLDSVWARGTAIL` | new | versus_survival.inc:11437 | int i, near = 0, far_i = -1; float far_d = 32.0f; uint32_t far_h = 0; /* (past FIN3's farthest ring, 30 u: one set down is not fetched again) |
 | `TT_VS_OLDSVWRATHBOSS` | new | versus_survival.inc:11615 | (WRATH; SVWRATHBOSS jf4l: not the boss, it left him at 1 health) |
 | `TT_VS_OLDTAS` | new | versus_tas.inc:182 |  |
-| `TT_VS_OLDTDMSPOT` |  | twotowers_manual.c:12191 | { extern int tt_vs_spot_from(float x0, float y0, float lo, float want, float hi, float *p); extern int tt_vs_spot_from_good(float x0, float y0, float lo, float want, float hi, float *p); float q[3]; /* (1.9.9) player 2 at one of the level's own points that fa… |
-| `TT_VS_OLDTGT` |  | twotowers_manual.c:7460 | int idle = !vs_atk_t[w] \|\| coop_now() - vs_atk_t[w] &gt; hold; /* (and only while he fights: a lock at rest is the stance's loop) |
+| `TT_VS_OLDTDMSPOT` |  | twotowers_manual.c:12192 | { extern int tt_vs_spot_from(float x0, float y0, float lo, float want, float hi, float *p); extern int tt_vs_spot_from_good(float x0, float y0, float lo, float want, float hi, float *p); float q[3]; /* (1.9.9) player 2 at one of the level's own points that fa… |
+| `TT_VS_OLDTGT` |  | twotowers_manual.c:7461 | int idle = !vs_atk_t[w] \|\| coop_now() - vs_atk_t[w] &gt; hold; /* (and only while he fights: a lock at rest is the stance's loop) |
 | `TT_VS_OLDU203H` |  | versus_conquest.inc:4650, versus_survival.inc:3446 | int k, moved, guard = 0; float step = *y &gt; 240.0f ? -30.0f : 30.0f; /* (FIN8) one way |
 | `TT_VS_OLDU203M` |  | options.c:634 | (U203M) the new maps: Conquest on Amon Hen, Survival on Westfold |
 | `TT_VS_OLDU203N` |  | versus_conquest.inc:8740 | (U203N) no catapults off Helm's Deep (Amon Hen): a volley |
 | `TT_VS_OLDU203W` |  | versus_survival.inc:1417 |  |
-| `TT_VS_OLDUI11C` |  | twotowers_manual.c:8726, twotowers_manual.c:8783 | (UI11C) others wait: shorter |
-| `TT_VS_OLDUI9A` |  | twotowers_manual.c:8713 | (UI9A) stale |
-| `TT_VS_OLDVSLEARN` | new | twotowers_manual.c:4667 |  |
+| `TT_VS_OLDUI11C` |  | twotowers_manual.c:8727, twotowers_manual.c:8784 | (UI11C) others wait: shorter |
+| `TT_VS_OLDUI9A` |  | twotowers_manual.c:8714 | (UI9A) stale |
+| `TT_VS_OLDVSLEARN` | new | twotowers_manual.c:4668 |  |
 | `TT_VS_OLDW10HUB` | new | versus_aim.inc:57 | static unsigned w10h_n[5]; /* noted, marched, retried, back in 10 after the march, ran out on the hub |
 | `TT_VS_OLDWALKDUMP` | new | versus_walkdump.inc:42 |  |
 | `TT_VS_OLDWARGFLOOR` | new | versus_svwarg.inc:41 |  |
-| `TT_VS_OLDWARGPUT` | new | twotowers_manual.c:9641 |  |
+| `TT_VS_OLDWARGPUT` | new | twotowers_manual.c:9642 |  |
 | `TT_VS_OLDWARGWAY` | new | versus_svspawn.inc:38 |  |
 | `TT_VS_OLDZONA` | new | versus_zona.inc:14 | cells), with the lowest/highest floor of every 4 u block. Cells a hero has stood on this level count too (doors, bridges, * ladders: not in the static collision). * zona_check: 0 inside, 1 off the heroes' floor, 2 under it (4.5 u), 3 over it (6 u); -1 no data… |
 | `TT_VS_OLDZONA2` | new | versus_zona.inc:17 | (ZONA2, jefes33) from jefes32's playtest log: two cells of slack, falls only below 30 u, and no put-back to a spot more than * 16 u away (a soldier the game moved, a respawn, a rescue: one went back 263 u). TT_VS_OLDZONA2=1: as jefes32 |
@@ -796,20 +796,20 @@ All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). S
 | `TT_VS_SV41PLAY` |  | options.c:537, versus_survival.inc:417 |  |
 | `TT_VS_SV48DIAG` |  | versus_survival.inc:5872, versus_survival.inc:10094, versus_survival.inc:10438 (+2) | if (sv_on()) { svseeds_tick(); svrohan_tick(); } /* (SVSEEDS) extra wave sites, checked on the loaded level; (SVROHAN) its rows' log |
 | `TT_VS_SVARENA` |  | versus_arena.inc:126, versus_survival.inc:121 | { extern int tt_vs_survival(void); const char *o = getenv("TT_VS_OLD20"); /* (B20) Survival: the start as the file says, then the whole level -- no fence nor camera box |
-| `TT_VS_SVBALIN` |  | options.c:635, twotowers_manual.c:6135, versus_survival.inc:4836 | static int vs_u203m(void) { return getenv("TT_VS_OLDU203M") == NULL; } /* (U203M) the new maps: Conquest on Amon Hen, Survival on Westfold |
+| `TT_VS_SVBALIN` |  | options.c:635, twotowers_manual.c:6136, versus_survival.inc:4836 | static int vs_u203m(void) { return getenv("TT_VS_OLDU203M") == NULL; } /* (U203M) the new maps: Conquest on Amon Hen, Survival on Westfold |
 | `TT_VS_SVBOON` |  | versus_survival.inc:2652, versus_survival.inc:2652 |  |
 | `TT_VS_SVBOSSCAP` | new | versus_sv_bo2.inc:61 |  |
 | `TT_VS_SVBOSSKILLCAP` | new | versus_sv_bo2.inc:75 | if (MEM32(msg + 0x18u) == 6u && !getenv("TT_VS_OLDSVBOSSKILL")) { /* (SVBO3) the kill move on him (down + R2): 3 % of his health, not * the 7 % of a blow -- "tirandolo al suelo y r2 lo matas como 1 enemigo normal" (a playtest); TT_VS_SVBOSSKILLCAP the percent |
 | `TT_VS_SVCACHED` |  | versus_survival.inc:3305, versus_survival.inc:3305 |  |
-| `TT_VS_SVCAMBOTH` |  | twotowers_manual.c:11284 |  |
-| `TT_VS_SVCAMFOLLOW` |  | twotowers_manual.c:11285, twotowers_manual.c:11285 |  |
-| `TT_VS_SVCAMFREE` |  | twotowers_manual.c:11289 | return n == 1 ? w : -1; /* (two people: the Versus camera) |
-| `TT_VS_SVCAMLEN` |  | twotowers_manual.c:11393, twotowers_manual.c:11393 | (B23: nearer and lower, as the game's own) |
-| `TT_VS_SVCAMLOOKZ` |  | twotowers_manual.c:11402, twotowers_manual.c:11402 |  |
-| `TT_VS_SVCAMMEASURE` |  | twotowers_manual.c:11395 | (B23, research) the camera's numbers (TT_VS_NOCAM: the game's own) |
-| `TT_VS_SVCAMOLD` |  | twotowers_manual.c:11282 |  |
-| `TT_VS_SVCAMPITCH` |  | twotowers_manual.c:11393, twotowers_manual.c:11393 | (B23: nearer and lower, as the game's own) |
-| `TT_VS_SVCAMSWAP` |  | twotowers_manual.c:11309 |  |
+| `TT_VS_SVCAMBOTH` |  | twotowers_manual.c:11285 |  |
+| `TT_VS_SVCAMFOLLOW` |  | twotowers_manual.c:11286, twotowers_manual.c:11286 |  |
+| `TT_VS_SVCAMFREE` |  | twotowers_manual.c:11290 | return n == 1 ? w : -1; /* (two people: the Versus camera) |
+| `TT_VS_SVCAMLEN` |  | twotowers_manual.c:11394, twotowers_manual.c:11394 | (B23: nearer and lower, as the game's own) |
+| `TT_VS_SVCAMLOOKZ` |  | twotowers_manual.c:11403, twotowers_manual.c:11403 |  |
+| `TT_VS_SVCAMMEASURE` |  | twotowers_manual.c:11396 | (B23, research) the camera's numbers (TT_VS_NOCAM: the game's own) |
+| `TT_VS_SVCAMOLD` |  | twotowers_manual.c:11283 |  |
+| `TT_VS_SVCAMPITCH` |  | twotowers_manual.c:11394, twotowers_manual.c:11394 | (B23: nearer and lower, as the game's own) |
+| `TT_VS_SVCAMSWAP` |  | twotowers_manual.c:11310 |  |
 | `TT_VS_SVCAP` |  | versus_survival.inc:3258, versus_survival.inc:3258 | cap += (sv_mod == SVM_HORDE ? (sv_solo() ? 2 : 3) : 0) - (sv_mod == SVM_BRUTES ? 1 : 0) + (sv_patrol() ? (sv_solo() ? 2 : 3) : 0); /* preserve the B21 adjustments |
 | `TT_VS_SVDEBUG` | new | versus_survival.inc:3552, versus_svtail.inc:467 | (SVDBG, 2026-12-20) Survival's test lines on screen, as Conquest's (TT_VS_CQDEBUG): a playtest asked for them "where they do * not get in the way". TT_VS_SVDEBUG=1 (or TT_VS_CQDEBUG=1): ten short lines (14 letters at most, ~10 HUD units a letter), * right-ali… |
 | `TT_VS_SVDIAG` |  | versus_survival.inc:11550 | (research) each orc's record, words 0..0x5FC |
@@ -827,7 +827,7 @@ All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). S
 | `TT_VS_SVGNDLOG` | new | versus_survival.inc:10213 | (SVGND) which test said bad ground, and would a longer ray have found the floor |
 | `TT_VS_SVGRAPH` |  | versus_survival.inc:4493, versus_survival.inc:4505, versus_survival.inc:4639 (+3) | (B25 research) |
 | `TT_VS_SVHOLDMAX` |  | versus_survival.inc:2940, versus_survival.inc:2940 | (B25 fix) never hang a wave |
-| `TT_VS_SVHORDE` |  | twotowers_manual.c:6462 |  |
+| `TT_VS_SVHORDE` |  | twotowers_manual.c:6463 |  |
 | `TT_VS_SVKEEPD` |  | versus_survival.inc:4622, versus_survival.inc:4622 |  |
 | `TT_VS_SVKEEPMS` |  | versus_survival.inc:4623, versus_survival.inc:4623 |  |
 | `TT_VS_SVLIVES` |  | versus_survival.inc:757, versus_survival.inc:3108, versus_survival.inc:3108 | sv41_score = sv41_record = sv41_saved = 0; sv41_newrecord = 0; sv10u_near = 0; /* (F10U) |
@@ -873,30 +873,30 @@ All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). S
 | `TT_VS_SVNOMUTE` |  | versus_survival.inc:402 |  |
 | `TT_VS_SVNOORDER` |  | versus_survival.inc:4634 | (B25) the move order and the blow, as the script natives 0xC6060 / 0xC60D0 |
 | `TT_VS_SVNOP2FIX` |  | versus_survival.inc:258 |  |
-| `TT_VS_SVNOPOINTS` |  | twotowers_manual.c:7618, versus_survival.inc:6674, versus_survival.inc:6698 (+4) | static void sv9_bonus(double pts) /* (F9A) points given outright, shown as "+N" (F8H) |
+| `TT_VS_SVNOPOINTS` |  | twotowers_manual.c:7619, versus_survival.inc:6674, versus_survival.inc:6698 (+4) | static void sv9_bonus(double pts) /* (F9A) points given outright, shown as "+N" (F8H) |
 | `TT_VS_SVNOPULL` |  | versus_survival.inc:10278, versus_survival.inc:10477, versus_survival.inc:11533 (+1) | sv_a10wd(now); /* (A10WD) no kill for long: the tail brought, seen or not; then the wave closed |
 | `TT_VS_SVNORAREDROP` |  | versus_survival.inc:6659 | (B38) 8FB60 is asked every frame while a hero is hurt (b32_t01: ~700 a second), so a roll per call let * one through within a few frames: one roll per 15 s now, a won roll answering yes for 1.5 s |
 | `TT_VS_SVNOREACH` |  | versus_survival.inc:10067 |  |
 | `TT_VS_SVNOREC` |  | options.c:601, versus_survival.inc:597, versus_survival.inc:701 (+4) | (F10U) the record, live |
 | `TT_VS_SVNORESET` |  | versus_survival.inc:11589 | (B24) out of his death's pose: risen, he stood frozen in it (+0x41C 0x16/0x18, b24_t23/t26); 0x53000 on +0x3D8 with 0, as the game readies a character (0x81427) |
-| `TT_VS_SVNOROUNDPICKUPS` |  | twotowers_manual.c:9521 |  |
+| `TT_VS_SVNOROUNDPICKUPS` |  | twotowers_manual.c:9522 |  |
 | `TT_VS_SVNOSCORE` |  | options.c:601, versus_survival.inc:597, versus_survival.inc:701 (+9) | svpay_give((double)(bonus / 2u), "wave cleared"); /* (SVPAY) |
 | `TT_VS_SVNOSFX` |  | versus_survival.inc:2779 |  |
-| `TT_VS_SVNOSHOP` |  | twotowers_manual.c:3245, twotowers_manual.c:3246, versus_survival.inc:1724 (+5) | (test) every move bought, both heroes |
+| `TT_VS_SVNOSHOP` |  | twotowers_manual.c:3246, twotowers_manual.c:3247, versus_survival.inc:1724 (+5) | (test) every move bought, both heroes |
 | `TT_VS_SVNOSIDE` |  | versus_survival.inc:3730, versus_survival.inc:4174, versus_survival.inc:4518 (+5) | sv_chase25[i].e = 0; /* a fresh engage with the next tick |
 | `TT_VS_SVNOSITES` |  | versus_survival.inc:4776 |  |
 | `TT_VS_SVNOSNDFIX` |  | versus_survival.inc:10560 |  |
 | `TT_VS_SVNOSOUNDSTAT` |  | versus_survival.inc:10549, versus_survival.inc:10589 |  |
 | `TT_VS_SVNOSTALL` |  | versus_survival.inc:4420 | (B24) stuck after a blow: the same state (0xD-0x14), pose and spot for 5 s (b24_t24/t29/t30: frozen for good in 0xD/0x13, pose 3) |
 | `TT_VS_SVNOUP` |  | versus_survival.inc:372 |  |
-| `TT_VS_SVNOVAR` |  | twotowers_manual.c:6135, twotowers_manual.c:6148, twotowers_manual.c:19453 (+7) | (B28: Conquest from the menu) |
+| `TT_VS_SVNOVAR` |  | twotowers_manual.c:6136, twotowers_manual.c:6149, twotowers_manual.c:19469 (+7) | (B28: Conquest from the menu) |
 | `TT_VS_SVNOVOX` |  | versus.c:436, versus_sv_bloque3.inc:50 |  |
 | `TT_VS_SVNOWAKE` |  | versus_survival.inc:3707, versus_survival.inc:3934, versus_survival.inc:4501 (+2) | - a walk order is "kept" while the orc has moved 1 u (IA1), circling counts as moving: 6 s of no orders. * Now every standing orc keeps a clock of his last act (a swing seen, a turn, a walk in). Within 9 u: past the wave's * patience (5 s, 0.3 s less a wave,… |
 | `TT_VS_SVNOWARN` |  | versus_survival.inc:805, versus_survival.inc:3224, versus_survival.inc:3248 (+3) | svpay_give((double)(bonus / 2u), "wave cleared"); /* (SVPAY) |
 | `TT_VS_SVNOZONES` |  | versus_survival.inc:158 |  |
 | `TT_VS_SVOLD43SOUND` |  | versus_survival.inc:10587 | if (!sv26_foe26(e)) return 0; /* preserve positional effects with no proven enemy owner |
-| `TT_VS_SVOLDBOTTARGET` |  | twotowers_manual.c:5087, twotowers_manual.c:5094, twotowers_manual.c:7445 | if (svbw_ban_e[k2] == e && now - svbw_ban_t[k2] &lt; 6000u) continue; /* (SVBOTWALL) walled off for 5 s: another for 6 s |
-| `TT_VS_SVOLDHUD` |  | twotowers_manual.c:8653, versus_hit_feel.inc:92, versus_survival.inc:2005 (+11) | if (sv_on()) svshop3_draw(tmpl); /* (SVSHOP3) |
+| `TT_VS_SVOLDBOTTARGET` |  | twotowers_manual.c:5088, twotowers_manual.c:5095, twotowers_manual.c:7446 | if (svbw_ban_e[k2] == e && now - svbw_ban_t[k2] &lt; 6000u) continue; /* (SVBOTWALL) walled off for 5 s: another for 6 s |
+| `TT_VS_SVOLDHUD` |  | twotowers_manual.c:8654, versus_hit_feel.inc:92, versus_survival.inc:2005 (+11) | if (sv_on()) svshop3_draw(tmpl); /* (SVSHOP3) |
 | `TT_VS_SVOLDHUNT` |  | versus_survival.inc:128 | (B25) leave all earlier opt-outs intact, including their historical behaviour. |
 | `TT_VS_SVOLDIDLE` |  | versus_survival.inc:10256 |  |
 | `TT_VS_SVOLDORDER` |  | versus_survival.inc:4647 |  |
@@ -916,7 +916,7 @@ All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). S
 | `TT_VS_SVSTARTPTS` |  | versus_survival.inc:6647 | (C6E) |
 | `TT_VS_SVSTAY` |  | versus_survival.inc:3153, versus_survival.inc:3196 | (B20) the wave somewhere else: another of the level's points, 40-120 off |
 | `TT_VS_SVTRICKLE` | new | versus_survival.inc:6162 | (SV50R) the round itself, also when started from it |
-| `TT_VS_SVVARMAX` |  | twotowers_manual.c:6151, twotowers_manual.c:6151, versus_survival.inc:348 (+2) | (jefes22 SVVARIETY) "always the same enemies": 2 distinct variants (uruk archers...) |
+| `TT_VS_SVVARMAX` |  | twotowers_manual.c:6152, twotowers_manual.c:6152, versus_survival.inc:348 (+2) | (jefes22 SVVARIETY) "always the same enemies": 2 distinct variants (uruk archers...) |
 | `TT_VS_SVVARWAKE` | new | versus_svvar.inc:6, versus_svvar.inc:434 | on unless =0 |
 | `TT_VS_SVWAKE` |  | versus_survival.inc:11592, versus_survival.inc:11592 | (B20) not back to the spawner's pool, awake |
 | `TT_VS_SVWAKE9` |  | versus_survival.inc:4502 | if (!getenv("TT_VS_SVNOWAKE") && (bd &lt; 25.0f \|\| !getenv("TT_VS_OLDSVW")) && svst_wake(e, MEM32(c + 0x58))) { static uint32_t wk[SV_MAXF]; /* (B25) idle 1/2 -&gt; combat 8. (SVW) at any distance, from 0 too, and input 21 (back to idle) cleared first |
@@ -929,19 +929,19 @@ All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). S
 | Switch | New | Where | Comment |
 |---|---|---|---|
 | `TT_VS_CQ10V10N` | new | versus_cq10v10.inc:19 |  |
-| `TT_VS_CQ10V10WALL` | new | twotowers_manual.c:6087, twotowers_manual.c:6107, versus_cq10v10.inc:15 (+1) | (CQ12P) |
+| `TT_VS_CQ10V10WALL` | new | twotowers_manual.c:6088, twotowers_manual.c:6108, versus_cq10v10.inc:15 (+1) | (CQ12P) |
 | `TT_VS_CQ19F` | new | versus_conquest.inc:1416, versus_conquest.inc:1416 |  |
 | `TT_VS_CQACAP` |  | versus_conquest.inc:976, versus_conquest.inc:6141, versus_cq10v10.inc:82 |  |
 | `TT_VS_CQACTIVE` |  | versus_conquest.inc:1141, versus_conquest.inc:1155, versus_conquest.inc:1156 (+2) |  |
-| `TT_VS_CQALLIES` |  | twotowers_manual.c:6086, twotowers_manual.c:6086, twotowers_manual.c:6087 (+2) | (CQ12P) |
-| `TT_VS_CQARMY` |  | twotowers_manual.c:6105, twotowers_manual.c:6105, twotowers_manual.c:6106 (+3) | (C7H3) Amon Hen 20 |
-| `TT_VS_CQARMYDIV` |  | twotowers_manual.c:6104, twotowers_manual.c:6104 | (C7L1b) 6 -&gt; 3 |
-| `TT_VS_CQARMYLESSER` |  | twotowers_manual.c:6114, versus_cqempty.inc:65 |  |
+| `TT_VS_CQALLIES` |  | twotowers_manual.c:6087, twotowers_manual.c:6087, twotowers_manual.c:6088 (+2) | (CQ12P) |
+| `TT_VS_CQARMY` |  | twotowers_manual.c:6106, twotowers_manual.c:6106, twotowers_manual.c:6107 (+3) | (C7H3) Amon Hen 20 |
+| `TT_VS_CQARMYDIV` |  | twotowers_manual.c:6105, twotowers_manual.c:6105 | (C7L1b) 6 -&gt; 3 |
+| `TT_VS_CQARMYLESSER` |  | twotowers_manual.c:6115, versus_cqempty.inc:65 |  |
 | `TT_VS_CQASCEND` |  | versus_conquest.inc:2576 |  |
 | `TT_VS_CQASCENDAT` |  | versus_conquest.inc:2768 |  |
 | `TT_VS_CQBOSSMUL` | new | versus_cqboss.inc:509 | { /* (CQBOSSHP3, jefes25) Lurtz at x1.5 the hero's health, was x4: jefes24's playtest, 8000 and some 6 minutes on him * ("demasiado larga"); at 3000 with the tenth-a-blow cap (CQBOCAP) and his openings it is 2 minutes or so. The time * from P1's first blow on… |
 | `TT_VS_CQCENSUS` |  | versus_conquest.inc:2517 |  |
-| `TT_VS_CQCHASECAM` |  | twotowers_manual.c:11457, twotowers_manual.c:11463 | if (svh5_fallen(0)) { vs_camera_solo(0); return; } /* (SVHUD5) |
+| `TT_VS_CQCHASECAM` |  | twotowers_manual.c:11458, twotowers_manual.c:11464 | if (svh5_fallen(0)) { vs_camera_solo(0); return; } /* (SVHUD5) |
 | `TT_VS_CQCLASS` | new | options.c:822, options.c:1726 |  |
 | `TT_VS_CQCLASSIC` |  | options.c:515, versus_conquest.inc:1352 |  |
 | `TT_VS_CQCOMBOS` | new | heroes.c:936 | { /* (CQCUSTOMCOMBOS) TT_VS_CQCOMBOS=1, experimental: the brief's candidate chains where they differ from the pools * (the orc warrior ends his light chain on his overhead smash, the scout on his low sweep); not a balance change approved |
@@ -959,14 +959,14 @@ All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). S
 | `TT_VS_CQHEROSECS` |  | versus_conquest.inc:2768 |  |
 | `TT_VS_CQHOLD` |  | versus_conquest.inc:664, versus_conquest.inc:800, versus_conquest.inc:809 (+1) |  |
 | `TT_VS_CQHOLEALLY` |  | versus_conquest_b48_nav.inc:414 |  |
-| `TT_VS_CQHOLEMEN` | new | twotowers_manual.c:6453, twotowers_manual.c:6453 |  |
+| `TT_VS_CQHOLEMEN` | new | twotowers_manual.c:6454, twotowers_manual.c:6454 |  |
 | `TT_VS_CQHUDLOG` |  | versus_conquest.inc:4348 |  |
-| `TT_VS_CQKEEPFELLOWS` |  | twotowers_manual.c:6094 | (C7H3) Amon Hen's second Legolas and Gimli (legolasObj1, gimliObj1) |
+| `TT_VS_CQKEEPFELLOWS` |  | twotowers_manual.c:6095 | (C7H3) Amon Hen's second Legolas and Gimli (legolasObj1, gimliObj1) |
 | `TT_VS_CQKEEPOBJ` |  | versus_conquest.inc:1179, versus_conquest.inc:8022 | Optional (TT_VS_CQKEEPOBJ=1): keep the elves (side 23, 'ElvenWarriorObj*') topped up. * Off by default: the Eye came from a Fellowship companion of type 2 * ('variableFellowObj2'), now blocked in cq_block_failcam (b27_t7). |
 | `TT_VS_CQKEEPTGT` |  | versus_conquest.inc:7186 | { /* (C7I2) a target he can never reach: the hidden twin, a dead or gone actor, or one far off |
 | `TT_VS_CQLOG` |  | options.c:563, twotowers_host.h:511, twotowers_host.h:511 (+317) | while (vs_notice_count && !vs_notices[0].big && now - vs_notices[0].posted &gt; 6000u && !getenv("TT_VS_OLDUI9A")) { /* (UI9A) stale |
 | `TT_VS_CQMEMLOG` |  | versus_metrics.inc:27, versus_metrics.inc:89 |  |
-| `TT_VS_CQNATIVECAM` |  | twotowers_manual.c:11290, twotowers_manual.c:11463 | (B24) the level's own camera, its zones; (REV3C) only on Amon Hen -- elsewhere its planes flipped the stick and hung the eye |
+| `TT_VS_CQNATIVECAM` |  | twotowers_manual.c:11291, twotowers_manual.c:11464 | (B24) the level's own camera, its zones; (REV3C) only on Amon Hen -- elsewhere its planes flipped the stick and hung the eye |
 | `TT_VS_CQNO41` |  | options.c:531, options.c:639, versus_conquest.inc:117 (+2) |  |
 | `TT_VS_CQNO42` |  | versus_conquest.inc:223 |  |
 | `TT_VS_CQNO42A` |  | versus_conquest.inc:185 |  |
@@ -986,7 +986,7 @@ All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). S
 | `TT_VS_CQNOFAR` |  | versus_conquest.inc:1103, versus_conquest.inc:7508 |  |
 | `TT_VS_CQNOFIX1` |  | versus_conquest.inc:117 |  |
 | `TT_VS_CQNOFLAGS` |  | versus_conquest.inc:4615 |  |
-| `TT_VS_CQNOGUARD` |  | twotowers_manual.c:3341, twotowers_manual.c:8444 | extern int coop_hero_down(int); extern uint32_t coop_p1_actor(void); /* player 1 too, while player 2 is up (with both down his death is the game's own: game over) |
+| `TT_VS_CQNOGUARD` |  | twotowers_manual.c:3342, twotowers_manual.c:8445 | extern int coop_hero_down(int); extern uint32_t coop_p1_actor(void); /* player 1 too, while player 2 is up (with both down his death is the game's own: game over) |
 | `TT_VS_CQNOHOLEHELP` |  | versus_conquest.inc:125, versus_conquest.inc:696 |  |
 | `TT_VS_CQNOHOLEMAJORITY` |  | versus_conquest.inc:4080 |  |
 | `TT_VS_CQNOHOLEPOINT` |  | versus_conquest_b48_nav.inc:468 | O3 Q2: nearest graph cell actually visited continuously from both * ends; old B has no witnessed walk from the south. |
@@ -1003,19 +1003,19 @@ All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). S
 | `TT_VS_CQNOSTUCK` |  | versus_conquest.inc:7129 |  |
 | `TT_VS_CQNOUNSTICK` |  | versus_conquest.inc:7245 |  |
 | `TT_VS_CQNOWAVES` |  | versus_conquest.inc:2309 | (C7W) Conquest's armies by squads and the fallen by waves. Side: 0 the villains, 1 the heroes (cq_soldier's) |
-| `TT_VS_CQOLDARMY` |  | twotowers_manual.c:6081, twotowers_manual.c:6099, versus_cqempty.inc:15 | (C7P2) the allies (elves, type 23): one of two of each kind, at most TT_VS_CQALLIES (the Wall 10 + the 2 fellows) |
+| `TT_VS_CQOLDARMY` |  | twotowers_manual.c:6082, twotowers_manual.c:6100, versus_cqempty.inc:15 | (C7P2) the allies (elves, type 23): one of two of each kind, at most TT_VS_CQALLIES (the Wall 10 + the 2 fellows) |
 | `TT_VS_CQOLDBLEED` |  | versus_conquest.inc:4152 | if (cq9b_last_min(now)) { dh *= 2; dv *= 2; } /* (CQ9B) the last minute bleeds double |
-| `TT_VS_CQOLDCPUAIM` |  | twotowers_manual.c:5020 | if (vs_br_on()) { o-&gt;lx = o-&gt;ly = 0; vs_cpu_melee(c, o, now, nm, lvl, self, ex, ey, 10000.0f, ma); } /* (BOTREACH) |
+| `TT_VS_CQOLDCPUAIM` |  | twotowers_manual.c:5021 | if (vs_br_on()) { o-&gt;lx = o-&gt;ly = 0; vs_cpu_melee(c, o, now, nm, lvl, self, ex, ey, 10000.0f, ma); } /* (BOTREACH) |
 | `TT_VS_CQOLDCPUPATH` |  | versus_conquest_b48_nav.inc:589 | Falling vertically is not forward progress along a walking path. |
 | `TT_VS_CQOLDCPUPOINT` |  | versus_conquest.inc:2078, versus_conquest.inc:2103 |  |
 | `TT_VS_CQOLDHOLEPARTY` |  | options.c:952, versus_conquest.inc:1667, versus_conquest.inc:2196 (+1) |  |
-| `TT_VS_CQOLDHUD` |  | options.c:223, twotowers_manual.c:215, twotowers_manual.c:13518 (+4) | { extern void tt_coop_hud_pre(void); tt_coop_hud_pre(); } /* (coop-anything: player 2's health sword, after the E3 HUD took its slot) |
+| `TT_VS_CQOLDHUD` |  | options.c:223, twotowers_manual.c:215, twotowers_manual.c:13519 (+4) | { extern void tt_coop_hud_pre(void); tt_coop_hud_pre(); } /* (coop-anything: player 2's health sword, after the E3 HUD took its slot) |
 | `TT_VS_CQOLDPLAYERALIVE` |  | versus_conquest.inc:1630 |  |
 | `TT_VS_CQOLDPOINTORDERS` |  | versus_conquest.inc:2230, versus_conquest.inc:6296 |  |
 | `TT_VS_CQOLDPOINTS` |  | versus_conquest.inc:3250 | (C7P) the Wall: one end, the middle, the other end |
-| `TT_VS_CQOLDTHREAT` |  | twotowers_manual.c:7927 | The army director owns Conquest targets, including the friendly * orcs when the player joins the villains. |
+| `TT_VS_CQOLDTHREAT` |  | twotowers_manual.c:7928 | The army director owns Conquest targets, including the friendly * orcs when the player joins the villains. |
 | `TT_VS_CQONLYTOP` |  | options.c:641, versus_conquest.inc:521, versus_conquest.inc:3247 | (C7H) Amon Hen |
-| `TT_VS_CQPARTYPILOT` |  | heroes.c:5555, twotowers_manual.c:6440, twotowers_manual.c:6517 |  |
+| `TT_VS_CQPARTYPILOT` |  | heroes.c:5559, twotowers_manual.c:6441, twotowers_manual.c:6518 |  |
 | `TT_VS_CQPARTYRESPAWNPILOT` |  | versus_conquest.inc:4221 |  |
 | `TT_VS_CQPLAYERPARTY` |  | options.c:772 |  |
 | `TT_VS_CQPMXALL` | new | versus_conquest.inc:5688 | stretch past B on 5 (P2 put back at 409 -115 "pathmap 5"), C on 6. An order to a node on another map walks nowhere, so the * allies sent to C at t 16 s stood at 324-440 until the stuck rescue jumped them a node on (C33A 30+ times "stuck ... next * node", 13-1… |
@@ -1026,18 +1026,18 @@ All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). S
 | `TT_VS_CQRANGE` |  | versus_conquest.inc:1145, versus_conquest.inc:7984 |  |
 | `TT_VS_CQREINFMS` |  | versus_conquest.inc:1149, versus_conquest.inc:1158, versus_conquest.inc:1225 (+1) |  |
 | `TT_VS_CQRESPAWNPILOT` |  | versus_conquest.inc:4001 |  |
-| `TT_VS_CQSIZE` |  | twotowers_manual.c:6293 |  |
+| `TT_VS_CQSIZE` |  | twotowers_manual.c:6294 |  |
 | `TT_VS_CQSOLDIERHITS` |  | versus_conquest.inc:6570 |  |
 | `TT_VS_CQSQUAD` |  | versus_conquest.inc:6476 | if (cqw_on()) { /* (C7W) by squads: the first goes at once, the others wait at the base |
 | `TT_VS_CQTESTSECONDS` |  | versus_conquest.inc:3709 |  |
 | `TT_VS_CQTICKETS` |  | versus_conquest.inc:245, versus_conquest.inc:536, versus_conquest.inc:3287 | (CQBLEED15) |
-| `TT_VS_CQTROLL` |  | twotowers_manual.c:6100, versus_cqempty.inc:64 | (CQ12P) the campaign troll: not in this balance |
+| `TT_VS_CQTROLL` |  | twotowers_manual.c:6101, versus_cqempty.inc:64 | (CQ12P) the campaign troll: not in this balance |
 | `TT_VS_CQVBASE` |  | versus_conquest.inc:1160, versus_conquest.inc:7992 |  |
 | `TT_VS_CQWAVE` |  | versus_conquest.inc:2323 |  |
-| `TT_VS_CQXFROM` |  | twotowers_manual.c:6413, twotowers_manual.c:6413, twotowers_manual.c:6580 (+1) | uint32_t sv = eax; cqvar_build_archers(w, rec, key, coop_last_char); eax = sv; } /* (CQVAR) Rohan's archers |
-| `TT_VS_CQXGIMLI` |  | twotowers_manual.c:6382 |  |
-| `TT_VS_CQXNOCOPY` |  | twotowers_manual.c:6381, twotowers_manual.c:6395 |  |
-| `TT_VS_CQXNOLURTZ` |  | twotowers_manual.c:6310 |  |
+| `TT_VS_CQXFROM` |  | twotowers_manual.c:6414, twotowers_manual.c:6414, twotowers_manual.c:6581 (+1) | uint32_t sv = eax; cqvar_build_archers(w, rec, key, coop_last_char); eax = sv; } /* (CQVAR) Rohan's archers |
+| `TT_VS_CQXGIMLI` |  | twotowers_manual.c:6383 |  |
+| `TT_VS_CQXNOCOPY` |  | twotowers_manual.c:6382, twotowers_manual.c:6396 |  |
+| `TT_VS_CQXNOLURTZ` |  | twotowers_manual.c:6311 |  |
 | `TT_VS_CQXSLOW` |  | versus_conquest.inc:7790, versus_conquest.inc:7790 | (test) fewer re-orders |
 
 ## Versus (also used by Survival and Conquest) — `TT_VS_*` (494)
@@ -1047,61 +1047,61 @@ All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). S
 | `TT_VS_4V4` |  | options.c:733 | (B20: out of the row; TT_VS_4V4=1 brings it back) |
 | `TT_VS_A9IDLOG` | new | versus_conquest.inc:10054, versus_conquest.inc:10115 | { extern uint32_t tt_actor_rec(uint32_t e); cq13h_gen[s]++; cq13h_rec[s] = tt_actor_rec(best); /* (A9ID) bind the title to this instance: actor + generation |
 | `TT_VS_A9OPCQI` | new | versus_conquest.inc:3319 | (A9OP) trial only, off by default: Isengard closer in than G2A1 (y 0), still behind cq_hole_band * (checked here through the shared A9SP gate, side 0 = villain). Two candidates (puntos.tsv * testA/testB near the stair), first one that passes wins; if neither… |
-| `TT_VS_AIMCONE` |  | twotowers_manual.c:7412, twotowers_manual.c:7412 | if (vs_aiming(w)) { /* the bow up: locked on the other only while he aims at him -- within TT_VS_AIMCONE (30) degrees of * where he faces, 35 units at most (the game's own aim pick never runs for the other hero) |
-| `TT_VS_AIMLOG` |  | twotowers_manual.c:7423, twotowers_manual.c:7432, twotowers_manual.c:7464 (+4) | if(vs_b4_on())return; /* native contact owns projectile damage and shot statistics |
-| `TT_VS_ALLBOMBS` |  | twotowers_manual.c:6269 |  |
-| `TT_VS_ALLOBJCOLL` |  | twotowers_manual.c:12328 | (test) |
-| `TT_VS_AMMO` |  | twotowers_manual.c:9446, twotowers_manual.c:9446, twotowers_manual.c:9477 (+7) | if (h &gt;= mx \|\| h &lt;= 0 \|\| h &gt; 50000) continue; /* (not at full health, nor in a hit's guard) |
-| `TT_VS_ANYSPOT` |  | twotowers_manual.c:18064 |  |
-| `TT_VS_ANYSTART` |  | twotowers_manual.c:18086 |  |
+| `TT_VS_AIMCONE` |  | twotowers_manual.c:7413, twotowers_manual.c:7413 | if (vs_aiming(w)) { /* the bow up: locked on the other only while he aims at him -- within TT_VS_AIMCONE (30) degrees of * where he faces, 35 units at most (the game's own aim pick never runs for the other hero) |
+| `TT_VS_AIMLOG` |  | twotowers_manual.c:7424, twotowers_manual.c:7433, twotowers_manual.c:7465 (+4) | if(vs_b4_on())return; /* native contact owns projectile damage and shot statistics |
+| `TT_VS_ALLBOMBS` |  | twotowers_manual.c:6270 |  |
+| `TT_VS_ALLOBJCOLL` |  | twotowers_manual.c:12329 | (test) |
+| `TT_VS_AMMO` |  | twotowers_manual.c:9447, twotowers_manual.c:9447, twotowers_manual.c:9478 (+7) | if (h &gt;= mx \|\| h &lt;= 0 \|\| h &gt; 50000) continue; /* (not at full health, nor in a hit's guard) |
+| `TT_VS_ANYSPOT` |  | twotowers_manual.c:18080 |  |
+| `TT_VS_ANYSTART` |  | twotowers_manual.c:18102 |  |
 | `TT_VS_ARENA` |  | options.c:1166 | (the game's level index, table 0x17B7A4) |
-| `TT_VS_ARENACAMALL` |  | twotowers_manual.c:10838, twotowers_manual.c:11472 | (2.0.4) the Versus maps open to explore again, as in 2.0.3: Gates of Moria, Amon Hen, Fangorn, the Plains of Rohan (2.0.3's camera * and ground rules, not the arena's). TT_VS_ARENACAMALL: the arena's on every map |
+| `TT_VS_ARENACAMALL` |  | twotowers_manual.c:10839, twotowers_manual.c:11473 | (2.0.4) the Versus maps open to explore again, as in 2.0.3: Gates of Moria, Amon Hen, Fangorn, the Plains of Rohan (2.0.3's camera * and ground rules, not the arena's). TT_VS_ARENACAMALL: the arena's on every map |
 | `TT_VS_ARENADIR` |  | versus_arena.inc:68 | if (getenv("TT_VS_OLD6") && atoi(getenv("TT_VS_OLD6")) == 1 && lv != 2u && lv != 5u && lv != 6u) { tt_dbg("[ARENA] %u: TT_VS_OLD6=1, sin perfil del bloque 6, heuristica completa\n", lv); return; } /* (block 6) |
 | `TT_VS_ARENAEDIT` |  | versus_arena.inc:284 |  |
 | `TT_VS_ARENAGRID` |  | versus_arena_grid.inc:29 |  |
 | `TT_VS_ARENAPROBE` |  | versus_arena.inc:279 |  |
-| `TT_VS_ARENAR` |  | twotowers_manual.c:11485, twotowers_manual.c:11485 | (1.9.9: none -- Amon Hen had 50 units, the rest of its map drawn now, every sector and its props out of the way) |
+| `TT_VS_ARENAR` |  | twotowers_manual.c:11486, twotowers_manual.c:11486 | (1.9.9: none -- Amon Hen had 50 units, the rest of its map drawn now, every sector and its props out of the way) |
 | `TT_VS_ARENAROLL` |  | options.c:1016 |  |
 | `TT_VS_ARENASEED` |  | versus_arena.inc:164, versus_arena.inc:164 |  |
 | `TT_VS_ARENASURVEY` |  | versus_arena.inc:205 |  |
 | `TT_VS_ARROWCOUNT4` |  | versus_arrow_probe.inc:43, versus_arrow_probe.inc:43 |  |
 | `TT_VS_ARROWCYCLE4` |  | versus_arrow_probe.inc:26, versus_arrow_probe.inc:32, versus_arrow_probe.inc:45 |  |
 | `TT_VS_ARROWDIST4` |  | versus_arrow_probe.inc:29, versus_arrow_probe.inc:29, versus_arrow_probe.inc:40 (+1) |  |
-| `TT_VS_ARROWDMG` |  | twotowers_manual.c:8808, twotowers_manual.c:8808 | (C2g) the 40 was for 1000 health: scaled by the round's (2000: 80), as "ten shots, at most half" meant |
+| `TT_VS_ARROWDMG` |  | twotowers_manual.c:8809, twotowers_manual.c:8809 | (C2g) the 40 was for 1000 health: scaled by the round's (2000: 80), as "ten shots, at most half" meant |
 | `TT_VS_ARROWLOG4` |  | versus_arrow.inc:53, versus_arrow.inc:76, versus_arrow_probe.inc:6 (+2) |  |
 | `TT_VS_ARROWMOVE4` |  | versus_arrow.inc:109, versus_arrow.inc:113, versus_arrow_probe.inc:40 (+3) | training dummy keeps walking, only in the explicit test |
 | `TT_VS_ARROWPREP4` |  | versus_arrow_probe.inc:61 |  |
 | `TT_VS_ARROWPROBE4` |  | versus_arrow.inc:93, versus_arrow.inc:93, versus_arrow.inc:109 (+4) | training dummy keeps walking, only in the explicit test |
 | `TT_VS_ARROWSPAN4` |  | versus_arrow_probe.inc:41 |  |
-| `TT_VS_ATBOMB` |  | twotowers_manual.c:12210, twotowers_manual.c:12211 | (test) the heroes started beside an explosive prop: player 1 TT_VS_ATBOMB units from it, player 2 that and 3 more the other side |
-| `TT_VS_ATBOMB2` |  | twotowers_manual.c:12214, twotowers_manual.c:12214 |  |
-| `TT_VS_ATBOMBN` |  | twotowers_manual.c:12211, twotowers_manual.c:12211 | if (getenv("TT_VS_ATBOMB")) { /* (test) the heroes started beside an explosive prop: player 1 TT_VS_ATBOMB units from it, player 2 that and 3 more the other side |
-| `TT_VS_ATBOMBNAME` |  | twotowers_manual.c:12212, twotowers_manual.c:12212 | if (getenv("TT_VS_ATBOMB")) { /* (test) the heroes started beside an explosive prop: player 1 TT_VS_ATBOMB units from it, player 2 that and 3 more the other side |
-| `TT_VS_B5LOG` |  | twotowers_manual.c:3769, twotowers_manual.c:4356, twotowers_manual.c:5044 (+18) | (block 5, log only: the CPU's frame, off him) |
+| `TT_VS_ATBOMB` |  | twotowers_manual.c:12211, twotowers_manual.c:12212 | (test) the heroes started beside an explosive prop: player 1 TT_VS_ATBOMB units from it, player 2 that and 3 more the other side |
+| `TT_VS_ATBOMB2` |  | twotowers_manual.c:12215, twotowers_manual.c:12215 |  |
+| `TT_VS_ATBOMBN` |  | twotowers_manual.c:12212, twotowers_manual.c:12212 | if (getenv("TT_VS_ATBOMB")) { /* (test) the heroes started beside an explosive prop: player 1 TT_VS_ATBOMB units from it, player 2 that and 3 more the other side |
+| `TT_VS_ATBOMBNAME` |  | twotowers_manual.c:12213, twotowers_manual.c:12213 | if (getenv("TT_VS_ATBOMB")) { /* (test) the heroes started beside an explosive prop: player 1 TT_VS_ATBOMB units from it, player 2 that and 3 more the other side |
+| `TT_VS_B5LOG` |  | twotowers_manual.c:3770, twotowers_manual.c:4357, twotowers_manual.c:5045 (+18) | (block 5, log only: the CPU's frame, off him) |
 | `TT_VS_B5SWEEP` |  | versus_ai_probe.inc:52, versus_ai_probe.inc:63, versus_ai_probe.inc:69 | static void vs_b5_inp(uint32_t a, uint32_t in) /* from 0x53090: player 1's inputs while the sweep runs |
-| `TT_VS_BALINANY` |  | twotowers_manual.c:18028 | (Balin's Tomb: the hall's floor only -- its spawner at the south end stands by the ledges, a playtest: "no one can spawn on the ledge/catwalk") |
-| `TT_VS_BIGCAM` |  | twotowers_manual.c:10952, twotowers_manual.c:10952, twotowers_manual.c:10954 (+1) |  |
+| `TT_VS_BALINANY` |  | twotowers_manual.c:18044 | (Balin's Tomb: the hall's floor only -- its spawner at the south end stands by the ledges, a playtest: "no one can spawn on the ledge/catwalk") |
+| `TT_VS_BIGCAM` |  | twotowers_manual.c:10953, twotowers_manual.c:10953, twotowers_manual.c:10955 (+1) |  |
 | `TT_VS_BLASTVOL` |  | versus.c:388, versus.c:388 |  |
-| `TT_VS_BLINDCOMBO` |  | twotowers_manual.c:4754, twotowers_manual.c:4786 |  |
+| `TT_VS_BLINDCOMBO` |  | twotowers_manual.c:4755, twotowers_manual.c:4787 |  |
 | `TT_VS_BLOWTRACE` | new | versus_svring.inc:41 |  |
-| `TT_VS_BOARDTEST` |  | twotowers_manual.c:11631, twotowers_manual.c:11631 |  |
-| `TT_VS_BODY` |  | twotowers_manual.c:9087, twotowers_manual.c:9087 |  |
+| `TT_VS_BOARDTEST` |  | twotowers_manual.c:11632, twotowers_manual.c:11632 |  |
+| `TT_VS_BODY` |  | twotowers_manual.c:9088, twotowers_manual.c:9088 |  |
 | `TT_VS_BODYCONE3` |  | versus_combat.inc:33, versus_combat.inc:33 | Native contact tests the animated weapon/target geometry. Torso facing is not the weapon arc during a spin. Keep a torso cone for aimed stabs; BODYCONE3 re-enables the extra restriction for controlled comparisons. |
-| `TT_VS_BOMBANY` |  | twotowers_manual.c:9325 |  |
-| `TT_VS_BOMBMELEE` |  | twotowers_manual.c:5523, twotowers_manual.c:5791 | (test: his fierce blows at it) |
-| `TT_VS_BOMBNEAR` |  | twotowers_manual.c:9330 | (research) what stands by each |
-| `TT_VS_BOMBNOLOS` |  | twotowers_manual.c:7387 | { float t = d &gt; 1.6f ? (d - 1.5f) / d : 0.0f; /* (in sight: the line to 1.5 units short of it -- its own body stops the line) |
-| `TT_VS_BOMBPCT` |  | twotowers_manual.c:6277, twotowers_manual.c:6277 | h ^= h &gt;&gt; 16; h *= 0x85EBCA6Bu; h ^= h &gt;&gt; 13; h *= 0xC2B2AE35u; h ^= h &gt;&gt; 16; /* (a full mix: names a letter apart -- "..cartB_gate", "..cartC_gate" -- came out alike) |
-| `TT_VS_BOMBPCT0` |  | twotowers_manual.c:9262, twotowers_manual.c:9262 |  |
-| `TT_VS_BOMBPCT1` |  | twotowers_manual.c:9263, twotowers_manual.c:9263 |  |
-| `TT_VS_BOMBR` |  | twotowers_manual.c:9262, twotowers_manual.c:9262 |  |
-| `TT_VS_BOMBSHOTS` |  | twotowers_manual.c:9267, twotowers_manual.c:9267 |  |
-| `TT_VS_BOMBWALK` |  | twotowers_manual.c:5790, twotowers_manual.c:5790 | (test: walk to it first, TT_VS_BOMBWALK units) |
-| `TT_VS_BOTNOPATH` |  | twotowers_manual.c:3644, twotowers_manual.c:3645 | ((v2) Versus: the way round, for the CPU) |
-| `TT_VS_BOTNOREST` |  | twotowers_manual.c:5196, twotowers_manual.c:5443 | if (vs_b5_norest(ma, lvl, c-&gt;chain)) c-&gt;chain = 0; /* (block 5) |
-| `TT_VS_BOTPATH` |  | twotowers_manual.c:5316 | (stuck lately: the pathmap way round) |
-| `TT_VS_BOTSHOOT` |  | twotowers_manual.c:5420, twotowers_manual.c:5502 | (testing) the bot only shoots at player 1, from where it stands |
-| `TT_VS_BOWLOG` |  | twotowers_manual.c:5294 |  |
+| `TT_VS_BOMBANY` |  | twotowers_manual.c:9326 |  |
+| `TT_VS_BOMBMELEE` |  | twotowers_manual.c:5524, twotowers_manual.c:5792 | (test: his fierce blows at it) |
+| `TT_VS_BOMBNEAR` |  | twotowers_manual.c:9331 | (research) what stands by each |
+| `TT_VS_BOMBNOLOS` |  | twotowers_manual.c:7388 | { float t = d &gt; 1.6f ? (d - 1.5f) / d : 0.0f; /* (in sight: the line to 1.5 units short of it -- its own body stops the line) |
+| `TT_VS_BOMBPCT` |  | twotowers_manual.c:6278, twotowers_manual.c:6278 | h ^= h &gt;&gt; 16; h *= 0x85EBCA6Bu; h ^= h &gt;&gt; 13; h *= 0xC2B2AE35u; h ^= h &gt;&gt; 16; /* (a full mix: names a letter apart -- "..cartB_gate", "..cartC_gate" -- came out alike) |
+| `TT_VS_BOMBPCT0` |  | twotowers_manual.c:9263, twotowers_manual.c:9263 |  |
+| `TT_VS_BOMBPCT1` |  | twotowers_manual.c:9264, twotowers_manual.c:9264 |  |
+| `TT_VS_BOMBR` |  | twotowers_manual.c:9263, twotowers_manual.c:9263 |  |
+| `TT_VS_BOMBSHOTS` |  | twotowers_manual.c:9268, twotowers_manual.c:9268 |  |
+| `TT_VS_BOMBWALK` |  | twotowers_manual.c:5791, twotowers_manual.c:5791 | (test: walk to it first, TT_VS_BOMBWALK units) |
+| `TT_VS_BOTNOPATH` |  | twotowers_manual.c:3645, twotowers_manual.c:3646 | ((v2) Versus: the way round, for the CPU) |
+| `TT_VS_BOTNOREST` |  | twotowers_manual.c:5197, twotowers_manual.c:5444 | if (vs_b5_norest(ma, lvl, c-&gt;chain)) c-&gt;chain = 0; /* (block 5) |
+| `TT_VS_BOTPATH` |  | twotowers_manual.c:5317 | (stuck lately: the pathmap way round) |
+| `TT_VS_BOTSHOOT` |  | twotowers_manual.c:5421, twotowers_manual.c:5503 | (testing) the bot only shoots at player 1, from where it stands |
+| `TT_VS_BOWLOG` |  | twotowers_manual.c:5295 |  |
 | `TT_VS_C7KBTN` |  | versus_conquest.inc:2896 | if (press) { /* (C7C2b) A by default: X makes no attack box |
 | `TT_VS_C7KNOSWAP` |  | versus_conquest.inc:2802 |  |
 | `TT_VS_C7KPROBE` |  | versus_conquest.inc:2791 |  |
@@ -1112,71 +1112,71 @@ All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). S
 | `TT_VS_C7THOLD` |  | versus_conquest.inc:2867 | (C7T4) held |
 | `TT_VS_C7TSEQ` |  | versus_conquest.inc:2856, versus_conquest.inc:2857 | (C7T5) a pair of buttons per phase: a, then b |
 | `TT_VS_C7TSTICK` |  | versus_conquest.inc:2847, versus_conquest.inc:2848 | (C7T2) stick directions, one per phase from 2 |
-| `TT_VS_CAM` |  | twotowers_manual.c:10908 | (1.9.9: the Hornburg Courtyard too -- the level's own drew in close by its walls, a playtest) |
-| `TT_VS_CAMANGNEG` |  | twotowers_manual.c:11033 | (1.9.7) the level camera's turn (+0x60, last +0x84; about 0 elsewhere): on the Road to Helm's Deep it swung all about without the level's camera records, and the stick goes by it -- every hero ran in circles there |
-| `TT_VS_CAMANGOFS` |  | twotowers_manual.c:11033, twotowers_manual.c:11033 | (1.9.7) the level camera's turn (+0x60, last +0x84; about 0 elsewhere): on the Road to Helm's Deep it swung all about without the level's camera records, and the stick goes by it -- every hero ran in circles there |
-| `TT_VS_CAMDIST` |  | twotowers_manual.c:10945, twotowers_manual.c:10945 |  |
-| `TT_VS_CAMDUMP` |  | twotowers_manual.c:11018 |  |
+| `TT_VS_CAM` |  | twotowers_manual.c:10909 | (1.9.9: the Hornburg Courtyard too -- the level's own drew in close by its walls, a playtest) |
+| `TT_VS_CAMANGNEG` |  | twotowers_manual.c:11034 | (1.9.7) the level camera's turn (+0x60, last +0x84; about 0 elsewhere): on the Road to Helm's Deep it swung all about without the level's camera records, and the stick goes by it -- every hero ran in circles there |
+| `TT_VS_CAMANGOFS` |  | twotowers_manual.c:11034, twotowers_manual.c:11034 | (1.9.7) the level camera's turn (+0x60, last +0x84; about 0 elsewhere): on the Road to Helm's Deep it swung all about without the level's camera records, and the stick goes by it -- every hero ran in circles there |
+| `TT_VS_CAMDIST` |  | twotowers_manual.c:10946, twotowers_manual.c:10946 |  |
+| `TT_VS_CAMDUMP` |  | twotowers_manual.c:11019 |  |
 | `TT_VS_CAMERASURVEY` |  | versus_camera_audit.inc:39, versus_camera_audit.inc:43, versus_camera_audit.inc:44 |  |
-| `TT_VS_CAMFALL` |  | twotowers_manual.c:10912 | (1.9.9) a hero falling through the world: the camera at the height of his last |
-| `TT_VS_CAMFREE` |  | twotowers_manual.c:10964 | { /* (1.9.7) the eye kept inside the level: past its edge (the pathmaps' grids end) stands the brown wall the level * is walled in by, and an eye behind it saw only that wall -- the map "cut off", the heroes in it unseen (Amon Hen). * (1.9.9) Any of the level… |
-| `TT_VS_CAMKEEPDIST` |  | twotowers_manual.c:11005 |  |
-| `TT_VS_CAMLOG` |  | twotowers_manual.c:10997, twotowers_manual.c:11021, twotowers_manual.c:11025 (+5) | if (!getenv("TT_VS_CAMNOCOPY")) { /* (1.9.9) the camera's second look-at and eye (+0x64..+0x6C, +0x74..+0x7C: the game's, from its own update and its * wall test) set to ours too -- on the Hornburg Courtyard the view came in close and stayed, ours still far (… |
-| `TT_VS_CAMLOS` |  | twotowers_manual.c:10891, twotowers_manual.c:10891, twotowers_manual.c:10977 |  |
-| `TT_VS_CAMLOSFLAT` |  | twotowers_manual.c:10894 | (1.9.9) at the heroes' height: an eye over the ramparts looked |
-| `TT_VS_CAMNOCEIL` |  | twotowers_manual.c:11189 | (Balin's Tomb; the campaign's own eye there is 7.2 up) |
-| `TT_VS_CAMNOCOPY` |  | twotowers_manual.c:11027 | (1.9.9) the camera's second look-at and eye (+0x64..+0x6C, +0x74..+0x7C: the game's, from its own update and its |
-| `TT_VS_CAMNODEPTH` |  | twotowers_manual.c:11193 | the ones framed behind something drawn (the depth probe): see above |
-| `TT_VS_CAMP1` |  | twotowers_manual.c:10928, twotowers_manual.c:10929 | (test: on player 1 alone) |
-| `TT_VS_CAMPLANES` |  | twotowers_manual.c:17656 | (1.9.9) Versus on the Hornburg Courtyard: the level's camera planes |
-| `TT_VS_CAMSHRINK` |  | twotowers_manual.c:10974 | (1.9.9: never drawn in now -- the Plains of Rohan still came in, a playtest: "zoomed out permanently") |
-| `TT_VS_CAMUP` |  | twotowers_manual.c:10946, twotowers_manual.c:10946 |  |
-| `TT_VS_CAMW` |  | twotowers_manual.c:11017 |  |
-| `TT_VS_CDEL` |  | twotowers_manual.c:13755, twotowers_manual.c:13755 | else if (big && !getenv("TT_VS_SMALLCD")) { /* the countdown in the rating word's big letters, in the middle |
-| `TT_VS_CDFONT` |  | twotowers_manual.c:13758, twotowers_manual.c:13758 |  |
-| `TT_VS_CHAINR` |  | twotowers_manual.c:9270, twotowers_manual.c:9270 | { /* the explosive props near it go off too, a quarter of a second on (TT_VS_CHAINR, 4.5 units) |
-| `TT_VS_CLEAR` |  | twotowers_manual.c:18010, twotowers_manual.c:18010 | (the Plains of Rohan: 8 units of open ground round a start) |
-| `TT_VS_COLLFLIP` |  | twotowers_manual.c:12342 | if (getenv("TT_VS_COLLTEST") && vs_state == 0 && now - vs_round_t0 &gt; 3000u && coop_first_char &gt;= 0x10000u) { /* (test) a platform of our own in the level's collision tree, 3 over player 1, and him set 6 over |
-| `TT_VS_COLLH` |  | twotowers_manual.c:12342, twotowers_manual.c:12342 | if (getenv("TT_VS_COLLTEST") && vs_state == 0 && now - vs_round_t0 &gt; 3000u && coop_first_char &gt;= 0x10000u) { /* (test) a platform of our own in the level's collision tree, 3 over player 1, and him set 6 over |
-| `TT_VS_COLLTEST` |  | twotowers_manual.c:12340 | (test) a platform of our own in the level's collision tree, 3 over player 1, and him set 6 over |
-| `TT_VS_COMBATLOG` |  | twotowers_manual.c:5215, versus_ai5.inc:146, versus_ai5.inc:157 (+10) | if (vs9_cue_on(lvl) && df &gt;= reach + 0.8f && df &lt; reach + 6.0f && !allin && c-&gt;plan != 2 && c-&gt;plan != 4 && vs_b5_cue(ma, fi, df, reach) && vs9_cue_lvl(c, ma, lvl, df)) { /* (block 5: a swing at no one; block 9: Normal too, vs9_cue_lvl) |
-| `TT_VS_COMBOGAP` |  | twotowers_manual.c:4786 |  |
-| `TT_VS_COMBOLOG` |  | twotowers_manual.c:4734, twotowers_manual.c:4740, twotowers_manual.c:14963 | vs_lrn_note(me, nm, c-&gt;ci, ok ? 2 : 1, c-&gt;cv, now); /* (VSLEARN) |
-| `TT_VS_COMBOTRACE` |  | twotowers_manual.c:4790 | (tuning: player 1's trackers against his presses) |
+| `TT_VS_CAMFALL` |  | twotowers_manual.c:10913 | (1.9.9) a hero falling through the world: the camera at the height of his last |
+| `TT_VS_CAMFREE` |  | twotowers_manual.c:10965 | { /* (1.9.7) the eye kept inside the level: past its edge (the pathmaps' grids end) stands the brown wall the level * is walled in by, and an eye behind it saw only that wall -- the map "cut off", the heroes in it unseen (Amon Hen). * (1.9.9) Any of the level… |
+| `TT_VS_CAMKEEPDIST` |  | twotowers_manual.c:11006 |  |
+| `TT_VS_CAMLOG` |  | twotowers_manual.c:10998, twotowers_manual.c:11022, twotowers_manual.c:11026 (+5) | if (!getenv("TT_VS_CAMNOCOPY")) { /* (1.9.9) the camera's second look-at and eye (+0x64..+0x6C, +0x74..+0x7C: the game's, from its own update and its * wall test) set to ours too -- on the Hornburg Courtyard the view came in close and stayed, ours still far (… |
+| `TT_VS_CAMLOS` |  | twotowers_manual.c:10892, twotowers_manual.c:10892, twotowers_manual.c:10978 |  |
+| `TT_VS_CAMLOSFLAT` |  | twotowers_manual.c:10895 | (1.9.9) at the heroes' height: an eye over the ramparts looked |
+| `TT_VS_CAMNOCEIL` |  | twotowers_manual.c:11190 | (Balin's Tomb; the campaign's own eye there is 7.2 up) |
+| `TT_VS_CAMNOCOPY` |  | twotowers_manual.c:11028 | (1.9.9) the camera's second look-at and eye (+0x64..+0x6C, +0x74..+0x7C: the game's, from its own update and its |
+| `TT_VS_CAMNODEPTH` |  | twotowers_manual.c:11194 | the ones framed behind something drawn (the depth probe): see above |
+| `TT_VS_CAMP1` |  | twotowers_manual.c:10929, twotowers_manual.c:10930 | (test: on player 1 alone) |
+| `TT_VS_CAMPLANES` |  | twotowers_manual.c:17672 | (1.9.9) Versus on the Hornburg Courtyard: the level's camera planes |
+| `TT_VS_CAMSHRINK` |  | twotowers_manual.c:10975 | (1.9.9: never drawn in now -- the Plains of Rohan still came in, a playtest: "zoomed out permanently") |
+| `TT_VS_CAMUP` |  | twotowers_manual.c:10947, twotowers_manual.c:10947 |  |
+| `TT_VS_CAMW` |  | twotowers_manual.c:11018 |  |
+| `TT_VS_CDEL` |  | twotowers_manual.c:13756, twotowers_manual.c:13756 | else if (big && !getenv("TT_VS_SMALLCD")) { /* the countdown in the rating word's big letters, in the middle |
+| `TT_VS_CDFONT` |  | twotowers_manual.c:13759, twotowers_manual.c:13759 |  |
+| `TT_VS_CHAINR` |  | twotowers_manual.c:9271, twotowers_manual.c:9271 | { /* the explosive props near it go off too, a quarter of a second on (TT_VS_CHAINR, 4.5 units) |
+| `TT_VS_CLEAR` |  | twotowers_manual.c:18026, twotowers_manual.c:18026 | (the Plains of Rohan: 8 units of open ground round a start) |
+| `TT_VS_COLLFLIP` |  | twotowers_manual.c:12343 | if (getenv("TT_VS_COLLTEST") && vs_state == 0 && now - vs_round_t0 &gt; 3000u && coop_first_char &gt;= 0x10000u) { /* (test) a platform of our own in the level's collision tree, 3 over player 1, and him set 6 over |
+| `TT_VS_COLLH` |  | twotowers_manual.c:12343, twotowers_manual.c:12343 | if (getenv("TT_VS_COLLTEST") && vs_state == 0 && now - vs_round_t0 &gt; 3000u && coop_first_char &gt;= 0x10000u) { /* (test) a platform of our own in the level's collision tree, 3 over player 1, and him set 6 over |
+| `TT_VS_COLLTEST` |  | twotowers_manual.c:12341 | (test) a platform of our own in the level's collision tree, 3 over player 1, and him set 6 over |
+| `TT_VS_COMBATLOG` |  | twotowers_manual.c:5216, versus_ai5.inc:146, versus_ai5.inc:157 (+10) | if (vs9_cue_on(lvl) && df &gt;= reach + 0.8f && df &lt; reach + 6.0f && !allin && c-&gt;plan != 2 && c-&gt;plan != 4 && vs_b5_cue(ma, fi, df, reach) && vs9_cue_lvl(c, ma, lvl, df)) { /* (block 5: a swing at no one; block 9: Normal too, vs9_cue_lvl) |
+| `TT_VS_COMBOGAP` |  | twotowers_manual.c:4787 |  |
+| `TT_VS_COMBOLOG` |  | twotowers_manual.c:4735, twotowers_manual.c:4741, twotowers_manual.c:14964 | vs_lrn_note(me, nm, c-&gt;ci, ok ? 2 : 1, c-&gt;cv, now); /* (VSLEARN) |
+| `TT_VS_COMBOTRACE` |  | twotowers_manual.c:4791 | (tuning: player 1's trackers against his presses) |
 | `TT_VS_CONQUEST` |  | options.c:818, options.c:1157, options.c:1185 (+4) | (CQ19K2, Claude 19) a match started by TT_VS_CONQUEST=1 (the .bat way, no menu) has tt_vs_menu_on 0: the class picked on * death was deployed (body, weapon) but the class rules stayed the menu's. tt_cq19_class_live answers only inside a * Conquest match of th… |
-| `TT_VS_COOPPLACE` |  | twotowers_manual.c:7023 | if (a &gt;= 0x10000u && a == coop_twin) { coop_p2_own_type("in play"); coop_p2_weapon_ids("in play"); } /* (something after the take-over set player 1's type on him again: kept his own) |
-| `TT_VS_CPURISE` |  | twotowers_manual.c:5056 |  |
-| `TT_VS_CPUSEED` |  | twotowers_manual.c:4985, twotowers_manual.c:5046 | if (foe != c-&gt;foe_obj) { c-&gt;foe_obj = foe; c-&gt;live_t = 0; } /* (another opponent: what it knew of him starts again) |
+| `TT_VS_COOPPLACE` |  | twotowers_manual.c:7024 | if (a &gt;= 0x10000u && a == coop_twin) { coop_p2_own_type("in play"); coop_p2_weapon_ids("in play"); } /* (something after the take-over set player 1's type on him again: kept his own) |
+| `TT_VS_CPURISE` |  | twotowers_manual.c:5057 |  |
+| `TT_VS_CPUSEED` |  | twotowers_manual.c:4986, twotowers_manual.c:5047 | if (foe != c-&gt;foe_obj) { c-&gt;foe_obj = foe; c-&gt;live_t = 0; } /* (another opponent: what it knew of him starts again) |
 | `TT_VS_CTRLNOSAVE` |  | options.c:688 | (B10b: test runs keep the ini's) |
-| `TT_VS_CULL` |  | twotowers_manual.c:18319 |  |
-| `TT_VS_CULLIN` |  | twotowers_manual.c:18323 | start field went unseen now and then, their markers and weapons over nothing (a playtest; with the level's test, seen every frame) */ /* (0x485FA: the ground's own pieces, 0x485D0) |
-| `TT_VS_DIEMASK` |  | twotowers_manual.c:10822 | (2.0.1) the death's input let through: a mask left from the blow before held it back -- he stood on, a playtest |
-| `TT_VS_DIESET` |  | twotowers_manual.c:10823, twotowers_manual.c:10826, twotowers_manual.c:10826 | (2.0.1) Versus: the death's first state (44) set -- INP_DIE |
-| `TT_VS_DISTLOG` |  | twotowers_manual.c:12274 | if (getenv("TT_VS_POSLOG")) { COOP_PS uint32_t tl; if (now - tl &gt; 500u) { tl = now; tt_dbg("[VSPOS] t %u P1 %.1f %.1f st %u \| P2 %.1f %.1f st %u\n", now, MEMF(coop_first_char + 0xF0), MEMF(coop_first_char + 0xF4), MEM32(coop_first_char + 0x408), MEMF(coop_p2… |
-| `TT_VS_DMGLOG` |  | twotowers_manual.c:18506, twotowers_manual.c:21067 |  |
-| `TT_VS_DOOMANY` |  | twotowers_manual.c:18027 | (1.9.9, Mount Doom: not the points at the lava's edge -- one put a hero into it, a playtest; the far side is in reach now, vs_doom_walk) |
-| `TT_VS_DOOMCOLL` |  | twotowers_manual.c:2859, twotowers_manual.c:15054, twotowers_manual.c:15056 | (skipped: its ret 4 done here) |
-| `TT_VS_DOOMDBG` |  | twotowers_manual.c:2858, twotowers_manual.c:10145, twotowers_manual.c:10167 (+2) |  |
-| `TT_VS_DOOMKEEP` |  | twotowers_manual.c:10124, twotowers_manual.c:10347, twotowers_manual.c:10460 | (Mount Doom: vs_doom_walk carries them instead -- this one put player 2 back where he began pushing, every time) |
-| `TT_VS_DOOMLOG` |  | twotowers_manual.c:10128 |  |
-| `TT_VS_DOOMSPD` |  | twotowers_manual.c:10119, twotowers_manual.c:10119 | (open ground on the pathmap's own cells: not vs_pm_walk_at's -- its overlay (0x418C00) marks the cells round a character, and round a * troll player 2 found none open ahead of him, so was never carried, a playtest: "Player 2 doesn't seem to be able to walk ov… |
-| `TT_VS_DOWN4TEST` |  | twotowers_manual.c:12573, twotowers_manual.c:12573 | (test) player 4 down alone; his state each second |
-| `TT_VS_DOWNP` |  | twotowers_manual.c:12575, twotowers_manual.c:12575, twotowers_manual.c:12576 (+1) | if (getenv("TT_VS_DOWN4TEST") && tt_vs_tdm() && vs_state == 0 && vs_round == 1 && now - vs_round_t0 &gt; (uint32_t)atoi(getenv("TT_VS_DOWN4TEST"))) { /* (test) player 4 down alone; his state each second |
-| `TT_VS_DOWNSHOT` |  | twotowers_manual.c:10802, twotowers_manual.c:10805 | (test) frames while he is down: every 400 ms to 4 s |
-| `TT_VS_DOWNSHOTMS` |  | twotowers_manual.c:10805, twotowers_manual.c:10805 |  |
-| `TT_VS_DRAWLOG` |  | twotowers_host.h:512, twotowers_host.h:512, twotowers_manual.c:9953 (+5) | (research) each hero's place and his model's copies of it, once a second |
-| `TT_VS_DRAWLOG2` | new | twotowers_manual.c:19396 | (G1R3) the draw method's caller and its caller: the list's walk |
-| `TT_VS_EDGELOG` |  | twotowers_manual.c:4894, twotowers_manual.c:4898 |  |
-| `TT_VS_ENDCODE` |  | twotowers_manual.c:12635, twotowers_manual.c:12635, twotowers_manual.c:12643 | the match over: back to the Versus menu (the level ended as a quit, EndMission(code); the front end's * screens on the way skipped, menus.c tt_vs_return) |
-| `TT_VS_ENDTEST` |  | twotowers_manual.c:8676 |  |
-| `TT_VS_ENDTESTALL` | new | twotowers_manual.c:8677, twotowers_manual.c:8678 | (LARGO) ENDTESTALL: after every match (long bot runs) |
-| `TT_VS_ENEMYANY` |  | twotowers_manual.c:6135 | (B28: Conquest from the menu) |
-| `TT_VS_ENEMYPCT` |  | twotowers_manual.c:6162, twotowers_manual.c:6162, versus_svvar.inc:112 |  |
-| `TT_VS_ENTHIDELOG` |  | twotowers_manual.c:11840, twotowers_manual.c:11842, twotowers_manual.c:11876 |  |
-| `TT_VS_ENTNOSHIELD` |  | twotowers_manual.c:11743 | for (j = 0; j &lt; coop_nwobjs; j++) { uint32_t q = coop_wobjs[j]; if (q &gt;= 0x10000u && MEM32(q) == 0x174980u && MEM32(q + 0x11C) == e && (MEM32(q + 0x5EC) & 1u) && (int32_t)MEM32(q + 0x2FC) &gt; 0 && (!sh \|\| (int32_t)MEM32(q + 0x2FC) &gt; (int32_t)MEM32(sh + 0x2FC)))… |
-| `TT_VS_ENTR` |  | twotowers_manual.c:11727, twotowers_manual.c:11727 |  |
-| `TT_VS_ENTSHIELDLOG` |  | twotowers_manual.c:11742 | for (j = 0; j &lt; coop_nwobjs; j++) { uint32_t q = coop_wobjs[j]; if (q &gt;= 0x10000u && MEM32(q) == 0x174980u && MEM32(q + 0x11C) == e && (MEM32(q + 0x5EC) & 1u) && (int32_t)MEM32(q + 0x2FC) &gt; 0 && (!sh \|\| (int32_t)MEM32(q + 0x2FC) &gt; (int32_t)MEM32(sh + 0x2FC)))… |
-| `TT_VS_ENTSWEEP` |  | twotowers_manual.c:15595 | (1.9.9) the Ent's blow: his hands hold a prop of no |
+| `TT_VS_CULL` |  | twotowers_manual.c:18335 |  |
+| `TT_VS_CULLIN` |  | twotowers_manual.c:18339 | start field went unseen now and then, their markers and weapons over nothing (a playtest; with the level's test, seen every frame) */ /* (0x485FA: the ground's own pieces, 0x485D0) |
+| `TT_VS_DIEMASK` |  | twotowers_manual.c:10823 | (2.0.1) the death's input let through: a mask left from the blow before held it back -- he stood on, a playtest |
+| `TT_VS_DIESET` |  | twotowers_manual.c:10824, twotowers_manual.c:10827, twotowers_manual.c:10827 | (2.0.1) Versus: the death's first state (44) set -- INP_DIE |
+| `TT_VS_DISTLOG` |  | twotowers_manual.c:12275 | if (getenv("TT_VS_POSLOG")) { COOP_PS uint32_t tl; if (now - tl &gt; 500u) { tl = now; tt_dbg("[VSPOS] t %u P1 %.1f %.1f st %u \| P2 %.1f %.1f st %u\n", now, MEMF(coop_first_char + 0xF0), MEMF(coop_first_char + 0xF4), MEM32(coop_first_char + 0x408), MEMF(coop_p2… |
+| `TT_VS_DMGLOG` |  | twotowers_manual.c:18522, twotowers_manual.c:21083 |  |
+| `TT_VS_DOOMANY` |  | twotowers_manual.c:18043 | (1.9.9, Mount Doom: not the points at the lava's edge -- one put a hero into it, a playtest; the far side is in reach now, vs_doom_walk) |
+| `TT_VS_DOOMCOLL` |  | twotowers_manual.c:2859, twotowers_manual.c:15055, twotowers_manual.c:15057 | (skipped: its ret 4 done here) |
+| `TT_VS_DOOMDBG` |  | twotowers_manual.c:2858, twotowers_manual.c:10146, twotowers_manual.c:10168 (+2) |  |
+| `TT_VS_DOOMKEEP` |  | twotowers_manual.c:10125, twotowers_manual.c:10348, twotowers_manual.c:10461 | (Mount Doom: vs_doom_walk carries them instead -- this one put player 2 back where he began pushing, every time) |
+| `TT_VS_DOOMLOG` |  | twotowers_manual.c:10129 |  |
+| `TT_VS_DOOMSPD` |  | twotowers_manual.c:10120, twotowers_manual.c:10120 | (open ground on the pathmap's own cells: not vs_pm_walk_at's -- its overlay (0x418C00) marks the cells round a character, and round a * troll player 2 found none open ahead of him, so was never carried, a playtest: "Player 2 doesn't seem to be able to walk ov… |
+| `TT_VS_DOWN4TEST` |  | twotowers_manual.c:12574, twotowers_manual.c:12574 | (test) player 4 down alone; his state each second |
+| `TT_VS_DOWNP` |  | twotowers_manual.c:12576, twotowers_manual.c:12576, twotowers_manual.c:12577 (+1) | if (getenv("TT_VS_DOWN4TEST") && tt_vs_tdm() && vs_state == 0 && vs_round == 1 && now - vs_round_t0 &gt; (uint32_t)atoi(getenv("TT_VS_DOWN4TEST"))) { /* (test) player 4 down alone; his state each second |
+| `TT_VS_DOWNSHOT` |  | twotowers_manual.c:10803, twotowers_manual.c:10806 | (test) frames while he is down: every 400 ms to 4 s |
+| `TT_VS_DOWNSHOTMS` |  | twotowers_manual.c:10806, twotowers_manual.c:10806 |  |
+| `TT_VS_DRAWLOG` |  | twotowers_host.h:512, twotowers_host.h:512, twotowers_manual.c:9954 (+5) | (research) each hero's place and his model's copies of it, once a second |
+| `TT_VS_DRAWLOG2` | new | twotowers_manual.c:19412 | (G1R3) the draw method's caller and its caller: the list's walk |
+| `TT_VS_EDGELOG` |  | twotowers_manual.c:4895, twotowers_manual.c:4899 |  |
+| `TT_VS_ENDCODE` |  | twotowers_manual.c:12636, twotowers_manual.c:12636, twotowers_manual.c:12644 | the match over: back to the Versus menu (the level ended as a quit, EndMission(code); the front end's * screens on the way skipped, menus.c tt_vs_return) |
+| `TT_VS_ENDTEST` |  | twotowers_manual.c:8677 |  |
+| `TT_VS_ENDTESTALL` | new | twotowers_manual.c:8678, twotowers_manual.c:8679 | (LARGO) ENDTESTALL: after every match (long bot runs) |
+| `TT_VS_ENEMYANY` |  | twotowers_manual.c:6136 | (B28: Conquest from the menu) |
+| `TT_VS_ENEMYPCT` |  | twotowers_manual.c:6163, twotowers_manual.c:6163, versus_svvar.inc:112 |  |
+| `TT_VS_ENTHIDELOG` |  | twotowers_manual.c:11841, twotowers_manual.c:11843, twotowers_manual.c:11877 |  |
+| `TT_VS_ENTNOSHIELD` |  | twotowers_manual.c:11744 | for (j = 0; j &lt; coop_nwobjs; j++) { uint32_t q = coop_wobjs[j]; if (q &gt;= 0x10000u && MEM32(q) == 0x174980u && MEM32(q + 0x11C) == e && (MEM32(q + 0x5EC) & 1u) && (int32_t)MEM32(q + 0x2FC) &gt; 0 && (!sh \|\| (int32_t)MEM32(q + 0x2FC) &gt; (int32_t)MEM32(sh + 0x2FC)))… |
+| `TT_VS_ENTR` |  | twotowers_manual.c:11728, twotowers_manual.c:11728 |  |
+| `TT_VS_ENTSHIELDLOG` |  | twotowers_manual.c:11743 | for (j = 0; j &lt; coop_nwobjs; j++) { uint32_t q = coop_wobjs[j]; if (q &gt;= 0x10000u && MEM32(q) == 0x174980u && MEM32(q + 0x11C) == e && (MEM32(q + 0x5EC) & 1u) && (int32_t)MEM32(q + 0x2FC) &gt; 0 && (!sh \|\| (int32_t)MEM32(q + 0x2FC) &gt; (int32_t)MEM32(sh + 0x2FC)))… |
+| `TT_VS_ENTSWEEP` |  | twotowers_manual.c:15596 | (1.9.9) the Ent's blow: his hands hold a prop of no |
 | `TT_VS_F4C53` |  | versus_survival.inc:4550 | if (svaim_reach()) { aim_turn(e, want, 1000u, 1000.0f); ++aim_snaps; } /* (SVSWING) faces him as the blow starts |
 | `TT_VS_F4CIN` |  | versus_survival.inc:4551, versus_survival.inc:4551 | (F4E) the graph's attack edge |
 | `TT_VS_F4FGAP` |  | versus_survival.inc:4527, versus_survival.inc:4527 | if (f4f) { /* (F4F) more often: 1.4 s - 90 ms a round, 0.5 s from round 10; 2 + (R-1)/2 attackers, 6 at most |
@@ -1184,67 +1184,67 @@ All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). S
 | `TT_VS_F4GBLOWD` |  | versus_survival.inc:4628, versus_survival.inc:4628 |  |
 | `TT_VS_F4IGAP` |  | versus_survival.inc:11777, versus_survival.inc:11777 |  |
 | `TT_VS_F4KCAP` |  | versus_survival.inc:11719, versus_survival.inc:11719, versus_survival.inc:11730 | if (!getenv("TT_VS_OLDF4K") && !sv44_play() && !sv_boss_required && sv_kills &lt; sv_need - 3) { /* (F4K) the round's slow tail |
-| `TT_VS_FALLDROP` |  | twotowers_manual.c:10033, twotowers_manual.c:10033 |  |
-| `TT_VS_FARHITLOG` |  | twotowers_manual.c:17131 |  |
+| `TT_VS_FALLDROP` |  | twotowers_manual.c:10034, twotowers_manual.c:10034 |  |
+| `TT_VS_FARHITLOG` |  | twotowers_manual.c:17132 |  |
 | `TT_VS_FEELLOG` |  | versus_hit_feel.inc:59, versus_hit_feel.inc:76 | { static int k; char bys[8]; snprintf(bys, sizeof bys, by &gt;= 0 ? "P%d" : "?", by + 1); /* (? : no blow of ours on him in the last 250 ms) |
-| `TT_VS_FFA` |  | net.c:945, net.c:959, twotowers_manual.c:7737 (+1) | (or Free-for-all) |
-| `TT_VS_FFAPLAYERS` |  | net.c:946, net.c:959, twotowers_manual.c:7738 | net_setenv("TT_VS_FFA", s_settings[ST_MODE] && np &gt;= 3 && s_settings[ST_VSKIND] == 2 ? "1" : NULL); /* (or Free-for-all) |
-| `TT_VS_FIGDUMP` |  | heroes.c:10171 | (U203) test runs: the whole render as fig_&lt;name&gt;.bmp, its numbers in fig_dump.txt, beside the exe |
-| `TT_VS_FIXEDDELAY` |  | twotowers_manual.c:9106, twotowers_manual.c:9135 | (one swing makes several boxes: the same move state within 450 ms. (v2, AI) Another state is the string's next blow, as * with three or four; one still due is kept, not replaced) |
+| `TT_VS_FFA` |  | net.c:945, net.c:959, twotowers_manual.c:7738 (+1) | (or Free-for-all) |
+| `TT_VS_FFAPLAYERS` |  | net.c:946, net.c:959, twotowers_manual.c:7739 | net_setenv("TT_VS_FFA", s_settings[ST_MODE] && np &gt;= 3 && s_settings[ST_VSKIND] == 2 ? "1" : NULL); /* (or Free-for-all) |
+| `TT_VS_FIGDUMP` |  | heroes.c:10232 | (U203) test runs: the whole render as fig_&lt;name&gt;.bmp, its numbers in fig_dump.txt, beside the exe |
+| `TT_VS_FIXEDDELAY` |  | twotowers_manual.c:9107, twotowers_manual.c:9136 | (one swing makes several boxes: the same move state within 450 ms. (v2, AI) Another state is the string's next blow, as * with three or four; one still due is kept, not replaced) |
 | `TT_VS_FIXEDMUSIC` |  | versus.c:164 |  |
-| `TT_VS_FIXEDSTART` |  | twotowers_manual.c:12031, twotowers_manual.c:12180 | (a new random start, as a new match's -- a playtest: "the same as if you started another game") |
-| `TT_VS_FLEESHOT` |  | twotowers_manual.c:11899, twotowers_manual.c:11902 | (testing) frames of the flight |
-| `TT_VS_FOEALL` |  | twotowers_manual.c:12264 |  |
-| `TT_VS_FOEDIEOLD` |  | twotowers_manual.c:9158 |  |
-| `TT_VS_FOEDIETEST` |  | twotowers_manual.c:12469, twotowers_manual.c:12469, twotowers_manual.c:12474 | (test: vs_foe_die on the two nearest player 1) |
-| `TT_VS_FOEDMG` |  | twotowers_manual.c:8620, twotowers_manual.c:8620, versus_survival.inc:1074 (+1) | float d = sv_old21() \|\| sv_wave &lt;= 20 \|\| svhd_on() ? 50.0f + 10.0f * (float)sv_wave : 250.0f + 4.0f * (float)(sv_wave - 20); int i = sv_find(be); /* (B21: slower past 20) |
-| `TT_VS_FOEHP1` |  | twotowers_manual.c:12473 | (test) |
-| `TT_VS_FOEHPLOG` |  | twotowers_manual.c:12483 | (research) the enemies' health as it drops, and who stood by |
-| `TT_VS_FOEKILL` |  | twotowers_manual.c:12493, twotowers_manual.c:12495 | (test: the enemies felled) |
-| `TT_VS_FOELOG` |  | twotowers_manual.c:8593, twotowers_manual.c:8609, twotowers_manual.c:12262 | rev4f_watch(now); /* (REV4F) player 1 frozen |
-| `TT_VS_FOELOG2` |  | twotowers_manual.c:8533 |  |
-| `TT_VS_FOENEAR` |  | twotowers_manual.c:12241, twotowers_manual.c:12241 | (test) |
-| `TT_VS_FOEPREROUND` |  | twotowers_manual.c:3373, twotowers_manual.c:15494 | (1.9.9: no blow counts before the round begins) |
-| `TT_VS_FOERESET` |  | twotowers_manual.c:10721, twotowers_manual.c:12040 | (1.9.9: off -- a playtest saw no enemies on the map with it; TT_VS_FOERESET: on, testing) |
+| `TT_VS_FIXEDSTART` |  | twotowers_manual.c:12032, twotowers_manual.c:12181 | (a new random start, as a new match's -- a playtest: "the same as if you started another game") |
+| `TT_VS_FLEESHOT` |  | twotowers_manual.c:11900, twotowers_manual.c:11903 | (testing) frames of the flight |
+| `TT_VS_FOEALL` |  | twotowers_manual.c:12265 |  |
+| `TT_VS_FOEDIEOLD` |  | twotowers_manual.c:9159 |  |
+| `TT_VS_FOEDIETEST` |  | twotowers_manual.c:12470, twotowers_manual.c:12470, twotowers_manual.c:12475 | (test: vs_foe_die on the two nearest player 1) |
+| `TT_VS_FOEDMG` |  | twotowers_manual.c:8621, twotowers_manual.c:8621, versus_survival.inc:1074 (+1) | float d = sv_old21() \|\| sv_wave &lt;= 20 \|\| svhd_on() ? 50.0f + 10.0f * (float)sv_wave : 250.0f + 4.0f * (float)(sv_wave - 20); int i = sv_find(be); /* (B21: slower past 20) |
+| `TT_VS_FOEHP1` |  | twotowers_manual.c:12474 | (test) |
+| `TT_VS_FOEHPLOG` |  | twotowers_manual.c:12484 | (research) the enemies' health as it drops, and who stood by |
+| `TT_VS_FOEKILL` |  | twotowers_manual.c:12494, twotowers_manual.c:12496 | (test: the enemies felled) |
+| `TT_VS_FOELOG` |  | twotowers_manual.c:8594, twotowers_manual.c:8610, twotowers_manual.c:12263 | rev4f_watch(now); /* (REV4F) player 1 frozen |
+| `TT_VS_FOELOG2` |  | twotowers_manual.c:8534 |  |
+| `TT_VS_FOENEAR` |  | twotowers_manual.c:12242, twotowers_manual.c:12242 | (test) |
+| `TT_VS_FOEPREROUND` |  | twotowers_manual.c:3374, twotowers_manual.c:15495 | (1.9.9: no blow counts before the round begins) |
+| `TT_VS_FOERESET` |  | twotowers_manual.c:10722, twotowers_manual.c:12041 | (1.9.9: off -- a playtest saw no enemies on the map with it; TT_VS_FOERESET: on, testing) |
 | `TT_VS_FOESFX` |  | versus.c:373, versus.c:373 |  |
-| `TT_VS_FORCESTR` |  | twotowers_manual.c:4814, twotowers_manual.c:4818, twotowers_manual.c:4818 | (VSLEARN) |
-| `TT_VS_FREERANGED` |  | twotowers_manual.c:5699 | if (MEM8(st + 6 + 5) &gt; 64) vs_guard_t[who] = coop_now() \| 1u; } /* ((v2) a new attack press, a new knock back, the guard held: the CPU's cues) |
-| `TT_VS_FRIENDLYFIRE` |  | twotowers_manual.c:17084 | { /* (2.1) Team Deathmatch: a teammate's blow or shot doesn't hurt (players 1 and 3, 2 and 4) |
-| `TT_VS_G1POOL` | new | twotowers_manual.c:20658 | (A10DP) 512 entries (256 bodies) by default: the Survival horde goes up to 120 (tt_sv_horde, 8..120) plus the * heroes, the boss and the CQ armies, and two entries a body -- 128 bodies was right at the edge (43 KB more of the * memory above the console's 64 M… |
+| `TT_VS_FORCESTR` |  | twotowers_manual.c:4815, twotowers_manual.c:4819, twotowers_manual.c:4819 | (VSLEARN) |
+| `TT_VS_FREERANGED` |  | twotowers_manual.c:5700 | if (MEM8(st + 6 + 5) &gt; 64) vs_guard_t[who] = coop_now() \| 1u; } /* ((v2) a new attack press, a new knock back, the guard held: the CPU's cues) |
+| `TT_VS_FRIENDLYFIRE` |  | twotowers_manual.c:17085 | { /* (2.1) Team Deathmatch: a teammate's blow or shot doesn't hurt (players 1 and 3, 2 and 4) |
+| `TT_VS_G1POOL` | new | twotowers_manual.c:20674 | (A10DP) 512 entries (256 bodies) by default: the Survival horde goes up to 120 (tt_sv_horde, 8..120) plus the * heroes, the boss and the CQ armies, and two entries a body -- 128 bodies was right at the edge (43 KB more of the * memory above the console's 64 M… |
 | `TT_VS_G2DUMP` | new | versus_conquest.inc:3398 | (research) |
 | `TT_VS_G3LOG` | new | versus_conquest.inc:1784, versus_conquest.inc:1790, versus_conquest_b48_nav.inc:194 (+3) | (G3R, research) blows landed per attacker: who never hits (Amon Hen, Gumpolas) |
 | `TT_VS_G8C` | new | versus_g8.inc:70 |  |
 | `TT_VS_GAMEFOESOUNDS` |  | versus.c:367 |  |
-| `TT_VS_GAMEPROPSOUNDS` |  | twotowers_manual.c:19350 | (not ours, tt_gcall) |
+| `TT_VS_GAMEPROPSOUNDS` |  | twotowers_manual.c:19366 | (not ours, tt_gcall) |
 | `TT_VS_GAMESOUNDS` |  | versus.c:335 |  |
-| `TT_VS_GAMEVOICETEST` |  | twotowers_manual.c:12061, twotowers_manual.c:12062 |  |
-| `TT_VS_GIVE` |  | twotowers_manual.c:9774 |  |
-| `TT_VS_GLIDE` |  | twotowers_manual.c:12369, twotowers_manual.c:12372 | (test) "x,y;x,y;...": both heroes carried along these points, 8 units a second, |
-| `TT_VS_GOAL` |  | twotowers_manual.c:9714, twotowers_manual.c:9714 | (1.9.7: the Versus menu's Rounds to win -- first to 3, 5 (the default: a match of up to 9) or 7) |
-| `TT_VS_GUARDN` |  | twotowers_manual.c:8250, twotowers_manual.c:8250, twotowers_manual.c:21231 (+3) |  |
-| `TT_VS_GUARDPCT` |  | twotowers_manual.c:12054, twotowers_manual.c:12054, twotowers_manual.c:21235 (+3) | for (w = 0; w &lt; 2; w++) if (vs_guard_broke[w]) { /* a guard broken (sub_00053090): the blow's harm |
-| `TT_VS_HDIFF` |  | twotowers_manual.c:12277 |  |
-| `TT_VS_HEADLOG` |  | twotowers_manual.c:12270 |  |
-| `TT_VS_HEADMS` |  | twotowers_manual.c:12270, twotowers_manual.c:12270 |  |
-| `TT_VS_HEALTHN` |  | twotowers_manual.c:9549, twotowers_manual.c:9549 | want = span &lt; 30.0f ? 2 : span &lt; 60.0f ? 3 : 4; /* (extra to the middle's: 3, 4 or 5 in all) |
+| `TT_VS_GAMEVOICETEST` |  | twotowers_manual.c:12062, twotowers_manual.c:12063 |  |
+| `TT_VS_GIVE` |  | twotowers_manual.c:9775 |  |
+| `TT_VS_GLIDE` |  | twotowers_manual.c:12370, twotowers_manual.c:12373 | (test) "x,y;x,y;...": both heroes carried along these points, 8 units a second, |
+| `TT_VS_GOAL` |  | twotowers_manual.c:9715, twotowers_manual.c:9715 | (1.9.7: the Versus menu's Rounds to win -- first to 3, 5 (the default: a match of up to 9) or 7) |
+| `TT_VS_GUARDN` |  | twotowers_manual.c:8251, twotowers_manual.c:8251, twotowers_manual.c:21247 (+3) |  |
+| `TT_VS_GUARDPCT` |  | twotowers_manual.c:12055, twotowers_manual.c:12055, twotowers_manual.c:21251 (+3) | for (w = 0; w &lt; 2; w++) if (vs_guard_broke[w]) { /* a guard broken (sub_00053090): the blow's harm |
+| `TT_VS_HDIFF` |  | twotowers_manual.c:12278 |  |
+| `TT_VS_HEADLOG` |  | twotowers_manual.c:12271 |  |
+| `TT_VS_HEADMS` |  | twotowers_manual.c:12271, twotowers_manual.c:12271 |  |
+| `TT_VS_HEALTHN` |  | twotowers_manual.c:9550, twotowers_manual.c:9550 | want = span &lt; 30.0f ? 2 : span &lt; 60.0f ? 3 : 4; /* (extra to the middle's: 3, 4 or 5 in all) |
 | `TT_VS_HERO1` |  | versus_conquest.inc:2582 |  |
 | `TT_VS_HERO2` |  | versus_conquest.inc:2582 |  |
 | `TT_VS_HEROBYARENA` |  | options.c:964, options.c:977 | (with the Extra heroes mod: he is hero 4 there wearing the pick, heroes.c) |
-| `TT_VS_HEROPCT` |  | twotowers_manual.c:21047, twotowers_manual.c:21048 |  |
+| `TT_VS_HEROPCT` |  | twotowers_manual.c:21063, twotowers_manual.c:21064 |  |
 | `TT_VS_HEROSFX` |  | versus.c:355, versus.c:355 | (3000: his steps, a little softer; 1.9.9: 0.75, was 0.4 -- "way too quiet") |
-| `TT_VS_HITARC` |  | twotowers_manual.c:8856, twotowers_manual.c:8856, twotowers_manual.c:17098 (+3) | { /* (2.0.1) Versus: a player's blow or kick lands only in front of him -- within TT_VS_HITARC (100) degrees either side of where he * faces. A playtest: the Ent's kick (his moves fitted to his size) missed Gimli before him and threw player 2 behind him off *… |
-| `TT_VS_HITDOWN` |  | twotowers_manual.c:5180, twotowers_manual.c:9115 | (v2, AI) him on the ground (falling, lying): the string under way ends there, as it does once he is well out of reach -- * the blows after a throw down went at the air or at a body lying (a fallen one is not hit, vs_on_ground). TT_VS_STRKEEP: * as before |
-| `TT_VS_HITSCAN` |  | twotowers_manual.c:3323 | (research) who in the hit's argument |
-| `TT_VS_HITSND` |  | twotowers_manual.c:9169, twotowers_manual.c:9169, twotowers_manual.c:9172 (+1) | (1.9.9: the flesh hit the game last played, as the comment says -- 0xE1 is the parry's clang) |
+| `TT_VS_HITARC` |  | twotowers_manual.c:8857, twotowers_manual.c:8857, twotowers_manual.c:17099 (+3) | { /* (2.0.1) Versus: a player's blow or kick lands only in front of him -- within TT_VS_HITARC (100) degrees either side of where he * faces. A playtest: the Ent's kick (his moves fitted to his size) missed Gimli before him and threw player 2 behind him off *… |
+| `TT_VS_HITDOWN` |  | twotowers_manual.c:5181, twotowers_manual.c:9116 | (v2, AI) him on the ground (falling, lying): the string under way ends there, as it does once he is well out of reach -- * the blows after a throw down went at the air or at a body lying (a fallen one is not hit, vs_on_ground). TT_VS_STRKEEP: * as before |
+| `TT_VS_HITSCAN` |  | twotowers_manual.c:3324 | (research) who in the hit's argument |
+| `TT_VS_HITSND` |  | twotowers_manual.c:9170, twotowers_manual.c:9170, twotowers_manual.c:9173 (+1) | (1.9.9: the flesh hit the game last played, as the comment says -- 0xE1 is the parry's clang) |
 | `TT_VS_HITSTOPALL` |  | versus_hit_feel.inc:52 |  |
 | `TT_VS_HITSTOPK` |  | versus_hit_feel.inc:30, versus_hit_feel.inc:30 |  |
 | `TT_VS_HITSTOPMS` |  | versus_hit_feel.inc:53, versus_hit_feel.inc:53 |  |
-| `TT_VS_HITTIME` |  | twotowers_manual.c:8956, twotowers_manual.c:9122, twotowers_manual.c:12490 |  |
-| `TT_VS_HP` |  | twotowers_manual.c:8487, twotowers_manual.c:8487 | #define VS_TROLL_HP 4000 /* (1.9.9) Troll Battle: twice the health -- the clubs fell a troll in a few blows (a playtest). TT_VS_TROLLHP |
-| `TT_VS_HPLOG` |  | twotowers_manual.c:7017 | (research) each hero's health going down, and how far apart they were |
+| `TT_VS_HITTIME` |  | twotowers_manual.c:8957, twotowers_manual.c:9123, twotowers_manual.c:12491 |  |
+| `TT_VS_HP` |  | twotowers_manual.c:8488, twotowers_manual.c:8488 | #define VS_TROLL_HP 4000 /* (1.9.9) Troll Battle: twice the health -- the clubs fell a troll in a few blows (a playtest). TT_VS_TROLLHP |
+| `TT_VS_HPLOG` |  | twotowers_manual.c:7018 | (research) each hero's health going down, and how far apart they were |
 | `TT_VS_HVV` |  | options.c:865 |  |
-| `TT_VS_HWORDS` |  | twotowers_manual.c:12285 | (research) P1's words that changed (small integers only) |
-| `TT_VS_I18NLOG` | new | lang.c:475 |  |
+| `TT_VS_HWORDS` |  | twotowers_manual.c:12286 | (research) P1's words that changed (small integers only) |
+| `TT_VS_I18NLOG` | new | lang.c:487 |  |
 | `TT_VS_IA2NOLEAD` |  | versus_conquest_b48_nav.inc:299, versus_ia_nativa.inc:198, versus_ia_nativa.inc:288 |  |
 | `TT_VS_IA6BUDGET` |  | versus_ia_nativa.inc:252 |  |
 | `TT_VS_IA6ENGAGE` |  | versus_ia_nativa.inc:252 |  |
@@ -1260,284 +1260,284 @@ All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). S
 | `TT_VS_JF2VUL` | new | versus_jefes.inc:835 |  |
 | `TT_VS_JF3DUMP` | new | versus_jefes.inc:724 | (JF3K) the instance around the clip words: what stops a clip from moving on |
 | `TT_VS_JF3FAR` | new | versus_cqboss.inc:402, versus_cqboss.inc:534, versus_cqboss.inc:539 (+1) | (TT_VS_JF3FAR: testing, any distance) |
-| `TT_VS_KDLOG` |  | twotowers_manual.c:21200 | if (h &lt;= 0) { MEM32(f + 0x2FC) = 1; vs4_set_down(v, now); tt_dbg("[VS4] P%d down (by P%d)\n", v + 1, by + 1); } /* (his fall counted once, vs4_frame) |
-| `TT_VS_KEEPCAMANGLE` |  | twotowers_manual.c:11033 | (1.9.7) the level camera's turn (+0x60, last +0x84; about 0 elsewhere): on the Road to Helm's Deep it swung all about without the level's camera records, and the stick goes by it -- every hero ran in circles there |
-| `TT_VS_KEEPCAST` |  | twotowers_manual.c:6557 | if (tt_vs_on() && rec &gt;= 0x10000u && vs_cq_army_cut(rec)) { eax = 0; esp += 12; return; } /* (C7L1) |
-| `TT_VS_KEEPNAME` |  | twotowers_manual.c:6068 | static int vs_keep_type(uint32_t t, const char *n) /* (research) TT_VS_KEEPTYPES=5,11 keeps those types; TT_VS_KEEPNAME=prefix,prefix |
-| `TT_VS_KEEPNULLMSG` |  | twotowers_manual.c:15161 |  |
-| `TT_VS_KEEPORIGINPROPS` |  | twotowers_manual.c:9314 |  |
-| `TT_VS_KEEPPM` |  | twotowers_manual.c:9866 |  |
-| `TT_VS_KEEPPUSH` |  | twotowers_manual.c:10230 |  |
-| `TT_VS_KEEPROHIRRIM` |  | twotowers_manual.c:6270 |  |
-| `TT_VS_KEEPSEAMS` |  | twotowers_manual.c:10406 |  |
-| `TT_VS_KEEPSECTORS` |  | twotowers_manual.c:12315 | (2.0.0: Westfold too -- its lost ground and player 1 were the heroes set under the ground, vs_place now) |
-| `TT_VS_KEEPSTART` |  | twotowers_manual.c:6558, twotowers_manual.c:12014 | if (tt_vs_on() && rec &gt;= 0x10000u && vs_cq_army_cut(rec)) { eax = 0; esp += 12; return; } /* (C7L1) |
-| `TT_VS_KEEPTHIN` |  | twotowers_manual.c:10443 | (1.9.9) not on the Hornburg Courtyard: its pathmap's walls round the yard are one cell thick with (unwalkable) open cells * past them, so they were taken for thin walls and opened -- the heroes walked out through the west wall into the stone and * fell, and t… |
-| `TT_VS_KEEPTYPES` |  | twotowers_manual.c:6068 | static int vs_keep_type(uint32_t t, const char *n) /* (research) TT_VS_KEEPTYPES=5,11 keeps those types; TT_VS_KEEPNAME=prefix,prefix |
-| `TT_VS_KEEPUPGRADES` |  | twotowers_manual.c:5715 | (Versus) the pause list (cursor 0x4B5800, items 0x4B5808: Options, Exit to Menu, |
-| `TT_VS_KICKFALLMS` |  | twotowers_manual.c:10074, twotowers_manual.c:10074 | (1.9.9) only a kick off a ledge ends the round: a hero who walks or falls off on his own is just put back * (a playtest: "it should only register a round as won if someone is kicked off a ledge") |
-| `TT_VS_KICKPCT` |  | twotowers_manual.c:3383, twotowers_manual.c:3383, twotowers_manual.c:21084 (+1) | { /* (1.9.7) a kick (the knock back, B) all but harmless: it throws him back, the blows do the harm -- at most * TT_VS_KICKPCT (2) per cent of his health a kick, whatever the game's contact said (Eomer's felled the * Uruk-hai at a blow, reported) |
-| `TT_VS_KICKTEST` |  | twotowers_manual.c:12579, twotowers_manual.c:12579 | (test) player 1 "kicks" player 4: the game's knock back on him |
-| `TT_VS_KILLLOG` |  | twotowers_manual.c:11624 | else { uint32_t h = coop_hero_n(w); int q = h &gt;= 0x10000u ? vs_src_player(MEM32(h + 0x4BC)) : 0; if (q &gt; 0 && q - 1 != w) k = q - 1; } /* (2.0.1: the game's own last attacker of his) |
-| `TT_VS_KNOCK1V1` |  | twotowers_manual.c:10827 | (2.0.1: one on one too -- the death, not a knockdown; the next round stands him up, vs_frame) |
-| `TT_VS_KNOCKDIST` |  | twotowers_manual.c:9073, twotowers_manual.c:9073, twotowers_manual.c:21173 (+1) |  |
+| `TT_VS_KDLOG` |  | twotowers_manual.c:21216 | if (h &lt;= 0) { MEM32(f + 0x2FC) = 1; vs4_set_down(v, now); tt_dbg("[VS4] P%d down (by P%d)\n", v + 1, by + 1); } /* (his fall counted once, vs4_frame) |
+| `TT_VS_KEEPCAMANGLE` |  | twotowers_manual.c:11034 | (1.9.7) the level camera's turn (+0x60, last +0x84; about 0 elsewhere): on the Road to Helm's Deep it swung all about without the level's camera records, and the stick goes by it -- every hero ran in circles there |
+| `TT_VS_KEEPCAST` |  | twotowers_manual.c:6558 | if (tt_vs_on() && rec &gt;= 0x10000u && vs_cq_army_cut(rec)) { eax = 0; esp += 12; return; } /* (C7L1) |
+| `TT_VS_KEEPNAME` |  | twotowers_manual.c:6069 | static int vs_keep_type(uint32_t t, const char *n) /* (research) TT_VS_KEEPTYPES=5,11 keeps those types; TT_VS_KEEPNAME=prefix,prefix |
+| `TT_VS_KEEPNULLMSG` |  | twotowers_manual.c:15162 |  |
+| `TT_VS_KEEPORIGINPROPS` |  | twotowers_manual.c:9315 |  |
+| `TT_VS_KEEPPM` |  | twotowers_manual.c:9867 |  |
+| `TT_VS_KEEPPUSH` |  | twotowers_manual.c:10231 |  |
+| `TT_VS_KEEPROHIRRIM` |  | twotowers_manual.c:6271 |  |
+| `TT_VS_KEEPSEAMS` |  | twotowers_manual.c:10407 |  |
+| `TT_VS_KEEPSECTORS` |  | twotowers_manual.c:12316 | (2.0.0: Westfold too -- its lost ground and player 1 were the heroes set under the ground, vs_place now) |
+| `TT_VS_KEEPSTART` |  | twotowers_manual.c:6559, twotowers_manual.c:12015 | if (tt_vs_on() && rec &gt;= 0x10000u && vs_cq_army_cut(rec)) { eax = 0; esp += 12; return; } /* (C7L1) |
+| `TT_VS_KEEPTHIN` |  | twotowers_manual.c:10444 | (1.9.9) not on the Hornburg Courtyard: its pathmap's walls round the yard are one cell thick with (unwalkable) open cells * past them, so they were taken for thin walls and opened -- the heroes walked out through the west wall into the stone and * fell, and t… |
+| `TT_VS_KEEPTYPES` |  | twotowers_manual.c:6069 | static int vs_keep_type(uint32_t t, const char *n) /* (research) TT_VS_KEEPTYPES=5,11 keeps those types; TT_VS_KEEPNAME=prefix,prefix |
+| `TT_VS_KEEPUPGRADES` |  | twotowers_manual.c:5716 | (Versus) the pause list (cursor 0x4B5800, items 0x4B5808: Options, Exit to Menu, |
+| `TT_VS_KICKFALLMS` |  | twotowers_manual.c:10075, twotowers_manual.c:10075 | (1.9.9) only a kick off a ledge ends the round: a hero who walks or falls off on his own is just put back * (a playtest: "it should only register a round as won if someone is kicked off a ledge") |
+| `TT_VS_KICKPCT` |  | twotowers_manual.c:3384, twotowers_manual.c:3384, twotowers_manual.c:21100 (+1) | { /* (1.9.7) a kick (the knock back, B) all but harmless: it throws him back, the blows do the harm -- at most * TT_VS_KICKPCT (2) per cent of his health a kick, whatever the game's contact said (Eomer's felled the * Uruk-hai at a blow, reported) |
+| `TT_VS_KICKTEST` |  | twotowers_manual.c:12580, twotowers_manual.c:12580 | (test) player 1 "kicks" player 4: the game's knock back on him |
+| `TT_VS_KILLLOG` |  | twotowers_manual.c:11625 | else { uint32_t h = coop_hero_n(w); int q = h &gt;= 0x10000u ? vs_src_player(MEM32(h + 0x4BC)) : 0; if (q &gt; 0 && q - 1 != w) k = q - 1; } /* (2.0.1: the game's own last attacker of his) |
+| `TT_VS_KNOCK1V1` |  | twotowers_manual.c:10828 | (2.0.1: one on one too -- the death, not a knockdown; the next round stands him up, vs_frame) |
+| `TT_VS_KNOCKDIST` |  | twotowers_manual.c:9074, twotowers_manual.c:9074, twotowers_manual.c:21189 (+1) |  |
 | `TT_VS_KODEATHSHOTS` |  | versus_ko.inc:47, versus_ko.inc:50 |  |
 | `TT_VS_KOHIDE` |  | versus_ko.inc:12, versus_ko.inc:66, versus_ko.inc:66 |  |
-| `TT_VS_KOPROBE` |  | twotowers_manual.c:21340, twotowers_manual.c:21342 |  |
-| `TT_VS_LEASH` |  | twotowers_manual.c:11502, twotowers_manual.c:11502 | (2.0.1: none -- every player free to go anywhere on the map; player 1 rubber-banded far from player 2, a playtest) |
-| `TT_VS_LEASHON` |  | twotowers_manual.c:11499 | (2.0.4) Versus without a leash for any player (a playtest: they were put back by each other, player 1 the most): the arenas' * soft pull and 4 s put-back (versus_arena.inc) and three and four players' 21 units off -- only the map's edge holds them. * TT_VS_LE… |
-| `TT_VS_LEGACYCAM` |  | twotowers_manual.c:11158, twotowers_manual.c:11481 | { /* (2.0.4) Gates of Moria, Amon Hen, Fangorn and the Plains of Rohan: 2.0.3's camera again (vs_camera_legacy, with its 3 and 4 * players), following the fight over the whole map -- the bounded arena camera stopped short of players who went too far * (a play… |
-| `TT_VS_LIFT` |  | twotowers_manual.c:10082, twotowers_manual.c:10082 | (1.9.9) a hero set on a new spot: so far above the height he came from (TT_VS_LIFT, 8 units) that he drops onto the ground * there -- the ground's height is not known, and set under a rise he sank through it |
-| `TT_VS_LOG` |  | twotowers_manual.c:6567 | (Versus) the level's cast and story are not made: its other characters (type 2 companions, 3 enemies), the * story's logic (5 damage zones, 11 the script's objects: triggers, waypoints, the battle manager; 19 trigger * volumes), its cut-scenes (16) and the co… |
-| `TT_VS_LONGSTR` |  | twotowers_manual.c:4814, twotowers_manual.c:4816, twotowers_manual.c:4817 | (VSLEARN) |
-| `TT_VS_LOOP` |  | twotowers_manual.c:12631 | (B10b: 30 s with the buttons, or one chosen) |
-| `TT_VS_MATLOG` |  | twotowers_manual.c:12293 |  |
-| `TT_VS_MENUSTART` |  | twotowers_manual.c:19096 |  |
+| `TT_VS_KOPROBE` |  | twotowers_manual.c:21356, twotowers_manual.c:21358 |  |
+| `TT_VS_LEASH` |  | twotowers_manual.c:11503, twotowers_manual.c:11503 | (2.0.1: none -- every player free to go anywhere on the map; player 1 rubber-banded far from player 2, a playtest) |
+| `TT_VS_LEASHON` |  | twotowers_manual.c:11500 | (2.0.4) Versus without a leash for any player (a playtest: they were put back by each other, player 1 the most): the arenas' * soft pull and 4 s put-back (versus_arena.inc) and three and four players' 21 units off -- only the map's edge holds them. * TT_VS_LE… |
+| `TT_VS_LEGACYCAM` |  | twotowers_manual.c:11159, twotowers_manual.c:11482 | { /* (2.0.4) Gates of Moria, Amon Hen, Fangorn and the Plains of Rohan: 2.0.3's camera again (vs_camera_legacy, with its 3 and 4 * players), following the fight over the whole map -- the bounded arena camera stopped short of players who went too far * (a play… |
+| `TT_VS_LIFT` |  | twotowers_manual.c:10083, twotowers_manual.c:10083 | (1.9.9) a hero set on a new spot: so far above the height he came from (TT_VS_LIFT, 8 units) that he drops onto the ground * there -- the ground's height is not known, and set under a rise he sank through it |
+| `TT_VS_LOG` |  | twotowers_manual.c:6568 | (Versus) the level's cast and story are not made: its other characters (type 2 companions, 3 enemies), the * story's logic (5 damage zones, 11 the script's objects: triggers, waypoints, the battle manager; 19 trigger * volumes), its cut-scenes (16) and the co… |
+| `TT_VS_LONGSTR` |  | twotowers_manual.c:4815, twotowers_manual.c:4817, twotowers_manual.c:4818 | (VSLEARN) |
+| `TT_VS_LOOP` |  | twotowers_manual.c:12632 | (B10b: 30 s with the buttons, or one chosen) |
+| `TT_VS_MATLOG` |  | twotowers_manual.c:12294 |  |
+| `TT_VS_MENUSTART` |  | twotowers_manual.c:19112 |  |
 | `TT_VS_MODE` |  | options.c:1154 | (Find the Shield: TT_VS_MODE=1, testing only) |
-| `TT_VS_MOVIES` |  | twotowers_manual.c:8537 | int tt_vs_frozen(void) { return tt_vs_on() && (vs_state == 3 \|\| !vs_have); } /* (and before the first round: nobody moves until the countdown ends) |
-| `TT_VS_MUSDUMP` |  | twotowers_manual.c:12365 | (research) |
-| `TT_VS_MUSICGAIN` |  | twotowers_manual.c:12050, twotowers_manual.c:12050 | { /* (1.9.7) the arena's battle music under the fight: its streams at TT_VS_MUSICGAIN (0.45), the characters' 3D * sounds at TT_VS_SFXGAIN (1.4); back to 1 out of Versus (tt_vs_audio_restore from the main tick) |
-| `TT_VS_MUSICLOG` |  | twotowers_manual.c:19123 |  |
+| `TT_VS_MOVIES` |  | twotowers_manual.c:8538 | int tt_vs_frozen(void) { return tt_vs_on() && (vs_state == 3 \|\| !vs_have); } /* (and before the first round: nobody moves until the countdown ends) |
+| `TT_VS_MUSDUMP` |  | twotowers_manual.c:12366 | (research) |
+| `TT_VS_MUSICGAIN` |  | twotowers_manual.c:12051, twotowers_manual.c:12051 | { /* (1.9.7) the arena's battle music under the fight: its streams at TT_VS_MUSICGAIN (0.45), the characters' 3D * sounds at TT_VS_SFXGAIN (1.4); back to 1 out of Versus (tt_vs_audio_restore from the main tick) |
+| `TT_VS_MUSICLOG` |  | twotowers_manual.c:19139 |  |
 | `TT_VS_MUSIDX` |  | versus.c:165, versus.c:165 | (test) |
 | `TT_VS_N` |  | options.c:701, options.c:834, options.c:842 (+1) | (test runs of three or four: the extra players the CPU unless told) |
 | `TT_VS_NAMEY` |  | versus_ui10.inc:41, versus_ui10.inc:41 |  |
-| `TT_VS_NBOMB` |  | twotowers_manual.c:6277, twotowers_manual.c:6277 | h ^= h &gt;&gt; 16; h *= 0x85EBCA6Bu; h ^= h &gt;&gt; 13; h *= 0xC2B2AE35u; h ^= h &gt;&gt; 16; /* (a full mix: names a letter apart -- "..cartB_gate", "..cartC_gate" -- came out alike) |
-| `TT_VS_NENEMY` |  | twotowers_manual.c:6159, twotowers_manual.c:6159, versus_svvar.inc:112 | (B19 Survival: 8, every one of them) |
+| `TT_VS_NBOMB` |  | twotowers_manual.c:6278, twotowers_manual.c:6278 | h ^= h &gt;&gt; 16; h *= 0x85EBCA6Bu; h ^= h &gt;&gt; 13; h *= 0xC2B2AE35u; h ^= h &gt;&gt; 16; /* (a full mix: names a letter apart -- "..cartB_gate", "..cartC_gate" -- came out alike) |
+| `TT_VS_NENEMY` |  | twotowers_manual.c:6160, twotowers_manual.c:6160, versus_svvar.inc:112 | (B19 Survival: 8, every one of them) |
 | `TT_VS_NEWMODES` |  | options.c:646 | Survival and Conquest (menus.c mm_sv_on): on; TT_VS_NEWMODES=0: not there |
-| `TT_VS_NO4P` |  | options.c:773, twotowers_manual.c:20924 |  |
+| `TT_VS_NO4P` |  | options.c:773, twotowers_manual.c:20940 |  |
 | `TT_VS_NO8P` |  | options.c:835 | (B12: 5 to 8, a probe) |
 | `TT_VS_NO9HUMAN` |  | versus_ai9.inc:29, versus_ai9.inc:70 |  |
 | `TT_VS_NO9RETREAT` |  | versus_ai9.inc:29, versus_ai9.inc:125 |  |
 | `TT_VS_NO9SEP` |  | versus_ai9.inc:29, versus_ai9.inc:93 |  |
 | `TT_VS_NO9SPLIT` |  | versus_ai9.inc:29, versus_ai9.inc:48, versus_ai9.inc:53 | 1 the split: does q count on a target of me's (with sides, its own side only) |
 | `TT_VS_NO9TACT` |  | versus_ai9.inc:29, versus_ai9.inc:85, versus_ai9.inc:152 (+2) |  |
-| `TT_VS_NOALLPROPHIT` |  | twotowers_manual.c:19728 |  |
-| `TT_VS_NOANYCAM` |  | twotowers_manual.c:6560 |  |
+| `TT_VS_NOALLPROPHIT` |  | twotowers_manual.c:19744 |  |
+| `TT_VS_NOANYCAM` |  | twotowers_manual.c:6561 |  |
 | `TT_VS_NOASSIST` |  | versus_hit_assist.inc:10 | its maker's @FlagAttacking (+0x466) is up: player 1's from the box's first frame, the others' (their own motions in * player 1's hero machine) for 100-150 ms of it. Bot runs (b9an): 2 swings in 3 by players 2-4 passed a foe within reach * in front, untouched;… |
 | `TT_VS_NOATKFLAG` |  | versus_hit_assist.inc:11 | its maker's @FlagAttacking (+0x466) is up: player 1's from the box's first frame, the others' (their own motions in * player 1's hero machine) for 100-150 ms of it. Bot runs (b9an): 2 swings in 3 by players 2-4 passed a foe within reach * in front, untouched;… |
-| `TT_VS_NOBATTLEMGR` |  | twotowers_manual.c:6559 |  |
-| `TT_VS_NOBLAST` |  | twotowers_manual.c:9268 |  |
-| `TT_VS_NOBOMBAIM` |  | twotowers_manual.c:7378 |  |
-| `TT_VS_NOBOMBSHAKE` |  | twotowers_manual.c:9275 | the level's own camera shake by it (camShakeObj, kept with the camera's objects; the story set them off): its @Activate |
-| `TT_VS_NOCAM` |  | twotowers_manual.c:10906, twotowers_manual.c:11159, twotowers_manual.c:11400 (+1) |  |
-| `TT_VS_NOCAMLOS` |  | twotowers_manual.c:10977 |  |
-| `TT_VS_NOCAMREDO` |  | twotowers_manual.c:3046 | (Versus: ours, before the frame's view is made of it) |
-| `TT_VS_NOCAMS` |  | twotowers_manual.c:6561 | (the level's camera: its paths, parameters, transitions and trigger planes; 1.9.7: the display changes as the heroes move between parts (dfxChange*: left out, the parts past where they began were never shown -- Gates of Moria, Fangorn); and Orthanc's CenterCa… |
-| `TT_VS_NOCOVER` |  | menus.c:1757 |  |
-| `TT_VS_NODFX` |  | twotowers_manual.c:6560 |  |
+| `TT_VS_NOBATTLEMGR` |  | twotowers_manual.c:6560 |  |
+| `TT_VS_NOBLAST` |  | twotowers_manual.c:9269 |  |
+| `TT_VS_NOBOMBAIM` |  | twotowers_manual.c:7379 |  |
+| `TT_VS_NOBOMBSHAKE` |  | twotowers_manual.c:9276 | the level's own camera shake by it (camShakeObj, kept with the camera's objects; the story set them off): its @Activate |
+| `TT_VS_NOCAM` |  | twotowers_manual.c:10907, twotowers_manual.c:11160, twotowers_manual.c:11401 (+1) |  |
+| `TT_VS_NOCAMLOS` |  | twotowers_manual.c:10978 |  |
+| `TT_VS_NOCAMREDO` |  | twotowers_manual.c:3047 | (Versus: ours, before the frame's view is made of it) |
+| `TT_VS_NOCAMS` |  | twotowers_manual.c:6562 | (the level's camera: its paths, parameters, transitions and trigger planes; 1.9.7: the display changes as the heroes move between parts (dfxChange*: left out, the parts past where they began were never shown -- Gates of Moria, Fangorn); and Orthanc's CenterCa… |
+| `TT_VS_NOCOVER` |  | menus.c:1764 |  |
+| `TT_VS_NODFX` |  | twotowers_manual.c:6561 |  |
 | `TT_VS_NODMGNUM` |  | versus_hit_feel.inc:46, versus_hit_feel.inc:90 |  |
 | `TT_VS_NODROP` |  | versus_ai5.inc:273 |  |
-| `TT_VS_NODZ` |  | twotowers_manual.c:4534 | (25 degrees off him) |
-| `TT_VS_NOEDGE` |  | twotowers_manual.c:4967, twotowers_manual.c:5032, twotowers_manual.c:5074 (+3) | (block 5, log: the edge stopped it) |
-| `TT_VS_NOEDGEGUARD` |  | twotowers_manual.c:9984, twotowers_manual.c:10033, twotowers_manual.c:20494 |  |
-| `TT_VS_NOENEMIES` |  | twotowers_manual.c:6135, versus.c:186, versus_survival.inc:2788 | (B28: Conquest from the menu) |
-| `TT_VS_NOENTHANDS` |  | twotowers_manual.c:11854 |  |
-| `TT_VS_NOENTHIDE` |  | twotowers_manual.c:11827 |  |
-| `TT_VS_NOENTJUDGE` |  | twotowers_manual.c:11728 |  |
-| `TT_VS_NOENTREACH` |  | twotowers_manual.c:11867 | (2.0.0) the level's enemies keep off his bulk -- 4.5 units off, past the sweep's 3 -- and his |
-| `TT_VS_NOEXTRASKIN` |  | heroes.c:5573 |  |
-| `TT_VS_NOFALLLOSS` |  | twotowers_manual.c:9985, twotowers_manual.c:10002, twotowers_manual.c:10013 (+2) | if (zmax - z &lt; 2.5f && (z &gt; vs_safe[w][2] - 40.0f \|\| (!getenv("TT_VS_OLDFALL") && z &gt; vs_floor(x, y)))) { /* (landed lower, not falling still: his new ground becomes * safe once he stands -- 1.9.9: any drop, so long as he is above the level's lowest ground th… |
+| `TT_VS_NODZ` |  | twotowers_manual.c:4535 | (25 degrees off him) |
+| `TT_VS_NOEDGE` |  | twotowers_manual.c:4968, twotowers_manual.c:5033, twotowers_manual.c:5075 (+3) | (block 5, log: the edge stopped it) |
+| `TT_VS_NOEDGEGUARD` |  | twotowers_manual.c:9985, twotowers_manual.c:10034, twotowers_manual.c:20510 |  |
+| `TT_VS_NOENEMIES` |  | twotowers_manual.c:6136, versus.c:186, versus_survival.inc:2788 | (B28: Conquest from the menu) |
+| `TT_VS_NOENTHANDS` |  | twotowers_manual.c:11855 |  |
+| `TT_VS_NOENTHIDE` |  | twotowers_manual.c:11828 |  |
+| `TT_VS_NOENTJUDGE` |  | twotowers_manual.c:11729 |  |
+| `TT_VS_NOENTREACH` |  | twotowers_manual.c:11868 | (2.0.0) the level's enemies keep off his bulk -- 4.5 units off, past the sweep's 3 -- and his |
+| `TT_VS_NOEXTRASKIN` |  | heroes.c:5577 |  |
+| `TT_VS_NOFALLLOSS` |  | twotowers_manual.c:9986, twotowers_manual.c:10003, twotowers_manual.c:10014 (+2) | if (zmax - z &lt; 2.5f && (z &gt; vs_safe[w][2] - 40.0f \|\| (!getenv("TT_VS_OLDFALL") && z &gt; vs_floor(x, y)))) { /* (landed lower, not falling still: his new ground becomes * safe once he stands -- 1.9.9: any drop, so long as he is above the level's lowest ground th… |
 | `TT_VS_NOFEEL` |  | versus_hit_feel.inc:11, versus_hit_feel.inc:73 | - TT_VS_NOHITSTOP: a hit-stop -- the world's time slowed to TT_VS_HITSTOPK (0.15) for TT_VS_HITSTOPMS (60 ms; a heavy * blow, 12 per cent of his health or more, 1.6 times that), only when a person struck or was struck (TT_VS_HITSTOPALL: the * CPU's blows amon… |
-| `TT_VS_NOFIGPORT` |  | heroes.c:10138 |  |
+| `TT_VS_NOFIGPORT` |  | heroes.c:10199 |  |
 | `TT_VS_NOFLANK` |  | versus_ai5.inc:251 |  |
-| `TT_VS_NOFLEE` |  | twotowers_manual.c:11892 | if (on[w] && (who[w] != h \|\| !coop_down[w])) { if (hid[w]) vs_show(who[w], 1); on[w] = hid[w] = 0; } /* (stood up again: seen again) |
-| `TT_VS_NOFOEHITSND` |  | twotowers_manual.c:12475 | (2.0.0) an enemy's health dropping (any blow, any shot): the hit's sound at him, through the port's |
-| `TT_VS_NOFOERESET` |  | twotowers_manual.c:8524 |  |
-| `TT_VS_NOFREE` |  | twotowers_manual.c:12080 | if (getenv("TT_VS_STUCKFIX")) { vs_pushloop_frame(); vs_turnfix_frame(); } /* (2.0.3, later: the stuck troll's helps off -- a playtest asked for them gone; TT_VS_STUCKFIX: on) |
-| `TT_VS_NOFREEPUT` |  | twotowers_manual.c:12116 | (still held: back on his last safe ground) |
-| `TT_VS_NOGATES` |  | twotowers_manual.c:10484 | static int in[VS_MAXP][8]; static unsigned lv = ~0u; uint32_t lvl = MEM32(0x1BB2A4u); int w, g, nh = tt_coop_nplayers() &gt; VS_MAXP ? VS_MAXP : tt_coop_nplayers(), ng = (int)(sizeof vs_gate_tab / sizeof vs_gate_tab[0]); /* (C2: every player) |
-| `TT_VS_NOGRIDSPOTS` |  | twotowers_manual.c:18042 |  |
-| `TT_VS_NOGROUNDPLACE` |  | twotowers_manual.c:9651 |  |
-| `TT_VS_NOGUARD4` |  | twotowers_manual.c:21230, versus_hit_assist.inc:41 | { /* his guard held, facing the striker: parried |
-| `TT_VS_NOGUARDBREAK` |  | twotowers_manual.c:8245 |  |
-| `TT_VS_NOHEAVYDOWN` |  | twotowers_manual.c:21183 | (v2, AI) the blows that throw him down |
+| `TT_VS_NOFLEE` |  | twotowers_manual.c:11893 | if (on[w] && (who[w] != h \|\| !coop_down[w])) { if (hid[w]) vs_show(who[w], 1); on[w] = hid[w] = 0; } /* (stood up again: seen again) |
+| `TT_VS_NOFOEHITSND` |  | twotowers_manual.c:12476 | (2.0.0) an enemy's health dropping (any blow, any shot): the hit's sound at him, through the port's |
+| `TT_VS_NOFOERESET` |  | twotowers_manual.c:8525 |  |
+| `TT_VS_NOFREE` |  | twotowers_manual.c:12081 | if (getenv("TT_VS_STUCKFIX")) { vs_pushloop_frame(); vs_turnfix_frame(); } /* (2.0.3, later: the stuck troll's helps off -- a playtest asked for them gone; TT_VS_STUCKFIX: on) |
+| `TT_VS_NOFREEPUT` |  | twotowers_manual.c:12117 | (still held: back on his last safe ground) |
+| `TT_VS_NOGATES` |  | twotowers_manual.c:10485 | static int in[VS_MAXP][8]; static unsigned lv = ~0u; uint32_t lvl = MEM32(0x1BB2A4u); int w, g, nh = tt_coop_nplayers() &gt; VS_MAXP ? VS_MAXP : tt_coop_nplayers(), ng = (int)(sizeof vs_gate_tab / sizeof vs_gate_tab[0]); /* (C2: every player) |
+| `TT_VS_NOGRIDSPOTS` |  | twotowers_manual.c:18058 |  |
+| `TT_VS_NOGROUNDPLACE` |  | twotowers_manual.c:9652 |  |
+| `TT_VS_NOGUARD4` |  | twotowers_manual.c:21246, versus_hit_assist.inc:41 | { /* his guard held, facing the striker: parried |
+| `TT_VS_NOGUARDBREAK` |  | twotowers_manual.c:8246 |  |
+| `TT_VS_NOHEAVYDOWN` |  | twotowers_manual.c:21199 | (v2, AI) the blows that throw him down |
 | `TT_VS_NOHITFLASH` |  | versus_hit_feel.inc:50 |  |
 | `TT_VS_NOHITRUMBLE` |  | versus_hit_feel.inc:35, versus_hit_feel.inc:60 | { static int k; char bys[8]; snprintf(bys, sizeof bys, by &gt;= 0 ? "P%d" : "?", by + 1); /* (? : no blow of ours on him in the last 250 ms) |
-| `TT_VS_NOHITSND` |  | twotowers_manual.c:9168 |  |
+| `TT_VS_NOHITSND` |  | twotowers_manual.c:9169 |  |
 | `TT_VS_NOHITSTOP` |  | versus_hit_feel.inc:52 |  |
-| `TT_VS_NOINTRO` |  | twotowers_manual.c:10732, versus_conquest.inc:3453, versus_conquest.inc:3462 (+3) | if (sv_on()) sv8e_hint(); /* (F8E) |
-| `TT_VS_NOJIGGLE` |  | twotowers_manual.c:9620 |  |
+| `TT_VS_NOINTRO` |  | twotowers_manual.c:10733, versus_conquest.inc:3453, versus_conquest.inc:3462 (+3) | if (sv_on()) sv8e_hint(); /* (F8E) |
+| `TT_VS_NOJIGGLE` |  | twotowers_manual.c:9621 |  |
 | `TT_VS_NOKEEP` |  | menus.c:526 |  |
-| `TT_VS_NOKNOCKPUSH` |  | twotowers_manual.c:9059, twotowers_manual.c:21166 |  |
-| `TT_VS_NOLEASH` |  | twotowers_manual.c:11513, twotowers_manual.c:21326 | (v2: with three or four, vs4_leash's rule for all) |
-| `TT_VS_NOMAPWALL` |  | twotowers_manual.c:11527, twotowers_manual.c:21330 | (not one knocked flying: a kick off a ledge still throws him off) |
-| `TT_VS_NOMODELCENTRE` |  | twotowers_manual.c:9918 |  |
-| `TT_VS_NOMOREHEALTH` |  | twotowers_manual.c:9540 | (2.0.1) more health about the map: 3 to 5 in all by its size, at the level's own good standing places, |
-| `TT_VS_NOMSGQUEUE` |  | twotowers_manual.c:8755, versus_conquest.inc:3829, versus_survival.inc:9784 (+3) | n.posted = now; /* (UI9A) |
-| `TT_VS_NOMUSIC` |  | twotowers_manual.c:10758, versus.c:178 | (1.9.9) once a level load (coop_level_n), not once a level index: the second match on an arena (Amon Hen twice * running, a playtest) had no music at all |
-| `TT_VS_NOMUSICWATCH` |  | twotowers_manual.c:12066 | (2.0.3) the music gone quiet in a round: started again. A playtest: no |
-| `TT_VS_NOP1SKIN` |  | heroes.c:10085, heroes.c:10090 | Mount Doom: Isildur's level -- hero 4 there, wearing the pick |
-| `TT_VS_NOPARRYSND` |  | twotowers_manual.c:9185 |  |
-| `TT_VS_NOPATHROOM` |  | twotowers_manual.c:12364 | (test) |
-| `TT_VS_NOPICKUPS` |  | twotowers_manual.c:9525 |  |
-| `TT_VS_NOPORTHOLD` |  | twotowers_manual.c:12162 |  |
-| `TT_VS_NOPROJ` |  | twotowers_manual.c:7482 |  |
-| `TT_VS_NOPVP` |  | twotowers_manual.c:15501 |  |
-| `TT_VS_NORAY` |  | twotowers_manual.c:11063, versus_walkdump.inc:314 |  |
-| `TT_VS_NOREDIE` |  | twotowers_manual.c:8422 | (B9) Versus: the level script's death (@ObjectDie) of the round's last blow can come after the round's revival, him at * full health then: taken as his going down, the countdown waited on him for good (bots: 5 runs stuck). Passed over while he * has more than… |
-| `TT_VS_NORESPIC` |  | twotowers_manual.c:13441 |  |
-| `TT_VS_NORESTART` |  | menus.c:1859, menus.c:1943, menus.c:2871 | (1.9.9) the restart note at the top: its title the match, its line the round (B10b: its third line the bots' level) |
-| `TT_VS_NORESULTS` |  | twotowers_manual.c:8542, twotowers_manual.c:8663, twotowers_manual.c:8670 (+4) | (The128ReBits v2, B10b) the end of a match's buttons (versus_end10.inc; the pads and the mouse in menus.c): tt_vs_end_choice * 1 Rematch, 2 Swap sides, 3 Change heroes -- live 1.5 s after the match is won (a blow pressed at the end chooses nothing); * the res… |
-| `TT_VS_NORIM` |  | twotowers_manual.c:4877 |  |
-| `TT_VS_NORINGOUT` |  | twotowers_manual.c:9067, twotowers_manual.c:11549 | { /* (2.0.1) at a ledge with a rim the game's push stops at: on Orthanc's top (no further than 33 units from its middle, the * parapet's ring; the summit's square is walled: none there), a kick that finds him within 9 units of it carries him over (a playtest:… |
-| `TT_VS_NOSFXVOL` |  | twotowers_manual.c:6561 | (the level's camera: its paths, parameters, transitions and trigger planes; 1.9.7: the display changes as the heroes move between parts (dfxChange*: left out, the parts past where they began were never shown -- Gates of Moria, Fangorn); and Orthanc's CenterCa… |
-| `TT_VS_NOSHIELDSND` |  | twotowers_manual.c:11678 | { /* (1.9.9) the shield's own sounds, as on the campaign's shield orcs: the blow rings on it (0x82EB0's clang for a * blocked blow, 0xDD), the orc grunts under it; its breaking, the heavier crack (0xE1 with it) and his cry. * TT_VS_NOSHIELDSND: none |
-| `TT_VS_NOSPREAD` |  | twotowers_manual.c:12035, twotowers_manual.c:12191, twotowers_manual.c:12196 (+1) | { extern int tt_vs_spot_from(float x0, float y0, float lo, float want, float hi, float *p); extern int tt_vs_spot_from_good(float x0, float y0, float lo, float want, float hi, float *p); float q[3]; /* (1.9.9) player 2 at one of the level's own points that fa… |
-| `TT_VS_NOSTABRULE` |  | twotowers_manual.c:8999 |  |
-| `TT_VS_NOSTANCEFIX` |  | twotowers_manual.c:19695 |  |
+| `TT_VS_NOKNOCKPUSH` |  | twotowers_manual.c:9060, twotowers_manual.c:21182 |  |
+| `TT_VS_NOLEASH` |  | twotowers_manual.c:11514, twotowers_manual.c:21342 | (v2: with three or four, vs4_leash's rule for all) |
+| `TT_VS_NOMAPWALL` |  | twotowers_manual.c:11528, twotowers_manual.c:21346 | (not one knocked flying: a kick off a ledge still throws him off) |
+| `TT_VS_NOMODELCENTRE` |  | twotowers_manual.c:9919 |  |
+| `TT_VS_NOMOREHEALTH` |  | twotowers_manual.c:9541 | (2.0.1) more health about the map: 3 to 5 in all by its size, at the level's own good standing places, |
+| `TT_VS_NOMSGQUEUE` |  | twotowers_manual.c:8756, versus_conquest.inc:3829, versus_survival.inc:9784 (+3) | n.posted = now; /* (UI9A) |
+| `TT_VS_NOMUSIC` |  | twotowers_manual.c:10759, versus.c:178 | (1.9.9) once a level load (coop_level_n), not once a level index: the second match on an arena (Amon Hen twice * running, a playtest) had no music at all |
+| `TT_VS_NOMUSICWATCH` |  | twotowers_manual.c:12067 | (2.0.3) the music gone quiet in a round: started again. A playtest: no |
+| `TT_VS_NOP1SKIN` |  | heroes.c:10146, heroes.c:10151 | Mount Doom: Isildur's level -- hero 4 there, wearing the pick |
+| `TT_VS_NOPARRYSND` |  | twotowers_manual.c:9186 |  |
+| `TT_VS_NOPATHROOM` |  | twotowers_manual.c:12365 | (test) |
+| `TT_VS_NOPICKUPS` |  | twotowers_manual.c:9526 |  |
+| `TT_VS_NOPORTHOLD` |  | twotowers_manual.c:12163 |  |
+| `TT_VS_NOPROJ` |  | twotowers_manual.c:7483 |  |
+| `TT_VS_NOPVP` |  | twotowers_manual.c:15502 |  |
+| `TT_VS_NORAY` |  | twotowers_manual.c:11064, versus_walkdump.inc:314 |  |
+| `TT_VS_NOREDIE` |  | twotowers_manual.c:8423 | (B9) Versus: the level script's death (@ObjectDie) of the round's last blow can come after the round's revival, him at * full health then: taken as his going down, the countdown waited on him for good (bots: 5 runs stuck). Passed over while he * has more than… |
+| `TT_VS_NORESPIC` |  | twotowers_manual.c:13442 |  |
+| `TT_VS_NORESTART` |  | menus.c:1866, menus.c:1950, menus.c:2878 | (1.9.9) the restart note at the top: its title the match, its line the round (B10b: its third line the bots' level) |
+| `TT_VS_NORESULTS` |  | twotowers_manual.c:8543, twotowers_manual.c:8664, twotowers_manual.c:8671 (+4) | (The128ReBits v2, B10b) the end of a match's buttons (versus_end10.inc; the pads and the mouse in menus.c): tt_vs_end_choice * 1 Rematch, 2 Swap sides, 3 Change heroes -- live 1.5 s after the match is won (a blow pressed at the end chooses nothing); * the res… |
+| `TT_VS_NORIM` |  | twotowers_manual.c:4878 |  |
+| `TT_VS_NORINGOUT` |  | twotowers_manual.c:9068, twotowers_manual.c:11550 | { /* (2.0.1) at a ledge with a rim the game's push stops at: on Orthanc's top (no further than 33 units from its middle, the * parapet's ring; the summit's square is walled: none there), a kick that finds him within 9 units of it carries him over (a playtest:… |
+| `TT_VS_NOSFXVOL` |  | twotowers_manual.c:6562 | (the level's camera: its paths, parameters, transitions and trigger planes; 1.9.7: the display changes as the heroes move between parts (dfxChange*: left out, the parts past where they began were never shown -- Gates of Moria, Fangorn); and Orthanc's CenterCa… |
+| `TT_VS_NOSHIELDSND` |  | twotowers_manual.c:11679 | { /* (1.9.9) the shield's own sounds, as on the campaign's shield orcs: the blow rings on it (0x82EB0's clang for a * blocked blow, 0xDD), the orc grunts under it; its breaking, the heavier crack (0xE1 with it) and his cry. * TT_VS_NOSHIELDSND: none |
+| `TT_VS_NOSPREAD` |  | twotowers_manual.c:12036, twotowers_manual.c:12192, twotowers_manual.c:12197 (+1) | { extern int tt_vs_spot_from(float x0, float y0, float lo, float want, float hi, float *p); extern int tt_vs_spot_from_good(float x0, float y0, float lo, float want, float hi, float *p); float q[3]; /* (1.9.9) player 2 at one of the level's own points that fa… |
+| `TT_VS_NOSTABRULE` |  | twotowers_manual.c:9000 |  |
+| `TT_VS_NOSTANCEFIX` |  | twotowers_manual.c:19711 |  |
 | `TT_VS_NOSTATS` |  | versus_ai9.inc:238 |  |
-| `TT_VS_NOSTRAIM` |  | twotowers_manual.c:5345 | (v2, AI: him off to its side mid-string -- the next blow turned on him; |
-| `TT_VS_NOSWINGJUDGE` |  | twotowers_manual.c:8864, twotowers_manual.c:9132, twotowers_manual.c:21140 | (1.9.9) judged on every arena, not only where the game's own contact never lands: that contact needs the blade to * sweep through the other, so a blow from the side or behind -- or on Frodo, small and close -- often missed (a playtest: * "only if their oppone… |
-| `TT_VS_NOTGT` |  | twotowers_manual.c:7402, versus_arrow.inc:50 | (test) |
-| `TT_VS_NOTURN` |  | twotowers_manual.c:5339 | (v2, AI) a string's first button only facing him: a third of the swings were at no one, him behind (the stick let go * after its step back or its circling). Turned to him with the stick for up to 0.5 s, then the string goes anyway |
-| `TT_VS_NOTURNFIX` |  | twotowers_manual.c:10328 |  |
-| `TT_VS_NOUNSTICK` |  | twotowers_manual.c:10346 | COOP_PS float px[VS_MAXP], py[VS_MAXP], sx[VS_MAXP], sy[VS_MAXP], sz2[VS_MAXP]; COOP_PS uint32_t tmv[VS_MAXP], tstep[VS_MAXP], hold[VS_MAXP]; COOP_PS int steps[VS_MAXP]; COOP_PS unsigned lv = ~0u; /* (C2: every player) |
+| `TT_VS_NOSTRAIM` |  | twotowers_manual.c:5346 | (v2, AI: him off to its side mid-string -- the next blow turned on him; |
+| `TT_VS_NOSWINGJUDGE` |  | twotowers_manual.c:8865, twotowers_manual.c:9133, twotowers_manual.c:21156 | (1.9.9) judged on every arena, not only where the game's own contact never lands: that contact needs the blade to * sweep through the other, so a blow from the side or behind -- or on Frodo, small and close -- often missed (a playtest: * "only if their oppone… |
+| `TT_VS_NOTGT` |  | twotowers_manual.c:7403, versus_arrow.inc:50 | (test) |
+| `TT_VS_NOTURN` |  | twotowers_manual.c:5340 | (v2, AI) a string's first button only facing him: a third of the swings were at no one, him behind (the stick let go * after its step back or its circling). Turned to him with the stick for up to 0.5 s, then the string goes anyway |
+| `TT_VS_NOTURNFIX` |  | twotowers_manual.c:10329 |  |
+| `TT_VS_NOUNSTICK` |  | twotowers_manual.c:10347 | COOP_PS float px[VS_MAXP], py[VS_MAXP], sx[VS_MAXP], sy[VS_MAXP], sz2[VS_MAXP]; COOP_PS uint32_t tmv[VS_MAXP], tstep[VS_MAXP], hold[VS_MAXP]; COOP_PS int steps[VS_MAXP]; COOP_PS unsigned lv = ~0u; /* (C2: every player) |
 | `TT_VS_NOUPFIX` |  | versus_ai9.inc:218 |  |
-| `TT_VS_NOVIEWEYE` |  | twotowers_manual.c:3050 |  |
+| `TT_VS_NOVIEWEYE` |  | twotowers_manual.c:3051 |  |
 | `TT_VS_NOVOICES` |  | versus.c:463 |  |
-| `TT_VS_NOVSHOTS` |  | twotowers_manual.c:8895, versus_arrow.inc:8 | if(vs_b4_on())return; /* native contact owns projectile damage and shot statistics |
-| `TT_VS_NOWALKFREE` |  | twotowers_manual.c:10260 |  |
-| `TT_VS_ORTHFLOOR` |  | twotowers_manual.c:10005, twotowers_manual.c:10005 |  |
-| `TT_VS_ORTHLEVELCAM` |  | twotowers_manual.c:10935, twotowers_manual.c:11207 | (1.9.7) Orthanc: the story's own circling camera |
-| `TT_VS_ORTHLOG` |  | twotowers_manual.c:11545, twotowers_manual.c:11546 |  |
-| `TT_VS_ORTHMAX` |  | twotowers_manual.c:11543, twotowers_manual.c:11543 | if (MEM32(0x1BB2A4u) == 12u && vs_have && !getenv("TT_VS_ORTHNOWALL")) { /* (1.9.9) Orthanc's summit: no further than TT_VS_ORTHMAX (33) units * from the tower's middle. Its pathmap has no edge there (open all round, the parapet's ring half walkable), so a he… |
-| `TT_VS_ORTHNOWALL` |  | twotowers_manual.c:9993, twotowers_manual.c:10005, twotowers_manual.c:10673 (+2) | (1.9.9) Orthanc's summit (level 13): inside its walls, 15.8 units each way -- |
-| `TT_VS_ORTHR` |  | twotowers_manual.c:12205, twotowers_manual.c:12205 | if (MEM32(0x1BB2A4u) == 12u && !getenv("TT_VS_ORTHSTART")) { /* (1.9.7) Orthanc: its camera circles the tower's middle * (0, 0), looking in from outside the hero (as in the story, observed: the eye 20 units further out, 8.5 up), so * the stick's left and righ… |
-| `TT_VS_ORTHSQ` |  | twotowers_manual.c:11535, twotowers_manual.c:11535 | if (MEM32(0x1BB2A4u) == 13u && vs_have && !getenv("TT_VS_ORTHNOWALL")) { /* (1.9.9) Orthanc's summit (level 13): inside its walls, 15.8 units each way -- * a kick or a push that would carry him through them stops there |
-| `TT_VS_ORTHSTART` |  | twotowers_manual.c:12201 | (1.9.7) Orthanc: its camera circles the tower's middle |
-| `TT_VS_OUT` |  | twotowers_manual.c:6062 | (snprintf: declared near the top) |
-| `TT_VS_OWNEXP` |  | twotowers_manual.c:7711, twotowers_manual.c:11922 | (1.9.7, Versus: at the top level, the bar full) |
-| `TT_VS_OWNUPGRADES` |  | twotowers_manual.c:3225, twotowers_manual.c:3245, versus_g8.inc:70 (+1) |  |
-| `TT_VS_P1MOVELOG` |  | twotowers_manual.c:12165 | (research) |
-| `TT_VS_P1SKIN` |  | heroes.c:7617, heroes.c:7617 | testing: Versus on Mount Doom, player 1 a retail hero |
-| `TT_VS_P1TELE` |  | twotowers_manual.c:12076, twotowers_manual.c:12077 | (testing: "x,y,z,ms" -- player 1 put there once) |
-| `TT_VS_P2AT` |  | twotowers_manual.c:12498, twotowers_manual.c:12499 | (test: player 2 put on a spot, his ammo 3) |
-| `TT_VS_P2FOLLOW` |  | twotowers_manual.c:12065 | (test) |
-| `TT_VS_PACE` |  | twotowers_manual.c:4754, twotowers_manual.c:4786 |  |
-| `TT_VS_PARRYSND` |  | twotowers_manual.c:9184, twotowers_manual.c:9184 |  |
-| `TT_VS_PICKLOG` |  | twotowers_manual.c:6570, twotowers_manual.c:9360, twotowers_manual.c:9395 (+2) | (research) the level's pickups' records |
-| `TT_VS_PICKTEST` |  | twotowers_manual.c:9528, twotowers_manual.c:9528 |  |
-| `TT_VS_PICKTEST2` |  | twotowers_manual.c:12511 | (test) each 4 s a pickup of the next kind under player 1, his health and ammo lowered first |
-| `TT_VS_PKAGE0` |  | twotowers_manual.c:9436, twotowers_manual.c:12492 | (test: its age kept new -- the item never grew in: only the glow showed) |
-| `TT_VS_PKAMMO` |  | twotowers_manual.c:9520, twotowers_manual.c:9520 |  |
-| `TT_VS_PKATSTART` |  | twotowers_manual.c:9532, twotowers_manual.c:10716, twotowers_manual.c:10781 | (where they stand now) |
-| `TT_VS_PKGLOW` |  | twotowers_manual.c:9505, twotowers_manual.c:9505 | (2.0.1: 3, was 4 -- the level's pool of drops shared by more of them) |
-| `TT_VS_PKHEALTH` |  | twotowers_manual.c:9520, twotowers_manual.c:9520 |  |
-| `TT_VS_PKTEST3` |  | twotowers_manual.c:12506 | (test) player 1 hurt and short, put on the health then an ammo pickup |
-| `TT_VS_PKTEST4` |  | twotowers_manual.c:12501 | (test) player 1 at full health on the health pickup (not taken), then hurt there (taken) |
-| `TT_VS_PKTEST5` |  | twotowers_manual.c:9489 | (test) the level's pickups that show, and player 1 hurt on the first health one |
-| `TT_VS_PLACEUP` |  | twotowers_manual.c:9679, twotowers_manual.c:9679 | (a short drop onto it: set on it exactly the model was often never drawn, below) |
-| `TT_VS_PLAINSALLIN` |  | twotowers_manual.c:18320 | (2.1) not on the Plains of Rohan: there the level's own test -- with every part "in", the heroes on its |
-| `TT_VS_PLTEST` |  | twotowers_manual.c:10210, twotowers_manual.c:10241, twotowers_manual.c:10241 (+3) | (under 1.25 units in the half second: 2.5 a second) |
-| `TT_VS_PMDUMP` |  | twotowers_manual.c:10408, twotowers_manual.c:10410, twotowers_manual.c:10473 (+1) | (test) each pathmap's cells, a PGM |
-| `TT_VS_PMGRID` |  | twotowers_manual.c:21375, twotowers_manual.c:21376 | (research) the open ground over a box, once a level |
-| `TT_VS_PMLIST` |  | twotowers_manual.c:10849 |  |
-| `TT_VS_PMNEAR` |  | twotowers_manual.c:12150 | (research) the pathmap's own cells round each hero |
-| `TT_VS_PMRAW` |  | twotowers_manual.c:21366, twotowers_manual.c:21367 | (research) one pathmap's cells |
-| `TT_VS_POSLOG` |  | twotowers_manual.c:11510, twotowers_manual.c:12273, twotowers_manual.c:12320 | if (lvl != coop_level_n \|\| vs_state == 3) { lvl = coop_level_n; for (w = 0; w &lt; 2; w++) { px[w] = MEMF(h[w] + 0xF0); py[w] = MEMF(h[w] + 0xF4); } memset(was_walk, 0, sizeof was_walk); return; } /* (2.0.0: was_walk too -- left at 1 from * the last arena, on th… |
+| `TT_VS_NOVSHOTS` |  | twotowers_manual.c:8896, versus_arrow.inc:8 | if(vs_b4_on())return; /* native contact owns projectile damage and shot statistics |
+| `TT_VS_NOWALKFREE` |  | twotowers_manual.c:10261 |  |
+| `TT_VS_ORTHFLOOR` |  | twotowers_manual.c:10006, twotowers_manual.c:10006 |  |
+| `TT_VS_ORTHLEVELCAM` |  | twotowers_manual.c:10936, twotowers_manual.c:11208 | (1.9.7) Orthanc: the story's own circling camera |
+| `TT_VS_ORTHLOG` |  | twotowers_manual.c:11546, twotowers_manual.c:11547 |  |
+| `TT_VS_ORTHMAX` |  | twotowers_manual.c:11544, twotowers_manual.c:11544 | if (MEM32(0x1BB2A4u) == 12u && vs_have && !getenv("TT_VS_ORTHNOWALL")) { /* (1.9.9) Orthanc's summit: no further than TT_VS_ORTHMAX (33) units * from the tower's middle. Its pathmap has no edge there (open all round, the parapet's ring half walkable), so a he… |
+| `TT_VS_ORTHNOWALL` |  | twotowers_manual.c:9994, twotowers_manual.c:10006, twotowers_manual.c:10674 (+2) | (1.9.9) Orthanc's summit (level 13): inside its walls, 15.8 units each way -- |
+| `TT_VS_ORTHR` |  | twotowers_manual.c:12206, twotowers_manual.c:12206 | if (MEM32(0x1BB2A4u) == 12u && !getenv("TT_VS_ORTHSTART")) { /* (1.9.7) Orthanc: its camera circles the tower's middle * (0, 0), looking in from outside the hero (as in the story, observed: the eye 20 units further out, 8.5 up), so * the stick's left and righ… |
+| `TT_VS_ORTHSQ` |  | twotowers_manual.c:11536, twotowers_manual.c:11536 | if (MEM32(0x1BB2A4u) == 13u && vs_have && !getenv("TT_VS_ORTHNOWALL")) { /* (1.9.9) Orthanc's summit (level 13): inside its walls, 15.8 units each way -- * a kick or a push that would carry him through them stops there |
+| `TT_VS_ORTHSTART` |  | twotowers_manual.c:12202 | (1.9.7) Orthanc: its camera circles the tower's middle |
+| `TT_VS_OUT` |  | twotowers_manual.c:6063 | (snprintf: declared near the top) |
+| `TT_VS_OWNEXP` |  | twotowers_manual.c:7712, twotowers_manual.c:11923 | (1.9.7, Versus: at the top level, the bar full) |
+| `TT_VS_OWNUPGRADES` |  | twotowers_manual.c:3226, twotowers_manual.c:3246, versus_g8.inc:70 (+1) |  |
+| `TT_VS_P1MOVELOG` |  | twotowers_manual.c:12166 | (research) |
+| `TT_VS_P1SKIN` |  | heroes.c:7678, heroes.c:7678 | testing: Versus on Mount Doom, player 1 a retail hero |
+| `TT_VS_P1TELE` |  | twotowers_manual.c:12077, twotowers_manual.c:12078 | (testing: "x,y,z,ms" -- player 1 put there once) |
+| `TT_VS_P2AT` |  | twotowers_manual.c:12499, twotowers_manual.c:12500 | (test: player 2 put on a spot, his ammo 3) |
+| `TT_VS_P2FOLLOW` |  | twotowers_manual.c:12066 | (test) |
+| `TT_VS_PACE` |  | twotowers_manual.c:4755, twotowers_manual.c:4787 |  |
+| `TT_VS_PARRYSND` |  | twotowers_manual.c:9185, twotowers_manual.c:9185 |  |
+| `TT_VS_PICKLOG` |  | twotowers_manual.c:6571, twotowers_manual.c:9361, twotowers_manual.c:9396 (+2) | (research) the level's pickups' records |
+| `TT_VS_PICKTEST` |  | twotowers_manual.c:9529, twotowers_manual.c:9529 |  |
+| `TT_VS_PICKTEST2` |  | twotowers_manual.c:12512 | (test) each 4 s a pickup of the next kind under player 1, his health and ammo lowered first |
+| `TT_VS_PKAGE0` |  | twotowers_manual.c:9437, twotowers_manual.c:12493 | (test: its age kept new -- the item never grew in: only the glow showed) |
+| `TT_VS_PKAMMO` |  | twotowers_manual.c:9521, twotowers_manual.c:9521 |  |
+| `TT_VS_PKATSTART` |  | twotowers_manual.c:9533, twotowers_manual.c:10717, twotowers_manual.c:10782 | (where they stand now) |
+| `TT_VS_PKGLOW` |  | twotowers_manual.c:9506, twotowers_manual.c:9506 | (2.0.1: 3, was 4 -- the level's pool of drops shared by more of them) |
+| `TT_VS_PKHEALTH` |  | twotowers_manual.c:9521, twotowers_manual.c:9521 |  |
+| `TT_VS_PKTEST3` |  | twotowers_manual.c:12507 | (test) player 1 hurt and short, put on the health then an ammo pickup |
+| `TT_VS_PKTEST4` |  | twotowers_manual.c:12502 | (test) player 1 at full health on the health pickup (not taken), then hurt there (taken) |
+| `TT_VS_PKTEST5` |  | twotowers_manual.c:9490 | (test) the level's pickups that show, and player 1 hurt on the first health one |
+| `TT_VS_PLACEUP` |  | twotowers_manual.c:9680, twotowers_manual.c:9680 | (a short drop onto it: set on it exactly the model was often never drawn, below) |
+| `TT_VS_PLAINSALLIN` |  | twotowers_manual.c:18336 | (2.1) not on the Plains of Rohan: there the level's own test -- with every part "in", the heroes on its |
+| `TT_VS_PLTEST` |  | twotowers_manual.c:10211, twotowers_manual.c:10242, twotowers_manual.c:10242 (+3) | (under 1.25 units in the half second: 2.5 a second) |
+| `TT_VS_PMDUMP` |  | twotowers_manual.c:10409, twotowers_manual.c:10411, twotowers_manual.c:10474 (+1) | (test) each pathmap's cells, a PGM |
+| `TT_VS_PMGRID` |  | twotowers_manual.c:21391, twotowers_manual.c:21392 | (research) the open ground over a box, once a level |
+| `TT_VS_PMLIST` |  | twotowers_manual.c:10850 |  |
+| `TT_VS_PMNEAR` |  | twotowers_manual.c:12151 | (research) the pathmap's own cells round each hero |
+| `TT_VS_PMRAW` |  | twotowers_manual.c:21382, twotowers_manual.c:21383 | (research) one pathmap's cells |
+| `TT_VS_POSLOG` |  | twotowers_manual.c:11511, twotowers_manual.c:12274, twotowers_manual.c:12321 | if (lvl != coop_level_n \|\| vs_state == 3) { lvl = coop_level_n; for (w = 0; w &lt; 2; w++) { px[w] = MEMF(h[w] + 0xF0); py[w] = MEMF(h[w] + 0xF4); } memset(was_walk, 0, sizeof was_walk); return; } /* (2.0.0: was_walk too -- left at 1 from * the last arena, on th… |
 | `TT_VS_PROJFLIP` |  | twotowers_manual.c:2232 | (Versus) a hero's arrow or thrown axe: the update skips any character of the shooter's side (roles 1, 2, 0x17) * it touches. For its update the other hero is an enemy (role 3), then a hero again |
-| `TT_VS_PROPDEACT` |  | twotowers_manual.c:12333 | (test: @Deactivate, vtable +0x30 with 0) |
-| `TT_VS_PROPLIST` |  | twotowers_manual.c:12075 | (testing) |
-| `TT_VS_PROPLOG` |  | twotowers_manual.c:12331 | { uint32_t a1[1]; a1[0] = o; tt_gcall(0x000C67B0u, 0x0043C5E8u, 1, a1); } /* (@ObjectCollisionOff: out of the collision world, 0x43C5E8) |
-| `TT_VS_PROPSINK` |  | twotowers_manual.c:12334, twotowers_manual.c:12334, twotowers_manual.c:12334 | if (getenv("TT_VS_PROPDEACT")) { uint32_t a1[1]; a1[0] = 0; tt_gcall(MEM32(MEM32(o) + 0x30u), o, 1, a1); } /* (test: @Deactivate, vtable +0x30 with 0) |
-| `TT_VS_PROPSOFF` |  | twotowers_manual.c:12326 | (1.9.9: off unless asked -- the props are the level's breakables, the log across Amon Hen's path too: without their collision no blow broke anything, a playtest) |
-| `TT_VS_PXDROP` |  | twotowers_manual.c:20495, twotowers_manual.c:20495 |  |
-| `TT_VS_PXRING` |  | twotowers_manual.c:20212 | (2.0.4) no Perfect ring in Versus, as players 1 and 2 have none there (co-op keeps it) |
-| `TT_VS_RAYLOG` |  | twotowers_manual.c:11271 |  |
-| `TT_VS_REACH` |  | twotowers_manual.c:9094, twotowers_manual.c:9094, twotowers_manual.c:21027 (+1) |  |
-| `TT_VS_REALDEATH` |  | twotowers_manual.c:10827, twotowers_manual.c:12428, twotowers_manual.c:20533 | (2.0.1: one on one too -- the death, not a knockdown; the next round stands him up, vs_frame) |
+| `TT_VS_PROPDEACT` |  | twotowers_manual.c:12334 | (test: @Deactivate, vtable +0x30 with 0) |
+| `TT_VS_PROPLIST` |  | twotowers_manual.c:12076 | (testing) |
+| `TT_VS_PROPLOG` |  | twotowers_manual.c:12332 | { uint32_t a1[1]; a1[0] = o; tt_gcall(0x000C67B0u, 0x0043C5E8u, 1, a1); } /* (@ObjectCollisionOff: out of the collision world, 0x43C5E8) |
+| `TT_VS_PROPSINK` |  | twotowers_manual.c:12335, twotowers_manual.c:12335, twotowers_manual.c:12335 | if (getenv("TT_VS_PROPDEACT")) { uint32_t a1[1]; a1[0] = 0; tt_gcall(MEM32(MEM32(o) + 0x30u), o, 1, a1); } /* (test: @Deactivate, vtable +0x30 with 0) |
+| `TT_VS_PROPSOFF` |  | twotowers_manual.c:12327 | (1.9.9: off unless asked -- the props are the level's breakables, the log across Amon Hen's path too: without their collision no blow broke anything, a playtest) |
+| `TT_VS_PXDROP` |  | twotowers_manual.c:20511, twotowers_manual.c:20511 |  |
+| `TT_VS_PXRING` |  | twotowers_manual.c:20228 | (2.0.4) no Perfect ring in Versus, as players 1 and 2 have none there (co-op keeps it) |
+| `TT_VS_RAYLOG` |  | twotowers_manual.c:11272 |  |
+| `TT_VS_REACH` |  | twotowers_manual.c:9095, twotowers_manual.c:9095, twotowers_manual.c:21043 (+1) |  |
+| `TT_VS_REALDEATH` |  | twotowers_manual.c:10828, twotowers_manual.c:12429, twotowers_manual.c:20549 | (2.0.1: one on one too -- the death, not a knockdown; the next round stands him up, vs_frame) |
 | `TT_VS_REC7` | new | heroes.c:957, heroes.c:1068 | { /* (REC7) anim_jefes/auditoria/recambios.tsv: the seven swaps measured in Blender (a slot with a defect taken * out of its own pool, the clean one of the same list kept). Low/medium confidence: A/B only, TT_VS_REC7=1 turns * them on (default off: the old po… |
-| `TT_VS_RESETSPOTS` |  | twotowers_manual.c:9810, twotowers_manual.c:10672 | (2.0.0: Westfold) |
-| `TT_VS_RESOVL` |  | twotowers_manual.c:13588 | int tt_vs_res_overlay(CoopOvlQuad *q) /* (coop_overlay) the panel behind the results |
-| `TT_VS_RESTARTTEST` |  | twotowers_manual.c:12023, twotowers_manual.c:12023 | (test) the restart asked once |
-| `TT_VS_RINGOUT` |  | twotowers_manual.c:9068, twotowers_manual.c:9068 |  |
-| `TT_VS_RINGR` |  | twotowers_manual.c:9067, twotowers_manual.c:9067 | { /* (2.0.1) at a ledge with a rim the game's push stops at: on Orthanc's top (no further than 33 units from its middle, the * parapet's ring; the summit's square is walled: none there), a kick that finds him within 9 units of it carries him over (a playtest:… |
-| `TT_VS_ROHANANY` |  | twotowers_manual.c:18023, twotowers_manual.c:18042 | (1.9.9, the Plains of Rohan: the |
-| `TT_VS_SAFEWIN` |  | twotowers_manual.c:10024, twotowers_manual.c:10024 | (2.0.0: 1 s, was 0.45 -- under 35 frames a second the eight samples, 50 ms apart at least, spanned more and none ever counted) |
-| `TT_VS_SECBOX` |  | twotowers_manual.c:12283 |  |
-| `TT_VS_SECLOG` |  | twotowers_manual.c:12288 | (research) which sector each hero is in |
-| `TT_VS_SFXGAIN` |  | twotowers_manual.c:12051, twotowers_manual.c:12051 |  |
-| `TT_VS_SHAREDCPU` |  | twotowers_manual.c:4923, twotowers_manual.c:5396 |  |
-| `TT_VS_SHIELDBREAKTEST` |  | twotowers_manual.c:12550, twotowers_manual.c:12550 | (test) blows on the shield |
-| `TT_VS_SHIELDHITS` |  | twotowers_manual.c:11663, twotowers_manual.c:11663, twotowers_manual.c:11670 (+1) |  |
-| `TT_VS_SHIELDKIND` |  | twotowers_manual.c:9736, twotowers_manual.c:9736 |  |
-| `TT_VS_SHIELDTEST` |  | twotowers_manual.c:9781 | (testing: player 1 to the shield) |
-| `TT_VS_SHOTCONE` |  | twotowers_manual.c:8908, twotowers_manual.c:8908, twotowers_manual.c:8935 (+1) | else { /* (2.0.1) only one he aims at: within TT_VS_SHOTCONE (35) degrees of where he faces and 40 units -- the one he has locked * on if he is so, else the best in line. A playtest: player 1's arrows found player 4 from anywhere, any way he faced * (the near… |
-| `TT_VS_SHOTS` |  | twotowers_manual.c:12406, twotowers_manual.c:12406, twotowers_manual.c:12414 (+1) | if (getenv("TT_VS_SPOTTOUR") && vs_state == 0 && now - vs_round_t0 &gt; 2000u) { /* (test) the heroes taken to each start point in turn, a frame at each |
-| `TT_VS_SHOTSMS` |  | twotowers_manual.c:12415, twotowers_manual.c:12415 | if (getenv("TT_VS_SHOTS") && vs_state == 0) { COOP_PS uint32_t nx; COOP_PS int k; extern void xbox_PresentDumpRequest(const char *path); char pth[300]; uint32_t el = now - vs_round_t0; /* (test) a frame each second of play |
-| `TT_VS_SHOTSN` |  | twotowers_manual.c:12415, twotowers_manual.c:12415 | if (getenv("TT_VS_SHOTS") && vs_state == 0) { COOP_PS uint32_t nx; COOP_PS int k; extern void xbox_PresentDumpRequest(const char *path); char pth[300]; uint32_t el = now - vs_round_t0; /* (test) a frame each second of play |
-| `TT_VS_SHSHOT` |  | twotowers_manual.c:11672, twotowers_manual.c:11672, twotowers_manual.c:12421 (+1) | (testing) |
-| `TT_VS_SMALLCD` |  | twotowers_manual.c:13754 | the countdown in the rating word's big letters, in the middle |
-| `TT_VS_SNDFAR` |  | twotowers_manual.c:19320 |  |
-| `TT_VS_SNDNEAR` |  | twotowers_manual.c:19321, twotowers_manual.c:19321 |  |
-| `TT_VS_SPAWNLOG` | new | twotowers_manual.c:14893 | (E0, research) what a mode's level loads: every placed record, for the empty-map loader |
-| `TT_VS_SPOTIDX` |  | twotowers_manual.c:18072, twotowers_manual.c:18072, twotowers_manual.c:18109 | (test) |
-| `TT_VS_SPOTLOG` |  | twotowers_manual.c:18020, twotowers_manual.c:18026, twotowers_manual.c:18049 (+1) | if (MEM32(0x1BB2A4u) == 6u && !getenv("TT_VS_ROHANANY") && (x &lt; -156.0f \|\| x &gt; -7.0f \|\| y &lt; -317.0f \|\| y &gt; -212.0f)) return 0; /* (1.9.9, the Plains of Rohan: the * start's field only (its Sector_01, south of the village's Sector_02 that overlaps it) -- a her… |
-| `TT_VS_SPOTPICK` |  | twotowers_manual.c:18069, twotowers_manual.c:18069, twotowers_manual.c:18109 | (test) the point nearest x,y |
-| `TT_VS_SPOTS` |  | twotowers_manual.c:12209, twotowers_manual.c:12209 | (test: the heroes' starts) |
-| `TT_VS_SPOTTOUR` |  | twotowers_manual.c:12404, twotowers_manual.c:12405 | (test) the heroes taken to each start point in turn, a frame at each |
-| `TT_VS_SPOTUP` |  | twotowers_manual.c:18021, twotowers_manual.c:18021 | (the ground near its lowest: Fangorn's spawners up in the trees, 40 over it, were taken -- the heroes fell into a cleft) |
-| `TT_VS_SPREAD` |  | twotowers_manual.c:9805, twotowers_manual.c:9805 | (2.1: four players -- the teams, or everyone, well apart) |
-| `TT_VS_STABPCT` |  | twotowers_manual.c:9035, twotowers_manual.c:9035, twotowers_manual.c:9041 (+11) | vs_b5_stab(a, w); /* (block 5: log only) |
-| `TT_VS_STALEDIE` |  | twotowers_manual.c:8492 | (2.0.3) a round not yet begun or just begun |
-| `TT_VS_STATELOG` |  | twotowers_manual.c:12464 |  |
-| `TT_VS_STRICTSTART` |  | twotowers_manual.c:19097 | (1.9.8) |
-| `TT_VS_STRIPALL` |  | twotowers_manual.c:13690 |  |
-| `TT_VS_STRIPDUMP` |  | twotowers_manual.c:13692 |  |
-| `TT_VS_STRIPLOG` |  | twotowers_manual.c:13690 |  |
-| `TT_VS_STRKEEP` |  | twotowers_manual.c:5184, twotowers_manual.c:5343 | behind = bh_t[k] && now - bh_t[k] &gt;= 300u && c-&gt;c && c-&gt;ck &lt; (int)strlen(c-&gt;c); /* (all pressed: the verdict is waited on) |
-| `TT_VS_STRSTICK` |  | twotowers_manual.c:5344 | if (c-&gt;plan == 1 && fgnd && !getenv("TT_VS_STRKEEP")) { if (df &gt; approach) vs_cpu_stick(o, dx, dy, vs_b5_dz(6000.0f, fcos, ma)); else if (df &lt; approach - 1.2f) vs_cpu_stick(o, -dx, -dy, 8000.0f); } /* (v2, AI: him down -- it waits by him for him to get up) |
-| `TT_VS_STUCKFIX` |  | twotowers_manual.c:10703, twotowers_manual.c:12079, twotowers_manual.c:12096 (+3) | (2.0.3, later: the stuck troll's helps off -- a playtest asked for them gone; TT_VS_STUCKFIX: on) |
+| `TT_VS_RESETSPOTS` |  | twotowers_manual.c:9811, twotowers_manual.c:10673 | (2.0.0: Westfold) |
+| `TT_VS_RESOVL` |  | twotowers_manual.c:13589 | int tt_vs_res_overlay(CoopOvlQuad *q) /* (coop_overlay) the panel behind the results |
+| `TT_VS_RESTARTTEST` |  | twotowers_manual.c:12024, twotowers_manual.c:12024 | (test) the restart asked once |
+| `TT_VS_RINGOUT` |  | twotowers_manual.c:9069, twotowers_manual.c:9069 |  |
+| `TT_VS_RINGR` |  | twotowers_manual.c:9068, twotowers_manual.c:9068 | { /* (2.0.1) at a ledge with a rim the game's push stops at: on Orthanc's top (no further than 33 units from its middle, the * parapet's ring; the summit's square is walled: none there), a kick that finds him within 9 units of it carries him over (a playtest:… |
+| `TT_VS_ROHANANY` |  | twotowers_manual.c:18039, twotowers_manual.c:18058 | (1.9.9, the Plains of Rohan: the |
+| `TT_VS_SAFEWIN` |  | twotowers_manual.c:10025, twotowers_manual.c:10025 | (2.0.0: 1 s, was 0.45 -- under 35 frames a second the eight samples, 50 ms apart at least, spanned more and none ever counted) |
+| `TT_VS_SECBOX` |  | twotowers_manual.c:12284 |  |
+| `TT_VS_SECLOG` |  | twotowers_manual.c:12289 | (research) which sector each hero is in |
+| `TT_VS_SFXGAIN` |  | twotowers_manual.c:12052, twotowers_manual.c:12052 |  |
+| `TT_VS_SHAREDCPU` |  | twotowers_manual.c:4924, twotowers_manual.c:5397 |  |
+| `TT_VS_SHIELDBREAKTEST` |  | twotowers_manual.c:12551, twotowers_manual.c:12551 | (test) blows on the shield |
+| `TT_VS_SHIELDHITS` |  | twotowers_manual.c:11664, twotowers_manual.c:11664, twotowers_manual.c:11671 (+1) |  |
+| `TT_VS_SHIELDKIND` |  | twotowers_manual.c:9737, twotowers_manual.c:9737 |  |
+| `TT_VS_SHIELDTEST` |  | twotowers_manual.c:9782 | (testing: player 1 to the shield) |
+| `TT_VS_SHOTCONE` |  | twotowers_manual.c:8909, twotowers_manual.c:8909, twotowers_manual.c:8936 (+1) | else { /* (2.0.1) only one he aims at: within TT_VS_SHOTCONE (35) degrees of where he faces and 40 units -- the one he has locked * on if he is so, else the best in line. A playtest: player 1's arrows found player 4 from anywhere, any way he faced * (the near… |
+| `TT_VS_SHOTS` |  | twotowers_manual.c:12407, twotowers_manual.c:12407, twotowers_manual.c:12415 (+1) | if (getenv("TT_VS_SPOTTOUR") && vs_state == 0 && now - vs_round_t0 &gt; 2000u) { /* (test) the heroes taken to each start point in turn, a frame at each |
+| `TT_VS_SHOTSMS` |  | twotowers_manual.c:12416, twotowers_manual.c:12416 | if (getenv("TT_VS_SHOTS") && vs_state == 0) { COOP_PS uint32_t nx; COOP_PS int k; extern void xbox_PresentDumpRequest(const char *path); char pth[300]; uint32_t el = now - vs_round_t0; /* (test) a frame each second of play |
+| `TT_VS_SHOTSN` |  | twotowers_manual.c:12416, twotowers_manual.c:12416 | if (getenv("TT_VS_SHOTS") && vs_state == 0) { COOP_PS uint32_t nx; COOP_PS int k; extern void xbox_PresentDumpRequest(const char *path); char pth[300]; uint32_t el = now - vs_round_t0; /* (test) a frame each second of play |
+| `TT_VS_SHSHOT` |  | twotowers_manual.c:11673, twotowers_manual.c:11673, twotowers_manual.c:12422 (+1) | (testing) |
+| `TT_VS_SMALLCD` |  | twotowers_manual.c:13755 | the countdown in the rating word's big letters, in the middle |
+| `TT_VS_SNDFAR` |  | twotowers_manual.c:19336 |  |
+| `TT_VS_SNDNEAR` |  | twotowers_manual.c:19337, twotowers_manual.c:19337 |  |
+| `TT_VS_SPAWNLOG` | new | twotowers_manual.c:14894 | (E0, research) what a mode's level loads: every placed record, for the empty-map loader |
+| `TT_VS_SPOTIDX` |  | twotowers_manual.c:18088, twotowers_manual.c:18088, twotowers_manual.c:18125 | (test) |
+| `TT_VS_SPOTLOG` |  | twotowers_manual.c:18036, twotowers_manual.c:18042, twotowers_manual.c:18065 (+1) | if (MEM32(0x1BB2A4u) == 6u && !getenv("TT_VS_ROHANANY") && (x &lt; -156.0f \|\| x &gt; -7.0f \|\| y &lt; -317.0f \|\| y &gt; -212.0f)) return 0; /* (1.9.9, the Plains of Rohan: the * start's field only (its Sector_01, south of the village's Sector_02 that overlaps it) -- a her… |
+| `TT_VS_SPOTPICK` |  | twotowers_manual.c:18085, twotowers_manual.c:18085, twotowers_manual.c:18125 | (test) the point nearest x,y |
+| `TT_VS_SPOTS` |  | twotowers_manual.c:12210, twotowers_manual.c:12210 | (test: the heroes' starts) |
+| `TT_VS_SPOTTOUR` |  | twotowers_manual.c:12405, twotowers_manual.c:12406 | (test) the heroes taken to each start point in turn, a frame at each |
+| `TT_VS_SPOTUP` |  | twotowers_manual.c:18037, twotowers_manual.c:18037 | (the ground near its lowest: Fangorn's spawners up in the trees, 40 over it, were taken -- the heroes fell into a cleft) |
+| `TT_VS_SPREAD` |  | twotowers_manual.c:9806, twotowers_manual.c:9806 | (2.1: four players -- the teams, or everyone, well apart) |
+| `TT_VS_STABPCT` |  | twotowers_manual.c:9036, twotowers_manual.c:9036, twotowers_manual.c:9042 (+11) | vs_b5_stab(a, w); /* (block 5: log only) |
+| `TT_VS_STALEDIE` |  | twotowers_manual.c:8493 | (2.0.3) a round not yet begun or just begun |
+| `TT_VS_STATELOG` |  | twotowers_manual.c:12465 |  |
+| `TT_VS_STRICTSTART` |  | twotowers_manual.c:19113 | (1.9.8) |
+| `TT_VS_STRIPALL` |  | twotowers_manual.c:13691 |  |
+| `TT_VS_STRIPDUMP` |  | twotowers_manual.c:13693 |  |
+| `TT_VS_STRIPLOG` |  | twotowers_manual.c:13691 |  |
+| `TT_VS_STRKEEP` |  | twotowers_manual.c:5185, twotowers_manual.c:5344 | behind = bh_t[k] && now - bh_t[k] &gt;= 300u && c-&gt;c && c-&gt;ck &lt; (int)strlen(c-&gt;c); /* (all pressed: the verdict is waited on) |
+| `TT_VS_STRSTICK` |  | twotowers_manual.c:5345 | if (c-&gt;plan == 1 && fgnd && !getenv("TT_VS_STRKEEP")) { if (df &gt; approach) vs_cpu_stick(o, dx, dy, vs_b5_dz(6000.0f, fcos, ma)); else if (df &lt; approach - 1.2f) vs_cpu_stick(o, -dx, -dy, 8000.0f); } /* (v2, AI: him down -- it waits by him for him to get up) |
+| `TT_VS_STUCKFIX` |  | twotowers_manual.c:10704, twotowers_manual.c:12080, twotowers_manual.c:12097 (+3) | (2.0.3, later: the stuck troll's helps off -- a playtest asked for them gone; TT_VS_STUCKFIX: on) |
 | `TT_VS_SURVIVAL` |  | options.c:1156 | (B19) Survival |
-| `TT_VS_SURVN` |  | twotowers_manual.c:6159, twotowers_manual.c:6159, versus_svvar.inc:112 | (B19 Survival: 8, every one of them) |
+| `TT_VS_SURVN` |  | twotowers_manual.c:6160, twotowers_manual.c:6160, versus_svvar.inc:112 | (B19 Survival: 8, every one of them) |
 | `TT_VS_SWAPMUSIC` |  | versus.c:186, versus_survival.inc:2788 | Native bank sound, same six arguments as the existing pickup calls. * Boss uses local PCM to guarantee the documented 0.75 rate, without * guessing the native pitch parameter's units. |
-| `TT_VS_SWINGLOG` |  | twotowers_manual.c:5058, twotowers_manual.c:5185, twotowers_manual.c:5349 (+11) | behind = bh_t[k] && now - bh_t[k] &gt;= 300u && c-&gt;c && c-&gt;ck &lt; (int)strlen(c-&gt;c); /* (all pressed: the verdict is waited on) |
-| `TT_VS_TAKE` |  | twotowers_manual.c:9767 |  |
-| `TT_VS_TDM` |  | net.c:944, net.c:959, twotowers_manual.c:7740 | (Versus with four: Team Deathmatch) |
-| `TT_VS_TDMKEEP` |  | twotowers_manual.c:10674 | (2.1) four players: every round from the match's two far spots, the teams apart (going on from |
-| `TT_VS_TDMKNOCK` |  | twotowers_manual.c:10827 | (2.0.1: one on one too -- the death, not a knockdown; the next round stands him up, vs_frame) |
-| `TT_VS_TDMTEST` |  | twotowers_manual.c:12581, twotowers_manual.c:12581 | (test) team 2 (players 2 and 4) down now |
+| `TT_VS_SWINGLOG` |  | twotowers_manual.c:5059, twotowers_manual.c:5186, twotowers_manual.c:5350 (+11) | behind = bh_t[k] && now - bh_t[k] &gt;= 300u && c-&gt;c && c-&gt;ck &lt; (int)strlen(c-&gt;c); /* (all pressed: the verdict is waited on) |
+| `TT_VS_TAKE` |  | twotowers_manual.c:9768 |  |
+| `TT_VS_TDM` |  | net.c:944, net.c:959, twotowers_manual.c:7741 | (Versus with four: Team Deathmatch) |
+| `TT_VS_TDMKEEP` |  | twotowers_manual.c:10675 | (2.1) four players: every round from the match's two far spots, the teams apart (going on from |
+| `TT_VS_TDMKNOCK` |  | twotowers_manual.c:10828 | (2.0.1: one on one too -- the death, not a knockdown; the next round stands him up, vs_frame) |
+| `TT_VS_TDMTEST` |  | twotowers_manual.c:12582, twotowers_manual.c:12582 | (test) team 2 (players 2 and 4) down now |
 | `TT_VS_TEAMS` |  | options.c:842 |  |
-| `TT_VS_TESTEND` |  | twotowers_manual.c:12538, twotowers_manual.c:12538 | (test) the match won by player 1 now |
-| `TT_VS_TESTNATIVEDEATH` |  | twotowers_manual.c:12553 | if (getenv("TT_VS_TESTROUND") && vs_state == 0) { int tw = getenv("TT_VS_TESTROUNDP") ? atoi(getenv("TT_VS_TESTROUNDP")) & 1 : 1; /* (test) player 2 (or TT_VS_TESTROUNDP's) down now |
-| `TT_VS_TESTPXPROP` |  | twotowers_manual.c:12524, twotowers_manual.c:12524 | (test) player 3's hit, 95, on the nearest breakable object, once a round |
+| `TT_VS_TESTEND` |  | twotowers_manual.c:12539, twotowers_manual.c:12539 | (test) the match won by player 1 now |
+| `TT_VS_TESTNATIVEDEATH` |  | twotowers_manual.c:12554 | if (getenv("TT_VS_TESTROUND") && vs_state == 0) { int tw = getenv("TT_VS_TESTROUNDP") ? atoi(getenv("TT_VS_TESTROUNDP")) & 1 : 1; /* (test) player 2 (or TT_VS_TESTROUNDP's) down now |
+| `TT_VS_TESTPXPROP` |  | twotowers_manual.c:12525, twotowers_manual.c:12525 | (test) player 3's hit, 95, on the nearest breakable object, once a round |
 | `TT_VS_TESTRESPAWN_BUTTONS` |  | versus_survival.inc:11315 |  |
-| `TT_VS_TESTRESTART` |  | twotowers_manual.c:12536, twotowers_manual.c:12537 | (test) Restart Match once, that long into the first round |
-| `TT_VS_TESTROUND` |  | twotowers_manual.c:12551, twotowers_manual.c:12552 | (test) player 2 (or TT_VS_TESTROUNDP's) down now |
-| `TT_VS_TESTROUNDP` |  | twotowers_manual.c:12551, twotowers_manual.c:12551 | (test) player 2 (or TT_VS_TESTROUNDP's) down now |
+| `TT_VS_TESTRESTART` |  | twotowers_manual.c:12537, twotowers_manual.c:12538 | (test) Restart Match once, that long into the first round |
+| `TT_VS_TESTROUND` |  | twotowers_manual.c:12552, twotowers_manual.c:12553 | (test) player 2 (or TT_VS_TESTROUNDP's) down now |
+| `TT_VS_TESTROUNDP` |  | twotowers_manual.c:12552, twotowers_manual.c:12552 | (test) player 2 (or TT_VS_TESTROUNDP's) down now |
 | `TT_VS_TEXTMENU` |  | options.c:1428 |  |
-| `TT_VS_TGTMS` |  | twotowers_manual.c:7450, twotowers_manual.c:7450, twotowers_manual.c:7458 (+1) | { /* (1.9.9) the lock only with the other near (TT_VS_TGTR, 7 units: a blow's reach and a step): held on him from * anywhere, the hero stood in the engage stance's first frames over and over at rest -- "humping the air" -- and * his part push of the stick did… |
-| `TT_VS_TGTR` |  | twotowers_manual.c:7457, twotowers_manual.c:7457 | { /* (1.9.9) the lock only with the other near (TT_VS_TGTR, 7 units: a blow's reach and a step): held on him from * anywhere, the hero stood in the engage stance's first frames over and over at rest -- "humping the air" -- and * his part push of the stick did… |
-| `TT_VS_THIN11` |  | twotowers_manual.c:10443 | (1.9.9) not on the Hornburg Courtyard: its pathmap's walls round the yard are one cell thick with (unwalkable) open cells * past them, so they were taken for thin walls and opened -- the heroes walked out through the west wall into the stone and * fell, and t… |
-| `TT_VS_TOMAP` |  | twotowers_manual.c:12642 | (4: straight to the main menu, as the game does when there is nothing to save) |
-| `TT_VS_TOPCAM` |  | twotowers_manual.c:11008, twotowers_manual.c:11010 | (research) "x0,y0,x1,y1,step,h": the eye straight above each tile of the map in turn, 2.5 s each, a frame of each |
-| `TT_VS_TOPDIR` |  | twotowers_manual.c:11014, twotowers_manual.c:11014 |  |
-| `TT_VS_TPNOPM` |  | twotowers_manual.c:12418 | if (getenv("TT_VS_TPTO") && vs_state == 0 && now - vs_round_t0 &gt; 2000u && now - vs_round_t0 &lt; 2600u) { /* (testing) both heroes to x,y,z |
-| `TT_VS_TPTO` |  | twotowers_manual.c:12416, twotowers_manual.c:12417 | (testing) both heroes to x,y,z |
+| `TT_VS_TGTMS` |  | twotowers_manual.c:7451, twotowers_manual.c:7451, twotowers_manual.c:7459 (+1) | { /* (1.9.9) the lock only with the other near (TT_VS_TGTR, 7 units: a blow's reach and a step): held on him from * anywhere, the hero stood in the engage stance's first frames over and over at rest -- "humping the air" -- and * his part push of the stick did… |
+| `TT_VS_TGTR` |  | twotowers_manual.c:7458, twotowers_manual.c:7458 | { /* (1.9.9) the lock only with the other near (TT_VS_TGTR, 7 units: a blow's reach and a step): held on him from * anywhere, the hero stood in the engage stance's first frames over and over at rest -- "humping the air" -- and * his part push of the stick did… |
+| `TT_VS_THIN11` |  | twotowers_manual.c:10444 | (1.9.9) not on the Hornburg Courtyard: its pathmap's walls round the yard are one cell thick with (unwalkable) open cells * past them, so they were taken for thin walls and opened -- the heroes walked out through the west wall into the stone and * fell, and t… |
+| `TT_VS_TOMAP` |  | twotowers_manual.c:12643 | (4: straight to the main menu, as the game does when there is nothing to save) |
+| `TT_VS_TOPCAM` |  | twotowers_manual.c:11009, twotowers_manual.c:11011 | (research) "x0,y0,x1,y1,step,h": the eye straight above each tile of the map in turn, 2.5 s each, a frame of each |
+| `TT_VS_TOPDIR` |  | twotowers_manual.c:11015, twotowers_manual.c:11015 |  |
+| `TT_VS_TPNOPM` |  | twotowers_manual.c:12419 | if (getenv("TT_VS_TPTO") && vs_state == 0 && now - vs_round_t0 &gt; 2000u && now - vs_round_t0 &lt; 2600u) { /* (testing) both heroes to x,y,z |
+| `TT_VS_TPTO` |  | twotowers_manual.c:12417, twotowers_manual.c:12418 | (testing) both heroes to x,y,z |
 | `TT_VS_TRACK` |  | versus.c:197, versus.c:197, versus.c:197 |  |
-| `TT_VS_TRIGDUMP` |  | twotowers_manual.c:10638, versus_survival.inc:11542 | (B24, research) the level's triggers and cameras |
+| `TT_VS_TRIGDUMP` |  | twotowers_manual.c:10639, versus_survival.inc:11542 | (B24, research) the level's triggers and cameras |
 | `TT_VS_TROLL` |  | net.c:940, net.c:959, options.c:932 (+3) | net_setenv(tt_coop_setting_env(3), "0"); /* (no teleport: each his own camera) |
-| `TT_VS_TROLLHP` |  | twotowers_manual.c:8487, twotowers_manual.c:8487 | #define VS_TROLL_HP 4000 /* (1.9.9) Troll Battle: twice the health -- the clubs fell a troll in a few blows (a playtest). TT_VS_TROLLHP |
+| `TT_VS_TROLLHP` |  | twotowers_manual.c:8488, twotowers_manual.c:8488 | #define VS_TROLL_HP 4000 /* (1.9.9) Troll Battle: twice the health -- the clubs fell a troll in a few blows (a playtest). TT_VS_TROLLHP |
 | `TT_VS_TROLLPLAYERS` |  | options.c:929 |  |
 | `TT_VS_TROLLWHOOSH` |  | versus.c:342 | (1.9.9: the whoosh his own; the slam after it, tt_troll_slam_tick) |
-| `TT_VS_TURNLOG` |  | twotowers_manual.c:10238 |  |
-| `TT_VS_TURNTEST` |  | twotowers_manual.c:10315 | (testing: a facing that never changes) |
+| `TT_VS_TURNLOG` |  | twotowers_manual.c:10239 |  |
+| `TT_VS_TURNTEST` |  | twotowers_manual.c:10316 | (testing: a facing that never changes) |
 | `TT_VS_UI10LOG` |  | versus_ui10.inc:88, versus_ui10.inc:90 |  |
-| `TT_VS_UNSTICK` |  | twotowers_manual.c:10350 | for (w = 0; w &lt; vs_nslots(); w++) { /* (v2: players 3 and 4 too, their pads at ports 2 and 3) |
-| `TT_VS_UNSTICKLOG` |  | twotowers_manual.c:10360, twotowers_manual.c:10379, twotowers_manual.c:10384 |  |
-| `TT_VS_UPCUT` |  | twotowers_manual.c:12442, twotowers_manual.c:12442 | { /* (2.0.1) the other death's states too (52 / 54 lying, 53 on the way, as coop_respawn's) and no 8 s cut-off -- a playtest: * player 2 in a free-for-all lay dead on through the next round |
+| `TT_VS_UNSTICK` |  | twotowers_manual.c:10351 | for (w = 0; w &lt; vs_nslots(); w++) { /* (v2: players 3 and 4 too, their pads at ports 2 and 3) |
+| `TT_VS_UNSTICKLOG` |  | twotowers_manual.c:10361, twotowers_manual.c:10380, twotowers_manual.c:10385 |  |
+| `TT_VS_UPCUT` |  | twotowers_manual.c:12443, twotowers_manual.c:12443 | { /* (2.0.1) the other death's states too (52 / 54 lying, 53 on the way, as coop_respawn's) and no 8 s cut-off -- a playtest: * player 2 in a free-for-all lay dead on through the next round |
 | `TT_VS_V150LOG` |  | twotowers_manual.c:3044 |  |
-| `TT_VS_VIEWLOG` |  | twotowers_manual.c:3055 | (2.0.0) the view's own eye and look-at (+0xA00, +0xA10) stayed the level camera's: the characters are culled by them (+0x240 of * a model), and a hero in our view but out of the level camera's was never drawn -- his weapon and marker shown, his body not * (th… |
+| `TT_VS_VIEWLOG` |  | twotowers_manual.c:3056 | (2.0.0) the view's own eye and look-at (+0xA00, +0xA10) stayed the level camera's: the characters are culled by them (+0x240 of * a model), and a hero in our view but out of the level camera's was never drawn -- his weapon and marker shown, his body not * (th… |
 | `TT_VS_VOGAP` |  | versus_voices_c6.inc:110 | static uint32_t c6v_due, c6v_quiet_until, c6v_end; /* (C6Vd: c6v_end, the line's end by the clock) |
-| `TT_VS_VOICETEST` |  | twotowers_manual.c:12064 |  |
+| `TT_VS_VOICETEST` |  | twotowers_manual.c:12065 |  |
 | `TT_VS_VOVOL` |  | versus_voices_c6.inc:147 |  |
 | `TT_VS_VOXRATE1` |  | versus.c:316, versus_survival.inc:2740 | (1.9.7: the bank's rate field is half the rate the game plays them at -- measured, the same voice an octave apart: every hero sounded like an orc) |
-| `TT_VS_WAITSCENE` |  | twotowers_manual.c:12176 | (1.9.9: at most 10 s -- an arena whose HUD stayed off |
+| `TT_VS_WAITSCENE` |  | twotowers_manual.c:12177 | (1.9.9: at most 10 s -- an arena whose HUD stayed off |
 | `TT_VS_WALKDUMP` | new | versus_walkdump.inc:42 |  |
 | `TT_VS_WALKDUMP_DIR` | new | versus_walkdump.inc:244 |  |
 | `TT_VS_WALKDUMP_MS` | new | versus_walkdump.inc:313 |  |
-| `TT_VS_WALKTO` |  | twotowers_manual.c:11941, twotowers_manual.c:11945, twotowers_manual.c:12368 | { /* (test) "x,y;x,y;...": player 1 walks (his stick, menus.c) to each point in turn, * along a route over the walkable cells of all the level's pathmaps (a 2-unit grid, BFS), steered by the camera's heading; * stuck 4 s: routed again from where he is; 4 time… |
-| `TT_VS_WALLLOG` |  | twotowers_manual.c:11526 | if (hw &lt; 0x10000u) continue; /* (1.9.9: by every pathmap over the spot -- the hero's own alone held player 1 where two met --, for both * heroes: player 2 is not held by the pathmaps at all and walked off the map, a playtest: "don't allow a player to just wal… |
+| `TT_VS_WALKTO` |  | twotowers_manual.c:11942, twotowers_manual.c:11946, twotowers_manual.c:12369 | { /* (test) "x,y;x,y;...": player 1 walks (his stick, menus.c) to each point in turn, * along a route over the walkable cells of all the level's pathmaps (a 2-unit grid, BFS), steered by the camera's heading; * stuck 4 s: routed again from where he is; 4 time… |
+| `TT_VS_WALLLOG` |  | twotowers_manual.c:11527 | if (hw &lt; 0x10000u) continue; /* (1.9.9: by every pathmap over the spot -- the hero's own alone held player 1 where two met --, for both * heroes: player 2 is not held by the pathmaps at all and walked off the map, a playtest: "don't allow a player to just wal… |
 
 ## Split screen — `TT_SPLIT*` (15)
 
@@ -1549,7 +1549,7 @@ All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). S
 | `TT_SPLIT_DIST` |  | split_probe.inc:40 |  |
 | `TT_SPLIT_HUDSCALE` |  | split_probe.inc:331 |  |
 | `TT_SPLIT_LAYOUT` |  | split_probe.inc:39 |  |
-| `TT_SPLIT_LEASH` |  | twotowers_manual.c:11493 |  |
+| `TT_SPLIT_LEASH` |  | twotowers_manual.c:11494 |  |
 | `TT_SPLIT_MARKS` |  | split_probe.inc:370 |  |
 | `TT_SPLIT_NEAR` |  | split_probe.inc:95 |  |
 | `TT_SPLIT_NEARMAX` |  | split_probe.inc:95 |  |
@@ -1564,624 +1564,624 @@ All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). S
 | Switch | New | Where | Comment |
 |---|---|---|---|
 | `TT_COOP` |  | net.c:942, net.c:959, twotowers_manual.c:2895 (+4) | net_setenv(tt_coop_setting_env(3), "0"); /* (no teleport: each his own camera) |
-| `TT_COOP4LOG` |  | twotowers_manual.c:18483 | if (coop_fire_skip(self)) { eax = 0; esp += 12; return; } /* (thiscall, ret 8) |
+| `TT_COOP4LOG` |  | twotowers_manual.c:18499 | if (coop_fire_skip(self)) { eax = 0; esp += 12; return; } /* (thiscall, ret 8) |
 | `TT_COOPPOST_TRACE` |  | twotowers_manual.c:575 |  |
 | `TT_COOPPROBE` |  | twotowers_manual.c:2886 |  |
-| `TT_COOP_250PLACE` |  | twotowers_manual.c:7301 | and the game's own SetPosition (vtable +0x28, 0x865D0, as @TeleportPlayerTo), which takes his model along: with the fields alone it * stayed at the old spot (the Plains of Rohan, a playtest: his weapons 24 units from him after a teleport, then unseen and unmo… |
-| `TT_COOP_AIMALLIES` |  | twotowers_manual.c:17233 | (not in Versus: there the other hero is the one to aim at) |
-| `TT_COOP_AIMALLYLOG` |  | twotowers_manual.c:17242 |  |
-| `TT_COOP_AIMDOTLIFT` |  | twotowers_manual.c:13282, twotowers_manual.c:13282 | sz[w] = 18.0f * 20.0f / (d &gt; 1.0f ? d : 1.0f); /* (18 HUD units at 20 units from the camera) |
-| `TT_COOP_AIMDOTLOG` |  | twotowers_manual.c:13283 |  |
-| `TT_COOP_AIMDOTZ` |  | twotowers_manual.c:13276, twotowers_manual.c:13276 | z = coop_boss_kind(t) == 3 ? 6.5f : 3.0f; /* (1.9.8: on its chest, where the shots go, not lifted: at its head and lifted 10 frame units it was over the enemy, off it as the camera went out -- "make sure the dot lines up", a playtest. Before, a height above t… |
-| `TT_COOP_AIMHEAD` |  | twotowers_manual.c:6980 | (research) each hero while he aims: his heading and turn fields against the bearing to his lock |
-| `TT_COOP_AIMLISTLOG` |  | twotowers_manual.c:17349 | (research) every 5 s: the arbitration 0x411510's actors (count |
-| `TT_COOP_AIMLOG` |  | twotowers_manual.c:13265 | if (getenv("TT_COOP_TESTAIMALL")) aim = 1; /* (bot test: every player aiming) |
-| `TT_COOP_AIMSTATE` |  | twotowers_manual.c:6984 | (research) each hero's state, lock and pad record, 4 times a second |
-| `TT_COOP_AIMTGTLOG` |  | twotowers_manual.c:3795 | (research) what his lock is while he aims |
-| `TT_COOP_ALLSECTORS` |  | twotowers_manual.c:6944 | { /* (test only, TT_COOP_ALLSECTORS) every sector drawn on a level with portals. It keeps a hero past the camera's sectors drawn and * updated, but a drawn sector is a live one: on the Plains of Rohan, a playtest, the door Gandalf breaks stayed standing (no w… |
-| `TT_COOP_ALLYDY` |  | twotowers_manual.c:13930, twotowers_manual.c:13930 |  |
-| `TT_COOP_ALLYRIGHTONLY` |  | twotowers_manual.c:13941 | (1.9.9: every top piece of such a list, not only those at the right -- the |
-| `TT_COOP_AMMOLOG` |  | twotowers_manual.c:13889, twotowers_manual.c:14799 | (research) the quiver's texture |
-| `TT_COOP_ARENANOSETUP` |  | twotowers_manual.c:16042 | (2.1: its set-up's memory its own too) |
-| `TT_COOP_ARENARESERVE` |  | twotowers_manual.c:6200, twotowers_manual.c:6200 |  |
-| `TT_COOP_ARENAWPN` |  | twotowers_manual.c:16035 | (2.1: not by default -- a weapon's copy out of the level's memory |
-| `TT_COOP_ARROWX` |  | twotowers_manual.c:13884, twotowers_manual.c:13884 | { /* the arrows (list 0: 24 the quiver, 25 its flash, 26 the count "30" from [0x4A82BC] = the hero's +0x304, 16 bits): * retail's sit at the bottom right, where player 2's gauge now is. Player 1's move beside his gauge for this draw, * player 2's (13 quiver,… |
-| `TT_COOP_ATBOMB` |  | twotowers_manual.c:14674, twotowers_manual.c:14674 | (testing: player 1 put 3 units from the k-th explosive prop) |
-| `TT_COOP_ATBOMBNAME` |  | twotowers_manual.c:14675, twotowers_manual.c:14675 | if (getenv("TT_COOP_ATBOMB") && coop_first_char &gt;= 0x10000u && coop_p2_t0 && coop_now() - coop_p2_t0 &gt; 12000u) { static int done; extern uint32_t coop_wobjs[]; extern int coop_nwobjs; extern int tt_vs_is_bomb(uint32_t o); int i, k = atoi(getenv("TT_COOP_ATBOM… |
-| `TT_COOP_ATKLOG` |  | twotowers_manual.c:16058, twotowers_manual.c:16063 | (research) its script arguments: how many, and which are objects (3) / numbers (2) |
-| `TT_COOP_BEAMAIMZ` |  | heroes.c:9275, heroes.c:9275 |  |
-| `TT_COOP_BEAMGAMEAIM` |  | heroes.c:9270 | (1.9.8) ... and its end at his lock: the shot's aim (+0x3F8) is worked out in his context from player 1's * (a playtest: Gandalf's bolts hit nothing; a test, at the enemy's feet 130 units under or 100 units past it). * With his lock on a living enemy: its che… |
-| `TT_COOP_BEAMGAMESTART` |  | heroes.c:9260 | (1.9.8: his shot leaves his hand now, coop_launch_pre; this only with TT_COOP_P2GAMESTART) |
-| `TT_COOP_BEAMLIFE` |  | heroes.c:9006, heroes.c:9006, heroes.c:9383 (+1) | (its last argument: -1 kept them for good for player 2, observed) |
-| `TT_COOP_BEAMLOCKONLY` |  | twotowers_manual.c:17567 | (a beam: any enemy; TT_COOP_BEAMLOCKONLY: its lock only, as arrows) |
-| `TT_COOP_BEAMLOG` |  | heroes.c:9009, heroes.c:9259, heroes.c:9282 (+1) | (research) player 2's bolts as they update |
-| `TT_COOP_BEAMNOW` |  | heroes.c:9374 | player 2's: spawned outside his context (coop_beam_flush) |
-| `TT_COOP_BEAMZ` |  | heroes.c:9263, heroes.c:9263 | if (p2b && getenv("TT_COOP_P2GAMESTART") && !getenv("TT_COOP_BEAMGAMESTART")) { /* (1.9.8: his shot leaves his hand now, coop_launch_pre; this only with TT_COOP_P2GAMESTART) */ /* player 2's shot starts where player 1's bow is held (5 units over his head, bes… |
-| `TT_COOP_BESIDELOG` |  | twotowers_manual.c:3876 | (research) every 250 ms: both places, his state, the stick |
+| `TT_COOP_250PLACE` |  | twotowers_manual.c:7302 | and the game's own SetPosition (vtable +0x28, 0x865D0, as @TeleportPlayerTo), which takes his model along: with the fields alone it * stayed at the old spot (the Plains of Rohan, a playtest: his weapons 24 units from him after a teleport, then unseen and unmo… |
+| `TT_COOP_AIMALLIES` |  | twotowers_manual.c:17234 | (not in Versus: there the other hero is the one to aim at) |
+| `TT_COOP_AIMALLYLOG` |  | twotowers_manual.c:17243 |  |
+| `TT_COOP_AIMDOTLIFT` |  | twotowers_manual.c:13283, twotowers_manual.c:13283 | sz[w] = 18.0f * 20.0f / (d &gt; 1.0f ? d : 1.0f); /* (18 HUD units at 20 units from the camera) |
+| `TT_COOP_AIMDOTLOG` |  | twotowers_manual.c:13284 |  |
+| `TT_COOP_AIMDOTZ` |  | twotowers_manual.c:13277, twotowers_manual.c:13277 | z = coop_boss_kind(t) == 3 ? 6.5f : 3.0f; /* (1.9.8: on its chest, where the shots go, not lifted: at its head and lifted 10 frame units it was over the enemy, off it as the camera went out -- "make sure the dot lines up", a playtest. Before, a height above t… |
+| `TT_COOP_AIMHEAD` |  | twotowers_manual.c:6981 | (research) each hero while he aims: his heading and turn fields against the bearing to his lock |
+| `TT_COOP_AIMLISTLOG` |  | twotowers_manual.c:17350 | (research) every 5 s: the arbitration 0x411510's actors (count |
+| `TT_COOP_AIMLOG` |  | twotowers_manual.c:13266 | if (getenv("TT_COOP_TESTAIMALL")) aim = 1; /* (bot test: every player aiming) |
+| `TT_COOP_AIMSTATE` |  | twotowers_manual.c:6985 | (research) each hero's state, lock and pad record, 4 times a second |
+| `TT_COOP_AIMTGTLOG` |  | twotowers_manual.c:3796 | (research) what his lock is while he aims |
+| `TT_COOP_ALLSECTORS` |  | twotowers_manual.c:6945 | { /* (test only, TT_COOP_ALLSECTORS) every sector drawn on a level with portals. It keeps a hero past the camera's sectors drawn and * updated, but a drawn sector is a live one: on the Plains of Rohan, a playtest, the door Gandalf breaks stayed standing (no w… |
+| `TT_COOP_ALLYDY` |  | twotowers_manual.c:13931, twotowers_manual.c:13931 |  |
+| `TT_COOP_ALLYRIGHTONLY` |  | twotowers_manual.c:13942 | (1.9.9: every top piece of such a list, not only those at the right -- the |
+| `TT_COOP_AMMOLOG` |  | twotowers_manual.c:13890, twotowers_manual.c:14800 | (research) the quiver's texture |
+| `TT_COOP_ARENANOSETUP` |  | twotowers_manual.c:16043 | (2.1: its set-up's memory its own too) |
+| `TT_COOP_ARENARESERVE` |  | twotowers_manual.c:6201, twotowers_manual.c:6201 |  |
+| `TT_COOP_ARENAWPN` |  | twotowers_manual.c:16036 | (2.1: not by default -- a weapon's copy out of the level's memory |
+| `TT_COOP_ARROWX` |  | twotowers_manual.c:13885, twotowers_manual.c:13885 | { /* the arrows (list 0: 24 the quiver, 25 its flash, 26 the count "30" from [0x4A82BC] = the hero's +0x304, 16 bits): * retail's sit at the bottom right, where player 2's gauge now is. Player 1's move beside his gauge for this draw, * player 2's (13 quiver,… |
+| `TT_COOP_ATBOMB` |  | twotowers_manual.c:14675, twotowers_manual.c:14675 | (testing: player 1 put 3 units from the k-th explosive prop) |
+| `TT_COOP_ATBOMBNAME` |  | twotowers_manual.c:14676, twotowers_manual.c:14676 | if (getenv("TT_COOP_ATBOMB") && coop_first_char &gt;= 0x10000u && coop_p2_t0 && coop_now() - coop_p2_t0 &gt; 12000u) { static int done; extern uint32_t coop_wobjs[]; extern int coop_nwobjs; extern int tt_vs_is_bomb(uint32_t o); int i, k = atoi(getenv("TT_COOP_ATBOM… |
+| `TT_COOP_ATKLOG` |  | twotowers_manual.c:16059, twotowers_manual.c:16064 | (research) its script arguments: how many, and which are objects (3) / numbers (2) |
+| `TT_COOP_BEAMAIMZ` |  | heroes.c:9336, heroes.c:9336 |  |
+| `TT_COOP_BEAMGAMEAIM` |  | heroes.c:9331 | (1.9.8) ... and its end at his lock: the shot's aim (+0x3F8) is worked out in his context from player 1's * (a playtest: Gandalf's bolts hit nothing; a test, at the enemy's feet 130 units under or 100 units past it). * With his lock on a living enemy: its che… |
+| `TT_COOP_BEAMGAMESTART` |  | heroes.c:9321 | (1.9.8: his shot leaves his hand now, coop_launch_pre; this only with TT_COOP_P2GAMESTART) |
+| `TT_COOP_BEAMLIFE` |  | heroes.c:9067, heroes.c:9067, heroes.c:9444 (+1) | (its last argument: -1 kept them for good for player 2, observed) |
+| `TT_COOP_BEAMLOCKONLY` |  | twotowers_manual.c:17583 | (a beam: any enemy; TT_COOP_BEAMLOCKONLY: its lock only, as arrows) |
+| `TT_COOP_BEAMLOG` |  | heroes.c:9070, heroes.c:9320, heroes.c:9343 (+1) | (research) player 2's bolts as they update |
+| `TT_COOP_BEAMNOW` |  | heroes.c:9435 | player 2's: spawned outside his context (coop_beam_flush) |
+| `TT_COOP_BEAMZ` |  | heroes.c:9324, heroes.c:9324 | if (p2b && getenv("TT_COOP_P2GAMESTART") && !getenv("TT_COOP_BEAMGAMESTART")) { /* (1.9.8: his shot leaves his hand now, coop_launch_pre; this only with TT_COOP_P2GAMESTART) */ /* player 2's shot starts where player 1's bow is held (5 units over his head, bes… |
+| `TT_COOP_BESIDELOG` |  | twotowers_manual.c:3877 | (research) every 250 ms: both places, his state, the stick |
 | `TT_COOP_BGLOG` |  | options.c:1924 |  |
-| `TT_COOP_BIGNAME` |  | twotowers_manual.c:14436, twotowers_manual.c:14436 |  |
-| `TT_COOP_BMLOG3` |  | twotowers_manual.c:15318 | (research) messages to players 2-4's machines, by type |
-| `TT_COOP_BMTGT` |  | twotowers_manual.c:15357 | (research) messages to the shared brain: by source and by target (node +8), per type |
-| `TT_COOP_BOSSBAR7` |  | twotowers_manual.c:13095 |  |
-| `TT_COOP_BOSSBARDX` |  | twotowers_manual.c:13964, twotowers_manual.c:13964 | (2.1: under player 4's row) |
-| `TT_COOP_BOSSBARDY` |  | twotowers_manual.c:13964, twotowers_manual.c:13964 | (2.1: under player 4's row) |
-| `TT_COOP_BOSSBARLOG` |  | twotowers_manual.c:13980, twotowers_manual.c:13985 |  |
-| `TT_COOP_BOSSBARSLIDE` |  | twotowers_manual.c:13979 |  |
-| `TT_COOP_BOSSCMDLOG` |  | twotowers_manual.c:15716 | (research) the script commands that look up a tentacle |
-| `TT_COOP_BOSSLOG` |  | twotowers_manual.c:14306, twotowers_manual.c:15341, twotowers_manual.c:15345 (+2) | (research) each state change of the Watcher and its tentacles, timed, with |
-| `TT_COOP_BOTALLATK` |  | twotowers_manual.c:3820 | if (!c) { extern int coop_on_weathertop; static const char *const fierce[] = { "Y", "YY", "Y", "YYY" }; /* (Weathertop: fierce attacks only, a playtest: "he should only perform heavy attack") |
-| `TT_COOP_BOTFIRSTIN` |  | twotowers_manual.c:4026, twotowers_manual.c:4030 |  |
-| `TT_COOP_BOTFOOTSTEPS` |  | twotowers_manual.c:3646, twotowers_manual.c:4464 | (TT_COOP_BOTFOOTSTEPS: player 1's footsteps instead, coop_steps -- tried, the owner went back to this) |
-| `TT_COOP_BOTLEARN` |  | twotowers_manual.c:3698 | { /* the shared camera [0x43B164] (+0x40 what it looks at, +0x50 its eye, Z up, as coop_project): stick up = its * forward on the ground, stick right = its right; the learnt rotation only without it |
-| `TT_COOP_BOTMELEER` |  | twotowers_manual.c:4005, twotowers_manual.c:4005 |  |
-| `TT_COOP_BOTNEAR` |  | twotowers_manual.c:4061, twotowers_manual.c:4061 |  |
-| `TT_COOP_BOTNOBOSS` |  | twotowers_manual.c:4166 |  |
-| `TT_COOP_BOTNOPATH` |  | twotowers_manual.c:3646 | (TT_COOP_BOTFOOTSTEPS: player 1's footsteps instead, coop_steps -- tried, the owner went back to this) |
-| `TT_COOP_BOTNOPUT` |  | twotowers_manual.c:3961 | (not while player 1 is off the pathmaps or in a cutscene: a bot run put him |
-| `TT_COOP_BOTNORANGED` |  | twotowers_manual.c:4304, twotowers_manual.c:4373 |  |
-| `TT_COOP_BOTNOROAM` |  | twotowers_manual.c:4123 |  |
-| `TT_COOP_BOTNOTENTLOCK` |  | twotowers_manual.c:4231 |  |
-| `TT_COOP_BOTNOTORCH` |  | twotowers_manual.c:4090 |  |
-| `TT_COOP_BOTNOTROLL` |  | twotowers_manual.c:4392 |  |
-| `TT_COOP_BOTOLDPICK` |  | twotowers_manual.c:4006 |  |
-| `TT_COOP_BOTPATH` |  | twotowers_manual.c:3644 | ((v2) Versus: the way round, for the CPU) |
-| `TT_COOP_BOTPRESS` |  | twotowers_manual.c:3557, twotowers_manual.c:3557 | (test) a button pulsed over the bot's driving |
-| `TT_COOP_BOTPUTALWAYS` |  | twotowers_manual.c:3961, twotowers_manual.c:4455 | (not while player 1 is off the pathmaps or in a cutscene: a bot run put him |
-| `TT_COOP_BOTSTAYFIGHT` |  | twotowers_manual.c:5544 | { /* (2.0.3) player 1 run on ahead -- over 16 units away: the bot leaves the fight and runs after him, back to fighting once * within 10 (a playtest, P2 Teleport off: the bots stayed fighting on the Deeping Wall and never followed; with the * teleport they we… |
-| `TT_COOP_BOTSTOPR` |  | twotowers_manual.c:3872, twotowers_manual.c:3872 |  |
-| `TT_COOP_BOTTENTREACH` |  | twotowers_manual.c:4225, twotowers_manual.c:4225, twotowers_manual.c:4252 (+1) | { /* (where: on the line from its root toward where it struck, TT_COOP_BOTTENTREACH (8) units from the root, or the * strike point if nearer -- player 1's sword hit a stretched tentacle 8.9 units from its root; at the strike * point, 24-34 units out when the… |
-| `TT_COOP_BOTTROLLREACH` |  | twotowers_manual.c:4398, twotowers_manual.c:4398 |  |
-| `TT_COOP_BOTUNSEEN` |  | twotowers_manual.c:3991 |  |
-| `TT_COOP_BOWFLAGS` |  | twotowers_manual.c:18911 |  |
-| `TT_COOP_BOWLOG` |  | twotowers_manual.c:3235, twotowers_manual.c:15977 | (TT_COOP_BOWLOG: every kind of ask, below, and MOVELOG's) |
-| `TT_COOP_BOWLOGALL` |  | twotowers_manual.c:15987 |  |
-| `TT_COOP_BOXLOG` |  | twotowers_manual.c:15492 | (research) |
-| `TT_COOP_BOXSTAT` |  | twotowers_manual.c:15490, twotowers_manual.c:15573 | (research) each player's boxes: tested, as his (w), contacts, a target |
-| `TT_COOP_BOXSWAP` |  | twotowers_manual.c:15534 | if (a &gt;= 0x10000u && a == coop_troll_seen) coop_troll_box_t = coop_now() \| 1; /* (the P2 Bot: the troll's attack box, its swing) |
-| `TT_COOP_CAMBASE` |  | twotowers_manual.c:17456, twotowers_manual.c:17456 |  |
+| `TT_COOP_BIGNAME` |  | twotowers_manual.c:14437, twotowers_manual.c:14437 |  |
+| `TT_COOP_BMLOG3` |  | twotowers_manual.c:15319 | (research) messages to players 2-4's machines, by type |
+| `TT_COOP_BMTGT` |  | twotowers_manual.c:15358 | (research) messages to the shared brain: by source and by target (node +8), per type |
+| `TT_COOP_BOSSBAR7` |  | twotowers_manual.c:13096 |  |
+| `TT_COOP_BOSSBARDX` |  | twotowers_manual.c:13965, twotowers_manual.c:13965 | (2.1: under player 4's row) |
+| `TT_COOP_BOSSBARDY` |  | twotowers_manual.c:13965, twotowers_manual.c:13965 | (2.1: under player 4's row) |
+| `TT_COOP_BOSSBARLOG` |  | twotowers_manual.c:13981, twotowers_manual.c:13986 |  |
+| `TT_COOP_BOSSBARSLIDE` |  | twotowers_manual.c:13980 |  |
+| `TT_COOP_BOSSCMDLOG` |  | twotowers_manual.c:15717 | (research) the script commands that look up a tentacle |
+| `TT_COOP_BOSSLOG` |  | twotowers_manual.c:14307, twotowers_manual.c:15342, twotowers_manual.c:15346 (+2) | (research) each state change of the Watcher and its tentacles, timed, with |
+| `TT_COOP_BOTALLATK` |  | twotowers_manual.c:3821 | if (!c) { extern int coop_on_weathertop; static const char *const fierce[] = { "Y", "YY", "Y", "YYY" }; /* (Weathertop: fierce attacks only, a playtest: "he should only perform heavy attack") |
+| `TT_COOP_BOTFIRSTIN` |  | twotowers_manual.c:4027, twotowers_manual.c:4031 |  |
+| `TT_COOP_BOTFOOTSTEPS` |  | twotowers_manual.c:3647, twotowers_manual.c:4465 | (TT_COOP_BOTFOOTSTEPS: player 1's footsteps instead, coop_steps -- tried, the owner went back to this) |
+| `TT_COOP_BOTLEARN` |  | twotowers_manual.c:3699 | { /* the shared camera [0x43B164] (+0x40 what it looks at, +0x50 its eye, Z up, as coop_project): stick up = its * forward on the ground, stick right = its right; the learnt rotation only without it |
+| `TT_COOP_BOTMELEER` |  | twotowers_manual.c:4006, twotowers_manual.c:4006 |  |
+| `TT_COOP_BOTNEAR` |  | twotowers_manual.c:4062, twotowers_manual.c:4062 |  |
+| `TT_COOP_BOTNOBOSS` |  | twotowers_manual.c:4167 |  |
+| `TT_COOP_BOTNOPATH` |  | twotowers_manual.c:3647 | (TT_COOP_BOTFOOTSTEPS: player 1's footsteps instead, coop_steps -- tried, the owner went back to this) |
+| `TT_COOP_BOTNOPUT` |  | twotowers_manual.c:3962 | (not while player 1 is off the pathmaps or in a cutscene: a bot run put him |
+| `TT_COOP_BOTNORANGED` |  | twotowers_manual.c:4305, twotowers_manual.c:4374 |  |
+| `TT_COOP_BOTNOROAM` |  | twotowers_manual.c:4124 |  |
+| `TT_COOP_BOTNOTENTLOCK` |  | twotowers_manual.c:4232 |  |
+| `TT_COOP_BOTNOTORCH` |  | twotowers_manual.c:4091 |  |
+| `TT_COOP_BOTNOTROLL` |  | twotowers_manual.c:4393 |  |
+| `TT_COOP_BOTOLDPICK` |  | twotowers_manual.c:4007 |  |
+| `TT_COOP_BOTPATH` |  | twotowers_manual.c:3645 | ((v2) Versus: the way round, for the CPU) |
+| `TT_COOP_BOTPRESS` |  | twotowers_manual.c:3558, twotowers_manual.c:3558 | (test) a button pulsed over the bot's driving |
+| `TT_COOP_BOTPUTALWAYS` |  | twotowers_manual.c:3962, twotowers_manual.c:4456 | (not while player 1 is off the pathmaps or in a cutscene: a bot run put him |
+| `TT_COOP_BOTSTAYFIGHT` |  | twotowers_manual.c:5545 | { /* (2.0.3) player 1 run on ahead -- over 16 units away: the bot leaves the fight and runs after him, back to fighting once * within 10 (a playtest, P2 Teleport off: the bots stayed fighting on the Deeping Wall and never followed; with the * teleport they we… |
+| `TT_COOP_BOTSTOPR` |  | twotowers_manual.c:3873, twotowers_manual.c:3873 |  |
+| `TT_COOP_BOTTENTREACH` |  | twotowers_manual.c:4226, twotowers_manual.c:4226, twotowers_manual.c:4253 (+1) | { /* (where: on the line from its root toward where it struck, TT_COOP_BOTTENTREACH (8) units from the root, or the * strike point if nearer -- player 1's sword hit a stretched tentacle 8.9 units from its root; at the strike * point, 24-34 units out when the… |
+| `TT_COOP_BOTTROLLREACH` |  | twotowers_manual.c:4399, twotowers_manual.c:4399 |  |
+| `TT_COOP_BOTUNSEEN` |  | twotowers_manual.c:3992 |  |
+| `TT_COOP_BOWFLAGS` |  | twotowers_manual.c:18927 |  |
+| `TT_COOP_BOWLOG` |  | twotowers_manual.c:3236, twotowers_manual.c:15978 | (TT_COOP_BOWLOG: every kind of ask, below, and MOVELOG's) |
+| `TT_COOP_BOWLOGALL` |  | twotowers_manual.c:15988 |  |
+| `TT_COOP_BOXLOG` |  | twotowers_manual.c:15493 | (research) |
+| `TT_COOP_BOXSTAT` |  | twotowers_manual.c:15491, twotowers_manual.c:15574 | (research) each player's boxes: tested, as his (w), contacts, a target |
+| `TT_COOP_BOXSWAP` |  | twotowers_manual.c:15535 | if (a &gt;= 0x10000u && a == coop_troll_seen) coop_troll_box_t = coop_now() \| 1; /* (the P2 Bot: the troll's attack box, its swing) |
+| `TT_COOP_CAMBASE` |  | twotowers_manual.c:17472, twotowers_manual.c:17472 |  |
 | `TT_COOP_CAMCALLLOG` |  | twotowers_manual.c:3039 |  |
 | `TT_COOP_CAMDUMP` |  | twotowers_manual.c:3037 |  |
-| `TT_COOP_CAMJUMP` |  | twotowers_manual.c:6989 | (research) the camera's eye (+0x50) or look-at (+0x40) moving more than 1.5 units in a frame |
-| `TT_COOP_CAMLOG` |  | twotowers_manual.c:1096, twotowers_manual.c:17466 | coop_cam_zoom += (z - coop_cam_zoom) * 0.08f; /* eased, about half a second |
-| `TT_COOP_CAMMAX` |  | twotowers_manual.c:17460, twotowers_manual.c:17460 | { static const float zmax[3] = { 1.0f, 1.3f, 1.5f }; /* the Co-op Options' Camera Zoom: off, normal, wide (normal 1.5 was "a bit intense" in play: 1.3, wide 1.5) |
-| `TT_COOP_CAMMIDALWAYS` |  | twotowers_manual.c:17417, twotowers_manual.c:17448 | one hero down: the camera is on the other, no zoom-out |
-| `TT_COOP_CAMMIDFAR` |  | twotowers_manual.c:17413 | (1.9.9) no leash now: heroes far apart -- past 30 units the camera goes over |
-| `TT_COOP_CAMOBJLOG` |  | twotowers_manual.c:13163 | (research) the shot's camera (SetPerspective's object) against the player camera [0x43B164] |
-| `TT_COOP_CAMPER` |  | twotowers_manual.c:17457, twotowers_manual.c:17457 | (was 14) |
-| `TT_COOP_CAMZOOM` |  | twotowers_manual.c:17462, twotowers_manual.c:17462 |  |
-| `TT_COOP_CHARDUMP` |  | twotowers_manual.c:14227, twotowers_manual.c:14230 | (research) every 3 s: the characters whose name has this in it: where, health, role, target |
-| `TT_COOP_CLONELEVELS` |  | twotowers_manual.c:6185 |  |
-| `TT_COOP_CLONEMAX` |  | twotowers_manual.c:6231, twotowers_manual.c:6231 | (2.1: with 3 and 4 players 70 -- Westfold with |
-| `TT_COOP_CLONES` |  | twotowers_manual.c:6234, twotowers_manual.c:6234 | int n = coop_enemy_mult() - 1, i, mx = getenv("TT_COOP_CLONEMAX") ? atoi(getenv("TT_COOP_CLONEMAX")) : (coop_mode() == 3 && !tt_vs_on() && tt_coop_nplayers() &gt; 2 ? 70 : 80); /* (2.1: with 3 and 4 players 70 -- Westfold with * 93 copies and more (some 175 enem… |
-| `TT_COOP_CNTY` |  | twotowers_manual.c:13739, twotowers_manual.c:13739 | (the boss bar moved under the swords: the counter under it) |
-| `TT_COOP_COMBOLOG` |  | twotowers_manual.c:8263 | (research) INP_COMBO1-5: whose, from where, the combo block |
-| `TT_COOP_CONTACTLOG` |  | twotowers_manual.c:15576 | (research) a box that made contact: who, the box's words, the |
-| `TT_COOP_COPYARENA` |  | twotowers_manual.c:6211 | (off by default: the Westfold with four players crashed calling into a copy built there -- a playtest) |
-| `TT_COOP_COPYHURTSVILLAGERS` |  | twotowers_manual.c:17060 | { /* an enemy copy's hit on a civilian (team 23): dropped. Copies are there for the heroes; since their weapons took real damage (f3fdd0b) three enemies stood where the level has one, * and villagers it gives time to save were gone first (Plains of Rohan, a p… |
-| `TT_COOP_COPYMB` |  | twotowers_manual.c:6212, twotowers_manual.c:6212 | if (s_oc_on \|\| getenv("TT_COOP_NOCOPYARENA") \|\| !getenv("TT_COOP_COPYARENA")) return s_oc_on; /* (off by default: the Westfold with four players crashed calling into a copy built there -- a playtest) |
-| `TT_COOP_CTLLOG` |  | twotowers_manual.c:14478, twotowers_manual.c:14661 | (2.0.2, research) each player's control: component c+0 (0x8000 player-controlled, 0x10000 locked), state, lock flags |
-| `TT_COOP_CTLMIRROR` |  | twotowers_manual.c:14495 | (2.0.2) an extra player is always player-controlled: a grab took it off player 1's (or his own), the mirror took |
-| `TT_COOP_CTLTEST` |  | twotowers_manual.c:14662, twotowers_manual.c:14662 | (testing) |
-| `TT_COOP_DEADSCAN` |  | twotowers_manual.c:12695 | (research) player 2 down in the full death (50): which input takes him out. Each 2 s one input; out of 50 -&gt; logged, then INP_DIE again and a 7 s wait |
-| `TT_COOP_DEBUGPANEL` |  | twotowers_manual.c:12966, twotowers_manual.c:12971 | the debug panel: only as the sword's fallback or on request |
+| `TT_COOP_CAMJUMP` |  | twotowers_manual.c:6990 | (research) the camera's eye (+0x50) or look-at (+0x40) moving more than 1.5 units in a frame |
+| `TT_COOP_CAMLOG` |  | twotowers_manual.c:1096, twotowers_manual.c:17482 | coop_cam_zoom += (z - coop_cam_zoom) * 0.08f; /* eased, about half a second |
+| `TT_COOP_CAMMAX` |  | twotowers_manual.c:17476, twotowers_manual.c:17476 | { static const float zmax[3] = { 1.0f, 1.3f, 1.5f }; /* the Co-op Options' Camera Zoom: off, normal, wide (normal 1.5 was "a bit intense" in play: 1.3, wide 1.5) |
+| `TT_COOP_CAMMIDALWAYS` |  | twotowers_manual.c:17418, twotowers_manual.c:17464 | one hero down: the camera is on the other, no zoom-out |
+| `TT_COOP_CAMMIDFAR` |  | twotowers_manual.c:17414 | (1.9.9) no leash now: heroes far apart -- past 30 units the camera goes over |
+| `TT_COOP_CAMOBJLOG` |  | twotowers_manual.c:13164 | (research) the shot's camera (SetPerspective's object) against the player camera [0x43B164] |
+| `TT_COOP_CAMPER` |  | twotowers_manual.c:17473, twotowers_manual.c:17473 | (was 14) |
+| `TT_COOP_CAMZOOM` |  | twotowers_manual.c:17478, twotowers_manual.c:17478 |  |
+| `TT_COOP_CHARDUMP` |  | twotowers_manual.c:14228, twotowers_manual.c:14231 | (research) every 3 s: the characters whose name has this in it: where, health, role, target |
+| `TT_COOP_CLONELEVELS` |  | twotowers_manual.c:6186 |  |
+| `TT_COOP_CLONEMAX` |  | twotowers_manual.c:6232, twotowers_manual.c:6232 | (2.1: with 3 and 4 players 70 -- Westfold with |
+| `TT_COOP_CLONES` |  | twotowers_manual.c:6235, twotowers_manual.c:6235 | int n = coop_enemy_mult() - 1, i, mx = getenv("TT_COOP_CLONEMAX") ? atoi(getenv("TT_COOP_CLONEMAX")) : (coop_mode() == 3 && !tt_vs_on() && tt_coop_nplayers() &gt; 2 ? 70 : 80); /* (2.1: with 3 and 4 players 70 -- Westfold with * 93 copies and more (some 175 enem… |
+| `TT_COOP_CNTY` |  | twotowers_manual.c:13740, twotowers_manual.c:13740 | (the boss bar moved under the swords: the counter under it) |
+| `TT_COOP_COMBOLOG` |  | twotowers_manual.c:8264 | (research) INP_COMBO1-5: whose, from where, the combo block |
+| `TT_COOP_CONTACTLOG` |  | twotowers_manual.c:15577 | (research) a box that made contact: who, the box's words, the |
+| `TT_COOP_COPYARENA` |  | twotowers_manual.c:6212 | (off by default: the Westfold with four players crashed calling into a copy built there -- a playtest) |
+| `TT_COOP_COPYHURTSVILLAGERS` |  | twotowers_manual.c:17061 | { /* an enemy copy's hit on a civilian (team 23): dropped. Copies are there for the heroes; since their weapons took real damage (f3fdd0b) three enemies stood where the level has one, * and villagers it gives time to save were gone first (Plains of Rohan, a p… |
+| `TT_COOP_COPYMB` |  | twotowers_manual.c:6213, twotowers_manual.c:6213 | if (s_oc_on \|\| getenv("TT_COOP_NOCOPYARENA") \|\| !getenv("TT_COOP_COPYARENA")) return s_oc_on; /* (off by default: the Westfold with four players crashed calling into a copy built there -- a playtest) |
+| `TT_COOP_CTLLOG` |  | twotowers_manual.c:14479, twotowers_manual.c:14662 | (2.0.2, research) each player's control: component c+0 (0x8000 player-controlled, 0x10000 locked), state, lock flags |
+| `TT_COOP_CTLMIRROR` |  | twotowers_manual.c:14496 | (2.0.2) an extra player is always player-controlled: a grab took it off player 1's (or his own), the mirror took |
+| `TT_COOP_CTLTEST` |  | twotowers_manual.c:14663, twotowers_manual.c:14663 | (testing) |
+| `TT_COOP_DEADSCAN` |  | twotowers_manual.c:12696 | (research) player 2 down in the full death (50): which input takes him out. Each 2 s one input; out of 50 -&gt; logged, then INP_DIE again and a 7 s wait |
+| `TT_COOP_DEBUGPANEL` |  | twotowers_manual.c:12967, twotowers_manual.c:12972 | the debug panel: only as the sword's fallback or on request |
 | `TT_COOP_DIENODOWN` |  | twotowers_manual.c:2918, twotowers_manual.c:2928 | (2.0.2) a grab's kill (0xAB272) on a player with health left: not down, he stayed in the troll's hold (52) and the troll's |
-| `TT_COOP_DIETWICE` |  | twotowers_manual.c:8417 |  |
-| `TT_COOP_DIFF23` |  | twotowers_manual.c:14729, twotowers_manual.c:14729 | (research) players 2 and 3's actors side by side |
+| `TT_COOP_DIETWICE` |  | twotowers_manual.c:8418 |  |
+| `TT_COOP_DIFF23` |  | twotowers_manual.c:14730, twotowers_manual.c:14730 | (research) players 2 and 3's actors side by side |
 | `TT_COOP_DIFFICULTY` |  | options.c:149 | enum { CO_DIFF, CO_ICONS, CO_ZOOM, CO_TELE, CO_BOT, CO_PICK, CO_IMP, CO_PLAYERS, CO_REPLACE, CO_P3BOT, CO_P4BOT, CO_N }; /* (2.1: CO_PLAYERS, 2 to 4: 0 to 2) */ /* (CO_IMP: the solo game's Impossible, 1.9.7) |
-| `TT_COOP_DMGSCALE` |  | twotowers_manual.c:3139, twotowers_manual.c:3139 |  |
-| `TT_COOP_DOWNAGGRO` |  | twotowers_manual.c:7940 | a downed hero is left alone, by everyone: Lurtz and the trolls too (a playtest) |
-| `TT_COOP_DOWNDUMP` |  | twotowers_manual.c:10806 | (research) his words while down, every 60 ms |
-| `TT_COOP_DOWNEV1` |  | twotowers_manual.c:10827, twotowers_manual.c:10827 | (2.0.1: one on one too -- the death, not a knockdown; the next round stands him up, vs_frame) |
-| `TT_COOP_DOWNHOLD` |  | twotowers_manual.c:10817, twotowers_manual.c:10817 | if (st == 44 \|\| st == 45 \|\| st == 46) { /* dying (the death's first states; 44/45 are also the hit reactions) |
-| `TT_COOP_DOWNLOG` |  | twotowers_manual.c:10810, twotowers_manual.c:10822 | (2.0.1) the death's input let through: a mask left from the blow before held it back -- he stood on, a playtest |
-| `TT_COOP_DOWNSCAN` |  | twotowers_manual.c:12683 | (research) player 1 held down: each 3.5 s raise event e, record the states over 2 s, then event 28 (get up from 47), record again |
+| `TT_COOP_DMGSCALE` |  | twotowers_manual.c:3140, twotowers_manual.c:3140 |  |
+| `TT_COOP_DOWNAGGRO` |  | twotowers_manual.c:7941 | a downed hero is left alone, by everyone: Lurtz and the trolls too (a playtest) |
+| `TT_COOP_DOWNDUMP` |  | twotowers_manual.c:10807 | (research) his words while down, every 60 ms |
+| `TT_COOP_DOWNEV1` |  | twotowers_manual.c:10828, twotowers_manual.c:10828 | (2.0.1: one on one too -- the death, not a knockdown; the next round stands him up, vs_frame) |
+| `TT_COOP_DOWNHOLD` |  | twotowers_manual.c:10818, twotowers_manual.c:10818 | if (st == 44 \|\| st == 45 \|\| st == 46) { /* dying (the death's first states; 44/45 are also the hit reactions) |
+| `TT_COOP_DOWNLOG` |  | twotowers_manual.c:10811, twotowers_manual.c:10823 | (2.0.1) the death's input let through: a mask left from the blow before held it back -- he stood on, a playtest |
+| `TT_COOP_DOWNSCAN` |  | twotowers_manual.c:12684 | (research) player 1 held down: each 3.5 s raise event e, record the states over 2 s, then event 28 (get up from 47), record again |
 | `TT_COOP_E3ORB` |  | e3hud.c:583, e3hud.c:592 | { /* (co-op: the orb out, the Perfect rings of the co-op code in its place; drawn again when that changes) |
 | `TT_COOP_ELLOG` |  | options.c:1954 |  |
-| `TT_COOP_ENEMYMULT` |  | twotowers_manual.c:16409, twotowers_manual.c:16413, twotowers_manual.c:16414 (+1) | (1.9.8) not in Fangorn Forest (level 5): its script waits on the orcs it spawned -- the extras taken early from the * spawners' pools and the revived ones put back left its log unbreakable and later orcs unspawned (a playtest). * TT_COOP_MULTFANGORN: multipli… |
-| `TT_COOP_EVLOG` |  | twotowers_manual.c:17636 | (research) every event posted: its type, sender (and its name, if an object's) and argument |
+| `TT_COOP_ENEMYMULT` |  | twotowers_manual.c:16410, twotowers_manual.c:16414, twotowers_manual.c:16415 (+1) | (1.9.8) not in Fangorn Forest (level 5): its script waits on the orcs it spawned -- the extras taken early from the * spawners' pools and the revived ones put back left its log unbreakable and later orcs unspawned (a playtest). * TT_COOP_MULTFANGORN: multipli… |
+| `TT_COOP_EVLOG` |  | twotowers_manual.c:17652 | (research) every event posted: its type, sender (and its name, if an object's) and argument |
 | `TT_COOP_EVLOG9E` |  | twotowers_manual.c:2273 | (research) events by object: 0-2 slot k's file machine, 3 player 1's machine, 4-6 a player 2-4 actor |
-| `TT_COOP_EXPADDLOG` |  | twotowers_manual.c:16168, twotowers_manual.c:16170 |  |
-| `TT_COOP_FIREKEEP` |  | twotowers_manual.c:18467 |  |
-| `TT_COOP_FMDELAY` |  | twotowers_manual.c:16009, twotowers_manual.c:16009 | no companion of his hero within 3 s of the level's start |
-| `TT_COOP_FMKEYS` |  | twotowers_manual.c:15911, twotowers_manual.c:15912 |  |
+| `TT_COOP_EXPADDLOG` |  | twotowers_manual.c:16169, twotowers_manual.c:16171 |  |
+| `TT_COOP_FIREKEEP` |  | twotowers_manual.c:18483 |  |
+| `TT_COOP_FMDELAY` |  | twotowers_manual.c:16010, twotowers_manual.c:16010 | no companion of his hero within 3 s of the level's start |
+| `TT_COOP_FMKEYS` |  | twotowers_manual.c:15912, twotowers_manual.c:15913 |  |
 | `TT_COOP_FMNOSLOT` |  | twotowers_manual.c:2283 | (2.0.1) and his slot in place: player 3's machine's events ran on player 2's (a playtest) |
-| `TT_COOP_FMSTRICT` |  | twotowers_manual.c:15905 | (2.0.1) his variant's hero under another number (21ORTH1.bfg's Gimli, beside player 1's 'aragornHero7424794'): its one |
-| `TT_COOP_GAMEOVERWAIT` |  | twotowers_manual.c:12666, twotowers_manual.c:12666 | the death cam didn't end it: EndMission(5) (0xF1230) |
-| `TT_COOP_GAUGEPROBE` |  | twotowers_manual.c:13795, twotowers_manual.c:13871, twotowers_manual.c:14027 | MEM32(COOP_EL + 6 * 0xDC + 0xC) = (uint32_t)(0x195 - h); MEM32(COOP_EL + 6 * 0xDC + 0x14) = (uint32_t)h; /* the fill |
-| `TT_COOP_GOALSCAN` |  | twotowers_manual.c:7156, twotowers_manual.c:7158 | (testing) "x,y": where in player 1 (and one pointer deep) a pair of floats within 1 unit of x, y sits |
-| `TT_COOP_HEADLOG` |  | twotowers_manual.c:16056 | if (getenv("TT_COOP_WPNCMDLOG") && coop_p2_t0 && (!strcmp(name, "Activate") \|\| !strcmp(name, "Deactivate") \|\| !strcmp(name, "SetRenderable") \|\| !strcmp(name, "AttachToBone") \|\| !strcmp(name, "SetRenderOffset"))) mlog = 2; /* (research) the weapon commands in… |
-| `TT_COOP_HEROMSG` |  | twotowers_manual.c:15168 | (research) messages to the heroes: type, source, poster |
-| `TT_COOP_HIT4ALL` |  | twotowers_manual.c:17047 |  |
-| `TT_COOP_HITLISTENERS` |  | twotowers_manual.c:7342 | off by default: the list holds the hero's weapons |
-| `TT_COOP_HITLOG` |  | twotowers_manual.c:17141, twotowers_manual.c:17141 | 1: player 2's hits, 2: all |
-| `TT_COOP_HITSRCLOG` |  | twotowers_manual.c:17121, twotowers_manual.c:17166 | (research) each hit on an enemy: its source, the source's owner, whose |
-| `TT_COOP_HPBOTH` |  | twotowers_manual.c:19198 | (merge with coop-199) co-op: coop_diff_health applies it with the difficulty's |
-| `TT_COOP_HPSCALE` |  | twotowers_manual.c:3146, twotowers_manual.c:3146 |  |
-| `TT_COOP_HUDLISTDUMP` |  | twotowers_manual.c:13053 |  |
-| `TT_COOP_HUDLISTS` |  | twotowers_manual.c:14759 | (research) the HUD's lists |
-| `TT_COOP_HUDNOMOVE` |  | twotowers_manual.c:13109 | (2026-10-26: below player 2's bar |
-| `TT_COOP_HUDSHOT` |  | twotowers_manual.c:12966, twotowers_manual.c:12966, twotowers_manual.c:12973 | { /* bot test: frame dumps |
-| `TT_COOP_HUDSHOTDIR` |  | twotowers_manual.c:14164 | { /* (research) TT_COOP_HUDSHOTDIR=dir: a frame the third time each element shows (dir/hudel&lt;k&gt;.bmp) |
-| `TT_COOP_HUDSHOTEL` |  | twotowers_manual.c:14165, twotowers_manual.c:14165 | { /* (research) TT_COOP_HUDSHOTDIR=dir: a frame the third time each element shows (dir/hudel&lt;k&gt;.bmp) |
-| `TT_COOP_HUDVISLOG` |  | twotowers_manual.c:14161 | (research) HUD list 1 (0x4A3D80, 0xDC each): each element's shown flag +0x24 as it changes |
+| `TT_COOP_FMSTRICT` |  | twotowers_manual.c:15906 | (2.0.1) his variant's hero under another number (21ORTH1.bfg's Gimli, beside player 1's 'aragornHero7424794'): its one |
+| `TT_COOP_GAMEOVERWAIT` |  | twotowers_manual.c:12667, twotowers_manual.c:12667 | the death cam didn't end it: EndMission(5) (0xF1230) |
+| `TT_COOP_GAUGEPROBE` |  | twotowers_manual.c:13796, twotowers_manual.c:13872, twotowers_manual.c:14028 | MEM32(COOP_EL + 6 * 0xDC + 0xC) = (uint32_t)(0x195 - h); MEM32(COOP_EL + 6 * 0xDC + 0x14) = (uint32_t)h; /* the fill |
+| `TT_COOP_GOALSCAN` |  | twotowers_manual.c:7157, twotowers_manual.c:7159 | (testing) "x,y": where in player 1 (and one pointer deep) a pair of floats within 1 unit of x, y sits |
+| `TT_COOP_HEADLOG` |  | twotowers_manual.c:16057 | if (getenv("TT_COOP_WPNCMDLOG") && coop_p2_t0 && (!strcmp(name, "Activate") \|\| !strcmp(name, "Deactivate") \|\| !strcmp(name, "SetRenderable") \|\| !strcmp(name, "AttachToBone") \|\| !strcmp(name, "SetRenderOffset"))) mlog = 2; /* (research) the weapon commands in… |
+| `TT_COOP_HEROMSG` |  | twotowers_manual.c:15169 | (research) messages to the heroes: type, source, poster |
+| `TT_COOP_HIT4ALL` |  | twotowers_manual.c:17048 |  |
+| `TT_COOP_HITLISTENERS` |  | twotowers_manual.c:7343 | off by default: the list holds the hero's weapons |
+| `TT_COOP_HITLOG` |  | twotowers_manual.c:17142, twotowers_manual.c:17142 | 1: player 2's hits, 2: all |
+| `TT_COOP_HITSRCLOG` |  | twotowers_manual.c:17122, twotowers_manual.c:17167 | (research) each hit on an enemy: its source, the source's owner, whose |
+| `TT_COOP_HPBOTH` |  | twotowers_manual.c:19214 | (merge with coop-199) co-op: coop_diff_health applies it with the difficulty's |
+| `TT_COOP_HPSCALE` |  | twotowers_manual.c:3147, twotowers_manual.c:3147 |  |
+| `TT_COOP_HUDLISTDUMP` |  | twotowers_manual.c:13054 |  |
+| `TT_COOP_HUDLISTS` |  | twotowers_manual.c:14760 | (research) the HUD's lists |
+| `TT_COOP_HUDNOMOVE` |  | twotowers_manual.c:13110 | (2026-10-26: below player 2's bar |
+| `TT_COOP_HUDSHOT` |  | twotowers_manual.c:12967, twotowers_manual.c:12967, twotowers_manual.c:12974 | { /* bot test: frame dumps |
+| `TT_COOP_HUDSHOTDIR` |  | twotowers_manual.c:14165 | { /* (research) TT_COOP_HUDSHOTDIR=dir: a frame the third time each element shows (dir/hudel&lt;k&gt;.bmp) |
+| `TT_COOP_HUDSHOTEL` |  | twotowers_manual.c:14166, twotowers_manual.c:14166 | { /* (research) TT_COOP_HUDSHOTDIR=dir: a frame the third time each element shows (dir/hudel&lt;k&gt;.bmp) |
+| `TT_COOP_HUDVISLOG` |  | twotowers_manual.c:14162 | (research) HUD list 1 (0x4A3D80, 0xDC each): each element's shown flag +0x24 as it changes |
 | `TT_COOP_ICONS` |  | options.c:149 | enum { CO_DIFF, CO_ICONS, CO_ZOOM, CO_TELE, CO_BOT, CO_PICK, CO_IMP, CO_PLAYERS, CO_REPLACE, CO_P3BOT, CO_P4BOT, CO_N }; /* (2.1: CO_PLAYERS, 2 to 4: 0 to 2) */ /* (CO_IMP: the solo game's Impossible, 1.9.7) |
-| `TT_COOP_INPLOG` |  | twotowers_manual.c:8284 | (37 INP_ARROWS: every frame) |
-| `TT_COOP_INSTPLACE` |  | twotowers_manual.c:7302 | (research: the model instance's copies) |
-| `TT_COOP_KEEP49C` |  | twotowers_manual.c:6048 | and player 1's other +0x49C bits (the twin has 0x8000 set, player 1 0x4000) |
-| `TT_COOP_KEEPALLIES` |  | twotowers_manual.c:20106 |  |
-| `TT_COOP_KEEPDROPS` |  | twotowers_manual.c:18427 |  |
-| `TT_COOP_KEEPNOCTL` |  | twotowers_manual.c:14663 | if (getenv("TT_COOP_CTLTEST") && coop_p2_t0 && now - coop_p2_t0 &gt; (uint32_t)atoi(getenv("TT_COOP_CTLTEST"))) { static int done; if (!done) { uint32_t a = 0xBF800000u; done = 1; MEM8(0x43B1C0u) = 1; tt_gcall(0x000CC3A0u, 0, 1, &a); tt_dbg("[COOPCTL] test: the… |
-| `TT_COOP_KEEPPOTIONS` |  | twotowers_manual.c:9407, twotowers_manual.c:18416 |  |
-| `TT_COOP_KEEPREC48` |  | twotowers_manual.c:17913 | the record's +0x44..+0x4C go with the model: Aragorn's bow 0 044F7822 C51F591F, Legolas' |
-| `TT_COOP_KILLBYLAST` |  | twotowers_manual.c:7604 | (whose damage brought it to 0; not known: its last attacker) |
-| `TT_COOP_KILLLOG` |  | twotowers_manual.c:7617, twotowers_manual.c:7644 |  |
-| `TT_COOP_KILLSHOT` |  | twotowers_manual.c:13875 | { /* bot test: TT_COOP_KILLSHOT=file dumps the frame 0.5 s into player 2's first popup |
-| `TT_COOP_KNIFEWATCH` |  | twotowers_manual.c:15665 | (research) player 1's weapons' attachment pose (+0x48): where it changes, in whose context |
-| `TT_COOP_LADDERDELAY` |  | twotowers_manual.c:16381, twotowers_manual.c:16381 |  |
-| `TT_COOP_LAUNCHLOG` |  | twotowers_manual.c:17531, twotowers_manual.c:17552 |  |
-| `TT_COOP_LEASH` |  | twotowers_manual.c:7317, twotowers_manual.c:15059 | (1.9.9: 28, was 20 -- a little more room for player 2, a playtest) |
-| `TT_COOP_LEASHDOWN` |  | twotowers_manual.c:15059 | (1.9.9: no leash unless TT_COOP_LEASH sets one -- player 2 roams as he does while player 1 is down, a playtest; P2 Teleport still brings him back past 1.5 x 28 units) |
-| `TT_COOP_LOCKALLIES` |  | twotowers_manual.c:13251 | (not in Versus) |
+| `TT_COOP_INPLOG` |  | twotowers_manual.c:8285 | (37 INP_ARROWS: every frame) |
+| `TT_COOP_INSTPLACE` |  | twotowers_manual.c:7303 | (research: the model instance's copies) |
+| `TT_COOP_KEEP49C` |  | twotowers_manual.c:6049 | and player 1's other +0x49C bits (the twin has 0x8000 set, player 1 0x4000) |
+| `TT_COOP_KEEPALLIES` |  | twotowers_manual.c:20122 |  |
+| `TT_COOP_KEEPDROPS` |  | twotowers_manual.c:18443 |  |
+| `TT_COOP_KEEPNOCTL` |  | twotowers_manual.c:14664 | if (getenv("TT_COOP_CTLTEST") && coop_p2_t0 && now - coop_p2_t0 &gt; (uint32_t)atoi(getenv("TT_COOP_CTLTEST"))) { static int done; if (!done) { uint32_t a = 0xBF800000u; done = 1; MEM8(0x43B1C0u) = 1; tt_gcall(0x000CC3A0u, 0, 1, &a); tt_dbg("[COOPCTL] test: the… |
+| `TT_COOP_KEEPPOTIONS` |  | twotowers_manual.c:9408, twotowers_manual.c:18432 |  |
+| `TT_COOP_KEEPREC48` |  | twotowers_manual.c:17929 | the record's +0x44..+0x4C go with the model: Aragorn's bow 0 044F7822 C51F591F, Legolas' |
+| `TT_COOP_KILLBYLAST` |  | twotowers_manual.c:7605 | (whose damage brought it to 0; not known: its last attacker) |
+| `TT_COOP_KILLLOG` |  | twotowers_manual.c:7618, twotowers_manual.c:7645 |  |
+| `TT_COOP_KILLSHOT` |  | twotowers_manual.c:13876 | { /* bot test: TT_COOP_KILLSHOT=file dumps the frame 0.5 s into player 2's first popup |
+| `TT_COOP_KNIFEWATCH` |  | twotowers_manual.c:15666 | (research) player 1's weapons' attachment pose (+0x48): where it changes, in whose context |
+| `TT_COOP_LADDERDELAY` |  | twotowers_manual.c:16382, twotowers_manual.c:16382 |  |
+| `TT_COOP_LAUNCHLOG` |  | twotowers_manual.c:17547, twotowers_manual.c:17568 |  |
+| `TT_COOP_LEASH` |  | twotowers_manual.c:7318, twotowers_manual.c:15060 | (1.9.9: 28, was 20 -- a little more room for player 2, a playtest) |
+| `TT_COOP_LEASHDOWN` |  | twotowers_manual.c:15060 | (1.9.9: no leash unless TT_COOP_LEASH sets one -- player 2 roams as he does while player 1 is down, a playtest; P2 Teleport still brings him back past 1.5 x 28 units) |
+| `TT_COOP_LOCKALLIES` |  | twotowers_manual.c:13252 | (not in Versus) |
 | `TT_COOP_LOCKH4OLD` |  | menus.c:119 | (2.0.1) hero 4's row only while it is Isildur's: an extra hero's records |
-| `TT_COOP_LOCKLOG` |  | options.c:2235, twotowers_manual.c:14235 | (research) both heroes' locks every 500 ms: object, vtable, name, where |
-| `TT_COOP_LURTZOWN` |  | twotowers_manual.c:7804 |  |
-| `TT_COOP_MACHEVENT` |  | twotowers_manual.c:16001 | (queued: never taken in play, observed) |
-| `TT_COOP_MACHLOG` |  | twotowers_manual.c:15975, twotowers_manual.c:16013, twotowers_manual.c:16054 |  |
-| `TT_COOP_MAPJUMP` |  | menus.c:2188, menus.c:2191 | (test) TT_COOP_MAPJUMP=n: the map's place n chosen 2 s after the map shows |
+| `TT_COOP_LOCKLOG` |  | options.c:2235, twotowers_manual.c:14236 | (research) both heroes' locks every 500 ms: object, vtable, name, where |
+| `TT_COOP_LURTZOWN` |  | twotowers_manual.c:7805 |  |
+| `TT_COOP_MACHEVENT` |  | twotowers_manual.c:16002 | (queued: never taken in play, observed) |
+| `TT_COOP_MACHLOG` |  | twotowers_manual.c:15976, twotowers_manual.c:16014, twotowers_manual.c:16055 |  |
+| `TT_COOP_MAPJUMP` |  | menus.c:2195, menus.c:2198 | (test) TT_COOP_MAPJUMP=n: the map's place n chosen 2 s after the map shows |
 | `TT_COOP_MAPLOG` |  | menus.c:1140 |  |
-| `TT_COOP_METERLOG` |  | twotowers_manual.c:19632 |  |
-| `TT_COOP_MOVELOG` |  | twotowers_manual.c:3235 | (TT_COOP_BOWLOG: every kind of ask, below, and MOVELOG's) |
-| `TT_COOP_MULTALL` |  | twotowers_manual.c:16310 |  |
-| `TT_COOP_MULTDELAY` |  | twotowers_manual.c:16583, twotowers_manual.c:16583 | (4 s: revived during his death sequence, whose end set +0x3B8 again, and the spawner took him back: observed) |
-| `TT_COOP_MULTFANGORN` |  | twotowers_manual.c:16409 | (1.9.8) not in Fangorn Forest (level 5): its script waits on the orcs it spawned -- the extras taken early from the * spawners' pools and the revived ones put back left its log unbreakable and later orcs unspawned (a playtest). * TT_COOP_MULTFANGORN: multipli… |
-| `TT_COOP_MULTNOSPAWN` |  | twotowers_manual.c:16377, twotowers_manual.c:16571 |  |
-| `TT_COOP_MULTORCS` |  | twotowers_manual.c:16313 |  |
-| `TT_COOP_MULTORTHANC` |  | twotowers_manual.c:16413 | (2.0.1) nor in the Tower of Orthanc (levels 12, 13): each floor's script waits on the orcs its spawners sent out, and the extras * and the revived ones left a floor that never ended -- floor 6 with four players, every enemy cleared and the next never came * (… |
-| `TT_COOP_NEARLOG` |  | twotowers_manual.c:14196, twotowers_manual.c:14241 | (research) the characters within 40 units of player 1, every 2 s |
-| `TT_COOP_NO5A450` |  | twotowers_manual.c:16676 | for (k_ = 0; k_ &lt; n_; k_++) { if (n_ &gt; 1) coop_slot_set(k_); /* (2.1) each extra player's |
-| `TT_COOP_NOACTIVEMIRROR` |  | twotowers_manual.c:6996 |  |
-| `TT_COOP_NOAIMDOT` |  | twotowers_manual.c:13219 | int np = coop_mode() == 3 && !tt_vs_on() ? coop_nx() + 1 : 2; /* (2.1) players 3 and 4 too: their dots green and violet, as their head markers |
+| `TT_COOP_METERLOG` |  | twotowers_manual.c:19648 |  |
+| `TT_COOP_MOVELOG` |  | twotowers_manual.c:3236 | (TT_COOP_BOWLOG: every kind of ask, below, and MOVELOG's) |
+| `TT_COOP_MULTALL` |  | twotowers_manual.c:16311 |  |
+| `TT_COOP_MULTDELAY` |  | twotowers_manual.c:16584, twotowers_manual.c:16584 | (4 s: revived during his death sequence, whose end set +0x3B8 again, and the spawner took him back: observed) |
+| `TT_COOP_MULTFANGORN` |  | twotowers_manual.c:16410 | (1.9.8) not in Fangorn Forest (level 5): its script waits on the orcs it spawned -- the extras taken early from the * spawners' pools and the revived ones put back left its log unbreakable and later orcs unspawned (a playtest). * TT_COOP_MULTFANGORN: multipli… |
+| `TT_COOP_MULTNOSPAWN` |  | twotowers_manual.c:16378, twotowers_manual.c:16572 |  |
+| `TT_COOP_MULTORCS` |  | twotowers_manual.c:16314 |  |
+| `TT_COOP_MULTORTHANC` |  | twotowers_manual.c:16414 | (2.0.1) nor in the Tower of Orthanc (levels 12, 13): each floor's script waits on the orcs its spawners sent out, and the extras * and the revived ones left a floor that never ended -- floor 6 with four players, every enemy cleared and the next never came * (… |
+| `TT_COOP_NEARLOG` |  | twotowers_manual.c:14197, twotowers_manual.c:14242 | (research) the characters within 40 units of player 1, every 2 s |
+| `TT_COOP_NO5A450` |  | twotowers_manual.c:16677 | for (k_ = 0; k_ &lt; n_; k_++) { if (n_ &gt; 1) coop_slot_set(k_); /* (2.1) each extra player's |
+| `TT_COOP_NOACTIVEMIRROR` |  | twotowers_manual.c:6997 |  |
+| `TT_COOP_NOAIMDOT` |  | twotowers_manual.c:13220 | int np = coop_mode() == 3 && !tt_vs_on() ? coop_nx() + 1 : 2; /* (2.1) players 3 and 4 too: their dots green and violet, as their head markers |
 | `TT_COOP_NOAMMOICON` |  | heroes.c:3233 |  |
-| `TT_COOP_NOBOSSAGGRO` |  | twotowers_manual.c:7947, twotowers_manual.c:8047 | the cave trolls, the Watcher's tentacles and Lurtz: by threat with a lower bar, their last target kept when it fades (the game's own * pick is always player 1), and now and then the other hero for 5 s (a third of the times, each 8-16 s) (a playtest: they "onl… |
-| `TT_COOP_NOBOSSBARMOVE` |  | twotowers_manual.c:13112, twotowers_manual.c:13960 | static int coop_hud_move_on(void) { static int v = -1; if (v &lt; 0) v = getenv("TT_COOP_HUDNOMOVE") == NULL; return v; } /* (2026-10-26: below player 2's bar * again, at fixed offsets -- a playtest screenshot: the enemy counter and Frodo's ring on his bar; the… |
-| `TT_COOP_NOBOSSHP` |  | twotowers_manual.c:6963 |  |
-| `TT_COOP_NOBOXSLOT` |  | twotowers_manual.c:15458, twotowers_manual.c:15525 | (2.0.1) player 3's or 4's box: his slot in place (his weapons, his twin) |
-| `TT_COOP_NOBRAINSWAP` |  | twotowers_manual.c:15331 |  |
-| `TT_COOP_NOCAMZOOM` |  | twotowers_manual.c:17443 |  |
-| `TT_COOP_NOCASTBACK` |  | heroes.c:6769, heroes.c:6770 |  |
-| `TT_COOP_NOCATCHUP` |  | twotowers_manual.c:7249 | (the Co-op menu's P2 Teleport) |
-| `TT_COOP_NOCHEATS` |  | twotowers_manual.c:15095 | { /* (2.0.3) co-op: the pause's cheat entry (both triggers held, four buttons) as in single player -- the co-op pause never * reached the game's own (0x0007B950, which checks the cheats first). TT_COOP_NOCHEATS: as before |
-| `TT_COOP_NOCLONEFOLLOW` |  | twotowers_manual.c:16516 |  |
-| `TT_COOP_NOCLONES` |  | twotowers_manual.c:6186 |  |
-| `TT_COOP_NOCOMBOSWAP` |  | twotowers_manual.c:5925 | int tt_coop_percam(void) { static int v = -1; extern int tt_net_on(void); if (v &lt; 0) v = getenv("TT_COOP_PERCAM") != NULL; return v \|\| (tt_net_on() && !tt_vs_on()); } /* (2.1) each player his own camera (online play) |
-| `TT_COOP_NOCOPYARENA` |  | twotowers_manual.c:6211 | (off by default: the Westfold with four players crashed calling into a copy built there -- a playtest) |
-| `TT_COOP_NOCOPYBREAK` |  | twotowers_manual.c:7901 | { /* a copy's weapon breaks as its original does: a shield breaks with +0x5EC bit 1 (0x92000), and its OnDie runs by name, which a copy's has no entry for: copies' shields never broke (a * playtest). The bit is taken; at 0 health the original's OnDie runs wit… |
-| `TT_COOP_NOCOPYDETACH` |  | twotowers_manual.c:7890 | a copy has its original's weapons on its model's list too (the instance +0x3D0: objects +0x74, 8 bytes each, count +0x174), besides its own: one weapon on several |
-| `TT_COOP_NOCOPYWPN` |  | twotowers_manual.c:7913 | { /* a copy's weapon (coop_oc_weapon) has no id: @SetWeaponID's numbers never reached it (+0x2F4 -1, +0x374 its damage 1), so copies swung for 1 where their * originals swing for 35 (a playtest: attacks that did nothing to either hero). Each second it takes i… |
-| `TT_COOP_NOCOPYWPN2` |  | twotowers_manual.c:16038 | if (wo && fn == 0x000A0DB0u && MEM32(0x6B1CE4u) &gt;= 0x100000u && getenv("TT_COOP_ARENAWPN")) coop_oc_arena_on(); /* (2.1: not by default -- a weapon's copy out of the level's memory * crashed Amon Hen with four players when the level's script came to it, its o… |
-| `TT_COOP_NODEATH` |  | twotowers_manual.c:8418, twotowers_manual.c:12658 |  |
-| `TT_COOP_NODEATHCAMON` |  | twotowers_manual.c:8401 | { /* (the death cam allowed: Amon Hen's script turns it off (@AllowDeathCam, camera +0x18B) and the camera's player-died * then ends the mission at once -- the game over menu straight away, no slow motion, no Eye; a playtest. * TT_COOP_NODEATHCAMON: as the le… |
-| `TT_COOP_NODOWNPOSE` |  | twotowers_manual.c:10811 |  |
-| `TT_COOP_NODRAWMIRROR` |  | twotowers_manual.c:7010 | { /* (1.9.8) and drawn (+0x110 bit 0x20000) whenever player 1 is, outside a cutscene: the cutscene hiding put back the bit * it found, and at the Westfold's and Fangorn Forest's intros (player 2 set up during them) that was "not drawn" -- * his marker over an… |
-| `TT_COOP_NOEDGEFIX` |  | twotowers_manual.c:7051 | int held = 0, push = MEMF(COOP_PADREC(coop_slot_port()) + 0x14u) * MEMF(COOP_PADREC(coop_slot_port()) + 0x14u) + MEMF(COOP_PADREC(coop_slot_port()) + 0x18u) * MEMF(COOP_PADREC(coop_slot_port()) + 0x18u) &gt; 0.09f; /* (past 0.3: in a playtest the bot's stick was… |
-| `TT_COOP_NOENEMYBOXSWAP` |  | twotowers_manual.c:16980 |  |
-| `TT_COOP_NOENEMYSWAP` |  | twotowers_manual.c:15370 |  |
-| `TT_COOP_NOEVREDIRECT` |  | twotowers_manual.c:15285, twotowers_manual.c:15331 |  |
-| `TT_COOP_NOEXTRAWPN` |  | twotowers_manual.c:17882 | (player 1's set: nothing of his own's added) |
-| `TT_COOP_NOFALLPLACE` |  | twotowers_manual.c:7296 | { /* (and a long fall's own copies, +0x628 and his body's +0xE8 ([+0x494]): the next frame took his place back from them, * 600 units under Weathertop after a cutscene, a playtest; found with TT_COOP_PLACEPROBE. TT_COOP_NOFALLPLACE: as before) |
-| `TT_COOP_NOFILEMACHINE` |  | twotowers_manual.c:15943 | static uint32_t m_[COOP_MAXX], rec_[COOP_MAXX], arena_[COOP_MAXX], lw_[COOP_MAXX]; const int ss_ = coop_slot_cur &gt;= 0 && coop_slot_cur &lt; COOP_MAXX ? coop_slot_cur : 0; /* (2.0.1) each extra player's own: one for all, player 3's * machine was built over player… |
-| `TT_COOP_NOFIX` |  | twotowers_manual.c:14523 |  |
-| `TT_COOP_NOGETUP` |  | twotowers_manual.c:8367, twotowers_manual.c:8374 | (1.9.8: and 52 / 54, the other |
-| `TT_COOP_NOGLOWWATCH` |  | twotowers_manual.c:7681 | (1.9.9 merge) a playtest: player 2's own |
-| `TT_COOP_NOHEADREDIR` |  | twotowers_manual.c:16094 | player 2's own heading commands: his swings' @LockHeading / @UnlockHeading / @LockHeadingToTarget, run in his step, name * "the player" and found player 1 (the lookup answers him only inside his brain's messages), so his heading stayed locked * through a swin… |
-| `TT_COOP_NOHITFLAGS` |  | twotowers_manual.c:8362, twotowers_manual.c:10801 | the death sequence leaves +0x49C bit 0x40 set and +0x110 bit 0x20 clear: no hit reached him after a respawn (observed). Put them back. |
-| `TT_COOP_NOHITSWAP` |  | twotowers_manual.c:17056 |  |
-| `TT_COOP_NOHPGUARD` |  | twotowers_manual.c:3342, twotowers_manual.c:8436, twotowers_manual.c:12745 (+1) | extern int coop_hero_down(int); extern uint32_t coop_p1_actor(void); /* player 1 too, while player 2 is up (with both down his death is the game's own: game over) |
-| `TT_COOP_NOHUD` |  | twotowers_manual.c:12966, twotowers_manual.c:12971, twotowers_manual.c:20027 | the debug panel: only as the sword's fallback or on request |
-| `TT_COOP_NOHUDEXCL` |  | twotowers_manual.c:13748 | (Versus' banner: still its box) |
-| `TT_COOP_NOJUMPFOLLOW` |  | twotowers_manual.c:7138 |  |
-| `TT_COOP_NOLADDERMULT` |  | twotowers_manual.c:16334 |  |
-| `TT_COOP_NOLATEACTIVATE` |  | twotowers_manual.c:16122 | for (k_ = 0; k_ &lt; n_; k_++) { if (n_ &gt; 1) coop_slot_set(k_); coop_attach_child_seen = sv_seen_; /* (2.1) for each extra player's twin |
-| `TT_COOP_NOLEASH` |  | twotowers_manual.c:15059 | (1.9.9: no leash unless TT_COOP_LEASH sets one -- player 2 roams as he does while player 1 is down, a playtest; P2 Teleport still brings him back past 1.5 x 28 units) |
+| `TT_COOP_NOBOSSAGGRO` |  | twotowers_manual.c:7948, twotowers_manual.c:8048 | the cave trolls, the Watcher's tentacles and Lurtz: by threat with a lower bar, their last target kept when it fades (the game's own * pick is always player 1), and now and then the other hero for 5 s (a third of the times, each 8-16 s) (a playtest: they "onl… |
+| `TT_COOP_NOBOSSBARMOVE` |  | twotowers_manual.c:13113, twotowers_manual.c:13961 | static int coop_hud_move_on(void) { static int v = -1; if (v &lt; 0) v = getenv("TT_COOP_HUDNOMOVE") == NULL; return v; } /* (2026-10-26: below player 2's bar * again, at fixed offsets -- a playtest screenshot: the enemy counter and Frodo's ring on his bar; the… |
+| `TT_COOP_NOBOSSHP` |  | twotowers_manual.c:6964 |  |
+| `TT_COOP_NOBOXSLOT` |  | twotowers_manual.c:15459, twotowers_manual.c:15526 | (2.0.1) player 3's or 4's box: his slot in place (his weapons, his twin) |
+| `TT_COOP_NOBRAINSWAP` |  | twotowers_manual.c:15332 |  |
+| `TT_COOP_NOCAMZOOM` |  | twotowers_manual.c:17459 |  |
+| `TT_COOP_NOCASTBACK` |  | heroes.c:6830, heroes.c:6831 |  |
+| `TT_COOP_NOCATCHUP` |  | twotowers_manual.c:7250 | (the Co-op menu's P2 Teleport) |
+| `TT_COOP_NOCHEATS` |  | twotowers_manual.c:15096 | { /* (2.0.3) co-op: the pause's cheat entry (both triggers held, four buttons) as in single player -- the co-op pause never * reached the game's own (0x0007B950, which checks the cheats first). TT_COOP_NOCHEATS: as before |
+| `TT_COOP_NOCLONEFOLLOW` |  | twotowers_manual.c:16517 |  |
+| `TT_COOP_NOCLONES` |  | twotowers_manual.c:6187 |  |
+| `TT_COOP_NOCOMBOSWAP` |  | twotowers_manual.c:5926 | int tt_coop_percam(void) { static int v = -1; extern int tt_net_on(void); if (v &lt; 0) v = getenv("TT_COOP_PERCAM") != NULL; return v \|\| (tt_net_on() && !tt_vs_on()); } /* (2.1) each player his own camera (online play) |
+| `TT_COOP_NOCOPYARENA` |  | twotowers_manual.c:6212 | (off by default: the Westfold with four players crashed calling into a copy built there -- a playtest) |
+| `TT_COOP_NOCOPYBREAK` |  | twotowers_manual.c:7902 | { /* a copy's weapon breaks as its original does: a shield breaks with +0x5EC bit 1 (0x92000), and its OnDie runs by name, which a copy's has no entry for: copies' shields never broke (a * playtest). The bit is taken; at 0 health the original's OnDie runs wit… |
+| `TT_COOP_NOCOPYDETACH` |  | twotowers_manual.c:7891 | a copy has its original's weapons on its model's list too (the instance +0x3D0: objects +0x74, 8 bytes each, count +0x174), besides its own: one weapon on several |
+| `TT_COOP_NOCOPYWPN` |  | twotowers_manual.c:7914 | { /* a copy's weapon (coop_oc_weapon) has no id: @SetWeaponID's numbers never reached it (+0x2F4 -1, +0x374 its damage 1), so copies swung for 1 where their * originals swing for 35 (a playtest: attacks that did nothing to either hero). Each second it takes i… |
+| `TT_COOP_NOCOPYWPN2` |  | twotowers_manual.c:16039 | if (wo && fn == 0x000A0DB0u && MEM32(0x6B1CE4u) &gt;= 0x100000u && getenv("TT_COOP_ARENAWPN")) coop_oc_arena_on(); /* (2.1: not by default -- a weapon's copy out of the level's memory * crashed Amon Hen with four players when the level's script came to it, its o… |
+| `TT_COOP_NODEATH` |  | twotowers_manual.c:8419, twotowers_manual.c:12659 |  |
+| `TT_COOP_NODEATHCAMON` |  | twotowers_manual.c:8402 | { /* (the death cam allowed: Amon Hen's script turns it off (@AllowDeathCam, camera +0x18B) and the camera's player-died * then ends the mission at once -- the game over menu straight away, no slow motion, no Eye; a playtest. * TT_COOP_NODEATHCAMON: as the le… |
+| `TT_COOP_NODOWNPOSE` |  | twotowers_manual.c:10812 |  |
+| `TT_COOP_NODRAWMIRROR` |  | twotowers_manual.c:7011 | { /* (1.9.8) and drawn (+0x110 bit 0x20000) whenever player 1 is, outside a cutscene: the cutscene hiding put back the bit * it found, and at the Westfold's and Fangorn Forest's intros (player 2 set up during them) that was "not drawn" -- * his marker over an… |
+| `TT_COOP_NOEDGEFIX` |  | twotowers_manual.c:7052 | int held = 0, push = MEMF(COOP_PADREC(coop_slot_port()) + 0x14u) * MEMF(COOP_PADREC(coop_slot_port()) + 0x14u) + MEMF(COOP_PADREC(coop_slot_port()) + 0x18u) * MEMF(COOP_PADREC(coop_slot_port()) + 0x18u) &gt; 0.09f; /* (past 0.3: in a playtest the bot's stick was… |
+| `TT_COOP_NOENEMYBOXSWAP` |  | twotowers_manual.c:16981 |  |
+| `TT_COOP_NOENEMYSWAP` |  | twotowers_manual.c:15371 |  |
+| `TT_COOP_NOEVREDIRECT` |  | twotowers_manual.c:15286, twotowers_manual.c:15332 |  |
+| `TT_COOP_NOEXTRAWPN` |  | twotowers_manual.c:17898 | (player 1's set: nothing of his own's added) |
+| `TT_COOP_NOFALLPLACE` |  | twotowers_manual.c:7297 | { /* (and a long fall's own copies, +0x628 and his body's +0xE8 ([+0x494]): the next frame took his place back from them, * 600 units under Weathertop after a cutscene, a playtest; found with TT_COOP_PLACEPROBE. TT_COOP_NOFALLPLACE: as before) |
+| `TT_COOP_NOFILEMACHINE` |  | twotowers_manual.c:15944 | static uint32_t m_[COOP_MAXX], rec_[COOP_MAXX], arena_[COOP_MAXX], lw_[COOP_MAXX]; const int ss_ = coop_slot_cur &gt;= 0 && coop_slot_cur &lt; COOP_MAXX ? coop_slot_cur : 0; /* (2.0.1) each extra player's own: one for all, player 3's * machine was built over player… |
+| `TT_COOP_NOFIX` |  | twotowers_manual.c:14524 |  |
+| `TT_COOP_NOGETUP` |  | twotowers_manual.c:8368, twotowers_manual.c:8375 | (1.9.8: and 52 / 54, the other |
+| `TT_COOP_NOGLOWWATCH` |  | twotowers_manual.c:7682 | (1.9.9 merge) a playtest: player 2's own |
+| `TT_COOP_NOHEADREDIR` |  | twotowers_manual.c:16095 | player 2's own heading commands: his swings' @LockHeading / @UnlockHeading / @LockHeadingToTarget, run in his step, name * "the player" and found player 1 (the lookup answers him only inside his brain's messages), so his heading stayed locked * through a swin… |
+| `TT_COOP_NOHITFLAGS` |  | twotowers_manual.c:8363, twotowers_manual.c:10802 | the death sequence leaves +0x49C bit 0x40 set and +0x110 bit 0x20 clear: no hit reached him after a respawn (observed). Put them back. |
+| `TT_COOP_NOHITSWAP` |  | twotowers_manual.c:17057 |  |
+| `TT_COOP_NOHPGUARD` |  | twotowers_manual.c:3343, twotowers_manual.c:8437, twotowers_manual.c:12746 (+1) | extern int coop_hero_down(int); extern uint32_t coop_p1_actor(void); /* player 1 too, while player 2 is up (with both down his death is the game's own: game over) |
+| `TT_COOP_NOHUD` |  | twotowers_manual.c:12967, twotowers_manual.c:12972, twotowers_manual.c:20043 | the debug panel: only as the sword's fallback or on request |
+| `TT_COOP_NOHUDEXCL` |  | twotowers_manual.c:13749 | (Versus' banner: still its box) |
+| `TT_COOP_NOJUMPFOLLOW` |  | twotowers_manual.c:7139 |  |
+| `TT_COOP_NOLADDERMULT` |  | twotowers_manual.c:16335 |  |
+| `TT_COOP_NOLATEACTIVATE` |  | twotowers_manual.c:16123 | for (k_ = 0; k_ &lt; n_; k_++) { if (n_ &gt; 1) coop_slot_set(k_); coop_attach_child_seen = sv_seen_; /* (2.1) for each extra player's twin |
+| `TT_COOP_NOLEASH` |  | twotowers_manual.c:15060 | (1.9.9: no leash unless TT_COOP_LEASH sets one -- player 2 roams as he does while player 1 is down, a playtest; P2 Teleport still brings him back past 1.5 x 28 units) |
 | `TT_COOP_NOLEVELLOCK` |  | menus.c:118 |  |
 | `TT_COOP_NOLOCK` |  | options.c:2236 |  |
-| `TT_COOP_NOLOCKMIRROR` |  | twotowers_manual.c:14485 | the level's lock flags (+0x464/+0x465: slot 1 only moves an actor when both are 0) follow player 1 |
-| `TT_COOP_NOLURTZSHARE` |  | twotowers_manual.c:7635 | { /* Lurtz: player 2's hits on him count as player 1's (coop_is_lurtz), so the game's award is player 1's; if player 2 hit him in * the fight, the award runs once more in his context (a playtest: "make it so p2 also earn reward on lurtz death"). * TT_COOP_NOL… |
-| `TT_COOP_NOOBBSWAP` |  | twotowers_manual.c:15542 | after its collision query the test walks the list at 0x43B0E8 only if attacker == [0x43B15C]: the objects the level * script put there with @ForcePlayerWeaponObbTestOn -- the Watcher's tentacles while they lie stretched (state 9) --, * which the player's weap… |
-| `TT_COOP_NOP1WPN` |  | twotowers_manual.c:8167, twotowers_manual.c:20060 | else { /* a level that forces one first (the story's; not in Versus), then the character select's |
-| `TT_COOP_NOP2AIMCTX` |  | twotowers_manual.c:17213, twotowers_manual.c:17288 | uint32_t i = MEM32(esp + 4), h = i &lt; 0xC0u ? MEM32(0x411510u + 4 * i) : 0; int sw = 0, pv_ = coop_slot_for(h); /* (2.1: any extra player's slot) |
-| `TT_COOP_NOP2AIMTURN` |  | twotowers_manual.c:17266 |  |
-| `TT_COOP_NOP2ARB` |  | twotowers_manual.c:17363 | { /* player 1 down: the arbitration runs with player 2 as the player: built round player 1, the enemies on player 2 stood off 20-30 units (closing in 29-44 % of the * time; 88 % on player 1 with player 2 down; a playtest). TT_COOP_NOP2ARB: as before |
-| `TT_COOP_NOP2ARROW` |  | twotowers_manual.c:17821 | { extern int tt_heroes_p2_ranged(const char *who, uint32_t *m, uint32_t *t); uint32_t rm = 0, rt = 0; /* (the bowmen -- 1.9.9: any with a bow, Boromir too; Gimli throws) |
-| `TT_COOP_NOP2ATKFLAG` |  | twotowers_manual.c:15563 |  |
-| `TT_COOP_NOP2AXEHAND` |  | twotowers_manual.c:18792 |  |
-| `TT_COOP_NOP2BLADE` |  | twotowers_manual.c:15459, twotowers_manual.c:15785 | psl = a[0] &gt;= 0x10000u && a[0] != coop_first_char && !tt_vs_on() && !getenv("TT_COOP_NOBOXSLOT") ? coop_slot_for_src(a[0]) : -1; /* (2.0.1) player 3's or 4's box: his slot in place (his weapons, his twin) |
-| `TT_COOP_NOP2BOWSUB` |  | twotowers_manual.c:18828 |  |
-| `TT_COOP_NOP2BOXOWN` |  | twotowers_manual.c:15473 |  |
-| `TT_COOP_NOP2CAND` |  | twotowers_manual.c:17339 | { /* player 2 as a candidate target: appended to the engagement list 0x4110C0 (count 0x411394, 32 slots), which the * arbitration reads after [0x43B15C]; so the game itself can give attack slots against him. TT_COOP_NOP2CAND off. |
-| `TT_COOP_NOP2DETACH` |  | twotowers_manual.c:18956 | off its bone first: the attach (0x26140) leaves a weapon already on the |
-| `TT_COOP_NOP2DOWNCAM` |  | twotowers_manual.c:17665 | { /* while player 1 is down the camera's planes are player 2's: he walks on and the view follows (a playtest). The other triggers stay player 1's |
-| `TT_COOP_NOP2DRAW` |  | twotowers_manual.c:18761, twotowers_manual.c:18868 |  |
-| `TT_COOP_NOP2EXP` |  | twotowers_manual.c:5999, twotowers_manual.c:7547, twotowers_manual.c:7615 |  |
-| `TT_COOP_NOP2FULLHP` |  | twotowers_manual.c:3439 | (1.9.9) and full: with his health |
-| `TT_COOP_NOP2GIVEEXP` |  | twotowers_manual.c:16155 |  |
-| `TT_COOP_NOP2GLOW` |  | twotowers_manual.c:13816 | (1.9.9) his Perfect glow: the |
-| `TT_COOP_NOP2HPUPG` |  | twotowers_manual.c:3263, twotowers_manual.c:3425 | (1.9.9) 0xCCA50: how many health upgrades (0x15-0x1A) the hero |
-| `TT_COOP_NOP2HUDINIT` |  | twotowers_manual.c:19504 | (1.9.9) and then his health upgrades' part of the HUD's level-start set-up of the |
-| `TT_COOP_NOP2LASTCAM` |  | twotowers_manual.c:8438 | if (tt_vs_on()) return; /* (Versus: the round ends, vs_frame) |
-| `TT_COOP_NOP2LASTDEATH` |  | twotowers_manual.c:12660 | player 2 the last one down: the game over is player 1's own death, and coop_down_pose stops with it: he stood there (a playtest). His death: INP_DIE, as coop_down_pose raises it, again if a blow's state took it |
-| `TT_COOP_NOP2MASK` |  | twotowers_manual.c:17276 |  |
-| `TT_COOP_NOP2METER` |  | twotowers_manual.c:7654 |  |
-| `TT_COOP_NOP2MOVES` |  | heroes.c:9574, twotowers_manual.c:3267 | (1.9.9) a retail hero's pick kept: in his context the game picks it from his own hero's bow upgrades (17-20, asked by * 0x9BC30 for him, coop_moves_hero_swap): Legolas with upgrade 20 fires 23, the glowing arrow, and this put it back to 19 -- * a playtest ask… |
-| `TT_COOP_NOP2OFFSET` |  | twotowers_manual.c:18776, twotowers_manual.c:18783 |  |
-| `TT_COOP_NOP2PFXOWNER` |  | twotowers_manual.c:16214 | if (coop_mode() == 3 && coop_now() - coop_prop_hit_t &lt; 1500u && !coop_depth && !tt_vs_on() && !getenv("TT_COOP_NOPXPROP")) slot_prev = coop_slot_for_src(coop_prop_hit_by); /* (2.0.1: players 3 and 4's lights too) |
-| `TT_COOP_NOP2PICKUP` |  | twotowers_manual.c:15405 |  |
-| `TT_COOP_NOP2PLACED` |  | twotowers_manual.c:14610 |  |
-| `TT_COOP_NOP2POPMOVE` |  | twotowers_manual.c:14934, twotowers_manual.c:14953 |  |
-| `TT_COOP_NOP2PROJLIST` |  | twotowers_manual.c:17594 |  |
-| `TT_COOP_NOP2PROPCTX` |  | twotowers_manual.c:18686 |  |
-| `TT_COOP_NOP2PROPHIT` |  | twotowers_manual.c:19733 |  |
-| `TT_COOP_NOP2PROPWPN` |  | twotowers_manual.c:18691 | { /* the record's weapon (+4): his copy ('weaponObj8b') as player 1's own ('weaponObj8') for the call, as the script may name it |
-| `TT_COOP_NOP2RANGED` |  | heroes.c:452, twotowers_manual.c:17772, twotowers_manual.c:17836 |  |
-| `TT_COOP_NOP2REWARD` |  | twotowers_manual.c:18529 | && self != coop_p2 && self != attacker) { cq9e_slain(self); cqd_kill(coop_now()); } /* (C7H3) the heat, (CQ9E) the revenge |
-| `TT_COOP_NOP2RNGFALLBACK` |  | twotowers_manual.c:17789, twotowers_manual.c:17825 | (1.9.9) no ranged weapon in the level to copy (player 1 a guest who throws, Frodo, Gandalf; |
-| `TT_COOP_NOP2RUMBLE` |  | twotowers_manual.c:1854, twotowers_manual.c:19767 | if (fb && h &gt; 0xFEED0003u) MEM32(fb) = 0; /* (B12: players 5-8, the CPU: no controller, the request done) |
+| `TT_COOP_NOLOCKMIRROR` |  | twotowers_manual.c:14486 | the level's lock flags (+0x464/+0x465: slot 1 only moves an actor when both are 0) follow player 1 |
+| `TT_COOP_NOLURTZSHARE` |  | twotowers_manual.c:7636 | { /* Lurtz: player 2's hits on him count as player 1's (coop_is_lurtz), so the game's award is player 1's; if player 2 hit him in * the fight, the award runs once more in his context (a playtest: "make it so p2 also earn reward on lurtz death"). * TT_COOP_NOL… |
+| `TT_COOP_NOOBBSWAP` |  | twotowers_manual.c:15543 | after its collision query the test walks the list at 0x43B0E8 only if attacker == [0x43B15C]: the objects the level * script put there with @ForcePlayerWeaponObbTestOn -- the Watcher's tentacles while they lie stretched (state 9) --, * which the player's weap… |
+| `TT_COOP_NOP1WPN` |  | twotowers_manual.c:8168, twotowers_manual.c:20076 | else { /* a level that forces one first (the story's; not in Versus), then the character select's |
+| `TT_COOP_NOP2AIMCTX` |  | twotowers_manual.c:17214, twotowers_manual.c:17289 | uint32_t i = MEM32(esp + 4), h = i &lt; 0xC0u ? MEM32(0x411510u + 4 * i) : 0; int sw = 0, pv_ = coop_slot_for(h); /* (2.1: any extra player's slot) |
+| `TT_COOP_NOP2AIMTURN` |  | twotowers_manual.c:17267 |  |
+| `TT_COOP_NOP2ARB` |  | twotowers_manual.c:17364 | { /* player 1 down: the arbitration runs with player 2 as the player: built round player 1, the enemies on player 2 stood off 20-30 units (closing in 29-44 % of the * time; 88 % on player 1 with player 2 down; a playtest). TT_COOP_NOP2ARB: as before |
+| `TT_COOP_NOP2ARROW` |  | twotowers_manual.c:17837 | { extern int tt_heroes_p2_ranged(const char *who, uint32_t *m, uint32_t *t); uint32_t rm = 0, rt = 0; /* (the bowmen -- 1.9.9: any with a bow, Boromir too; Gimli throws) |
+| `TT_COOP_NOP2ATKFLAG` |  | twotowers_manual.c:15564 |  |
+| `TT_COOP_NOP2AXEHAND` |  | twotowers_manual.c:18808 |  |
+| `TT_COOP_NOP2BLADE` |  | twotowers_manual.c:15460, twotowers_manual.c:15786 | psl = a[0] &gt;= 0x10000u && a[0] != coop_first_char && !tt_vs_on() && !getenv("TT_COOP_NOBOXSLOT") ? coop_slot_for_src(a[0]) : -1; /* (2.0.1) player 3's or 4's box: his slot in place (his weapons, his twin) |
+| `TT_COOP_NOP2BOWSUB` |  | twotowers_manual.c:18844 |  |
+| `TT_COOP_NOP2BOXOWN` |  | twotowers_manual.c:15474 |  |
+| `TT_COOP_NOP2CAND` |  | twotowers_manual.c:17340 | { /* player 2 as a candidate target: appended to the engagement list 0x4110C0 (count 0x411394, 32 slots), which the * arbitration reads after [0x43B15C]; so the game itself can give attack slots against him. TT_COOP_NOP2CAND off. |
+| `TT_COOP_NOP2DETACH` |  | twotowers_manual.c:18972 | off its bone first: the attach (0x26140) leaves a weapon already on the |
+| `TT_COOP_NOP2DOWNCAM` |  | twotowers_manual.c:17681 | { /* while player 1 is down the camera's planes are player 2's: he walks on and the view follows (a playtest). The other triggers stay player 1's |
+| `TT_COOP_NOP2DRAW` |  | twotowers_manual.c:18777, twotowers_manual.c:18884 |  |
+| `TT_COOP_NOP2EXP` |  | twotowers_manual.c:6000, twotowers_manual.c:7548, twotowers_manual.c:7616 |  |
+| `TT_COOP_NOP2FULLHP` |  | twotowers_manual.c:3440 | (1.9.9) and full: with his health |
+| `TT_COOP_NOP2GIVEEXP` |  | twotowers_manual.c:16156 |  |
+| `TT_COOP_NOP2GLOW` |  | twotowers_manual.c:13817 | (1.9.9) his Perfect glow: the |
+| `TT_COOP_NOP2HPUPG` |  | twotowers_manual.c:3264, twotowers_manual.c:3426 | (1.9.9) 0xCCA50: how many health upgrades (0x15-0x1A) the hero |
+| `TT_COOP_NOP2HUDINIT` |  | twotowers_manual.c:19520 | (1.9.9) and then his health upgrades' part of the HUD's level-start set-up of the |
+| `TT_COOP_NOP2LASTCAM` |  | twotowers_manual.c:8439 | if (tt_vs_on()) return; /* (Versus: the round ends, vs_frame) |
+| `TT_COOP_NOP2LASTDEATH` |  | twotowers_manual.c:12661 | player 2 the last one down: the game over is player 1's own death, and coop_down_pose stops with it: he stood there (a playtest). His death: INP_DIE, as coop_down_pose raises it, again if a blow's state took it |
+| `TT_COOP_NOP2MASK` |  | twotowers_manual.c:17277 |  |
+| `TT_COOP_NOP2METER` |  | twotowers_manual.c:7655 |  |
+| `TT_COOP_NOP2MOVES` |  | heroes.c:9635, twotowers_manual.c:3268 | (1.9.9) a retail hero's pick kept: in his context the game picks it from his own hero's bow upgrades (17-20, asked by * 0x9BC30 for him, coop_moves_hero_swap): Legolas with upgrade 20 fires 23, the glowing arrow, and this put it back to 19 -- * a playtest ask… |
+| `TT_COOP_NOP2OFFSET` |  | twotowers_manual.c:18792, twotowers_manual.c:18799 |  |
+| `TT_COOP_NOP2PFXOWNER` |  | twotowers_manual.c:16215 | if (coop_mode() == 3 && coop_now() - coop_prop_hit_t &lt; 1500u && !coop_depth && !tt_vs_on() && !getenv("TT_COOP_NOPXPROP")) slot_prev = coop_slot_for_src(coop_prop_hit_by); /* (2.0.1: players 3 and 4's lights too) |
+| `TT_COOP_NOP2PICKUP` |  | twotowers_manual.c:15406 |  |
+| `TT_COOP_NOP2PLACED` |  | twotowers_manual.c:14611 |  |
+| `TT_COOP_NOP2POPMOVE` |  | twotowers_manual.c:14935, twotowers_manual.c:14954 |  |
+| `TT_COOP_NOP2PROJLIST` |  | twotowers_manual.c:17610 |  |
+| `TT_COOP_NOP2PROPCTX` |  | twotowers_manual.c:18702 |  |
+| `TT_COOP_NOP2PROPHIT` |  | twotowers_manual.c:19749 |  |
+| `TT_COOP_NOP2PROPWPN` |  | twotowers_manual.c:18707 | { /* the record's weapon (+4): his copy ('weaponObj8b') as player 1's own ('weaponObj8') for the call, as the script may name it |
+| `TT_COOP_NOP2RANGED` |  | heroes.c:452, twotowers_manual.c:17788, twotowers_manual.c:17852 |  |
+| `TT_COOP_NOP2REWARD` |  | twotowers_manual.c:18545 | && self != coop_p2 && self != attacker) { cq9e_slain(self); cqd_kill(coop_now()); } /* (C7H3) the heat, (CQ9E) the revenge |
+| `TT_COOP_NOP2RNGFALLBACK` |  | twotowers_manual.c:17805, twotowers_manual.c:17841 | (1.9.9) no ranged weapon in the level to copy (player 1 a guest who throws, Frodo, Gandalf; |
+| `TT_COOP_NOP2RUMBLE` |  | twotowers_manual.c:1854, twotowers_manual.c:19783 | if (fb && h &gt; 0xFEED0003u) MEM32(fb) = 0; /* (B12: players 5-8, the CPU: no controller, the request done) |
 | `TT_COOP_NOP2SCREENS` |  | twotowers_manual.c:500 | { extern int tt_coop_post_ph; tt_coop_post_ph = ph; } /* (for menus.c: 1 = an extra player's stats screen, 3 his shop) |
-| `TT_COOP_NOP2SHOW` |  | twotowers_manual.c:15867, twotowers_manual.c:18270 | player 2's own hero's moves hiding one of his hand |
-| `TT_COOP_NOP2SLOTPICK` |  | twotowers_manual.c:18761, twotowers_manual.c:18864 |  |
-| `TT_COOP_NOP2STANCE` |  | twotowers_manual.c:19706, twotowers_manual.c:19741 | { extern uint32_t tt_gcall(uint32_t va, uint32_t thisptr, int n, const uint32_t *args); uint32_t c0 = ecx; int q; rc = tt_gcall(0x00098EE0u, 0, 0, NULL); ecx = c0; /* (his record's multipliers: coop_stance; for this hit the stance whose multiplier player 1's… |
-| `TT_COOP_NOP2TARGET` |  | twotowers_manual.c:7492 |  |
-| `TT_COOP_NOP2TYPE` |  | twotowers_manual.c:3434 |  |
-| `TT_COOP_NOP2UNSTICK` |  | twotowers_manual.c:8138 |  |
-| `TT_COOP_NOP2UPGITEM` |  | twotowers_manual.c:8188 |  |
-| `TT_COOP_NOP2WEAPONARG` |  | twotowers_manual.c:16079, twotowers_manual.c:16100 | player 2's swing with no weapon: his hero's attack script names its weapon through a script variable his own hero's set-up * fills, and only player 1's hero's set-up runs (replayed for him) -- player 2 Aragorn beside player 1 Legolas passed an * empty second… |
-| `TT_COOP_NOPASSBRAIN` |  | twotowers_manual.c:16659 |  |
-| `TT_COOP_NOPATHPLACE` |  | twotowers_manual.c:6874, twotowers_manual.c:6875 | (no pathmap: his own spot, never blindly to the side) |
-| `TT_COOP_NOPENDKILL` |  | twotowers_manual.c:7610 | a blow's damage can wait on the enemy (+0x3F0, its attacker +0x3F4, from 0x849F0) until its state takes it: the death and this * award then come before the threat watch notes the drop, and the last damage noted was an older one -- player 1's killing blow * we… |
-| `TT_COOP_NOPERFSWAP` |  | twotowers_manual.c:5926 | int tt_coop_percam(void) { static int v = -1; extern int tt_net_on(void); if (v &lt; 0) v = getenv("TT_COOP_PERCAM") != NULL; return v \|\| (tt_net_on() && !tt_vs_on()); } /* (2.1) each player his own camera (online play) |
-| `TT_COOP_NOPFXSWAP` |  | twotowers_manual.c:5927 | (test: those shared, as before) |
-| `TT_COOP_NOPLACECALL` |  | twotowers_manual.c:7300 | and the game's own SetPosition (vtable +0x28, 0x865D0, as @TeleportPlayerTo), which takes his model along: with the fields alone it * stayed at the old spot (the Plains of Rohan, a playtest: his weapons 24 units from him after a teleport, then unseen and unmo… |
-| `TT_COOP_NOPLAYERINIT` |  | twotowers_manual.c:15029 | the loader's walk inits the twin: as it does the player, with +0x49C bit 0 |
+| `TT_COOP_NOP2SHOW` |  | twotowers_manual.c:15868, twotowers_manual.c:18286 | player 2's own hero's moves hiding one of his hand |
+| `TT_COOP_NOP2SLOTPICK` |  | twotowers_manual.c:18777, twotowers_manual.c:18880 |  |
+| `TT_COOP_NOP2STANCE` |  | twotowers_manual.c:19722, twotowers_manual.c:19757 | { extern uint32_t tt_gcall(uint32_t va, uint32_t thisptr, int n, const uint32_t *args); uint32_t c0 = ecx; int q; rc = tt_gcall(0x00098EE0u, 0, 0, NULL); ecx = c0; /* (his record's multipliers: coop_stance; for this hit the stance whose multiplier player 1's… |
+| `TT_COOP_NOP2TARGET` |  | twotowers_manual.c:7493 |  |
+| `TT_COOP_NOP2TYPE` |  | twotowers_manual.c:3435 |  |
+| `TT_COOP_NOP2UNSTICK` |  | twotowers_manual.c:8139 |  |
+| `TT_COOP_NOP2UPGITEM` |  | twotowers_manual.c:8189 |  |
+| `TT_COOP_NOP2WEAPONARG` |  | twotowers_manual.c:16080, twotowers_manual.c:16101 | player 2's swing with no weapon: his hero's attack script names its weapon through a script variable his own hero's set-up * fills, and only player 1's hero's set-up runs (replayed for him) -- player 2 Aragorn beside player 1 Legolas passed an * empty second… |
+| `TT_COOP_NOPASSBRAIN` |  | twotowers_manual.c:16660 |  |
+| `TT_COOP_NOPATHPLACE` |  | twotowers_manual.c:6875, twotowers_manual.c:6876 | (no pathmap: his own spot, never blindly to the side) |
+| `TT_COOP_NOPENDKILL` |  | twotowers_manual.c:7611 | a blow's damage can wait on the enemy (+0x3F0, its attacker +0x3F4, from 0x849F0) until its state takes it: the death and this * award then come before the threat watch notes the drop, and the last damage noted was an older one -- player 1's killing blow * we… |
+| `TT_COOP_NOPERFSWAP` |  | twotowers_manual.c:5927 | int tt_coop_percam(void) { static int v = -1; extern int tt_net_on(void); if (v &lt; 0) v = getenv("TT_COOP_PERCAM") != NULL; return v \|\| (tt_net_on() && !tt_vs_on()); } /* (2.1) each player his own camera (online play) |
+| `TT_COOP_NOPFXSWAP` |  | twotowers_manual.c:5928 | (test: those shared, as before) |
+| `TT_COOP_NOPLACECALL` |  | twotowers_manual.c:7301 | and the game's own SetPosition (vtable +0x28, 0x865D0, as @TeleportPlayerTo), which takes his model along: with the fields alone it * stayed at the old spot (the Plains of Rohan, a playtest: his weapons 24 units from him after a teleport, then unseen and unmo… |
+| `TT_COOP_NOPLAYERINIT` |  | twotowers_manual.c:15030 | the loader's walk inits the twin: as it does the player, with +0x49C bit 0 |
 | `TT_COOP_NOPOSTKEEP` |  | twotowers_manual.c:301 |  |
-| `TT_COOP_NOPROJDMG` |  | twotowers_manual.c:17484 |  |
-| `TT_COOP_NOPROXAGGRO` |  | twotowers_manual.c:7952 | if (coop_thr[k].th[0] &lt; 1 && coop_thr[k].th[1] &lt; 1 && !boss) { /* no threat: the game decides, but for the hero much nearer it: left alone it favoured player 1 * (playtest logs, enemies with player 2 the nearer: 20 on player 1, 9 on him). 2 units of margin, o… |
-| `TT_COOP_NOPXMETER` |  | twotowers_manual.c:19606, twotowers_manual.c:20221 |  |
-| `TT_COOP_NOPXNAME` |  | twotowers_manual.c:20286 |  |
-| `TT_COOP_NOPXPOP` |  | twotowers_manual.c:20263 |  |
-| `TT_COOP_NOPXPROJLIST` |  | twotowers_manual.c:17596 | (2.0.1) players 3 and 4's too: their arrows and throws |
-| `TT_COOP_NOPXPROP` |  | twotowers_manual.c:16212, twotowers_manual.c:18668 | (2.0.1: players 3 and 4's lights too) |
-| `TT_COOP_NOPXSWORD` |  | twotowers_manual.c:20001, twotowers_manual.c:20039, twotowers_manual.c:20042 (+1) | (beside his sword: his number and hero, DOWN and the countdown while down) |
+| `TT_COOP_NOPROJDMG` |  | twotowers_manual.c:17500 |  |
+| `TT_COOP_NOPROXAGGRO` |  | twotowers_manual.c:7953 | if (coop_thr[k].th[0] &lt; 1 && coop_thr[k].th[1] &lt; 1 && !boss) { /* no threat: the game decides, but for the hero much nearer it: left alone it favoured player 1 * (playtest logs, enemies with player 2 the nearer: 20 on player 1, 9 on him). 2 units of margin, o… |
+| `TT_COOP_NOPXMETER` |  | twotowers_manual.c:19622, twotowers_manual.c:20237 |  |
+| `TT_COOP_NOPXNAME` |  | twotowers_manual.c:20302 |  |
+| `TT_COOP_NOPXPOP` |  | twotowers_manual.c:20279 |  |
+| `TT_COOP_NOPXPROJLIST` |  | twotowers_manual.c:17612 | (2.0.1) players 3 and 4's too: their arrows and throws |
+| `TT_COOP_NOPXPROP` |  | twotowers_manual.c:16213, twotowers_manual.c:18684 | (2.0.1: players 3 and 4's lights too) |
+| `TT_COOP_NOPXSWORD` |  | twotowers_manual.c:20017, twotowers_manual.c:20055, twotowers_manual.c:20058 (+1) | (beside his sword: his number and hero, DOWN and the countdown while down) |
 | `TT_COOP_NOREADY` |  | menus.c:1486 |  |
-| `TT_COOP_NORETRYKEEP` |  | twotowers_manual.c:6030, twotowers_manual.c:6032 | if (coop_kept && !getenv("TT_COOP_TESTEXP")) { /* a retry of the same level (it used to erase his kills): his level experience * kept when the game kept player 1's, else from 0 as player 1's. TT_COOP_NORETRYKEEP: from 0 always |
-| `TT_COOP_NORING` |  | twotowers_manual.c:12869 | while the game shows player 1's gauge (HUD list 1 on), not in a cutscene (they used to show in them) |
-| `TT_COOP_NOSCENEFOLLOW` |  | twotowers_manual.c:7192 | in a cutscene that walks player 1 (Gates of Moria's opening: about 46 units in two legs over ~20 s, no jump; * player 2's stick does nothing then), player 2 keeps his offset from player 1 (from his last placement), so they * come out of it side by side; where… |
-| `TT_COOP_NOSETPLAYER2` |  | twotowers_manual.c:15253 | for (k_ = 0; k_ &lt; n_; k_++) { coop_slot_set(k_); /* (2.1) each extra player's twin |
-| `TT_COOP_NOSHARE50` |  | twotowers_manual.c:6713 |  |
-| `TT_COOP_NOSHAREDCAM` |  | twotowers_manual.c:17397 | game over: the game's own death cam, untouched |
-| `TT_COOP_NOSMALLID` |  | twotowers_manual.c:15693 |  |
-| `TT_COOP_NOSMALLPOOL` |  | twotowers_manual.c:16554, twotowers_manual.c:16565, twotowers_manual.c:16571 | (spawners of 2 only: bigger ones the script sends out again itself) |
-| `TT_COOP_NOSTARTPLACE` |  | twotowers_manual.c:7224 |  |
-| `TT_COOP_NOSTATS` |  | twotowers_manual.c:14514 | the twin's stats from the same database record |
-| `TT_COOP_NOSTUCKPUT` |  | twotowers_manual.c:7272 |  |
-| `TT_COOP_NOSWORD` |  | twotowers_manual.c:12966, twotowers_manual.c:12971, twotowers_manual.c:13683 | the debug panel: only as the sword's fallback or on request |
-| `TT_COOP_NOTAGHIDE` |  | twotowers_manual.c:13369 |  |
-| `TT_COOP_NOTAGS` |  | twotowers_manual.c:13323 | { extern int tt_split_on_now(void); if (tt_split_on_now()) return; } /* (split screen: the markers are for one shared view; PD5 puts them in each view) |
-| `TT_COOP_NOTAKE` |  | twotowers_manual.c:14528 | (bisecting) |
-| `TT_COOP_NOTEETH` |  | twotowers_manual.c:13986 | (1.9.7) the silver strip under the blade (player 1's sword's elements 1-6, the |
-| `TT_COOP_NOTELEKEY` |  | menus.c:1883 | if (tt_net_on()) return 0; /* (2.1, online: no P2 Teleport -- each his own camera; a setting changed on one machine only parts the games) |
-| `TT_COOP_NOTGTSWAP` |  | twotowers_manual.c:15368 | (2026-10-20) or whose target (node +8) is the twin: the per-character messages (type 43, about one a frame for each * hero) come from no character, so the twin's ran as player 1's and their scripts named Legolas: he took Gimli's * aiming pitch and swings (TT_… |
-| `TT_COOP_NOTHREAT` |  | twotowers_manual.c:7924 |  |
-| `TT_COOP_NOTRAIL` |  | twotowers_manual.c:6853 |  |
-| `TT_COOP_NOTURNSPEED` |  | twotowers_manual.c:14561 | player 2's turning: each character's movement node (+0x164: +4 the next node, +8 its owner) holds the turn acceleration at * +0x34 and the top turn speed at +0x38 (rad/s; @SetTurnSpeed writes them). Player 1's are 94.2 and 9.4 on Balin's Tomb, the * twin's 40… |
-| `TT_COOP_NOTWINTP` |  | twotowers_manual.c:14120 | { /* (2.0.1) the level's script moving "the player" to another floor while it ran in an extra player's context (his kill ended * the floor): the Tower of Orthanc's teleport to its next level took player 3 up to it (399.9) and left player 1 and the others * on… |
-| `TT_COOP_NOUNSEENLOG` |  | twotowers_manual.c:7078 | player 2 not drawn (+0x110 bit 0x8000 off: no frame drew him) 2 s outside a cutscene, while player 1 |
-| `TT_COOP_NOWAKE` |  | twotowers_manual.c:6946 |  |
-| `TT_COOP_NOWEAPONHIT` |  | twotowers_manual.c:18180 |  |
-| `TT_COOP_NOWPNID` |  | twotowers_manual.c:3463 |  |
-| `TT_COOP_NOWPNSHOW` |  | twotowers_manual.c:12717 | a revived hero's weapons: the get-up left one of player 1's weapons with +0x110 bit |
-| `TT_COOP_NOWSINK` |  | twotowers_manual.c:15804 | player 1's weapon he has no copy of, named in player 2's events or context: the sink (coop_p2_weapon_sink) |
-| `TT_COOP_NOWTTORCH` |  | twotowers_manual.c:18698 | { extern int coop_on_weathertop; /* (2.0.1) Weathertop: any of his blows on a prop as player 1's torch's (weaponObj8) -- Gimli's swings never bring * his torch to the fire, so as players 2 to 4 he could never light it (a playtest: only some players could * hu… |
-| `TT_COOP_OLDBAR` |  | twotowers_manual.c:13728 | { /* (1.9.9) his red bar and fill from his own run of the HUD's health update (sub_000CCF30), placed mirrored: their * lengths, his health upgrades' longer bar, the fill's colour by his health, as player 1's. A playtest: "theres still * a red gauge on it" --… |
+| `TT_COOP_NORETRYKEEP` |  | twotowers_manual.c:6031, twotowers_manual.c:6033 | if (coop_kept && !getenv("TT_COOP_TESTEXP")) { /* a retry of the same level (it used to erase his kills): his level experience * kept when the game kept player 1's, else from 0 as player 1's. TT_COOP_NORETRYKEEP: from 0 always |
+| `TT_COOP_NORING` |  | twotowers_manual.c:12870 | while the game shows player 1's gauge (HUD list 1 on), not in a cutscene (they used to show in them) |
+| `TT_COOP_NOSCENEFOLLOW` |  | twotowers_manual.c:7193 | in a cutscene that walks player 1 (Gates of Moria's opening: about 46 units in two legs over ~20 s, no jump; * player 2's stick does nothing then), player 2 keeps his offset from player 1 (from his last placement), so they * come out of it side by side; where… |
+| `TT_COOP_NOSETPLAYER2` |  | twotowers_manual.c:15254 | for (k_ = 0; k_ &lt; n_; k_++) { coop_slot_set(k_); /* (2.1) each extra player's twin |
+| `TT_COOP_NOSHARE50` |  | twotowers_manual.c:6714 |  |
+| `TT_COOP_NOSHAREDCAM` |  | twotowers_manual.c:17398 | game over: the game's own death cam, untouched |
+| `TT_COOP_NOSMALLID` |  | twotowers_manual.c:15694 |  |
+| `TT_COOP_NOSMALLPOOL` |  | twotowers_manual.c:16555, twotowers_manual.c:16566, twotowers_manual.c:16572 | (spawners of 2 only: bigger ones the script sends out again itself) |
+| `TT_COOP_NOSTARTPLACE` |  | twotowers_manual.c:7225 |  |
+| `TT_COOP_NOSTATS` |  | twotowers_manual.c:14515 | the twin's stats from the same database record |
+| `TT_COOP_NOSTUCKPUT` |  | twotowers_manual.c:7273 |  |
+| `TT_COOP_NOSWORD` |  | twotowers_manual.c:12967, twotowers_manual.c:12972, twotowers_manual.c:13684 | the debug panel: only as the sword's fallback or on request |
+| `TT_COOP_NOTAGHIDE` |  | twotowers_manual.c:13370 |  |
+| `TT_COOP_NOTAGS` |  | twotowers_manual.c:13324 | { extern int tt_split_on_now(void); if (tt_split_on_now()) return; } /* (split screen: the markers are for one shared view; PD5 puts them in each view) |
+| `TT_COOP_NOTAKE` |  | twotowers_manual.c:14529 | (bisecting) |
+| `TT_COOP_NOTEETH` |  | twotowers_manual.c:13987 | (1.9.7) the silver strip under the blade (player 1's sword's elements 1-6, the |
+| `TT_COOP_NOTELEKEY` |  | menus.c:1890 | if (tt_net_on()) return 0; /* (2.1, online: no P2 Teleport -- each his own camera; a setting changed on one machine only parts the games) |
+| `TT_COOP_NOTGTSWAP` |  | twotowers_manual.c:15369 | (2026-10-20) or whose target (node +8) is the twin: the per-character messages (type 43, about one a frame for each * hero) come from no character, so the twin's ran as player 1's and their scripts named Legolas: he took Gimli's * aiming pitch and swings (TT_… |
+| `TT_COOP_NOTHREAT` |  | twotowers_manual.c:7925 |  |
+| `TT_COOP_NOTRAIL` |  | twotowers_manual.c:6854 |  |
+| `TT_COOP_NOTURNSPEED` |  | twotowers_manual.c:14562 | player 2's turning: each character's movement node (+0x164: +4 the next node, +8 its owner) holds the turn acceleration at * +0x34 and the top turn speed at +0x38 (rad/s; @SetTurnSpeed writes them). Player 1's are 94.2 and 9.4 on Balin's Tomb, the * twin's 40… |
+| `TT_COOP_NOTWINTP` |  | twotowers_manual.c:14121 | { /* (2.0.1) the level's script moving "the player" to another floor while it ran in an extra player's context (his kill ended * the floor): the Tower of Orthanc's teleport to its next level took player 3 up to it (399.9) and left player 1 and the others * on… |
+| `TT_COOP_NOUNSEENLOG` |  | twotowers_manual.c:7079 | player 2 not drawn (+0x110 bit 0x8000 off: no frame drew him) 2 s outside a cutscene, while player 1 |
+| `TT_COOP_NOWAKE` |  | twotowers_manual.c:6947 |  |
+| `TT_COOP_NOWEAPONHIT` |  | twotowers_manual.c:18196 |  |
+| `TT_COOP_NOWPNID` |  | twotowers_manual.c:3464 |  |
+| `TT_COOP_NOWPNSHOW` |  | twotowers_manual.c:12718 | a revived hero's weapons: the get-up left one of player 1's weapons with +0x110 bit |
+| `TT_COOP_NOWSINK` |  | twotowers_manual.c:15805 | player 1's weapon he has no copy of, named in player 2's events or context: the sink (coop_p2_weapon_sink) |
+| `TT_COOP_NOWTTORCH` |  | twotowers_manual.c:18714 | { extern int coop_on_weathertop; /* (2.0.1) Weathertop: any of his blows on a prop as player 1's torch's (weaponObj8) -- Gimli's swings never bring * his torch to the fire, so as players 2 to 4 he could never light it (a playtest: only some players could * hu… |
+| `TT_COOP_OLDBAR` |  | twotowers_manual.c:13729 | { /* (1.9.9) his red bar and fill from his own run of the HUD's health update (sub_000CCF30), placed mirrored: their * lengths, his health upgrades' longer bar, the fill's colour by his health, as player 1's. A playtest: "theres still * a red gauge on it" --… |
 | `TT_COOP_OLDBG` |  | options.c:1935, options.c:1951 |  |
-| `TT_COOP_OLDCATCHUP` |  | twotowers_manual.c:3961, twotowers_manual.c:7248 | (not while player 1 is off the pathmaps or in a cutscene: a bot run put him |
-| `TT_COOP_OLDELMEM` |  | twotowers_manual.c:12996 |  |
-| `TT_COOP_OLDHPSCALE` |  | twotowers_manual.c:8473 | { /* (1.9.9) the health scaled against the most with the health upgrades (0x82670: +0x300 + 200 each, not scaled): player 1 * started at (1000 + 600) x 1.5 = 2400 with 2100 the most (a bot run). TT_COOP_OLDHPSCALE: against +0x300, as before |
-| `TT_COOP_OLDKILL` |  | twotowers_manual.c:7548, twotowers_manual.c:7615 | (now the game's own award decides, sub_00099D40 below) |
-| `TT_COOP_OLDNOPMJUMP` |  | twotowers_manual.c:7143 | (with no pathmap there player 2 stays put until player 1 has one: a cutscene at Weathertop parked player 1 * 32 units under the summit, off the map, player 2 was put beside him and fell into the void, a playtest) |
-| `TT_COOP_OLDPROJECT` |  | twotowers_manual.c:13147 | (the frustum, compared with the old way below while TT_COOP_PROJLOG) |
-| `TT_COOP_OLDPXNAME` |  | twotowers_manual.c:14938, twotowers_manual.c:14965 | list 1's element 15: the special move's name, raised in his context (0xCCB30: its text 0x4A4A98 and its time 0x4A55B8; * the shown flag 0x4A4A88 only comes on at the HUD's next tick, 0xCD570 -- waiting for it here missed every one) |
-| `TT_COOP_OLDSTEPARG` |  | twotowers_manual.c:14545 | the same frame time as player 1's (until 2026-10-18 a stray stack word was passed, about 0: his rating meter and Perfect time never ran down) |
-| `TT_COOP_OLDWPN` |  | twotowers_manual.c:17901, twotowers_manual.c:17922, twotowers_manual.c:17926 | if (!extra) for (i = 0; i &lt; coop_nwpn; i++) if (coop_wpn_orig[i] == child) return coop_wpn_copy[i]; /* built already: the same copy again |
-| `TT_COOP_ORTHMID` |  | twotowers_manual.c:17379 |  |
-| `TT_COOP_ORTHNOCLAMP` |  | twotowers_manual.c:6907 | (2.0.1) the Tower of Orthanc: its floor a disc about 38 units across the middle (0, 0), |
-| `TT_COOP_OWNREC` |  | twotowers_manual.c:6599 | (testing) the twin gets its own record, aragornHeroOb2: the level script has no object for that name, and a script event reaching the twin (an enemy's hit on player 1 with player 2 close by) then runs on a garbage VM context and crashes. Default: the twin sha… |
-| `TT_COOP_P1CTL` |  | twotowers_manual.c:14467 | (2.0.2, research) player 1's control, logged on each change (at most 4 a second): |
-| `TT_COOP_P1CTLKEEP` |  | twotowers_manual.c:14461 | (2.0.2) player 1 is always player-controlled outside a cutscene: |
-| `TT_COOP_P1DOWNAT` |  | twotowers_manual.c:14770, twotowers_manual.c:14770 | (testing) |
-| `TT_COOP_P1DUMP` |  | twotowers_manual.c:14339 | { /* (research) TT_COOP_P1DUMP=dir: every 250 ms of play, player 1's hero (0x800 bytes), the twin's, and the player * globals 0x43B000-0x43B400 and 0x1B0B00-0x1B0E00 to &lt;dir&gt;/d&lt;n&gt;.bin, with player 1's pad (RY, LT) in the log: what aims |
-| `TT_COOP_P1GOTO` |  | twotowers_manual.c:14251 | { /* bot test: TT_COOP_P1GOTO = "x,y,ms": player 1 put at x,y (his height kept) ms after player 2 takes over, once a level |
-| `TT_COOP_P1GOTOZ` |  | twotowers_manual.c:14255, twotowers_manual.c:14255 |  |
+| `TT_COOP_OLDCATCHUP` |  | twotowers_manual.c:3962, twotowers_manual.c:7249 | (not while player 1 is off the pathmaps or in a cutscene: a bot run put him |
+| `TT_COOP_OLDELMEM` |  | twotowers_manual.c:12997 |  |
+| `TT_COOP_OLDHPSCALE` |  | twotowers_manual.c:8474 | { /* (1.9.9) the health scaled against the most with the health upgrades (0x82670: +0x300 + 200 each, not scaled): player 1 * started at (1000 + 600) x 1.5 = 2400 with 2100 the most (a bot run). TT_COOP_OLDHPSCALE: against +0x300, as before |
+| `TT_COOP_OLDKILL` |  | twotowers_manual.c:7549, twotowers_manual.c:7616 | (now the game's own award decides, sub_00099D40 below) |
+| `TT_COOP_OLDNOPMJUMP` |  | twotowers_manual.c:7144 | (with no pathmap there player 2 stays put until player 1 has one: a cutscene at Weathertop parked player 1 * 32 units under the summit, off the map, player 2 was put beside him and fell into the void, a playtest) |
+| `TT_COOP_OLDPROJECT` |  | twotowers_manual.c:13148 | (the frustum, compared with the old way below while TT_COOP_PROJLOG) |
+| `TT_COOP_OLDPXNAME` |  | twotowers_manual.c:14939, twotowers_manual.c:14966 | list 1's element 15: the special move's name, raised in his context (0xCCB30: its text 0x4A4A98 and its time 0x4A55B8; * the shown flag 0x4A4A88 only comes on at the HUD's next tick, 0xCD570 -- waiting for it here missed every one) |
+| `TT_COOP_OLDSTEPARG` |  | twotowers_manual.c:14546 | the same frame time as player 1's (until 2026-10-18 a stray stack word was passed, about 0: his rating meter and Perfect time never ran down) |
+| `TT_COOP_OLDWPN` |  | twotowers_manual.c:17917, twotowers_manual.c:17938, twotowers_manual.c:17942 | if (!extra) for (i = 0; i &lt; coop_nwpn; i++) if (coop_wpn_orig[i] == child) return coop_wpn_copy[i]; /* built already: the same copy again |
+| `TT_COOP_ORTHMID` |  | twotowers_manual.c:17380 |  |
+| `TT_COOP_ORTHNOCLAMP` |  | twotowers_manual.c:6908 | (2.0.1) the Tower of Orthanc: its floor a disc about 38 units across the middle (0, 0), |
+| `TT_COOP_OWNREC` |  | twotowers_manual.c:6600 | (testing) the twin gets its own record, aragornHeroOb2: the level script has no object for that name, and a script event reaching the twin (an enemy's hit on player 1 with player 2 close by) then runs on a garbage VM context and crashes. Default: the twin sha… |
+| `TT_COOP_P1CTL` |  | twotowers_manual.c:14468 | (2.0.2, research) player 1's control, logged on each change (at most 4 a second): |
+| `TT_COOP_P1CTLKEEP` |  | twotowers_manual.c:14462 | (2.0.2) player 1 is always player-controlled outside a cutscene: |
+| `TT_COOP_P1DOWNAT` |  | twotowers_manual.c:14771, twotowers_manual.c:14771 | (testing) |
+| `TT_COOP_P1DUMP` |  | twotowers_manual.c:14340 | { /* (research) TT_COOP_P1DUMP=dir: every 250 ms of play, player 1's hero (0x800 bytes), the twin's, and the player * globals 0x43B000-0x43B400 and 0x1B0B00-0x1B0E00 to &lt;dir&gt;/d&lt;n&gt;.bin, with player 1's pad (RY, LT) in the log: what aims |
+| `TT_COOP_P1GOTO` |  | twotowers_manual.c:14252 | { /* bot test: TT_COOP_P1GOTO = "x,y,ms": player 1 put at x,y (his height kept) ms after player 2 takes over, once a level |
+| `TT_COOP_P1GOTOZ` |  | twotowers_manual.c:14256, twotowers_manual.c:14256 |  |
 | `TT_COOP_P1GUARD` |  | options.c:307, options.c:357 | (2.0.1: off, as in 2.0.0 -- the devices as chosen) |
-| `TT_COOP_P1LOCKOBJ` |  | twotowers_manual.c:14233, twotowers_manual.c:14234 | (test) player 1's lock held on this object (hex) |
-| `TT_COOP_P1MACHINE` |  | twotowers_manual.c:15991 |  |
-| `TT_COOP_P1MENUS` |  | menus.c:1831 | (2.0.1: every device drives the menus, as in 2.0.0 -- the player-1-only menus left a |
-| `TT_COOP_P1METER` |  | twotowers_manual.c:19615 |  |
-| `TT_COOP_P1ON2` |  | twotowers_manual.c:14098 | (testing) player 1 read from the virtual pad |
-| `TT_COOP_P1POPSHOT` |  | twotowers_manual.c:13878 | { /* bot test: TT_COOP_P1POPSHOT=file dumps the frame 0.5 s after player 1's popup word first shows |
-| `TT_COOP_P1PORT` |  | twotowers_manual.c:457, twotowers_manual.c:460, twotowers_manual.c:5858 | (bot test) player 1 on this port: with |
-| `TT_COOP_P1RESPAWNTRAIL` |  | twotowers_manual.c:8350 | (player 1: beside player 2 on his ground; the trail is player 1's own, far behind him at times, a playtest) |
-| `TT_COOP_P1RING` |  | twotowers_manual.c:13805 |  |
-| `TT_COOP_P1SEEK` |  | twotowers_manual.c:5746, twotowers_manual.c:5778, twotowers_manual.c:5783 | player 1's pad (the only real handle; port record 2 here): zeroed while he is down; with TT_COOP_P1SEEK (bot test) his steering bot |
-| `TT_COOP_P1SEEKBTN` |  | twotowers_manual.c:5806, twotowers_manual.c:5806 | if (tt_vs_on() && coop_p2 &gt;= 0x10000u) g = coop_p2; /* (Versus: player 2) |
-| `TT_COOP_P1SILVER` |  | twotowers_manual.c:19499 |  |
-| `TT_COOP_P1TRACE` |  | twotowers_manual.c:7185 | (testing) player 1 through a level's opening |
-| `TT_COOP_P1TRACK` |  | twotowers_manual.c:7115, twotowers_manual.c:7117 | (bot test) player 1 walked along a route taken from a playtest log: "ms x y z" points, ms from player 2's take-over |
-| `TT_COOP_P1UPGRADES` |  | twotowers_manual.c:3238 |  |
-| `TT_COOP_P1WDUMP` |  | twotowers_manual.c:14290 | { /* (research) TT_COOP_P1WDUMP=dir: every 250 ms, player 1's weapon objects (owner +0x11C, up to 6, 0x300 bytes each) and * the anim machine he shares with the twin (+0x3F8, 0x400) to &lt;dir&gt;/w&lt;n&gt;.bin, logged with whether player 2 aims * (TT_COOP_P2AIMTEST): L… |
-| `TT_COOP_P2AIMFILL` |  | twotowers_manual.c:7502 | { /* (1.9.8) nor while player 2 himself aims (LT: bit 0x4000 of his pad record's held buttons, as the aim dot reads it), and * a little after: his lock is the game's own pick then -- an explosive barrel too. Before, this put the nearest orc * back every frame… |
-| `TT_COOP_P2AIMTEST` |  | twotowers_manual.c:3940, twotowers_manual.c:3948, twotowers_manual.c:5504 |  |
-| `TT_COOP_P2ALLBOWS` |  | twotowers_manual.c:18921 | (the twin too: his set-up, before the take-over, puts one on his back) |
-| `TT_COOP_P2AT` |  | twotowers_manual.c:14757, twotowers_manual.c:14757, twotowers_manual.c:14763 (+1) | (test) |
-| `TT_COOP_P2ATKFLAGGUEST` |  | twotowers_manual.c:15560 | (1.9.9) the retail three as well: player 2 Legolas, Aragorn or Isildur beside player 1 as another hero moves in that * hero's machine too -- a playtest on the Deeping Wall: player 2 Legolas or Aragorn hit no enemy and kicked no ladder * down (69 boxes, 17 wit… |
-| `TT_COOP_P2BOMBTEST` |  | twotowers_manual.c:5517 | (bot test) player 2 shoots at the nearest explosive prop ('prop_*bomb*', role 7, within 45) |
-| `TT_COOP_P2BOT` |  | options.c:149, twotowers_manual.c:5498, twotowers_manual.c:10312 | enum { CO_DIFF, CO_ICONS, CO_ZOOM, CO_TELE, CO_BOT, CO_PICK, CO_IMP, CO_PLAYERS, CO_REPLACE, CO_P3BOT, CO_P4BOT, CO_N }; /* (2.1: CO_PLAYERS, 2 to 4: 0 to 2) */ /* (CO_IMP: the solo game's Impossible, 1.9.7) |
-| `TT_COOP_P2CAMTRIG` |  | twotowers_manual.c:17670 | (2.1: players 3 and 4 too) |
-| `TT_COOP_P2CHAR` |  | net.c:947, net.c:959, twotowers_manual.c:8160 | net_setenv("TT_VS_FFA", s_settings[ST_MODE] && np &gt;= 3 && s_settings[ST_VSKIND] == 2 ? "1" : NULL); /* (or Free-for-all) |
-| `TT_COOP_P2COPY` |  | heroes.c:5745 | extern int tt_vs_on(void); /* (2.0.4) not in Versus: there the same hero for everyone is a choice (a playtest: Aragorn chosen for all four * in a free-for-all, the others came in as Legolas, Gimli and Isildur) -- players 3 and 4 of their own come by vsx_decid… |
+| `TT_COOP_P1LOCKOBJ` |  | twotowers_manual.c:14234, twotowers_manual.c:14235 | (test) player 1's lock held on this object (hex) |
+| `TT_COOP_P1MACHINE` |  | twotowers_manual.c:15992 |  |
+| `TT_COOP_P1MENUS` |  | menus.c:1838 | (2.0.1: every device drives the menus, as in 2.0.0 -- the player-1-only menus left a |
+| `TT_COOP_P1METER` |  | twotowers_manual.c:19631 |  |
+| `TT_COOP_P1ON2` |  | twotowers_manual.c:14099 | (testing) player 1 read from the virtual pad |
+| `TT_COOP_P1POPSHOT` |  | twotowers_manual.c:13879 | { /* bot test: TT_COOP_P1POPSHOT=file dumps the frame 0.5 s after player 1's popup word first shows |
+| `TT_COOP_P1PORT` |  | twotowers_manual.c:457, twotowers_manual.c:460, twotowers_manual.c:5859 | (bot test) player 1 on this port: with |
+| `TT_COOP_P1RESPAWNTRAIL` |  | twotowers_manual.c:8351 | (player 1: beside player 2 on his ground; the trail is player 1's own, far behind him at times, a playtest) |
+| `TT_COOP_P1RING` |  | twotowers_manual.c:13806 |  |
+| `TT_COOP_P1SEEK` |  | twotowers_manual.c:5747, twotowers_manual.c:5779, twotowers_manual.c:5784 | player 1's pad (the only real handle; port record 2 here): zeroed while he is down; with TT_COOP_P1SEEK (bot test) his steering bot |
+| `TT_COOP_P1SEEKBTN` |  | twotowers_manual.c:5807, twotowers_manual.c:5807 | if (tt_vs_on() && coop_p2 &gt;= 0x10000u) g = coop_p2; /* (Versus: player 2) |
+| `TT_COOP_P1SILVER` |  | twotowers_manual.c:19515 |  |
+| `TT_COOP_P1TRACE` |  | twotowers_manual.c:7186 | (testing) player 1 through a level's opening |
+| `TT_COOP_P1TRACK` |  | twotowers_manual.c:7116, twotowers_manual.c:7118 | (bot test) player 1 walked along a route taken from a playtest log: "ms x y z" points, ms from player 2's take-over |
+| `TT_COOP_P1UPGRADES` |  | twotowers_manual.c:3239 |  |
+| `TT_COOP_P1WDUMP` |  | twotowers_manual.c:14291 | { /* (research) TT_COOP_P1WDUMP=dir: every 250 ms, player 1's weapon objects (owner +0x11C, up to 6, 0x300 bytes each) and * the anim machine he shares with the twin (+0x3F8, 0x400) to &lt;dir&gt;/w&lt;n&gt;.bin, logged with whether player 2 aims * (TT_COOP_P2AIMTEST): L… |
+| `TT_COOP_P2AIMFILL` |  | twotowers_manual.c:7503 | { /* (1.9.8) nor while player 2 himself aims (LT: bit 0x4000 of his pad record's held buttons, as the aim dot reads it), and * a little after: his lock is the game's own pick then -- an explosive barrel too. Before, this put the nearest orc * back every frame… |
+| `TT_COOP_P2AIMTEST` |  | twotowers_manual.c:3941, twotowers_manual.c:3949, twotowers_manual.c:5505 |  |
+| `TT_COOP_P2ALLBOWS` |  | twotowers_manual.c:18937 | (the twin too: his set-up, before the take-over, puts one on his back) |
+| `TT_COOP_P2AT` |  | twotowers_manual.c:14758, twotowers_manual.c:14758, twotowers_manual.c:14764 (+1) | (test) |
+| `TT_COOP_P2ATKFLAGGUEST` |  | twotowers_manual.c:15561 | (1.9.9) the retail three as well: player 2 Legolas, Aragorn or Isildur beside player 1 as another hero moves in that * hero's machine too -- a playtest on the Deeping Wall: player 2 Legolas or Aragorn hit no enemy and kicked no ladder * down (69 boxes, 17 wit… |
+| `TT_COOP_P2BOMBTEST` |  | twotowers_manual.c:5518 | (bot test) player 2 shoots at the nearest explosive prop ('prop_*bomb*', role 7, within 45) |
+| `TT_COOP_P2BOT` |  | options.c:149, twotowers_manual.c:5499, twotowers_manual.c:10313 | enum { CO_DIFF, CO_ICONS, CO_ZOOM, CO_TELE, CO_BOT, CO_PICK, CO_IMP, CO_PLAYERS, CO_REPLACE, CO_P3BOT, CO_P4BOT, CO_N }; /* (2.1: CO_PLAYERS, 2 to 4: 0 to 2) */ /* (CO_IMP: the solo game's Impossible, 1.9.7) |
+| `TT_COOP_P2CAMTRIG` |  | twotowers_manual.c:17686 | (2.1: players 3 and 4 too) |
+| `TT_COOP_P2CHAR` |  | net.c:947, net.c:959, twotowers_manual.c:8161 | net_setenv("TT_VS_FFA", s_settings[ST_MODE] && np &gt;= 3 && s_settings[ST_VSKIND] == 2 ? "1" : NULL); /* (or Free-for-all) |
+| `TT_COOP_P2COPY` |  | heroes.c:5749 | extern int tt_vs_on(void); /* (2.0.4) not in Versus: there the same hero for everyone is a choice (a playtest: Aragorn chosen for all four * in a free-for-all, the others came in as Legolas, Gimli and Isildur) -- players 3 and 4 of their own come by vsx_decid… |
 | `TT_COOP_P2DIE` |  | twotowers_manual.c:2913, twotowers_manual.c:2926 | { /* player 2: the level script's death check runs in his context (he is [0x43B15C] then) and calls this on him as the player: death animation to state 50, his weapons dropped, the death cam (observed). His going down is ours (coop_death_frame): skipped. TT_C… |
-| `TT_COOP_P2DIFF` |  | twotowers_manual.c:14221, twotowers_manual.c:14221 | (research) once a level: the words player 1 and player 2 differ in, and in their components |
-| `TT_COOP_P2DRAIN2` |  | twotowers_manual.c:7658 | (the game drains it itself now that enemy boxes on him run in his context, sub_000BAD10: then this call was a second * drain -- a bot run: 5 hits taken, 10 drains, player 1 one a hit; a playtest: "his combo meter never raise") |
-| `TT_COOP_P2GAMESTART` |  | heroes.c:9260, twotowers_manual.c:17540 | (1.9.8: his shot leaves his hand now, coop_launch_pre; this only with TT_COOP_P2GAMESTART) |
-| `TT_COOP_P2GOTO` |  | twotowers_manual.c:14275 | { /* bot test: TT_COOP_P2GOTO = "x,y,ms": player 2 put at x,y (on player 1's height) ms after he takes over, once a level |
-| `TT_COOP_P2GOTOHOLD` |  | twotowers_manual.c:7259, twotowers_manual.c:7259 |  |
-| `TT_COOP_P2GOTOZ` |  | twotowers_manual.c:14279, twotowers_manual.c:14279 |  |
-| `TT_COOP_P2HERO` |  | twotowers_manual.c:6015, twotowers_manual.c:6015 | if (coop_rec_addr) { /* player 2's record: his hero's (TT_COOP_P2HERO = hero index; default player 1's hero), the level's running experience from 0 |
-| `TT_COOP_P2INSCENE` |  | twotowers_manual.c:14142 | { /* player 2 not drawn in an in-game cutscene (a playtest: "he appears sometimes beside p1 and create funny scenarios"): * at once by the game's own test for one, coop_scene_cam (or after 0.4 s of tt_in_scene: that alone left him seen 0.7 s, a playtest), his… |
-| `TT_COOP_P2KEEPPROJ` |  | heroes.c:9562 |  |
-| `TT_COOP_P2KILLMS` |  | twotowers_manual.c:12650, twotowers_manual.c:12650 |  |
-| `TT_COOP_P2NAMETEST` |  | twotowers_manual.c:12540, twotowers_manual.c:12542 | (test) player 2's special move name raised in his context every 5 s, and where it shows |
-| `TT_COOP_P2OWNBRAIN` |  | twotowers_manual.c:15998 | (the brain: set, it went back to player 1's within 3 s, observed; the animation machine alone gives the moves) |
-| `TT_COOP_P2PROJMAP` |  | heroes.c:9574 | (1.9.9) a retail hero's pick kept: in his context the game picks it from his own hero's bow upgrades (17-20, asked by * 0x9BC30 for him, coop_moves_hero_swap): Legolas with upgrade 20 fires 23, the glowing arrow, and this put it back to 19 -- * a playtest ask… |
-| `TT_COOP_P2PROPONLY` |  | twotowers_manual.c:19734 |  |
-| `TT_COOP_P2QUIVER` |  | twotowers_manual.c:14641, twotowers_manual.c:14641 | (a quiver: 40, as the game's gave him 1 -&gt; 41) |
-| `TT_COOP_P2SCENE` |  | twotowers_manual.c:16185 |  |
-| `TT_COOP_P2SHOOTOBJ` |  | twotowers_manual.c:5511, twotowers_manual.c:5512 | (bot test) player 2 shoots at this object (hex address), logging its health |
-| `TT_COOP_P2SHOOTPROP` |  | twotowers_manual.c:5505 | (bot test) player 2 aims (LT), turning slowly, and shoots whatever prop (not a character) his lock is on |
-| `TT_COOP_P2SHOOTTEST` |  | twotowers_manual.c:5527 | (bot test) player 2 shoots at the nearest living enemy (within 30, his height) and nothing else |
-| `TT_COOP_P2SHOTZ` |  | twotowers_manual.c:17542, twotowers_manual.c:17542 |  |
-| `TT_COOP_P2TAKEALL` |  | twotowers_manual.c:18929 |  |
-| `TT_COOP_P2TOPROP` |  | twotowers_manual.c:14260 | { /* bot test: TT_COOP_P2TOPROP = ms: player 2 put 1.5 before the nearest breakable prop, facing it, once a level, and its health logged each second |
-| `TT_COOP_P2TRIGGERS` |  | twotowers_manual.c:17666 | (pickups are his to take; a damage box, fire and the like, burns him too: a playtest; spawns, event scripts and cutscenes stay player 1's) |
-| `TT_COOP_P2TURNACC` |  | twotowers_manual.c:14564, twotowers_manual.c:14564 | (no top speed, a request: it never limited him. The acceleration does: 180 degrees in 18 frames at 1x, 16 at 1.3x, player 1's, 14 at 2x, bot runs) |
-| `TT_COOP_P2TURNMAX` |  | twotowers_manual.c:14565, twotowers_manual.c:14565 | float acc = MEMF(c + 0x34) * (getenv("TT_COOP_P2TURNACC") ? (float)atof(getenv("TT_COOP_P2TURNACC")) : 1.3f), top = 1000.0f; /* (no top speed, a request: it never limited him. The acceleration does: 180 degrees in 18 frames at 1x, 16 at 1.3x, player 1's, 14 a… |
-| `TT_COOP_P2WORDS` |  | twotowers_manual.c:7091 | (research) player 2's small-number words that changed (his and his model instance's), each second |
-| `TT_COOP_P2_ROLE1` |  | twotowers_manual.c:14532 | default: keep +114 = 2 (bisecting the HUD hang) |
+| `TT_COOP_P2DIFF` |  | twotowers_manual.c:14222, twotowers_manual.c:14222 | (research) once a level: the words player 1 and player 2 differ in, and in their components |
+| `TT_COOP_P2DRAIN2` |  | twotowers_manual.c:7659 | (the game drains it itself now that enemy boxes on him run in his context, sub_000BAD10: then this call was a second * drain -- a bot run: 5 hits taken, 10 drains, player 1 one a hit; a playtest: "his combo meter never raise") |
+| `TT_COOP_P2GAMESTART` |  | heroes.c:9321, twotowers_manual.c:17556 | (1.9.8: his shot leaves his hand now, coop_launch_pre; this only with TT_COOP_P2GAMESTART) |
+| `TT_COOP_P2GOTO` |  | twotowers_manual.c:14276 | { /* bot test: TT_COOP_P2GOTO = "x,y,ms": player 2 put at x,y (on player 1's height) ms after he takes over, once a level |
+| `TT_COOP_P2GOTOHOLD` |  | twotowers_manual.c:7260, twotowers_manual.c:7260 |  |
+| `TT_COOP_P2GOTOZ` |  | twotowers_manual.c:14280, twotowers_manual.c:14280 |  |
+| `TT_COOP_P2HERO` |  | twotowers_manual.c:6016, twotowers_manual.c:6016 | if (coop_rec_addr) { /* player 2's record: his hero's (TT_COOP_P2HERO = hero index; default player 1's hero), the level's running experience from 0 |
+| `TT_COOP_P2INSCENE` |  | twotowers_manual.c:14143 | { /* player 2 not drawn in an in-game cutscene (a playtest: "he appears sometimes beside p1 and create funny scenarios"): * at once by the game's own test for one, coop_scene_cam (or after 0.4 s of tt_in_scene: that alone left him seen 0.7 s, a playtest), his… |
+| `TT_COOP_P2KEEPPROJ` |  | heroes.c:9623 |  |
+| `TT_COOP_P2KILLMS` |  | twotowers_manual.c:12651, twotowers_manual.c:12651 |  |
+| `TT_COOP_P2NAMETEST` |  | twotowers_manual.c:12541, twotowers_manual.c:12543 | (test) player 2's special move name raised in his context every 5 s, and where it shows |
+| `TT_COOP_P2OWNBRAIN` |  | twotowers_manual.c:15999 | (the brain: set, it went back to player 1's within 3 s, observed; the animation machine alone gives the moves) |
+| `TT_COOP_P2PROJMAP` |  | heroes.c:9635 | (1.9.9) a retail hero's pick kept: in his context the game picks it from his own hero's bow upgrades (17-20, asked by * 0x9BC30 for him, coop_moves_hero_swap): Legolas with upgrade 20 fires 23, the glowing arrow, and this put it back to 19 -- * a playtest ask… |
+| `TT_COOP_P2PROPONLY` |  | twotowers_manual.c:19750 |  |
+| `TT_COOP_P2QUIVER` |  | twotowers_manual.c:14642, twotowers_manual.c:14642 | (a quiver: 40, as the game's gave him 1 -&gt; 41) |
+| `TT_COOP_P2SCENE` |  | twotowers_manual.c:16186 |  |
+| `TT_COOP_P2SHOOTOBJ` |  | twotowers_manual.c:5512, twotowers_manual.c:5513 | (bot test) player 2 shoots at this object (hex address), logging its health |
+| `TT_COOP_P2SHOOTPROP` |  | twotowers_manual.c:5506 | (bot test) player 2 aims (LT), turning slowly, and shoots whatever prop (not a character) his lock is on |
+| `TT_COOP_P2SHOOTTEST` |  | twotowers_manual.c:5528 | (bot test) player 2 shoots at the nearest living enemy (within 30, his height) and nothing else |
+| `TT_COOP_P2SHOTZ` |  | twotowers_manual.c:17558, twotowers_manual.c:17558 |  |
+| `TT_COOP_P2TAKEALL` |  | twotowers_manual.c:18945 |  |
+| `TT_COOP_P2TOPROP` |  | twotowers_manual.c:14261 | { /* bot test: TT_COOP_P2TOPROP = ms: player 2 put 1.5 before the nearest breakable prop, facing it, once a level, and its health logged each second |
+| `TT_COOP_P2TRIGGERS` |  | twotowers_manual.c:17682 | (pickups are his to take; a damage box, fire and the like, burns him too: a playtest; spawns, event scripts and cutscenes stay player 1's) |
+| `TT_COOP_P2TURNACC` |  | twotowers_manual.c:14565, twotowers_manual.c:14565 | (no top speed, a request: it never limited him. The acceleration does: 180 degrees in 18 frames at 1x, 16 at 1.3x, player 1's, 14 at 2x, bot runs) |
+| `TT_COOP_P2TURNMAX` |  | twotowers_manual.c:14566, twotowers_manual.c:14566 | float acc = MEMF(c + 0x34) * (getenv("TT_COOP_P2TURNACC") ? (float)atof(getenv("TT_COOP_P2TURNACC")) : 1.3f), top = 1000.0f; /* (no top speed, a request: it never limited him. The acceleration does: 180 degrees in 18 frames at 1x, 16 at 1.3x, player 1's, 14 a… |
+| `TT_COOP_P2WORDS` |  | twotowers_manual.c:7092 | (research) player 2's small-number words that changed (his and his model instance's), each second |
+| `TT_COOP_P2_ROLE1` |  | twotowers_manual.c:14533 | default: keep +114 = 2 (bisecting the HUD hang) |
 | `TT_COOP_P3BOTSET` |  | options.c:149 | enum { CO_DIFF, CO_ICONS, CO_ZOOM, CO_TELE, CO_BOT, CO_PICK, CO_IMP, CO_PLAYERS, CO_REPLACE, CO_P3BOT, CO_P4BOT, CO_N }; /* (2.1: CO_PLAYERS, 2 to 4: 0 to 2) */ /* (CO_IMP: the solo game's Impossible, 1.9.7) |
-| `TT_COOP_P3CHAR` |  | net.c:948, net.c:959, twotowers_manual.c:20057 | net_setenv(tt_coop_setting_env(3), "0"); /* (no teleport: each his own camera) |
+| `TT_COOP_P3CHAR` |  | net.c:948, net.c:959, twotowers_manual.c:20073 | net_setenv(tt_coop_setting_env(3), "0"); /* (no teleport: each his own camera) |
 | `TT_COOP_P4BOTSET` |  | options.c:149 | enum { CO_DIFF, CO_ICONS, CO_ZOOM, CO_TELE, CO_BOT, CO_PICK, CO_IMP, CO_PLAYERS, CO_REPLACE, CO_P3BOT, CO_P4BOT, CO_N }; /* (2.1: CO_PLAYERS, 2 to 4: 0 to 2) */ /* (CO_IMP: the solo game's Impossible, 1.9.7) |
-| `TT_COOP_P4CHAR` |  | net.c:949, net.c:959, twotowers_manual.c:20057 | net_setenv(tt_coop_setting_env(3), "0"); /* (no teleport: each his own camera) |
-| `TT_COOP_PAD2SCRIPT` |  | options.c:300, options.c:301, twotowers_manual.c:3495 (+2) | (P2 Bot Off: a person plays player 2) |
-| `TT_COOP_PAD2SEEK` |  | twotowers_manual.c:3533, twotowers_manual.c:3535, twotowers_manual.c:5498 | bot test: steer player 2 to his target and attack |
-| `TT_COOP_PADPOLLLOG` |  | twotowers_manual.c:5706 | (research) the handles the game polls, per screen, once a second each |
-| `TT_COOP_PADRECLOG` |  | twotowers_manual.c:14722 | (research) each port's pad record: held buttons (+0x34), the analog bytes, the handle (+0x144) |
-| `TT_COOP_PAGEONEPAD` |  | menus.c:2268 | (2.1) the menus, the pause, the game over and the Co-op pages: player 1's controller only (a playtest: "only player 1 can control the menus") -- * the others' still on their character select (its own merge, above), their stats and shop after a level (pshop: C… |
-| `TT_COOP_PAUSEONEPAD` |  | menus.c:2257, menus.c:2258 | (the pause menu too, screen 6 or 8 with the pause list up: only the pad on player 1's port could leave it) |
-| `TT_COOP_PDMGKILL0` |  | twotowers_manual.c:17501, twotowers_manual.c:17508 | (its pending damage gone: not taken twice later) |
-| `TT_COOP_PERCAM` |  | twotowers_manual.c:5924 | (2.1) each player his own camera (online play) |
-| `TT_COOP_PFXLOG` |  | twotowers_manual.c:16218 |  |
-| `TT_COOP_PICKANY` |  | twotowers_manual.c:14785, twotowers_manual.c:14785 |  |
-| `TT_COOP_PICKKIND` |  | twotowers_manual.c:14785, twotowers_manual.c:14785 |  |
-| `TT_COOP_PICKLOG` |  | twotowers_manual.c:15434, twotowers_manual.c:15444 |  |
-| `TT_COOP_PICKOUT` |  | twotowers_manual.c:14791 | (test: as if out) |
-| `TT_COOP_PICKP1` |  | twotowers_manual.c:14792 | if (getenv("TT_COOP_PICKOUT")) MEM32(va + 0x3F8) = 2u; /* (test: as if out) |
-| `TT_COOP_PICKTEST` |  | twotowers_manual.c:14771 | if (getenv("TT_COOP_P1DOWNAT") && coop_p2 &gt;= 0x10000u && coop_p2_t0 && now - coop_p2_t0 &gt; (uint32_t)atoi(getenv("TT_COOP_P1DOWNAT"))) { extern void coop_p1_down_now(void); static int done; if (!done) { done = 1; coop_p1_down_now(); tt_dbg("[COOPPICK] test: pl… |
+| `TT_COOP_P4CHAR` |  | net.c:949, net.c:959, twotowers_manual.c:20073 | net_setenv(tt_coop_setting_env(3), "0"); /* (no teleport: each his own camera) |
+| `TT_COOP_PAD2SCRIPT` |  | options.c:300, options.c:301, twotowers_manual.c:3496 (+2) | (P2 Bot Off: a person plays player 2) |
+| `TT_COOP_PAD2SEEK` |  | twotowers_manual.c:3534, twotowers_manual.c:3536, twotowers_manual.c:5499 | bot test: steer player 2 to his target and attack |
+| `TT_COOP_PADPOLLLOG` |  | twotowers_manual.c:5707 | (research) the handles the game polls, per screen, once a second each |
+| `TT_COOP_PADRECLOG` |  | twotowers_manual.c:14723 | (research) each port's pad record: held buttons (+0x34), the analog bytes, the handle (+0x144) |
+| `TT_COOP_PAGEONEPAD` |  | menus.c:2275 | (2.1) the menus, the pause, the game over and the Co-op pages: player 1's controller only (a playtest: "only player 1 can control the menus") -- * the others' still on their character select (its own merge, above), their stats and shop after a level (pshop: C… |
+| `TT_COOP_PAUSEONEPAD` |  | menus.c:2264, menus.c:2265 | (the pause menu too, screen 6 or 8 with the pause list up: only the pad on player 1's port could leave it) |
+| `TT_COOP_PDMGKILL0` |  | twotowers_manual.c:17517, twotowers_manual.c:17524 | (its pending damage gone: not taken twice later) |
+| `TT_COOP_PERCAM` |  | twotowers_manual.c:5925 | (2.1) each player his own camera (online play) |
+| `TT_COOP_PFXLOG` |  | twotowers_manual.c:16219 |  |
+| `TT_COOP_PICKANY` |  | twotowers_manual.c:14786, twotowers_manual.c:14786 |  |
+| `TT_COOP_PICKKIND` |  | twotowers_manual.c:14786, twotowers_manual.c:14786 |  |
+| `TT_COOP_PICKLOG` |  | twotowers_manual.c:15435, twotowers_manual.c:15445 |  |
+| `TT_COOP_PICKOUT` |  | twotowers_manual.c:14792 | (test: as if out) |
+| `TT_COOP_PICKP1` |  | twotowers_manual.c:14793 | if (getenv("TT_COOP_PICKOUT")) MEM32(va + 0x3F8) = 2u; /* (test: as if out) |
+| `TT_COOP_PICKTEST` |  | twotowers_manual.c:14772 | if (getenv("TT_COOP_P1DOWNAT") && coop_p2 &gt;= 0x10000u && coop_p2_t0 && now - coop_p2_t0 &gt; (uint32_t)atoi(getenv("TT_COOP_P1DOWNAT"))) { extern void coop_p1_down_now(void); static int done; if (!done) { done = 1; coop_p1_down_now(); tt_dbg("[COOPPICK] test: pl… |
 | `TT_COOP_PICKUPS` |  | options.c:149 | enum { CO_DIFF, CO_ICONS, CO_ZOOM, CO_TELE, CO_BOT, CO_PICK, CO_IMP, CO_PLAYERS, CO_REPLACE, CO_P3BOT, CO_P4BOT, CO_N }; /* (2.1: CO_PLAYERS, 2 to 4: 0 to 2) */ /* (CO_IMP: the solo game's Impossible, 1.9.7) |
-| `TT_COOP_PLACEPROBE` |  | twotowers_manual.c:7208 | (research) the put-beside undone the next frame: where else player 2's old place is kept |
-| `TT_COOP_PLAYERS` |  | net.c:950, net.c:959, twotowers_manual.c:19859 (+1) | net_setenv(tt_coop_setting_env(3), "0"); /* (no teleport: each his own camera) |
+| `TT_COOP_PLACEPROBE` |  | twotowers_manual.c:7209 | (research) the put-beside undone the next frame: where else player 2's old place is kept |
+| `TT_COOP_PLAYERS` |  | net.c:950, net.c:959, twotowers_manual.c:19875 (+1) | net_setenv(tt_coop_setting_env(3), "0"); /* (no teleport: each his own camera) |
 | `TT_COOP_PLAYERSSET` |  | options.c:149 | enum { CO_DIFF, CO_ICONS, CO_ZOOM, CO_TELE, CO_BOT, CO_PICK, CO_IMP, CO_PLAYERS, CO_REPLACE, CO_P3BOT, CO_P4BOT, CO_N }; /* (2.1: CO_PLAYERS, 2 to 4: 0 to 2) */ /* (CO_IMP: the solo game's Impossible, 1.9.7) |
-| `TT_COOP_PMLOG` |  | twotowers_manual.c:6806 |  |
-| `TT_COOP_PMPROBE` |  | twotowers_manual.c:6768 |  |
-| `TT_COOP_PMTP` |  | twotowers_manual.c:6790, twotowers_manual.c:6791 | (test) TT_COOP_PMTP="ms,w,x,y,z;...": at ms after the first call, hero w (1, 2, or 3 both, player 2 then 3 units east) put at x y z (with TT_COOP_NOJUMPFOLLOW) |
-| `TT_COOP_PMTPLOCK` |  | twotowers_manual.c:6801 | (test: player 1 locked as the level's scripted moves leave him) |
-| `TT_COOP_POPCW` |  | twotowers_manual.c:13841, twotowers_manual.c:13841, twotowers_manual.c:13868 (+1) | { /* the word is drawn from its box's left edge: mirrored, it ends where player 1's starts from his gauge (about 15 units a letter) |
-| `TT_COOP_PROJHITALL` |  | twotowers_manual.c:17560 | (not in Versus: the other hero is the target there) |
-| `TT_COOP_PROJLOCKNOW` |  | twotowers_manual.c:17566 |  |
-| `TT_COOP_PROJLOG` |  | twotowers_manual.c:13150, twotowers_manual.c:17511, twotowers_manual.c:17512 (+2) | if (MEM32(v + 0x114) == 3) MEM8(v + 0x526) = 1; /* (a hero hurt it: the kill award's flag, as 0x84220 sets it -- sub_00084220) |
-| `TT_COOP_PROJSTACK` |  | twotowers_manual.c:17142, twotowers_manual.c:17627 | (research) a projectile's hit: the code addresses on the stack (who called) |
-| `TT_COOP_PROPHITLOG` |  | twotowers_manual.c:15332, twotowers_manual.c:17109, twotowers_manual.c:17632 | (research) messages to a prop (an explosive barrel): type, source, its owner |
-| `TT_COOP_PROPNAME` |  | twotowers_manual.c:14264 |  |
-| `TT_COOP_PROPSCAN` |  | twotowers_manual.c:14752 | (research) the level's props |
-| `TT_COOP_PXBOMBCTX` |  | twotowers_manual.c:18674 |  |
-| `TT_COOP_PXBOT` |  | twotowers_manual.c:5482 | { int v = tt_coop_setting(coop_slot_cur == 1 ? 9 : 10); /* (options.c: P3 Bot / P4 Bot -- off, on, auto) |
-| `TT_COOP_PXCOPY` |  | heroes.c:5757, twotowers_manual.c:20063 | (2.1) his pick player 1's own hero: one of his own instead, as player 2's |
-| `TT_COOP_PXELLOG` |  | twotowers_manual.c:20169 |  |
-| `TT_COOP_PXINPLOG` |  | twotowers_manual.c:8241 | (research) the inputs each player's machine gets |
-| `TT_COOP_PXLIST` |  | heroes.c:6803 | (2.1) players 3 and 4: no list of the level's patched -- their models load |
-| `TT_COOP_PXMETERLOG` |  | twotowers_manual.c:19576, twotowers_manual.c:20222 | (the combo ring: his own meter, not player 1's -- 2.1) |
-| `TT_COOP_PXNAMECW` |  | twotowers_manual.c:20287, twotowers_manual.c:20287 |  |
-| `TT_COOP_PXNAMES` |  | twotowers_manual.c:20039 | (2.1: the "P3 GIMLI" tags under the swords gone -- a playtest; the marks over their heads stay) |
-| `TT_COOP_PXPOPCW` |  | twotowers_manual.c:20265, twotowers_manual.c:20265 |  |
-| `TT_COOP_PXPOPFONT` |  | twotowers_manual.c:20268, twotowers_manual.c:20268 | if (getenv("TT_COOP_PXPOPSMALL")) MEM32(e + 0x2C) = *(const uint32_t *)(A2 + 26u * 0xDCu + 0x2C); /* (the arrows' count's letters: digits alone, the word came out blank -- the word's own font kept, 2.0.1) |
-| `TT_COOP_PXPOPLOG` |  | twotowers_manual.c:20262, twotowers_manual.c:20278 | { /* (2.1) his rating word after a kill of his (Fair, Good, Excellent, Perfect, a move's name: list 1's 14, the popup) -- small, * under his medallion, and not on player 1's gauge (a playtest: "player 3 and 4 huds show the good, excellent ..." ) |
-| `TT_COOP_PXPOPSHOT` |  | twotowers_manual.c:20264, twotowers_manual.c:20264, twotowers_manual.c:20296 (+1) | if (MEM32(p15 + 0x34) == ntx) { if (!coop_nm_hid) { coop_nm_saved = MEM8(p15 + 0x24); coop_nm_hid = 1; } MEM8(p15 + 0x24) = 0; } /* (not on player 1's: put back after the draw) |
-| `TT_COOP_PXPOPSMALL` |  | twotowers_manual.c:20267 | (the arrows' count's letters: digits alone, the word came out blank -- the word's own font kept, 2.0.1) |
-| `TT_COOP_PXPOPXY` |  | twotowers_manual.c:20276, twotowers_manual.c:20276 | (test) |
-| `TT_COOP_PXSTLOG` |  | twotowers_manual.c:3538 | (research) an extra player's state changes, with his buttons |
-| `TT_COOP_PXUNSTICK` |  | twotowers_manual.c:3542 | (opt-in: the cause found, 0x43B3D8 now each player's, coop_blk) |
-| `TT_COOP_RATELOG` |  | twotowers_manual.c:17007 |  |
+| `TT_COOP_PMLOG` |  | twotowers_manual.c:6807 |  |
+| `TT_COOP_PMPROBE` |  | twotowers_manual.c:6769 |  |
+| `TT_COOP_PMTP` |  | twotowers_manual.c:6791, twotowers_manual.c:6792 | (test) TT_COOP_PMTP="ms,w,x,y,z;...": at ms after the first call, hero w (1, 2, or 3 both, player 2 then 3 units east) put at x y z (with TT_COOP_NOJUMPFOLLOW) |
+| `TT_COOP_PMTPLOCK` |  | twotowers_manual.c:6802 | (test: player 1 locked as the level's scripted moves leave him) |
+| `TT_COOP_POPCW` |  | twotowers_manual.c:13842, twotowers_manual.c:13842, twotowers_manual.c:13869 (+1) | { /* the word is drawn from its box's left edge: mirrored, it ends where player 1's starts from his gauge (about 15 units a letter) |
+| `TT_COOP_PROJHITALL` |  | twotowers_manual.c:17576 | (not in Versus: the other hero is the target there) |
+| `TT_COOP_PROJLOCKNOW` |  | twotowers_manual.c:17582 |  |
+| `TT_COOP_PROJLOG` |  | twotowers_manual.c:13151, twotowers_manual.c:17527, twotowers_manual.c:17528 (+2) | if (MEM32(v + 0x114) == 3) MEM8(v + 0x526) = 1; /* (a hero hurt it: the kill award's flag, as 0x84220 sets it -- sub_00084220) |
+| `TT_COOP_PROJSTACK` |  | twotowers_manual.c:17143, twotowers_manual.c:17643 | (research) a projectile's hit: the code addresses on the stack (who called) |
+| `TT_COOP_PROPHITLOG` |  | twotowers_manual.c:15333, twotowers_manual.c:17110, twotowers_manual.c:17648 | (research) messages to a prop (an explosive barrel): type, source, its owner |
+| `TT_COOP_PROPNAME` |  | twotowers_manual.c:14265 |  |
+| `TT_COOP_PROPSCAN` |  | twotowers_manual.c:14753 | (research) the level's props |
+| `TT_COOP_PXBOMBCTX` |  | twotowers_manual.c:18690 |  |
+| `TT_COOP_PXBOT` |  | twotowers_manual.c:5483 | { int v = tt_coop_setting(coop_slot_cur == 1 ? 9 : 10); /* (options.c: P3 Bot / P4 Bot -- off, on, auto) |
+| `TT_COOP_PXCOPY` |  | heroes.c:5761, twotowers_manual.c:20079 | (2.1) his pick player 1's own hero: one of his own instead, as player 2's |
+| `TT_COOP_PXELLOG` |  | twotowers_manual.c:20185 |  |
+| `TT_COOP_PXINPLOG` |  | twotowers_manual.c:8242 | (research) the inputs each player's machine gets |
+| `TT_COOP_PXLIST` |  | heroes.c:6864 | (2.1) players 3 and 4: no list of the level's patched -- their models load |
+| `TT_COOP_PXMETERLOG` |  | twotowers_manual.c:19592, twotowers_manual.c:20238 | (the combo ring: his own meter, not player 1's -- 2.1) |
+| `TT_COOP_PXNAMECW` |  | twotowers_manual.c:20303, twotowers_manual.c:20303 |  |
+| `TT_COOP_PXNAMES` |  | twotowers_manual.c:20055 | (2.1: the "P3 GIMLI" tags under the swords gone -- a playtest; the marks over their heads stay) |
+| `TT_COOP_PXPOPCW` |  | twotowers_manual.c:20281, twotowers_manual.c:20281 |  |
+| `TT_COOP_PXPOPFONT` |  | twotowers_manual.c:20284, twotowers_manual.c:20284 | if (getenv("TT_COOP_PXPOPSMALL")) MEM32(e + 0x2C) = *(const uint32_t *)(A2 + 26u * 0xDCu + 0x2C); /* (the arrows' count's letters: digits alone, the word came out blank -- the word's own font kept, 2.0.1) |
+| `TT_COOP_PXPOPLOG` |  | twotowers_manual.c:20278, twotowers_manual.c:20294 | { /* (2.1) his rating word after a kill of his (Fair, Good, Excellent, Perfect, a move's name: list 1's 14, the popup) -- small, * under his medallion, and not on player 1's gauge (a playtest: "player 3 and 4 huds show the good, excellent ..." ) |
+| `TT_COOP_PXPOPSHOT` |  | twotowers_manual.c:20280, twotowers_manual.c:20280, twotowers_manual.c:20312 (+1) | if (MEM32(p15 + 0x34) == ntx) { if (!coop_nm_hid) { coop_nm_saved = MEM8(p15 + 0x24); coop_nm_hid = 1; } MEM8(p15 + 0x24) = 0; } /* (not on player 1's: put back after the draw) |
+| `TT_COOP_PXPOPSMALL` |  | twotowers_manual.c:20283 | (the arrows' count's letters: digits alone, the word came out blank -- the word's own font kept, 2.0.1) |
+| `TT_COOP_PXPOPXY` |  | twotowers_manual.c:20292, twotowers_manual.c:20292 | (test) |
+| `TT_COOP_PXSTLOG` |  | twotowers_manual.c:3539 | (research) an extra player's state changes, with his buttons |
+| `TT_COOP_PXUNSTICK` |  | twotowers_manual.c:3543 | (opt-in: the cause found, 0x43B3D8 now each player's, coop_blk) |
+| `TT_COOP_RATELOG` |  | twotowers_manual.c:17008 |  |
 | `TT_COOP_READYEL` |  | menus.c:1471 | (1.9.9: a language: the element, its words translated -- the picture is drawn from the menu font's own letters) |
-| `TT_COOP_RECDUMP` |  | twotowers_manual.c:7703, twotowers_manual.c:17785 |  |
+| `TT_COOP_RECDUMP` |  | twotowers_manual.c:7704, twotowers_manual.c:17801 |  |
 | `TT_COOP_RECHEX` |  | twotowers_manual.c:318 |  |
-| `TT_COOP_RECSYNC` |  | twotowers_manual.c:7699 | (opt-in) his copy follows player 1's record (the hero's settings, e.g. +4 set at the level's start) except his own progression: +0x6C..+0x7F experience and level, +0x90..+0x1FF the level's running experience and kill counts |
+| `TT_COOP_RECSYNC` |  | twotowers_manual.c:7700 | (opt-in) his copy follows player 1's record (the hero's settings, e.g. +4 set at the level's start) except his own progression: +0x6C..+0x7F experience and level, +0x90..+0x1FF the level's running experience and kill counts |
 | `TT_COOP_RECWATCH` |  | twotowers_manual.c:367 | { /* (research) TT_COOP_RECWATCH: both heroes' records (experience +0x6C, level +0x78, the level's +0x90) logged at * each change, with the front-end screen and the hero byte |
-| `TT_COOP_REGLOG` |  | twotowers_manual.c:14588, twotowers_manual.c:14589 | (research) every registered object: its class and name (TT_COOP_REGLOG=substring to filter, or 1) |
-| `TT_COOP_REMAP` |  | heroes.c:5789 | (co-op: player 2's guest too: re-rigged onto Aragorn's skeleton he came out a mess) |
+| `TT_COOP_REGLOG` |  | twotowers_manual.c:14589, twotowers_manual.c:14590 | (research) every registered object: its class and name (TT_COOP_REGLOG=substring to filter, or 1) |
+| `TT_COOP_REMAP` |  | heroes.c:5793 | (co-op: player 2's guest too: re-rigged onto Aragorn's skeleton he came out a mess) |
 | `TT_COOP_REPLACESET` |  | options.c:149 | enum { CO_DIFF, CO_ICONS, CO_ZOOM, CO_TELE, CO_BOT, CO_PICK, CO_IMP, CO_PLAYERS, CO_REPLACE, CO_P3BOT, CO_P4BOT, CO_N }; /* (2.1: CO_PLAYERS, 2 to 4: 0 to 2) */ /* (CO_IMP: the solo game's Impossible, 1.9.7) |
-| `TT_COOP_REPLAY` |  | twotowers_manual.c:15827, twotowers_manual.c:15827 |  |
-| `TT_COOP_RESPAWN` |  | twotowers_manual.c:3130, twotowers_manual.c:3130 | if (tt_vs_on()) return 0xFFFFFFFFu; /* (Versus: no respawn: the round ends, vs_frame) |
-| `TT_COOP_RESPAWNID` |  | twotowers_manual.c:19013, twotowers_manual.c:19014 | bot test: start the level from a checkpoint (the respawn id @SetRespawnId keeps at 0x1BB354) |
-| `TT_COOP_REVIVESCAN` |  | twotowers_manual.c:12703, twotowers_manual.c:12707 | (research) which state-machine event takes player 1 out of the dead state 47 |
-| `TT_COOP_RING` |  | twotowers_manual.c:12869 | while the game shows player 1's gauge (HUD list 1 on), not in a cutscene (they used to show in them) |
-| `TT_COOP_RINGLOG` |  | twotowers_manual.c:12892 |  |
+| `TT_COOP_REPLAY` |  | twotowers_manual.c:15828, twotowers_manual.c:15828 |  |
+| `TT_COOP_RESPAWN` |  | twotowers_manual.c:3131, twotowers_manual.c:3131 | if (tt_vs_on()) return 0xFFFFFFFFu; /* (Versus: no respawn: the round ends, vs_frame) |
+| `TT_COOP_RESPAWNID` |  | twotowers_manual.c:19029, twotowers_manual.c:19030 | bot test: start the level from a checkpoint (the respawn id @SetRespawnId keeps at 0x1BB354) |
+| `TT_COOP_REVIVESCAN` |  | twotowers_manual.c:12704, twotowers_manual.c:12708 | (research) which state-machine event takes player 1 out of the dead state 47 |
+| `TT_COOP_RING` |  | twotowers_manual.c:12870 | while the game shows player 1's gauge (HUD list 1 on), not in a cutscene (they used to show in them) |
+| `TT_COOP_RINGLOG` |  | twotowers_manual.c:12893 |  |
 | `TT_COOP_RINGOVER` |  | options.c:1282 | (co-op pages: the ring drawn over the |
-| `TT_COOP_RINGR` |  | twotowers_manual.c:12871, twotowers_manual.c:12871 | int show = getenv("TT_COOP_RING") && !getenv("TT_COOP_NORING") && coop_mode() == 3 && coop_p2 &gt;= 0x10000u && !coop_depth && coop_rec_addr && MEM8(0x4A559Cu + 1) && !tt_in_scene(); /* while the game shows player 1's gauge (HUD list 1 on), not in a cutscene (th… |
-| `TT_COOP_RINGY` |  | twotowers_manual.c:12871, twotowers_manual.c:12871 | int show = getenv("TT_COOP_RING") && !getenv("TT_COOP_NORING") && coop_mode() == 3 && coop_p2 &gt;= 0x10000u && !coop_depth && coop_rec_addr && MEM8(0x4A559Cu + 1) && !tt_in_scene(); /* while the game shows player 1's gauge (HUD list 1 on), not in a cutscene (th… |
-| `TT_COOP_RSDY` |  | twotowers_manual.c:12956, twotowers_manual.c:12956 | if (coop_rs_n &gt; 0 && coop_now() - coop_rs_t &lt; 250u) for (i = 0; i &lt; coop_rs_n && i &lt; 3 && n &lt; max; i++) { /* (2.1) the other players' respawn countdowns, under the first |
+| `TT_COOP_RINGR` |  | twotowers_manual.c:12872, twotowers_manual.c:12872 | int show = getenv("TT_COOP_RING") && !getenv("TT_COOP_NORING") && coop_mode() == 3 && coop_p2 &gt;= 0x10000u && !coop_depth && coop_rec_addr && MEM8(0x4A559Cu + 1) && !tt_in_scene(); /* while the game shows player 1's gauge (HUD list 1 on), not in a cutscene (th… |
+| `TT_COOP_RINGY` |  | twotowers_manual.c:12872, twotowers_manual.c:12872 | int show = getenv("TT_COOP_RING") && !getenv("TT_COOP_NORING") && coop_mode() == 3 && coop_p2 &gt;= 0x10000u && !coop_depth && coop_rec_addr && MEM8(0x4A559Cu + 1) && !tt_in_scene(); /* while the game shows player 1's gauge (HUD list 1 on), not in a cutscene (th… |
+| `TT_COOP_RSDY` |  | twotowers_manual.c:12957, twotowers_manual.c:12957 | if (coop_rs_n &gt; 0 && coop_now() - coop_rs_t &lt; 250u) for (i = 0; i &lt; coop_rs_n && i &lt; 3 && n &lt; max; i++) { /* (2.1) the other players' respawn countdowns, under the first |
 | `TT_COOP_SAMEHEROES` |  | menus.c:1384 | (2.0.1) one hero to a player |
-| `TT_COOP_SCENEOLDBIT` |  | twotowers_manual.c:14156 |  |
-| `TT_COOP_SECLOG` |  | twotowers_manual.c:7097 | (research) the words of each hero naming a sector of the level, and the sector his place is in, every 3 s |
-| `TT_COOP_SEEKBTN` |  | twotowers_manual.c:3599 |  |
-| `TT_COOP_SEEKR` |  | twotowers_manual.c:3577 |  |
-| `TT_COOP_SEEKSEQ` |  | twotowers_manual.c:4279 |  |
-| `TT_COOP_SEEKWIN1` |  | twotowers_manual.c:3573 | { /* TT_COOP_SEEKWIN1 / TT_COOP_SEEKWIN2 = "from-to" ms after player 2 takes over: the bot is idle outside it |
-| `TT_COOP_SEEKWIN2` |  | twotowers_manual.c:3573 | { /* TT_COOP_SEEKWIN1 / TT_COOP_SEEKWIN2 = "from-to" ms after player 2 takes over: the bot is idle outside it |
-| `TT_COOP_SELECTOWN` |  | menus.c:2175 | (2.0.1: merged, as 2.0.0 had it for player 2 -- his pad and player 1's; players 3 and 4 the same, each on his own port. |
-| `TT_COOP_SHARE118` |  | twotowers_manual.c:6702, twotowers_manual.c:6703 |  |
-| `TT_COOP_SHAREDUMP` |  | twotowers_manual.c:14353 | { /* (research) TT_COOP_SHAREDUMP: pointer fields player 1 and the twin share (the same object in both), 5 s into play |
-| `TT_COOP_SHARKUOLD` |  | twotowers_manual.c:7994 |  |
-| `TT_COOP_SHIELDLOG` |  | twotowers_manual.c:2271, twotowers_manual.c:18744 |  |
+| `TT_COOP_SCENEOLDBIT` |  | twotowers_manual.c:14157 |  |
+| `TT_COOP_SECLOG` |  | twotowers_manual.c:7098 | (research) the words of each hero naming a sector of the level, and the sector his place is in, every 3 s |
+| `TT_COOP_SEEKBTN` |  | twotowers_manual.c:3600 |  |
+| `TT_COOP_SEEKR` |  | twotowers_manual.c:3578 |  |
+| `TT_COOP_SEEKSEQ` |  | twotowers_manual.c:4280 |  |
+| `TT_COOP_SEEKWIN1` |  | twotowers_manual.c:3574 | { /* TT_COOP_SEEKWIN1 / TT_COOP_SEEKWIN2 = "from-to" ms after player 2 takes over: the bot is idle outside it |
+| `TT_COOP_SEEKWIN2` |  | twotowers_manual.c:3574 | { /* TT_COOP_SEEKWIN1 / TT_COOP_SEEKWIN2 = "from-to" ms after player 2 takes over: the bot is idle outside it |
+| `TT_COOP_SELECTOWN` |  | menus.c:2182 | (2.0.1: merged, as 2.0.0 had it for player 2 -- his pad and player 1's; players 3 and 4 the same, each on his own port. |
+| `TT_COOP_SHARE118` |  | twotowers_manual.c:6703, twotowers_manual.c:6704 |  |
+| `TT_COOP_SHAREDUMP` |  | twotowers_manual.c:14354 | { /* (research) TT_COOP_SHAREDUMP: pointer fields player 1 and the twin share (the same object in both), 5 s into play |
+| `TT_COOP_SHARKUOLD` |  | twotowers_manual.c:7995 |  |
+| `TT_COOP_SHIELDLOG` |  | twotowers_manual.c:2271, twotowers_manual.c:18760 |  |
 | `TT_COOP_SHOPDUMP` |  | twotowers_manual.c:355 | { /* (research) TT_COOP_SHOPDUMP=dir: while a shop is up (screen 10), every second the save data 0x4AB000-0x4AD000 * (all hero records) and the front end 0x4AD050-0x4B9050 to &lt;dir&gt;/s&lt;n&gt;.bin, logged with the hero byte: where a * bought upgrade is kept |
-| `TT_COOP_SHOPLEFTALL` |  | menus.c:2228 | (research: every left let through) |
-| `TT_COOP_SHOPLOG` |  | menus.c:2225 | (research) the shop's focus words at each press |
-| `TT_COOP_SHOTLOG` |  | heroes.c:9586 |  |
-| `TT_COOP_SHOWLOG` |  | twotowers_manual.c:18267 | (research) who shows or hides player 2's weapons |
-| `TT_COOP_SKINLISTMESH` |  | heroes.c:6819 | if (s_native && to[1] != hero[1]) G32(va + 8) = to[1]; /* his own animation set (native: his skeleton, his composed moves) |
-| `TT_COOP_SKINLISTS` |  | heroes.c:6793, heroes.c:6793 | (2026-10-19) which list: each sits in a type-500 resource (a pack). The pack keyed 0E01E39C is in every * level (Weathertop's, Balin's Tomb's): the player's own; the others are the level's cutscenes'. The first * list found was a cutscene's on Weathertop and… |
-| `TT_COOP_SKINPACK` |  | heroes.c:6792, heroes.c:6792 | (2026-10-19) which list: each sits in a type-500 resource (a pack). The pack keyed 0E01E39C is in every * level (Weathertop's, Balin's Tomb's): the player's own; the others are the level's cutscenes'. The first * list found was a cutscene's on Weathertop and… |
-| `TT_COOP_SMALLPOOLWAIT` |  | twotowers_manual.c:16566, twotowers_manual.c:16566 |  |
+| `TT_COOP_SHOPLEFTALL` |  | menus.c:2235 | (research: every left let through) |
+| `TT_COOP_SHOPLOG` |  | menus.c:2232 | (research) the shop's focus words at each press |
+| `TT_COOP_SHOTLOG` |  | heroes.c:9647 |  |
+| `TT_COOP_SHOWLOG` |  | twotowers_manual.c:18283 | (research) who shows or hides player 2's weapons |
+| `TT_COOP_SKINLISTMESH` |  | heroes.c:6880 | if (s_native && to[1] != hero[1]) G32(va + 8) = to[1]; /* his own animation set (native: his skeleton, his composed moves) |
+| `TT_COOP_SKINLISTS` |  | heroes.c:6854, heroes.c:6854 | (2026-10-19) which list: each sits in a type-500 resource (a pack). The pack keyed 0E01E39C is in every * level (Weathertop's, Balin's Tomb's): the player's own; the others are the level's cutscenes'. The first * list found was a cutscene's on Weathertop and… |
+| `TT_COOP_SKINPACK` |  | heroes.c:6853, heroes.c:6853 | (2026-10-19) which list: each sits in a type-500 resource (a pack). The pack keyed 0E01E39C is in every * level (Weathertop's, Balin's Tomb's): the player's own; the others are the level's cutscenes'. The first * list found was a cutscene's on Weathertop and… |
+| `TT_COOP_SMALLPOOLWAIT` |  | twotowers_manual.c:16567, twotowers_manual.c:16567 |  |
 | `TT_COOP_SNDLOG` |  | twotowers_manual.c:385 | { /* (research, a playtest: no character sounds until the cave troll's scene) the sound fade flags: [0x43BD21] set by * 0x000C35E0 (fade out), cleared by 0x000C3610 (fade in); [0x43BD69] gates the script sounds. Each change logged * with the front-end screen… |
-| `TT_COOP_SOLODIFF` |  | twotowers_manual.c:18392, twotowers_manual.c:18405 | co-op: its own Difficulty only -- the solo game's Impossible |
-| `TT_COOP_SPAWNAMMO` |  | twotowers_manual.c:14611, twotowers_manual.c:14612, twotowers_manual.c:14613 | (test: an arrows pickup put out at player 2's feet, his quiver short) |
-| `TT_COOP_STDUMP` |  | twotowers_manual.c:14725 | (research) each player's machine and state words |
-| `TT_COOP_STEPSLOG` |  | twotowers_manual.c:4465 |  |
-| `TT_COOP_STRIPPLACE` |  | twotowers_manual.c:13703 | (1.9.7) the blade's lower strip: placed, not mirrored -- with a negative width it was never drawn in 4:3, and in widescreen it was drawn beside player 1's sword |
-| `TT_COOP_STRIPTEST` |  | twotowers_manual.c:13708 |  |
-| `TT_COOP_SWLOG` |  | twotowers_manual.c:13955 | (research) player 2's sword pieces (elements 0-3) each time one's shown flag or place changes |
-| `TT_COOP_SWORDLOG` |  | twotowers_manual.c:13661, twotowers_manual.c:13673, twotowers_manual.c:13677 (+1) | (research) player 1's sword's elements |
-| `TT_COOP_SWORDMIRROR` |  | twotowers_manual.c:13686, twotowers_manual.c:13686 | if (!ok \|\| !MEM8(COOP_HUD_ON + 0)) return; /* only while the game shows player 1's sword |
-| `TT_COOP_SWORDTEST` |  | twotowers_manual.c:13687 | test: cycle 0, 1, 2 |
-| `TT_COOP_TAGDIMTEST` |  | twotowers_manual.c:13391 | (bot test: player 2's marker always dimmed, to see it) |
-| `TT_COOP_TAGFLIP` |  | twotowers_manual.c:13184, versus_conquest.inc:8416, versus_survival.inc:7969 (+1) | x = dx * fy - dy * fx; z = dx * fx + dy * fy; /* (right as coop_project has it: forward x up) |
-| `TT_COOP_TAGHIDE` |  | twotowers_manual.c:13369, twotowers_manual.c:13370 |  |
-| `TT_COOP_TAGHIGH` |  | twotowers_manual.c:13377, twotowers_manual.c:13378 | (CQ2Y) Conquest: under the |
-| `TT_COOP_TAGLIFT` |  | twotowers_manual.c:13355, twotowers_manual.c:13355 | hh = !who ? 5.6f : !strcmp(who, "gimli") ? 3.6f : (!strcmp(who, "frodo") \|\| !strcmp(who, "sam") \|\| !strcmp(who, "merry") \|\| !strcmp(who, "pippin")) ? 3.4f : 5.6f; /* (tall heroes 4.6 sat at Legolas' chin; hobbits: a guess) |
-| `TT_COOP_TAGLOG` |  | twotowers_manual.c:13320, twotowers_manual.c:13341, twotowers_manual.c:13396 (+2) | if (w == 1 && (cq43_solo() \|\| (sv_solo() && !sv_old23()))) continue; /* (B23) Survival alone: no P2 marker |
-| `TT_COOP_TAGSOVER` |  | twotowers_manual.c:13399 | drawn now, before the game's lists: under every HUD piece (a playtest) |
-| `TT_COOP_TAGZ` |  | twotowers_manual.c:13319, twotowers_manual.c:13319, twotowers_manual.c:13356 | hh = !who ? 5.6f : !strcmp(who, "gimli") ? 3.6f : (!strcmp(who, "frodo") \|\| !strcmp(who, "sam") \|\| !strcmp(who, "merry") \|\| !strcmp(who, "pippin")) ? 3.4f : 5.6f; /* (tall heroes 4.6 sat at Legolas' chin; hobbits: a guess) |
-| `TT_COOP_TAKELOG` |  | twotowers_manual.c:18815 | (research) every take: who, what, its model and id |
-| `TT_COOP_TAKELOGN` |  | twotowers_manual.c:18817, twotowers_manual.c:18817 | if (getenv("TT_COOP_TAKELOG") && w &gt;= 0x10000u && MEM32(w) == 0x174980u && (ecx == coop_p2 \|\| ecx == coop_first_char)) { /* (research) every take: who, what, its model and id |
-| `TT_COOP_TEETHPLACE` |  | twotowers_manual.c:14000 | (placed: a negative width is not drawn here) |
+| `TT_COOP_SOLODIFF` |  | twotowers_manual.c:18408, twotowers_manual.c:18421 | co-op: its own Difficulty only -- the solo game's Impossible |
+| `TT_COOP_SPAWNAMMO` |  | twotowers_manual.c:14612, twotowers_manual.c:14613, twotowers_manual.c:14614 | (test: an arrows pickup put out at player 2's feet, his quiver short) |
+| `TT_COOP_STDUMP` |  | twotowers_manual.c:14726 | (research) each player's machine and state words |
+| `TT_COOP_STEPSLOG` |  | twotowers_manual.c:4466 |  |
+| `TT_COOP_STRIPPLACE` |  | twotowers_manual.c:13704 | (1.9.7) the blade's lower strip: placed, not mirrored -- with a negative width it was never drawn in 4:3, and in widescreen it was drawn beside player 1's sword |
+| `TT_COOP_STRIPTEST` |  | twotowers_manual.c:13709 |  |
+| `TT_COOP_SWLOG` |  | twotowers_manual.c:13956 | (research) player 2's sword pieces (elements 0-3) each time one's shown flag or place changes |
+| `TT_COOP_SWORDLOG` |  | twotowers_manual.c:13662, twotowers_manual.c:13674, twotowers_manual.c:13678 (+1) | (research) player 1's sword's elements |
+| `TT_COOP_SWORDMIRROR` |  | twotowers_manual.c:13687, twotowers_manual.c:13687 | if (!ok \|\| !MEM8(COOP_HUD_ON + 0)) return; /* only while the game shows player 1's sword |
+| `TT_COOP_SWORDTEST` |  | twotowers_manual.c:13688 | test: cycle 0, 1, 2 |
+| `TT_COOP_TAGDIMTEST` |  | twotowers_manual.c:13392 | (bot test: player 2's marker always dimmed, to see it) |
+| `TT_COOP_TAGFLIP` |  | twotowers_manual.c:13185, versus_conquest.inc:8416, versus_survival.inc:7969 (+1) | x = dx * fy - dy * fx; z = dx * fx + dy * fy; /* (right as coop_project has it: forward x up) |
+| `TT_COOP_TAGHIDE` |  | twotowers_manual.c:13370, twotowers_manual.c:13371 |  |
+| `TT_COOP_TAGHIGH` |  | twotowers_manual.c:13378, twotowers_manual.c:13379 | (CQ2Y) Conquest: under the |
+| `TT_COOP_TAGLIFT` |  | twotowers_manual.c:13356, twotowers_manual.c:13356 | hh = !who ? 5.6f : !strcmp(who, "gimli") ? 3.6f : (!strcmp(who, "frodo") \|\| !strcmp(who, "sam") \|\| !strcmp(who, "merry") \|\| !strcmp(who, "pippin")) ? 3.4f : 5.6f; /* (tall heroes 4.6 sat at Legolas' chin; hobbits: a guess) |
+| `TT_COOP_TAGLOG` |  | twotowers_manual.c:13321, twotowers_manual.c:13342, twotowers_manual.c:13397 (+2) | if (w == 1 && (cq43_solo() \|\| (sv_solo() && !sv_old23()))) continue; /* (B23) Survival alone: no P2 marker |
+| `TT_COOP_TAGSOVER` |  | twotowers_manual.c:13400 | drawn now, before the game's lists: under every HUD piece (a playtest) |
+| `TT_COOP_TAGZ` |  | twotowers_manual.c:13320, twotowers_manual.c:13320, twotowers_manual.c:13357 | hh = !who ? 5.6f : !strcmp(who, "gimli") ? 3.6f : (!strcmp(who, "frodo") \|\| !strcmp(who, "sam") \|\| !strcmp(who, "merry") \|\| !strcmp(who, "pippin")) ? 3.4f : 5.6f; /* (tall heroes 4.6 sat at Legolas' chin; hobbits: a guess) |
+| `TT_COOP_TAKELOG` |  | twotowers_manual.c:18831 | (research) every take: who, what, its model and id |
+| `TT_COOP_TAKELOGN` |  | twotowers_manual.c:18833, twotowers_manual.c:18833 | if (getenv("TT_COOP_TAKELOG") && w &gt;= 0x10000u && MEM32(w) == 0x174980u && (ecx == coop_p2 \|\| ecx == coop_first_char)) { /* (research) every take: who, what, its model and id |
+| `TT_COOP_TEETHPLACE` |  | twotowers_manual.c:14001 | (placed: a negative width is not drawn here) |
 | `TT_COOP_TELEPORT` |  | options.c:149 | enum { CO_DIFF, CO_ICONS, CO_ZOOM, CO_TELE, CO_BOT, CO_PICK, CO_IMP, CO_PLAYERS, CO_REPLACE, CO_P3BOT, CO_P4BOT, CO_N }; /* (2.1: CO_PLAYERS, 2 to 4: 0 to 2) */ /* (CO_IMP: the solo game's Impossible, 1.9.7) |
-| `TT_COOP_TENTATKLOG` |  | twotowers_manual.c:4233 | (research) the attack on a stretched tentacle |
-| `TT_COOP_TESTAIMALL` |  | twotowers_manual.c:13263 | (bot test: every player aiming) |
-| `TT_COOP_TESTALLMOVES` |  | twotowers_manual.c:3246, versus_g8.inc:70, versus_g8.inc:77 | (test) every move bought, both heroes |
-| `TT_COOP_TESTAMMO` |  | twotowers_manual.c:14387 | { /* bot test: TT_COOP_TESTAMMO = "p1,p2": both heroes' ammo (+0x304) set 5 s after player 2 takes over, once a level; * and (with it) each rise of either hero's ammo logged with where he stands, for the pickups |
-| `TT_COOP_TESTBOSSHIT` |  | twotowers_manual.c:6974 | (bot test) a blow of 35 each 2 s |
-| `TT_COOP_TESTCKPT` |  | twotowers_manual.c:14325 | { /* bot test: TT_COOP_TESTCKPT = ms: a checkpoint taken ms after the first take-over of the launch, as @SetRespawnId * does it (the id kept, player 1's level experience as an int at +0xC) |
+| `TT_COOP_TENTATKLOG` |  | twotowers_manual.c:4234 | (research) the attack on a stretched tentacle |
+| `TT_COOP_TESTAIMALL` |  | twotowers_manual.c:13264 | (bot test: every player aiming) |
+| `TT_COOP_TESTALLMOVES` |  | twotowers_manual.c:3247, versus_g8.inc:70, versus_g8.inc:77 | (test) every move bought, both heroes |
+| `TT_COOP_TESTAMMO` |  | twotowers_manual.c:14388 | { /* bot test: TT_COOP_TESTAMMO = "p1,p2": both heroes' ammo (+0x304) set 5 s after player 2 takes over, once a level; * and (with it) each rise of either hero's ammo logged with where he stands, for the pickups |
+| `TT_COOP_TESTBOSSHIT` |  | twotowers_manual.c:6975 | (bot test) a blow of 35 each 2 s |
+| `TT_COOP_TESTCKPT` |  | twotowers_manual.c:14326 | { /* bot test: TT_COOP_TESTCKPT = ms: a checkpoint taken ms after the first take-over of the launch, as @SetRespawnId * does it (the id kept, player 1's level experience as an int at +0xC) |
 | `TT_COOP_TESTCLEARED` |  | menus.c:113 | (test: as cleared, or not) |
-| `TT_COOP_TESTDOWN` |  | twotowers_manual.c:14400 | { /* bot test: TT_COOP_TESTDOWN = "ms1,ms2": player 1 down ms1 after player 2 takes over, player 2 down at ms2 (both: * game over), once a level; for levels with no enemy near |
-| `TT_COOP_TESTDOWN_P2ONLY` |  | twotowers_manual.c:14403 |  |
-| `TT_COOP_TESTDROP` |  | twotowers_manual.c:7254, twotowers_manual.c:7254 | (bot test) player 2 put off Weathertop's summit, where one fell in a bot run |
-| `TT_COOP_TESTDROPALL` |  | twotowers_manual.c:17651 | (test) every plane event dropped, player 1's too: the drop's own stack handling |
-| `TT_COOP_TESTDROPOLD` |  | twotowers_manual.c:17652, twotowers_manual.c:17653 | if (getenv("TT_COOP_TESTDROPALL") && h) { /* (test) every plane event dropped, player 1's too: the drop's own stack handling |
-| `TT_COOP_TESTEND` |  | twotowers_manual.c:14209 | { /* bot test: TT_COOP_TESTEND = "ms:code": EndMission(code) (0xF1230, as the game-over fallback) ms after player 2 takes * over, once a level -- for the end-of-level screens without playing the level through |
-| `TT_COOP_TESTEXP` |  | twotowers_manual.c:6017, twotowers_manual.c:6017, twotowers_manual.c:6027 | bot test: start his level's running experience here, to see the gauge fill |
-| `TT_COOP_TESTEXP1` |  | twotowers_manual.c:14379 | { /* bot test: TT_COOP_TESTEXP1 = experience: player 1's level running experience (his record +0x90) set 3 s after * player 2 takes over, once a level -- for his level-up on the post-level screens |
-| `TT_COOP_TESTFAR` |  | twotowers_manual.c:7251, twotowers_manual.c:7251 | (bot test) player 2 put 100 units off, for the catch-up to bring back (a playtest: invisible after a long put-beside) |
-| `TT_COOP_TESTHP1` |  | twotowers_manual.c:14443 | { /* bot test: TT_COOP_TESTHP1 / TT_COOP_TESTHP2 = "ms:hp": set a hero's health once, ms after player 2 takes over |
-| `TT_COOP_TESTHP2` |  | twotowers_manual.c:14443 | { /* bot test: TT_COOP_TESTHP1 / TT_COOP_TESTHP2 = "ms:hp": set a hero's health once, ms after player 2 takes over |
-| `TT_COOP_TESTKILLS` |  | twotowers_manual.c:14703 | (test) each 5 s an enemy's kill award as if the next player's blow did it |
-| `TT_COOP_TESTMOVENAME` |  | twotowers_manual.c:14695 | (test) each 4 s a special move's name raised in the next extra player's context |
-| `TT_COOP_TESTNEAR` |  | twotowers_manual.c:12709, twotowers_manual.c:14841 | bot test: 5 s after a hero goes down, the other one is put 2 units beside him, so the camera (on the one standing) shows the body |
+| `TT_COOP_TESTDOWN` |  | twotowers_manual.c:14401 | { /* bot test: TT_COOP_TESTDOWN = "ms1,ms2": player 1 down ms1 after player 2 takes over, player 2 down at ms2 (both: * game over), once a level; for levels with no enemy near |
+| `TT_COOP_TESTDOWN_P2ONLY` |  | twotowers_manual.c:14404 |  |
+| `TT_COOP_TESTDROP` |  | twotowers_manual.c:7255, twotowers_manual.c:7255 | (bot test) player 2 put off Weathertop's summit, where one fell in a bot run |
+| `TT_COOP_TESTDROPALL` |  | twotowers_manual.c:17667 | (test) every plane event dropped, player 1's too: the drop's own stack handling |
+| `TT_COOP_TESTDROPOLD` |  | twotowers_manual.c:17668, twotowers_manual.c:17669 | if (getenv("TT_COOP_TESTDROPALL") && h) { /* (test) every plane event dropped, player 1's too: the drop's own stack handling |
+| `TT_COOP_TESTEND` |  | twotowers_manual.c:14210 | { /* bot test: TT_COOP_TESTEND = "ms:code": EndMission(code) (0xF1230, as the game-over fallback) ms after player 2 takes * over, once a level -- for the end-of-level screens without playing the level through |
+| `TT_COOP_TESTEXP` |  | twotowers_manual.c:6018, twotowers_manual.c:6018, twotowers_manual.c:6028 | bot test: start his level's running experience here, to see the gauge fill |
+| `TT_COOP_TESTEXP1` |  | twotowers_manual.c:14380 | { /* bot test: TT_COOP_TESTEXP1 = experience: player 1's level running experience (his record +0x90) set 3 s after * player 2 takes over, once a level -- for his level-up on the post-level screens |
+| `TT_COOP_TESTFAR` |  | twotowers_manual.c:7252, twotowers_manual.c:7252 | (bot test) player 2 put 100 units off, for the catch-up to bring back (a playtest: invisible after a long put-beside) |
+| `TT_COOP_TESTHP1` |  | twotowers_manual.c:14444 | { /* bot test: TT_COOP_TESTHP1 / TT_COOP_TESTHP2 = "ms:hp": set a hero's health once, ms after player 2 takes over |
+| `TT_COOP_TESTHP2` |  | twotowers_manual.c:14444 | { /* bot test: TT_COOP_TESTHP1 / TT_COOP_TESTHP2 = "ms:hp": set a hero's health once, ms after player 2 takes over |
+| `TT_COOP_TESTKILLS` |  | twotowers_manual.c:14704 | (test) each 5 s an enemy's kill award as if the next player's blow did it |
+| `TT_COOP_TESTMOVENAME` |  | twotowers_manual.c:14696 | (test) each 4 s a special move's name raised in the next extra player's context |
+| `TT_COOP_TESTNEAR` |  | twotowers_manual.c:12710, twotowers_manual.c:14842 | bot test: 5 s after a hero goes down, the other one is put 2 units beside him, so the camera (on the one standing) shows the body |
 | `TT_COOP_TESTNOTCLEARED` |  | menus.c:113 | (test: as cleared, or not) |
-| `TT_COOP_TESTP1HOLD` |  | twotowers_manual.c:14417 | bot test: player 1's health kept full (player 2's tests at a boss) |
-| `TT_COOP_TESTP1ZERO` |  | twotowers_manual.c:14415, twotowers_manual.c:14415 | bot test: player 1's health to 0 once |
-| `TT_COOP_TESTP2LOCK` |  | twotowers_manual.c:13245, twotowers_manual.c:13246, twotowers_manual.c:13250 (+1) | bot test: player 2's lock held on the living character whose name starts so (e.g. TrollBoss) |
-| `TT_COOP_TESTPAD` |  | menus.c:1916, menus.c:2262, menus.c:2272 | (the shop opened from the pause, either player's page: not a turn after a level, so every pad, as the pause; a playtest. Player 2's Start in play pauses * as player 1's: only that button, not in a cutscene, where it would skip the scene) |
-| `TT_COOP_TESTPARK` |  | twotowers_manual.c:7128, twotowers_manual.c:7130 | (bot test) player 1 parked off the map 6 s, as a Weathertop cutscene did (28 units off, 32 down, no pathmap), then back |
-| `TT_COOP_TESTPERF1` |  | twotowers_manual.c:7676, twotowers_manual.c:7678 | bot test: player 1's meter put past Perfect that many ms into play and every 20 s after (the game's own step starts the mode) |
-| `TT_COOP_TESTPERF2` |  | twotowers_manual.c:7691, twotowers_manual.c:7693 | bot test: player 2's the same (his record's copy in the context swap) |
-| `TT_COOP_TESTPERFECT` |  | twotowers_manual.c:12872, twotowers_manual.c:12873 | bot test: "ms1,ms2" = player 1's, player 2's meter set just past Perfect at those times (the game's own step then starts Perfect mode) |
-| `TT_COOP_TESTPROPHIT` |  | twotowers_manual.c:14268 | (bot test) a hit of his on it, as 0x91AC0 hands it on |
-| `TT_COOP_TESTPXDOWN` |  | twotowers_manual.c:20022, twotowers_manual.c:20022 | (test) players 2-4 down at once |
-| `TT_COOP_TESTPXMETER` |  | twotowers_manual.c:19573, twotowers_manual.c:19573 | (test) |
+| `TT_COOP_TESTP1HOLD` |  | twotowers_manual.c:14418 | bot test: player 1's health kept full (player 2's tests at a boss) |
+| `TT_COOP_TESTP1ZERO` |  | twotowers_manual.c:14416, twotowers_manual.c:14416 | bot test: player 1's health to 0 once |
+| `TT_COOP_TESTP2LOCK` |  | twotowers_manual.c:13246, twotowers_manual.c:13247, twotowers_manual.c:13251 (+1) | bot test: player 2's lock held on the living character whose name starts so (e.g. TrollBoss) |
+| `TT_COOP_TESTPAD` |  | menus.c:1923, menus.c:2269, menus.c:2279 | (the shop opened from the pause, either player's page: not a turn after a level, so every pad, as the pause; a playtest. Player 2's Start in play pauses * as player 1's: only that button, not in a cutscene, where it would skip the scene) |
+| `TT_COOP_TESTPARK` |  | twotowers_manual.c:7129, twotowers_manual.c:7131 | (bot test) player 1 parked off the map 6 s, as a Weathertop cutscene did (28 units off, 32 down, no pathmap), then back |
+| `TT_COOP_TESTPERF1` |  | twotowers_manual.c:7677, twotowers_manual.c:7679 | bot test: player 1's meter put past Perfect that many ms into play and every 20 s after (the game's own step starts the mode) |
+| `TT_COOP_TESTPERF2` |  | twotowers_manual.c:7692, twotowers_manual.c:7694 | bot test: player 2's the same (his record's copy in the context swap) |
+| `TT_COOP_TESTPERFECT` |  | twotowers_manual.c:12873, twotowers_manual.c:12874 | bot test: "ms1,ms2" = player 1's, player 2's meter set just past Perfect at those times (the game's own step then starts Perfect mode) |
+| `TT_COOP_TESTPROPHIT` |  | twotowers_manual.c:14269 | (bot test) a hit of his on it, as 0x91AC0 hands it on |
+| `TT_COOP_TESTPXDOWN` |  | twotowers_manual.c:20038, twotowers_manual.c:20038 | (test) players 2-4 down at once |
+| `TT_COOP_TESTPXMETER` |  | twotowers_manual.c:19589, twotowers_manual.c:19589 | (test) |
 | `TT_COOP_TESTSTALE` |  | twotowers_manual.c:548 |  |
-| `TT_COOP_TESTUPG` |  | twotowers_manual.c:1996, twotowers_manual.c:14409 | { /* bot test: TT_COOP_TESTUPG = "hero:upgrade,...": those upgrades bought (their byte in 0x4AC5B0 + hero * 0x50), once at * the first take-over (in memory only: a run that doesn't save) |
-| `TT_COOP_TESTVOID` |  | twotowers_manual.c:7256, twotowers_manual.c:7256 | (bot test) player 2 put far under the level, the catch-up held 8 s: a long fall, as after Weathertop's cutscene in a playtest |
-| `TT_COOP_TESTWEAK` |  | twotowers_manual.c:7834 | (bot test: every enemy at 5 health, any blow a kill) |
-| `TT_COOP_TESTXP12` |  | twotowers_manual.c:14364 | { /* bot test: TT_COOP_TESTXP12 = "p1,p2": both players' level experience set 3 s after the first take-over of the * launch only (a checkpoint reload must then keep or restore them by itself) |
-| `TT_COOP_TESTXP12B` |  | twotowers_manual.c:14370 | { /* TT_COOP_TESTXP12B = "p1,p2": again 9 s after the first take-over (after a TT_COOP_TESTCKPT checkpoint) |
+| `TT_COOP_TESTUPG` |  | twotowers_manual.c:1996, twotowers_manual.c:14410 | { /* bot test: TT_COOP_TESTUPG = "hero:upgrade,...": those upgrades bought (their byte in 0x4AC5B0 + hero * 0x50), once at * the first take-over (in memory only: a run that doesn't save) |
+| `TT_COOP_TESTVOID` |  | twotowers_manual.c:7257, twotowers_manual.c:7257 | (bot test) player 2 put far under the level, the catch-up held 8 s: a long fall, as after Weathertop's cutscene in a playtest |
+| `TT_COOP_TESTWEAK` |  | twotowers_manual.c:7835 | (bot test: every enemy at 5 health, any blow a kill) |
+| `TT_COOP_TESTXP12` |  | twotowers_manual.c:14365 | { /* bot test: TT_COOP_TESTXP12 = "p1,p2": both players' level experience set 3 s after the first take-over of the * launch only (a checkpoint reload must then keep or restore them by itself) |
+| `TT_COOP_TESTXP12B` |  | twotowers_manual.c:14371 | { /* TT_COOP_TESTXP12B = "p1,p2": again 9 s after the first take-over (after a TT_COOP_TESTCKPT checkpoint) |
 | `TT_COOP_TESTZEROLV` |  | menus.c:123, menus.c:123 | (test: that level nobody's yet) |
-| `TT_COOP_TEXTINLINE` |  | twotowers_manual.c:13021 | static uint32_t pool, slot_el[160]; int i, n, sl; uint16_t u[128]; /* (v2: 160 slots -- with 48 the four players' results, 43 lines, and the HUD's own ran out: the last slot shared) |
-| `TT_COOP_TGTLOG` |  | twotowers_manual.c:17193 |  |
-| `TT_COOP_THREATHALF` |  | twotowers_manual.c:7828 |  |
-| `TT_COOP_THREATHIT` |  | twotowers_manual.c:7822, twotowers_manual.c:7822 | { /* a hit draws the enemy even when it takes no health (blocked, or a phase that takes none): player 2's 129 hits on * Lurtz left him on player 1 (a playtest log). TT_COOP_THREATHIT: per hit (8) |
-| `TT_COOP_TRAILLOG` |  | twotowers_manual.c:6846 |  |
-| `TT_COOP_TRIGLOG` |  | twotowers_manual.c:3200 | (or a file triglog.on in the game folder: a playtest) |
-| `TT_COOP_TROLLDIFF` |  | twotowers_manual.c:17150 | (research) the troll's fields a hit changes |
-| `TT_COOP_TROLLLOG` |  | twotowers_manual.c:14425, twotowers_manual.c:17140 | (research) the troll (and other big ones) once a second: state, health, flags, its target |
-| `TT_COOP_TURNLOG` |  | twotowers_manual.c:14572 | (research) each hero's facing, state and stick, every frame |
-| `TT_COOP_TWINPTR` |  | twotowers_manual.c:6708, twotowers_manual.c:6715 |  |
-| `TT_COOP_TWIN_P1` |  | twotowers_manual.c:6625 | TT_COOP_TWIN_P1 (testing): leave it, the twin becomes player 1 |
+| `TT_COOP_TEXTINLINE` |  | twotowers_manual.c:13022 | static uint32_t pool, slot_el[160]; int i, n, sl; uint16_t u[128]; /* (v2: 160 slots -- with 48 the four players' results, 43 lines, and the HUD's own ran out: the last slot shared) |
+| `TT_COOP_TGTLOG` |  | twotowers_manual.c:17194 |  |
+| `TT_COOP_THREATHALF` |  | twotowers_manual.c:7829 |  |
+| `TT_COOP_THREATHIT` |  | twotowers_manual.c:7823, twotowers_manual.c:7823 | { /* a hit draws the enemy even when it takes no health (blocked, or a phase that takes none): player 2's 129 hits on * Lurtz left him on player 1 (a playtest log). TT_COOP_THREATHIT: per hit (8) |
+| `TT_COOP_TRAILLOG` |  | twotowers_manual.c:6847 |  |
+| `TT_COOP_TRIGLOG` |  | twotowers_manual.c:3201 | (or a file triglog.on in the game folder: a playtest) |
+| `TT_COOP_TROLLDIFF` |  | twotowers_manual.c:17151 | (research) the troll's fields a hit changes |
+| `TT_COOP_TROLLLOG` |  | twotowers_manual.c:14426, twotowers_manual.c:17141 | (research) the troll (and other big ones) once a second: state, health, flags, its target |
+| `TT_COOP_TURNLOG` |  | twotowers_manual.c:14573 | (research) each hero's facing, state and stick, every frame |
+| `TT_COOP_TWINPTR` |  | twotowers_manual.c:6709, twotowers_manual.c:6716 |  |
+| `TT_COOP_TWIN_P1` |  | twotowers_manual.c:6626 | TT_COOP_TWIN_P1 (testing): leave it, the twin becomes player 1 |
 | `TT_COOP_UNIQUEHEROES` |  | menus.c:1361, menus.c:1384 | player 1's hero: "Unavailable" while player 2 chooses |
-| `TT_COOP_UPEV` |  | twotowers_manual.c:8374, twotowers_manual.c:8374 | { uint32_t st = MEM32(a + 0x408); /* the downed pose (dying 44-46, held) or dead 47: INP_RESSURECT (28) gets him up (from 47: 48, then idle; found by an event scan) |
-| `TT_COOP_UPSET` |  | twotowers_manual.c:8369, twotowers_manual.c:8369 | death's -- player 1 Aragorn in Fangorn Forest went 54 -&gt; down -&gt; 52 -&gt; 54 and stayed lying there after his respawn, a playtest) */ /* the full death's end (50, lying): no input takes him out (scan of 1-45, observed). The state machine (+0x3D8) ignores inputs… |
-| `TT_COOP_VIEW` |  | twotowers_manual.c:17426, twotowers_manual.c:17427, twotowers_manual.c:17427 (+1) | { /* (2.1, online) this machine's hero down: the view on the other player while he stands (player 1 down: player 2's camera) |
-| `TT_COOP_WATCHOFF` |  | twotowers_manual.c:15650, twotowers_manual.c:15650 | the running (in-level) experience, or TT_COOP_WATCHOFF |
-| `TT_COOP_WEAPONSTATS` |  | twotowers_manual.c:17939 | (testing; gives the hero's stats: @SetWeaponID, replayed, gives the weapon's) |
-| `TT_COOP_WLOG` |  | twotowers_manual.c:15761, twotowers_manual.c:18196 | (research) the bone (the handler's ebx: its second argument) and the weapon's model |
-| `TT_COOP_WPNCMDLOG` |  | twotowers_manual.c:16055 | (research) the weapon commands in play |
-| `TT_COOP_WPNDIST` |  | twotowers_manual.c:14735 | (research) each player's weapons: where, from him |
-| `TT_COOP_WPNSCAN` |  | twotowers_manual.c:14184, twotowers_manual.c:18965 | (research) each hero's pointers to weapon objects (vtable 0x174980), every 5 s |
-| `TT_COOP_WPNVIS` |  | twotowers_manual.c:14743, twotowers_manual.c:18262 | (research) each player's weapons' draw bit as it changes |
-| `TT_COOP_WPNVISMASK` |  | twotowers_manual.c:14746, twotowers_manual.c:14746 |  |
+| `TT_COOP_UPEV` |  | twotowers_manual.c:8375, twotowers_manual.c:8375 | { uint32_t st = MEM32(a + 0x408); /* the downed pose (dying 44-46, held) or dead 47: INP_RESSURECT (28) gets him up (from 47: 48, then idle; found by an event scan) |
+| `TT_COOP_UPSET` |  | twotowers_manual.c:8370, twotowers_manual.c:8370 | death's -- player 1 Aragorn in Fangorn Forest went 54 -&gt; down -&gt; 52 -&gt; 54 and stayed lying there after his respawn, a playtest) */ /* the full death's end (50, lying): no input takes him out (scan of 1-45, observed). The state machine (+0x3D8) ignores inputs… |
+| `TT_COOP_VIEW` |  | twotowers_manual.c:17427, twotowers_manual.c:17428, twotowers_manual.c:17428 (+1) | { /* (2.1, online) this machine's hero down: the view on the other player while he stands (player 1 down: player 2's camera) |
+| `TT_COOP_WATCHOFF` |  | twotowers_manual.c:15651, twotowers_manual.c:15651 | the running (in-level) experience, or TT_COOP_WATCHOFF |
+| `TT_COOP_WEAPONSTATS` |  | twotowers_manual.c:17955 | (testing; gives the hero's stats: @SetWeaponID, replayed, gives the weapon's) |
+| `TT_COOP_WLOG` |  | twotowers_manual.c:15762, twotowers_manual.c:18212 | (research) the bone (the handler's ebx: its second argument) and the weapon's model |
+| `TT_COOP_WPNCMDLOG` |  | twotowers_manual.c:16056 | (research) the weapon commands in play |
+| `TT_COOP_WPNDIST` |  | twotowers_manual.c:14736 | (research) each player's weapons: where, from him |
+| `TT_COOP_WPNSCAN` |  | twotowers_manual.c:14185, twotowers_manual.c:18981 | (research) each hero's pointers to weapon objects (vtable 0x174980), every 5 s |
+| `TT_COOP_WPNVIS` |  | twotowers_manual.c:14744, twotowers_manual.c:18278 | (research) each player's weapons' draw bit as it changes |
+| `TT_COOP_WPNVISMASK` |  | twotowers_manual.c:14747, twotowers_manual.c:14747 |  |
 | `TT_COOP_ZOOMSET` |  | options.c:149 | enum { CO_DIFF, CO_ICONS, CO_ZOOM, CO_TELE, CO_BOT, CO_PICK, CO_IMP, CO_PLAYERS, CO_REPLACE, CO_P3BOT, CO_P4BOT, CO_N }; /* (2.1: CO_PLAYERS, 2 to 4: 0 to 2) */ /* (CO_IMP: the solo game's Impossible, 1.9.7) |
-| `TT_COOP_ZPROBELOG` |  | twotowers_manual.c:13326, twotowers_manual.c:13329, twotowers_manual.c:13366 | (research) both markers' state each half second, timed from player 2's take-over (to match frames) |
+| `TT_COOP_ZPROBELOG` |  | twotowers_manual.c:13327, twotowers_manual.c:13330, twotowers_manual.c:13367 | (research) both markers' state each half second, timed from player 2's take-over (to match frames) |
 
-## Other game switches — `TT_*` (666)
+## Other game switches — `TT_*` (668)
 
 | Switch | New | Where | Comment |
 |---|---|---|---|
 | `TT_ACHLOG` |  | achieve.c:339 |  |
 | `TT_ACH_NONOTE` |  | achieve.c:222 | (1.9.9: what it was for, under its name) |
-| `TT_ACH_TEST` |  | twotowers_manual.c:12410, twotowers_manual.c:12410 | (test) |
+| `TT_ACH_TEST` |  | twotowers_manual.c:12411, twotowers_manual.c:12411 | (test) |
 | `TT_ACTLOG` |  | twotowers_manual.c:801 | { /* testing: TT_ACTLOG=n -- every n ms of game time, each actor (vtable 0x001741C0, in the * contiguous window) whose height moved by over 0.5 since the last look ([ACT] t addr x y z) |
-| `TT_ADDANIM` |  | heroes.c:5800 |  |
+| `TT_ADDANIM` |  | heroes.c:5804 |  |
 | `TT_ADTLOG` |  | twotowers_manual.c:2710 |  |
 | `TT_ALLSPECIAL` |  | heroes.c:1773 | (1.7.3: only the long scene moves, 39 and 136 -- 37 and 38 play * as a fight starts, and the short ones are fight moves: their * own there, as in 1.6) |
 | `TT_ALLSTANCE` |  | heroes.c:1084, heroes.c:1980 | (TT_ALLSTANCE: testing, every slot of a level's set) |
 | `TT_ANDROID_DIR` |  | win32_compat_host.c:300 | { /* (Android) the process is the system's app_process: the game's folder (the app's files folder), set by android_main.c |
-| `TT_ANIMCYCLE` |  | heroes.c:1069, heroes.c:2464, heroes.c:7615 | { const char *r7 = getenv("TT_VS_REC7"); if (r7 && atoi(r7) == 1) h = h * 31u + 0x7E57u; } /* (REC7) a swapped pool, not the cached set |
-| `TT_ANIMPROBE` |  | heroes.c:8384 |  |
-| `TT_ANIMWATCH` |  | heroes.c:7615, heroes.c:7698, heroes.c:7698 (+1) | (1: the set composed this run) |
+| `TT_ANIMCYCLE` |  | heroes.c:1069, heroes.c:2464, heroes.c:7676 | { const char *r7 = getenv("TT_VS_REC7"); if (r7 && atoi(r7) == 1) h = h * 31u + 0x7E57u; } /* (REC7) a swapped pool, not the cached set |
+| `TT_ANIMPROBE` |  | heroes.c:8445 |  |
+| `TT_ANIMWATCH` |  | heroes.c:7676, heroes.c:7759, heroes.c:7759 (+1) | (1: the set composed this run) |
 | `TT_APPIMAGE_HOME` |  | main.c:205, main.c:260 |  |
 | `TT_ARROWSWORD` |  | heroes.c:305, heroes.c:305 | Aragorn's arrow (4586A62C): his draw hand holds it as he shoots, while his * sword stands in the ground (13F82514, another record). It stays an arrow -- * as his sword it hung in the guest's raised draw hand -- but for a guest * who shoots from his own weapon… |
 | `TT_ASPECT` |  | twotowers_host.h:303, twotowers_host.h:303 |  |
 | `TT_ATHELAS` | new | heroes.c:409 |  |
-| `TT_ATTACHNOCHECK` |  | twotowers_manual.c:18370, twotowers_manual.c:18374 | esp += 8; /* (thiscall, one argument: ret 4) |
-| `TT_AWRESCAN` |  | heroes.c:7705 | testing: holders made later (the pause screen's figure) |
-| `TT_BEAMARROW` |  | heroes.c:9308 |  |
-| `TT_BEAMFLY` |  | heroes.c:9316 | ... and it is at the end of its flight at once: its last place * the start (+0x3E8), its place a step short of where it is aimed * (+0x3F8), so its first move sweeps the beam's whole length and * strikes what the beam touches -- the bolt the game draws (the *… |
-| `TT_BEAMNOPART` |  | heroes.c:9378 | (TT_BEAMNOPART testing: the bolt alone) |
-| `TT_BEAMPART` |  | heroes.c:9336, heroes.c:9336 |  |
-| `TT_BEAMSTEP` |  | heroes.c:9337, heroes.c:9337 |  |
+| `TT_ATTACHNOCHECK` |  | twotowers_manual.c:18386, twotowers_manual.c:18390 | esp += 8; /* (thiscall, one argument: ret 4) |
+| `TT_AWRESCAN` |  | heroes.c:7766 | testing: holders made later (the pause screen's figure) |
+| `TT_BEAMARROW` |  | heroes.c:9369 |  |
+| `TT_BEAMFLY` |  | heroes.c:9377 | ... and it is at the end of its flight at once: its last place * the start (+0x3E8), its place a step short of where it is aimed * (+0x3F8), so its first move sweeps the beam's whole length and * strikes what the beam touches -- the bolt the game draws (the *… |
+| `TT_BEAMNOPART` |  | heroes.c:9439 | (TT_BEAMNOPART testing: the bolt alone) |
+| `TT_BEAMPART` |  | heroes.c:9397, heroes.c:9397 |  |
+| `TT_BEAMSTEP` |  | heroes.c:9398, heroes.c:9398 |  |
 | `TT_BINKDUMP` |  | menus.c:1068 |  |
-| `TT_BOLTRGB` |  | heroes.c:8245, heroes.c:8245 | a = o &gt;&gt; 24; b = (o &gt;&gt; 16) & 255; g = (o &gt;&gt; 8) & 255; r = o & 255; /* (ABGR: measured) |
+| `TT_BOLTRGB` |  | heroes.c:8306, heroes.c:8306 | a = o &gt;&gt; 24; b = (o &gt;&gt; 16) & 255; g = (o &gt;&gt; 8) & 255; r = o & 255; /* (ABGR: measured) |
 | `TT_BONEKEEP` |  | heroes.c:734, heroes.c:736 | testing: hero bones not listed become the pelvis (2) |
 | `TT_BONEX` |  | heroes.c:738, heroes.c:739 | testing: TT_BONEX=from,to |
 | `TT_BOW` |  | heroes.c:291 | if ((slot == 0 \|\| slot == 1) && !strcmp(s_skins[sk].name, "ent") && !getenv("TT_ENTCLUB")) { *src = s_skins[sk].wsrc; *mesh = EMPTY_PROP_KEY; *tex = s_skins[sk].wtex; return 1; } /* (1.9.9) bare-handed |
-| `TT_CALLTRACE` |  | heroes.c:7666 |  |
+| `TT_CALLTRACE` |  | heroes.c:7727 |  |
 | `TT_CAMLOG` |  | twotowers_manual.c:340 |  |
-| `TT_CAMZLOG` |  | twotowers_manual.c:17389, twotowers_manual.c:17440 |  |
-| `TT_CBRARE` |  | heroes.c:8016 |  |
-| `TT_CHEATLOG` |  | twotowers_manual.c:21739 |  |
-| `TT_CHEAT_NOSTICK` |  | menus.c:2039 |  |
+| `TT_CAMZLOG` |  | twotowers_manual.c:17390, twotowers_manual.c:17456 |  |
+| `TT_CBRARE` |  | heroes.c:8077 |  |
+| `TT_CHEATLOG` |  | twotowers_manual.c:21755 |  |
+| `TT_CHEAT_NOSTICK` |  | menus.c:2046 |  |
 | `TT_CINETLOG` |  | twotowers_manual.c:1535 |  |
-| `TT_COLLDUMP` |  | twotowers_manual.c:12348 | (research) the level's collision tree (world +0x44) |
-| `TT_COVER_INPUT` |  | menus.c:2025 | (1.9.8) under the black cover (the Co-op menu's New / Load, |
+| `TT_COLLDUMP` |  | twotowers_manual.c:12349 | (research) the level's collision tree (world +0x44) |
+| `TT_COVER_INPUT` |  | menus.c:2032 | (1.9.8) under the black cover (the Co-op menu's New / Load, |
 | `TT_CPUSTAT` |  | kernel_thread.c:409, nv2a_pb_scan.c:593 |  |
 | `TT_CQGNDUP` | new | versus_cq2.inc:80, versus_cq2.inc:80 |  |
-| `TT_CQXDUMP` |  | twotowers_manual.c:6307 |  |
+| `TT_CQXDUMP` |  | twotowers_manual.c:6308 |  |
 | `TT_CQXDUMP2` |  | versus_conquest.inc:7959 | (CQXDUMP2) actor and brain words: 3 walking soldiers, 3 stuck 6 orders running |
 | `TT_CQXRESET` |  | versus_conquest.inc:7931, versus_conquest.inc:7932 | (test) a stuck soldier's combat leftovers reset, by bits |
 | `TT_CQXW10N` |  | versus_conquest.inc:7951, versus_conquest.inc:7951 | (CQXW10) |
@@ -2196,20 +2196,20 @@ All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). S
 | `TT_CREDITS2_COARSE` |  | credits_music.c:151 |  |
 | `TT_CREDITS2_LOG` |  | credits_music.c:52 |  |
 | `TT_CREDITS3` |  | credits_music.c:129 |  |
-| `TT_CREDITS_PERFRAME` |  | twotowers_manual.c:18299 | if (MEM32(esp) == 0x000710E1u && sc &gt;= 0x10000u) { extern void tt_credits_music_tick(void); tt_credits_music_tick(); } /* (1.9.9: the credits' second song) |
+| `TT_CREDITS_PERFRAME` |  | twotowers_manual.c:18315 | if (MEM32(esp) == 0x000710E1u && sc &gt;= 0x10000u) { extern void tt_credits_music_tick(void); tt_credits_music_tick(); } /* (1.9.9: the credits' second song) |
 | `TT_CURSOR_SIZE` |  | twotowers_host.h:329, gfx_menu.c:333 |  |
-| `TT_CYCMS` |  | heroes.c:7752, heroes.c:7752 |  |
+| `TT_CYCMS` |  | heroes.c:7813, heroes.c:7813 |  |
 | `TT_CYCSLOTS` |  | heroes.c:1069, heroes.c:2479, heroes.c:2480 (+1) | { const char *r7 = getenv("TT_VS_REC7"); if (r7 && atoi(r7) == 1) h = h * 31u + 0x7E57u; } /* (REC7) a swapped pool, not the cached set |
 | `TT_D3D_DUMP` |  | d3d_native.inc:152 |  |
 | `TT_D3D_NATIVE` |  | d3d_native.inc:44 |  |
 | `TT_DEBUG` |  | main.c:551 | #endif /* _WIN32 profiler |
 | `TT_DEBUG_GOTO` |  | twotowers_manual.c:393 |  |
 | `TT_DLSS5` | new | dlss5.inc:71 |  |
-| `TT_DRAWLOG` |  | twotowers_manual.c:18351 |  |
-| `TT_DRAWTREE` |  | twotowers_manual.c:18338, twotowers_manual.c:18343 |  |
-| `TT_DRAWTREE2` |  | twotowers_manual.c:18335 |  |
+| `TT_DRAWLOG` |  | twotowers_manual.c:18367 |  |
+| `TT_DRAWTREE` |  | twotowers_manual.c:18354, twotowers_manual.c:18359 |  |
+| `TT_DRAWTREE2` |  | twotowers_manual.c:18351 |  |
 | `TT_DTSCAN` |  | twotowers_manual.c:1233 |  |
-| `TT_DUMP_DIR` |  | twotowers_manual.c:841, twotowers_manual.c:19173, twotowers_manual.c:19173 (+2) | if (bylvl) { static uint32_t mx; if (lb == 0 && mx &gt; 30000u && every &gt; 0) every = 0; if (tt_lvl_ms &gt; mx) mx = tt_lvl_ms; before = lb; } /* (until the level clock restarts after 30 s) |
+| `TT_DUMP_DIR` |  | twotowers_manual.c:841, twotowers_manual.c:19189, twotowers_manual.c:19189 (+2) | if (bylvl) { static uint32_t mx; if (lb == 0 && mx &gt; 30000u && every &gt; 0) every = 0; if (tt_lvl_ms &gt; mx) mx = tt_lvl_ms; before = lb; } /* (until the level clock restarts after 30 s) |
 | `TT_DUMP_GAME_MS` |  | twotowers_manual.c:841 | if (bylvl) { static uint32_t mx; if (lb == 0 && mx &gt; 30000u && every &gt; 0) every = 0; if (tt_lvl_ms &gt; mx) mx = tt_lvl_ms; before = lb; } /* (until the level clock restarts after 30 s) |
 | `TT_DUMP_LVL` |  | twotowers_manual.c:839 | testing: pictures by the time since the level's load ended |
 | `TT_E3HUD` |  | twotowers_host.h:323, gfx_menu.c:331 |  |
@@ -2223,62 +2223,62 @@ All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). S
 | `TT_E3PICKUPS` |  | twotowers_host.h:324, gfx_menu.c:331 |  |
 | `TT_E3PICKUP_TEX` |  | e3hud_tex.inc:173, twotowers_host.h:324 | the health vial's texture (64x64: green glass panes in a metal frame) |
 | `TT_ELDUMP` |  | menus.c:277, menus.c:277 |  |
-| `TT_ENDMISSION_AT` |  | twotowers_manual.c:20421 | { /* (test) TT_ENDMISSION_AT=frame,code: EndMission(code) at that frame of play |
-| `TT_ENEMYDMGLOG` |  | twotowers_manual.c:19751 |  |
-| `TT_ENEMYHP1` |  | twotowers_manual.c:20904 | (testing) |
-| `TT_ENEMYKILL` |  | twotowers_manual.c:20904, twotowers_manual.c:20904 | (testing) |
-| `TT_ENG_NOLIMIT` |  | twotowers_manual.c:17305, twotowers_manual.c:17323 |  |
+| `TT_ENDMISSION_AT` |  | twotowers_manual.c:20437 | { /* (test) TT_ENDMISSION_AT=frame,code: EndMission(code) at that frame of play |
+| `TT_ENEMYDMGLOG` |  | twotowers_manual.c:19767 |  |
+| `TT_ENEMYHP1` |  | twotowers_manual.c:20920 | (testing) |
+| `TT_ENEMYKILL` |  | twotowers_manual.c:20920, twotowers_manual.c:20920 | (testing) |
+| `TT_ENG_NOLIMIT` |  | twotowers_manual.c:17306, twotowers_manual.c:17324 |  |
 | `TT_ENTCLUB` |  | heroes.c:290 | (1.9.9) bare-handed |
-| `TT_ENTSHOWCLUB` |  | twotowers_manual.c:11710 |  |
+| `TT_ENTSHOWCLUB` |  | twotowers_manual.c:11711 |  |
 | `TT_ENV_OLDC3A` |  | main.c:285 | (C3a) as before: 1024 slots, 64 probes |
 | `TT_ENV_OLDC3C` |  | main.c:315 | (C3c) options.c, versus.c |
 | `TT_ENV_OLDC5H` |  | main.c:287 | (C5h) a hit by the address alone, as before |
 | `TT_EXIT_CLEANUP` |  | main.c:1425 | (2.1) gone at once: the cleanup, and the |
 | `TT_F5TEST` |  | menus.c:659 | (test: F5 after 4 s on the main menu) |
-| `TT_F79LOG` |  | twotowers_manual.c:18315 |  |
+| `TT_F79LOG` |  | twotowers_manual.c:18331 |  |
 | `TT_FAKE_FRAME_MS` |  | twotowers_manual.c:873, versus_tas.inc:267 | { /* testing: TT_FAKE_FRAME_MS=x -- every frame's time is x ms, as at 1000/x fps |
 | `TT_FALLLOG` |  | twotowers_manual.c:2822 |  |
 | `TT_FANG_SCENETWICE` |  | twotowers_manual.c:1536 |  |
 | `TT_FANG_TESTSKIP` |  | twotowers_manual.c:1548, twotowers_manual.c:1548 | (testing: as if every one had played; 2: all but the first) |
 | `TT_FASTCORES` |  | twotowers_host.h:350, twotowers_host.h:350, win32_compat.c:2637 (+1) | (Android) fast cores only: on unless turned off |
-| `TT_FELOG` |  | heroes.c:7520, heroes.c:7535, heroes.c:7537 (+2) | testing |
-| `TT_FEWLOG` |  | heroes.c:7180, heroes.c:7997 |  |
-| `TT_FE_ARASWORD` |  | heroes.c:7240 | (testing: else Aragorn's sword) |
+| `TT_FELOG` |  | heroes.c:7581, heroes.c:7596, heroes.c:7598 (+2) | testing |
+| `TT_FEWLOG` |  | heroes.c:7241, heroes.c:8058 |  |
+| `TT_FE_ARASWORD` |  | heroes.c:7301 | (testing: else Aragorn's sword) |
 | `TT_FE_CAP` |  | twotowers_manual.c:1358 | (off by default: Start at the main menu was not this, a playtest) |
-| `TT_FE_GUEST` |  | heroes.c:7254, heroes.c:7254 | testing: the select as after playing him |
-| `TT_FE_H4EARLY` |  | heroes.c:7267, heroes.c:7420 | testing: the old way |
-| `TT_FE_LATE` |  | heroes.c:9620 | testing: as if not loaded yet |
-| `TT_FE_OLDLEGOLAS` |  | heroes.c:7510 | Legolas (2.0.4): his idle stopped after its first run and he stood still once he had been shown (a playtest, his * place hovered). His idle as the game first plays it (0x22 until it is known), started again looping when nothing * plays, when a move of the sel… |
-| `TT_FE_OWNANIM` |  | heroes.c:7186 |  |
-| `TT_FE_RING` |  | heroes.c:7472, heroes.c:7472 | (testing) |
-| `TT_FE_ROOM8` |  | heroes.c:7277 |  |
-| `TT_FE_SPIN` |  | heroes.c:9664, heroes.c:9664 | testing: step right every N frames |
-| `TT_FE_SPINTO` |  | heroes.c:9666, heroes.c:9666 | if (!spin_ok) { spin_ok = 1; spin = getenv("TT_FE_SPIN") ? atoi(getenv("TT_FE_SPIN")) : 0; } /* testing: step right every N frames |
-| `TT_FE_STAB` |  | heroes.c:9680 | testing: the confirm move |
-| `TT_FIGDUMP` |  | heroes.c:7618 | testing: the upgrade figures as heroes/fig_&lt;name&gt;.ppm |
+| `TT_FE_GUEST` |  | heroes.c:7315, heroes.c:7315 | testing: the select as after playing him |
+| `TT_FE_H4EARLY` |  | heroes.c:7328, heroes.c:7481 | testing: the old way |
+| `TT_FE_LATE` |  | heroes.c:9681 | testing: as if not loaded yet |
+| `TT_FE_OLDLEGOLAS` |  | heroes.c:7571 | Legolas (2.0.4): his idle stopped after its first run and he stood still once he had been shown (a playtest, his * place hovered). His idle as the game first plays it (0x22 until it is known), started again looping when nothing * plays, when a move of the sel… |
+| `TT_FE_OWNANIM` |  | heroes.c:7247 |  |
+| `TT_FE_RING` |  | heroes.c:7533, heroes.c:7533 | (testing) |
+| `TT_FE_ROOM8` |  | heroes.c:7338 |  |
+| `TT_FE_SPIN` |  | heroes.c:9725, heroes.c:9725 | testing: step right every N frames |
+| `TT_FE_SPINTO` |  | heroes.c:9727, heroes.c:9727 | if (!spin_ok) { spin_ok = 1; spin = getenv("TT_FE_SPIN") ? atoi(getenv("TT_FE_SPIN")) : 0; } /* testing: step right every N frames |
+| `TT_FE_STAB` |  | heroes.c:9741 | testing: the confirm move |
+| `TT_FIGDUMP` |  | heroes.c:7679 | testing: the upgrade figures as heroes/fig_&lt;name&gt;.ppm |
 | `TT_FIGMOVES` |  | heroes.c:1980 | (TT_ALLSTANCE: testing, every slot of a level's set) |
-| `TT_FIGREMAP` |  | heroes.c:4626 | (1.7.2: Lurtz too, on his own skeleton: re-rigged onto Isildur's his legs ran into one) |
-| `TT_FIGSCAN` |  | heroes.c:7628, heroes.c:7630 | testing: each guest's figure in each of these slots, heroes/figscan_&lt;name&gt;_&lt;slot&gt;.ppm |
-| `TT_FIGSLOT` |  | heroes.c:4191, heroes.c:4200, heroes.c:4200 (+3) | (1.7.2) the bind pose with the arms lowered, for all: each one's * first moment of a motion of his own stood him mid-stride or * twisted (Lurtz's walk: his legs run into one). TT_FIGSTANCE: his * stance as before, TT_FIGSLOT a slot (testing) |
-| `TT_FIGSTANCE` |  | heroes.c:4191 | (1.7.2) the bind pose with the arms lowered, for all: each one's * first moment of a motion of his own stood him mid-stride or * twisted (Lurtz's walk: his legs run into one). TT_FIGSTANCE: his * stance as before, TT_FIGSLOT a slot (testing) |
-| `TT_FIGT` |  | heroes.c:4203, heroes.c:4203 |  |
-| `TT_FIGWRAW` |  | heroes.c:4267 | the weapon hung from the hand: a blade's tip |
-| `TT_FILMCLICK` |  | menus.c:2675, menus.c:2677 | { /* a left click on a film before the title has shown: skipped |
-| `TT_FIREAREAS` |  | twotowers_manual.c:14740 | (research) the damage areas' list |
-| `TT_FIRELOG` |  | twotowers_manual.c:18733 |  |
-| `TT_FIREROCK` |  | heroes.c:9166, heroes.c:9166 |  |
-| `TT_FIRE_PERFRAME` |  | twotowers_manual.c:18719 |  |
+| `TT_FIGREMAP` |  | heroes.c:4630 | (1.7.2: Lurtz too, on his own skeleton: re-rigged onto Isildur's his legs ran into one) |
+| `TT_FIGSCAN` |  | heroes.c:7689, heroes.c:7691 | testing: each guest's figure in each of these slots, heroes/figscan_&lt;name&gt;_&lt;slot&gt;.ppm |
+| `TT_FIGSLOT` |  | heroes.c:4193, heroes.c:4202, heroes.c:4202 (+3) | (1.7.2) the bind pose with the arms lowered, for all: each one's * first moment of a motion of his own stood him mid-stride or * twisted (Lurtz's walk: his legs run into one). TT_FIGSTANCE: his * stance as before, TT_FIGSLOT a slot (testing) |
+| `TT_FIGSTANCE` |  | heroes.c:4193 | (1.7.2) the bind pose with the arms lowered, for all: each one's * first moment of a motion of his own stood him mid-stride or * twisted (Lurtz's walk: his legs run into one). TT_FIGSTANCE: his * stance as before, TT_FIGSLOT a slot (testing) |
+| `TT_FIGT` |  | heroes.c:4205, heroes.c:4205 |  |
+| `TT_FIGWRAW` |  | heroes.c:4269 | the weapon hung from the hand: a blade's tip |
+| `TT_FILMCLICK` |  | menus.c:2682, menus.c:2684 | { /* a left click on a film before the title has shown: skipped |
+| `TT_FIREAREAS` |  | twotowers_manual.c:14741 | (research) the damage areas' list |
+| `TT_FIRELOG` |  | twotowers_manual.c:18749 |  |
+| `TT_FIREROCK` |  | heroes.c:9227, heroes.c:9227 |  |
+| `TT_FIRE_PERFRAME` |  | twotowers_manual.c:18735 |  |
 | `TT_FIRSTRUN_PROLOGUE` |  | twotowers_manual.c:2115 | a launch with no save goes to the main menu, not straight into the prologue: at the end of its start-up * screen, if this object's +0x3F8 is 0 and 0xE8300 says first run (no save), the game sets level 0, starts a new * game (0xD1C10) and plays (screen 6); oth… |
-| `TT_FOEDEATHLOG` |  | twotowers_manual.c:8506, twotowers_manual.c:14768 | (research) the fallen enemies' states |
-| `TT_FOEREVIVE` |  | twotowers_manual.c:14765 | (test) a fallen enemy revived 6 s after it fell |
-| `TT_FOEUPEV` |  | twotowers_manual.c:8505, twotowers_manual.c:8505 |  |
-| `TT_FOEUPSTATE` |  | twotowers_manual.c:8500, twotowers_manual.c:8500 |  |
+| `TT_FOEDEATHLOG` |  | twotowers_manual.c:8507, twotowers_manual.c:14769 | (research) the fallen enemies' states |
+| `TT_FOEREVIVE` |  | twotowers_manual.c:14766 | (test) a fallen enemy revived 6 s after it fell |
+| `TT_FOEUPEV` |  | twotowers_manual.c:8506, twotowers_manual.c:8506 |  |
+| `TT_FOEUPSTATE` |  | twotowers_manual.c:8501, twotowers_manual.c:8501 |  |
 | `TT_FORCE_PICKUPS` |  | twotowers_manual.c:236 |  |
 | `TT_FPS` |  | net.c:411, net.c:953, net.c:959 (+4) | if (delay &lt; 1) { /* (2.1) the delay in steps from a time, about 90 ms, at this machine's frame rate: 3 steps were 100 ms at 30 fps but * 18 ms at 165 -- under a round trip, so each step waited on the network and the game held near 30 fps online. The host's *… |
 | `TT_FPS_CAP` |  | twotowers_manual.c:1349 |  |
-| `TT_FRODOAXE` |  | heroes.c:9114 | (1.9.1: the bow's arrows too, the variant he plays now) |
+| `TT_FRODOAXE` |  | heroes.c:9175 | (1.9.1: the bow's arrows too, the variant he plays now) |
 | `TT_FXDBG` |  | twotowers_manual.c:2421 | if ((int32_t)c &gt;= 63 && (int32_t)MEM32(0x43AD2Cu) &gt; 0) { d = c - 63; MEM32(0x43AD1Cu) = 63; } /* (one free: the game takes it) |
-| `TT_FXTEST` |  | heroes.c:8603, heroes.c:8607 | testing: many effects at once round the player |
+| `TT_FXTEST` |  | heroes.c:8664, heroes.c:8668 | testing: many effects at once round the player |
 | `TT_FXWATCH` | new | twotowers_manual.c:2403 |  |
 | `TT_G8C_ALLPICKERS` | new | versus_g8.inc:148 | (test) the G8C way: every picker gated (crashes) |
 | `TT_G8C_FORCE` | new | versus_g8.inc:156 | (test) every picker answer fixed |
@@ -2286,130 +2286,130 @@ All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). S
 | `TT_GAMELOG` |  | heroes.c:59, twotowers_manual.c:1895, twotowers_manual.c:2364 (+1) | { /* (testing log: the most playing at once, by 32) |
 | `TT_GAME_EXE` |  | linux_setup.cpp:342, linux_setup.cpp:342, main.c:254 (+1) | (2.0.1) the game that opened the launcher |
 | `TT_GANDALF_SHOTSND` |  | heroes.c:1703 | (1.8: his is the bow's again, as asked) |
-| `TT_GATELOG` |  | twotowers_manual.c:18536, twotowers_manual.c:18746 |  |
+| `TT_GATELOG` |  | twotowers_manual.c:18552, twotowers_manual.c:18762 |  |
 | `TT_GLDEBUG` |  | nv2a_gl.inc:1763 | on by default (the driver's errors cost nothing when there are none); TT_GLDEBUG=0: off, =2: synchronous |
-| `TT_GLOWPROBE` |  | twotowers_manual.c:12876 |  |
+| `TT_GLOWPROBE` |  | twotowers_manual.c:12877 |  |
 | `TT_GL_THREADED` |  | main.c:1504, main.c:1504 | (2.0.1) NVIDIA's threaded driver: its own work for each draw on a thread of its own -- the thread sending the draws was * what held the frame rate (a playtest's log). TT_GL_THREADED=0: off |
 | `TT_GOD` |  | twotowers_manual.c:832 | { /* testing: TT_GOD -- player 1's health kept full (a level left to run by itself) |
 | `TT_GOLOG` |  | menus.c:246 |  |
 | `TT_GSLOG` |  | twotowers_manual.c:2788 |  |
-| `TT_GTEX` |  | heroes.c:7647 |  |
-| `TT_GUEST` |  | heroes.c:7616, heroes.c:7616, net.c:939 (+1) | testing: hero 4 is this one |
-| `TT_H3OLD` |  | heroes.c:9711 | (2.0.6) and for Isildur himself, place 3: he was neither shown nor to be chosen; shown as a shadow in the ring from the other places too |
-| `TT_HEADLOG` |  | heroes.c:8787, heroes.c:8801 |  |
-| `TT_HEADZ` |  | heroes.c:8823 | { /* the blade's tip (4 along its Y) from the owner |
+| `TT_GTEX` |  | heroes.c:7708 |  |
+| `TT_GUEST` |  | heroes.c:7677, heroes.c:7677, net.c:939 (+1) | testing: hero 4 is this one |
+| `TT_H3OLD` |  | heroes.c:9772 | (2.0.6) and for Isildur himself, place 3: he was neither shown nor to be chosen; shown as a shadow in the ring from the other places too |
+| `TT_HEADLOG` |  | heroes.c:8848, heroes.c:8862 |  |
+| `TT_HEADZ` |  | heroes.c:8884 | { /* the blade's tip (4 along its Y) from the owner |
 | `TT_HEROES` |  | heroes.c:390, net.c:952, net.c:959 (+1) | (2.1) online: the Extra heroes mod on and unlocked for testing, on every machine -- any hero for either player |
 | `TT_HEROES_NOPLAYERSET` |  | heroes.c:3345 | (1.9.8) Gimli's set (0xAAE0DF66) is only in his own variants of a level (.bfg); Legolas' (0xEE4A9EBA) in his * (.bfl): with player 1 Legolas in the Westfold player 2 Sauron could not be built -- unseen, and leaving the level * froze on the loading screen (a p… |
 | `TT_HEROES_UNLOCK` |  | heroes.c:395 | 2: unlocked for testing (only in memory; the save is not changed) |
-| `TT_HEROLOG` |  | heroes.c:9030 | testing: who asks for the hero, and what he is told |
+| `TT_HEROLOG` |  | heroes.c:9091 | testing: who asks for the hero, and what he is told |
 | `TT_HEROSTAB` |  | heroes.c:1788 | (131) 't' en rtcls: la estocada del heroe para ese invitado. * Lurtz es espadachin como Isildur: su remate R2 eran tajos de * pie y la hoja nunca bajaba al enemigo caido. |
 | `TT_HIRES_TEXT` |  | twotowers_host.h:332, gfx_menu.c:334 |  |
 | `TT_HITBONE` |  | heroes.c:1111, heroes.c:1111, heroes.c:2269 (+1) | if (getenv("TT_OLDFIN11T")) h += 0x11F7u; /* (FIN11T) the old 0 ms attacks: their own cache |
 | `TT_HITLOG` |  | heroes.c:2277, heroes.c:2421 | testing: each strike's bone, the hero's and his, where they sit in the bind pose |
-| `TT_HITMSG` |  | heroes.c:9830, heroes.c:9851 |  |
-| `TT_HITSTACK` |  | twotowers_manual.c:3318 | (research) who hurts a player |
-| `TT_HPFIND` |  | heroes.c:7615, heroes.c:7940, heroes.c:7957 |  |
-| `TT_HPFREEZE` |  | heroes.c:7615, heroes.c:7958, heroes.c:7958 |  |
-| `TT_HPPCT` |  | twotowers_manual.c:8452, twotowers_manual.c:8452 | (1.9.9) the heroes' full health, % (tt_hero_hp_tick) |
-| `TT_HPSOLO` |  | twotowers_manual.c:19197 | (co-op only: the single-player campaign as the game has it, every difficulty -- a playtest) |
+| `TT_HITMSG` |  | heroes.c:9891, heroes.c:9912 |  |
+| `TT_HITSTACK` |  | twotowers_manual.c:3319 | (research) who hurts a player |
+| `TT_HPFIND` |  | heroes.c:7676, heroes.c:8001, heroes.c:8018 |  |
+| `TT_HPFREEZE` |  | heroes.c:7676, heroes.c:8019, heroes.c:8019 |  |
+| `TT_HPPCT` |  | twotowers_manual.c:8453, twotowers_manual.c:8453 | (1.9.9) the heroes' full health, % (tt_hero_hp_tick) |
+| `TT_HPSOLO` |  | twotowers_manual.c:19213 | (co-op only: the single-player campaign as the game has it, every difficulty -- a playtest) |
 | `TT_HUDCOUNT` |  | twotowers_manual.c:1374 | testing: is the HUD drawn (play) or not (a scene)? |
-| `TT_HUDFITLOG` |  | twotowers_manual.c:13038 | { /* (REV4M, testing) TT_HUDFITLOG=1: a text that runs past its box, once |
+| `TT_HUDFITLOG` |  | twotowers_manual.c:13039 | { /* (REV4M, testing) TT_HUDFITLOG=1: a text that runs past its box, once |
 | `TT_IDLEFILL` |  | heroes.c:2335, heroes.c:2335 |  |
 | `TT_IDMAP` |  | heroes.c:3416 | testing: the remap's other steps alone |
-| `TT_IMP2HITS` |  | twotowers_manual.c:18442, twotowers_manual.c:18490 | (2.0.4: the last tier, a third, falls; imp_rule) |
-| `TT_IMPBANNER` |  | menus.c:1815 | if (imp && G32(MM_OBJ + 0x18) != 2) { tt_coop_setting_set(6, 0); imp = 0; } /* (another chosen, by the mouse) |
+| `TT_IMP2HITS` |  | twotowers_manual.c:18458, twotowers_manual.c:18506 | (2.0.4: the last tier, a third, falls; imp_rule) |
+| `TT_IMPBANNER` |  | menus.c:1822 | if (imp && G32(MM_OBJ + 0x18) != 2) { tt_coop_setting_set(6, 0); imp = 0; } /* (another chosen, by the mouse) |
 | `TT_IMPOSSIBLE` |  | options.c:149 | enum { CO_DIFF, CO_ICONS, CO_ZOOM, CO_TELE, CO_BOT, CO_PICK, CO_IMP, CO_PLAYERS, CO_REPLACE, CO_P3BOT, CO_P4BOT, CO_N }; /* (2.1: CO_PLAYERS, 2 to 4: 0 to 2) */ /* (CO_IMP: the solo game's Impossible, 1.9.7) |
-| `TT_IMPOSSIBLE_FORCE` |  | twotowers_manual.c:18391 |  |
-| `TT_INPALL` |  | heroes.c:9019 |  |
-| `TT_INPLOG` |  | heroes.c:9016 | testing: actors' inputs (this, input id), the player's marked |
-| `TT_INPLOG2` |  | twotowers_manual.c:8281 | (research) every input to the player, from where |
+| `TT_IMPOSSIBLE_FORCE` |  | twotowers_manual.c:18407 |  |
+| `TT_INPALL` |  | heroes.c:9080 |  |
+| `TT_INPLOG` |  | heroes.c:9077 | testing: actors' inputs (this, input id), the player's marked |
+| `TT_INPLOG2` |  | twotowers_manual.c:8282 | (research) every input to the player, from where |
 | `TT_KBPIC_DUMP` |  | prompts_kb.inc:397 | testing: what was recognised |
 | `TT_KB_NOTEXT` |  | prompts_kb.inc:606 | int i, ok = 0, extra = tt_lang_on() ? 47 : 0; /* (a language's tables have room after each string: lang.c) |
-| `TT_KEEPPROJ` |  | heroes.c:9097 |  |
+| `TT_KEEPPROJ` |  | heroes.c:9158 |  |
 | `TT_KEEPSHINE` |  | heroes.c:702 | { /* Frodo's model (Balin's Tomb's, made for the cutscenes' close-ups) * has its shine on, white and strong (header +0x14 on, +0x18..0x20 * its colour, +0x24 its strength 6 -- Aragorn's 1.2): played, he * looked wet or metallic on the select and in play. Made… |
-| `TT_KEYSWAP` |  | heroes.c:7103 |  |
+| `TT_KEYSWAP` |  | heroes.c:7164 |  |
 | `TT_KICKTURN` |  | heroes.c:1303 |  |
 | `TT_KICKYAW` |  | heroes.c:1087, heroes.c:1087, heroes.c:1298 (+1) | testing: the kick's |
-| `TT_LABLOG` |  | heroes.c:7357 |  |
-| `TT_LADDIFF` |  | heroes.c:8697 |  |
-| `TT_LADDUMP` |  | heroes.c:8720 |  |
-| `TT_LADFIND` |  | heroes.c:8687, heroes.c:8707 | their blocks' changes (around the name's pointer), twice a second |
-| `TT_LADMAT` |  | heroes.c:8669 | testing: each ladder's matrix (its name's pointer +72), when it changes |
-| `TT_LANG` |  | lang.c:388 |  |
-| `TT_LANGMISS` |  | lang.c:595 |  |
+| `TT_LABLOG` |  | heroes.c:7418 |  |
+| `TT_LADDIFF` |  | heroes.c:8758 |  |
+| `TT_LADDUMP` |  | heroes.c:8781 |  |
+| `TT_LADFIND` |  | heroes.c:8748, heroes.c:8768 | their blocks' changes (around the name's pointer), twice a second |
+| `TT_LADMAT` |  | heroes.c:8730 | testing: each ladder's matrix (its name's pointer +72), when it changes |
+| `TT_LANG` |  | lang.c:396 |  |
+| `TT_LANGMISS` |  | lang.c:608 |  |
 | `TT_LANG_AREAINPOOL` |  | twotowers_manual.c:2602 | (1.9.8) the larger area outside the game's 32 MB pool, in the contiguous window: made in the pool, a language with * many letters (Hindi, Japanese, Chinese, Korean: 5.7 MB in place of 0.85) left a level too little -- Elrond's * Plains of Rohan in co-op ran th… |
-| `TT_LANG_NOFONTS` |  | lang.c:1091 |  |
-| `TT_LANG_NOTEXT` |  | lang.c:1088 |  |
-| `TT_LANG_NOULTRA` |  | lang.c:284 |  |
-| `TT_LANG_ROOM` |  | lang.c:775, lang.c:775 | { /* (testing: TT_LANG_ROOM units of room) |
+| `TT_LANG_NOFONTS` |  | lang.c:1104 |  |
+| `TT_LANG_NOTEXT` |  | lang.c:1101 |  |
+| `TT_LANG_NOULTRA` |  | lang.c:292 |  |
+| `TT_LANG_ROOM` |  | lang.c:788, lang.c:788 | { /* (testing: TT_LANG_ROOM units of room) |
 | `TT_LAUNCHED` |  | main.c:259, main.c:1275, main.c:1276 (+3) | (2.0.5) macOS: TwoTowers.command (through /bin/sh: readable is enough) -- the game started straight from Finder or a * terminal asks for the disc image as the .command does |
 | `TT_LAUNCHER_KEEPENV` |  | main.c:182 |  |
-| `TT_LEGACYMACE` |  | heroes.c:8879, heroes.c:8923 |  |
+| `TT_LEGACYMACE` |  | heroes.c:8940, heroes.c:8984 |  |
 | `TT_LEGACY_GROUND` |  | heroes.c:1751 |  |
-| `TT_LEVELNAMES` |  | menus.c:3312 | (research) the level table 0x17B7A4 (8 bytes per level: name pointer, ?) and the current level [0x1BB2A4] |
+| `TT_LEVELNAMES` |  | menus.c:3319 | (research) the level table 0x17B7A4 (8 bytes per level: name pointer, ?) and the current level [0x1BB2A4] |
 | `TT_LIGHTING` | new | dlss5.inc:71 |  |
 | `TT_LJLOG` |  | xbox_memory_layout.c:1359 | (research) each guest longjmp: the value and the code addresses on the guest stack |
-| `TT_LKLOG` |  | heroes.c:9497 | testing: every resource lookup |
-| `TT_LOADLKLOG` |  | twotowers_manual.c:15714 | (research) every lookup before play: the command's return address, the object |
-| `TT_LOCKALPHA` |  | heroes.c:7288, heroes.c:7288 |  |
-| `TT_LOCKSTEP` |  | twotowers_manual.c:3477 | (2.1; TAS) online play: every machine the same game |
+| `TT_LKLOG` |  | heroes.c:9558 | testing: every resource lookup |
+| `TT_LOADLKLOG` |  | twotowers_manual.c:15715 | (research) every lookup before play: the command's return address, the object |
+| `TT_LOCKALPHA` |  | heroes.c:7349, heroes.c:7349 |  |
+| `TT_LOCKSTEP` |  | twotowers_manual.c:3478 | (2.1; TAS) online play: every machine the same game |
 | `TT_LOG_ONLY` |  | twotowers_host.h:533 | also on the terminal when started from one |
 | `TT_LURTZOWN21` |  | heroes.c:2011 | (1.9.9) his 21 is a stagger 3.8 units back and a unit up: hit, he left the ground (a playtest) -- his short flinch for both |
 | `TT_LVLLOG` |  | twotowers_manual.c:784 | { extern void tt_simhash_frame(void); tt_simhash_frame(); } /* (2.1, online play: TT_SIMHASH, once a step) |
-| `TT_LVL_DONE` |  | heroes.c:8614, heroes.c:8615 | testing: the first N levels finished by every hero, in memory |
-| `TT_MAP_SMALLEST` |  | menus.c:1165, menus.c:3044 | (2.0.3) a click where |
+| `TT_LVL_DONE` |  | heroes.c:8675, heroes.c:8676 | testing: the first N levels finished by every hero, in memory |
+| `TT_MAP_SMALLEST` |  | menus.c:1165, menus.c:3051 | (2.0.3) a click where |
 | `TT_MEMDUMP` |  | twotowers_manual.c:423 |  |
 | `TT_MEMDUMP_ALL` |  | twotowers_manual.c:440 | all of RAM from 0x10000, then the contiguous window |
 | `TT_MEMDUMP_AT` |  | twotowers_manual.c:751 |  |
 | `TT_MEMDUMP_EVERY` |  | twotowers_manual.c:424, twotowers_manual.c:424 |  |
 | `TT_MEMDUMP_GAME` |  | twotowers_manual.c:752 |  |
 | `TT_MEMLOG` |  | twotowers_manual.c:845 | { /* testing: TT_MEMLOG=addr[,addr...] (hex) -- with each picture, those words and, when one points into memory, * the object's +0x2FC / +0x300 ([MEMLOG]) |
-| `TT_MEMSNAP` |  | menus.c:1727 | (research) the game's data area beside the frame, for a diff between steps |
-| `TT_MEMSNAPMS` |  | twotowers_manual.c:19170, twotowers_manual.c:19171 | (research) TT_MEMSNAPMS=ms,ms,...: the game's data area (0x400000-0x4D0000) at those game times, to diff |
+| `TT_MEMSNAP` |  | menus.c:1734 | (research) the game's data area beside the frame, for a diff between steps |
+| `TT_MEMSNAPMS` |  | twotowers_manual.c:19186, twotowers_manual.c:19187 | (research) TT_MEMSNAPMS=ms,ms,...: the game's data area (0x400000-0x4D0000) at those game times, to diff |
 | `TT_MENUALL` |  | heroes.c:1970 | the select plays only these: with seven guests the menu file grew too big to load |
 | `TT_MENULOG` |  | menus.c:342 |  |
 | `TT_MENULOG_B8` |  | menus.c:354 |  |
-| `TT_MENUWMASK` |  | heroes.c:5706, heroes.c:5706, heroes.c:5715 (+2) | testing |
+| `TT_MENUWMASK` |  | heroes.c:5710, heroes.c:5710, heroes.c:5719 (+2) | testing |
 | `TT_MENU_MOUSE` |  | twotowers_host.h:328, gfx_menu.c:333 |  |
-| `TT_MENU_PLAIN` |  | heroes.c:5702, heroes.c:5715 | { /* named by this rebuild's version (the guests' models and moves in it) |
+| `TT_MENU_PLAIN` |  | heroes.c:5706, heroes.c:5719 | { /* named by this rebuild's version (the guests' models and moves in it) |
 | `TT_MERGE2` |  | heroes.c:754 | a model of several parts keeps its palette as it is: the * later parts' strips use the first part's slots as they * stand (Gandalf's hat tip) |
 | `TT_MFLAG` |  | heroes.c:695, heroes.c:695 | testing |
 | `TT_MMLOG` |  | menus.c:468, menus.c:665, menus.c:677 (+1) |  |
-| `TT_MMSEL` |  | menus.c:2645, menus.c:3296 | (research) the menus' chosen item as it changes, with the screen object's words |
+| `TT_MMSEL` |  | menus.c:2652, menus.c:3303 | (research) the menus' chosen item as it changes, with the screen object's words |
 | `TT_MM_GUARDLOG` |  | menus.c:545, menus.c:556 |  |
-| `TT_MM_NOFADEGO` |  | menus.c:3365, menus.c:3373 |  |
+| `TT_MM_NOFADEGO` |  | menus.c:3376, menus.c:3384 |  |
 | `TT_MM_NONEXTFIX` |  | menus.c:557 | (its idle time not out: out, the title comes back, 0x0007A12E) |
 | `TT_MM_WIDEHIT` |  | menus.c:806 | (2.1) the main menu's items: their words only (the middle, 95 either side), |
 | `TT_MOUSELOG` |  | menus.c:1677, options.c:2460, options.c:2690 | testing |
 | `TT_MOUSE_AIM` |  | twotowers_host.h:329, gfx_menu.c:334 |  |
 | `TT_MOUSE_INVERT` |  | twotowers_host.h:330, gfx_menu.c:334 |  |
-| `TT_MOUSE_PLAY` |  | menus.c:2505, menus.c:2505 | (or that front-end screen) |
-| `TT_MOUSE_SCRIPT` |  | menus.c:2493, menus.c:2530 |  |
+| `TT_MOUSE_PLAY` |  | menus.c:2512, menus.c:2512 | (or that front-end screen) |
+| `TT_MOUSE_SCRIPT` |  | menus.c:2500, menus.c:2537 |  |
 | `TT_MOUSE_SENS` |  | twotowers_host.h:328, gfx_menu.c:333 |  |
 | `TT_MOUSE_STEER` |  | twotowers_host.h:330, gfx_menu.c:334 |  |
-| `TT_MOUSE_STEPS` |  | menus.c:909, menus.c:926, menus.c:3007 (+1) |  |
+| `TT_MOUSE_STEPS` |  | menus.c:909, menus.c:926, menus.c:3014 (+1) |  |
 | `TT_MSCALE` |  | heroes.c:689, heroes.c:690 | testing: scale part 1's positions |
 | `TT_MSGBOX` |  | main.c:1522, main.c:1523 | (1.9.9) TwoTowers.sh's message in a window, when the system has no zenity (an AppImage on a bare desktop) |
-| `TT_MSGQLOG` |  | twotowers_manual.c:15137 |  |
-| `TT_MSGQSTAT` |  | twotowers_manual.c:14731 | (research) the queue's lists once a second |
-| `TT_MSGQ_NOEXTRA` |  | twotowers_manual.c:15140, twotowers_manual.c:15158 | (2.0.1) no slot for it (the queue full): not linked -- a "0" in a type's list lost every earlier message of it |
-| `TT_MSG_NOCHECK` |  | twotowers_manual.c:15117 |  |
-| `TT_NAMELOG` |  | heroes.c:6427 |  |
-| `TT_NAMEONCE` |  | heroes.c:6436 | { /* (2.0.1) looked for again now and then: the menus make copies of the names' tables as they load (one made while the * Berserker's name was set kept it on the wheel for every hero, a playtest) |
-| `TT_NAMESHORT` |  | heroes.c:6376 |  |
-| `TT_NAMESTRICT` |  | heroes.c:5935, heroes.c:6384 |  |
+| `TT_MSGQLOG` |  | twotowers_manual.c:15138 |  |
+| `TT_MSGQSTAT` |  | twotowers_manual.c:14732 | (research) the queue's lists once a second |
+| `TT_MSGQ_NOEXTRA` |  | twotowers_manual.c:15141, twotowers_manual.c:15159 | (2.0.1) no slot for it (the queue full): not linked -- a "0" in a type's list lost every earlier message of it |
+| `TT_MSG_NOCHECK` |  | twotowers_manual.c:15118 |  |
+| `TT_NAMELOG` |  | heroes.c:6488 |  |
+| `TT_NAMEONCE` |  | heroes.c:6497 | { /* (2.0.1) looked for again now and then: the menus make copies of the names' tables as they load (one made while the * Berserker's name was set kept it on the wheel for every hero, a playtest) |
+| `TT_NAMESHORT` |  | heroes.c:6437 |  |
+| `TT_NAMESTRICT` |  | heroes.c:5939, heroes.c:6445 |  |
 | `TT_NET` |  | menus.c:580, net.c:392, net.c:926 (+1) | (2.0.1) online play held back for 2.0.2: no Online on the main menu unless TT_ONLINE (or an online game's own restart) |
-| `TT_NETDIFF` |  | twotowers_manual.c:20321 |  |
+| `TT_NETDIFF` |  | twotowers_manual.c:20337 |  |
 | `TT_NET_4P` |  | net.c:728, net.c:729, net.c:810 | (2.1: online is 2 players -- Co-op, and Versus' Deathmatch or Troll Battle) |
-| `TT_NET_CHARDUMP` |  | twotowers_manual.c:20392, twotowers_manual.c:20392 |  |
+| `TT_NET_CHARDUMP` |  | twotowers_manual.c:20408, twotowers_manual.c:20408 |  |
 | `TT_NET_CHATTEST` |  | net.c:474 | { /* (test) TT_NET_CHATTEST=text: said once, 100 steps into play |
-| `TT_NET_CLKLOG` |  | twotowers_manual.c:20388 |  |
+| `TT_NET_CLKLOG` |  | twotowers_manual.c:20404 |  |
 | `TT_NET_DELAY` |  | net.c:407, net.c:407 |  |
-| `TT_NET_DMGE` |  | net.c:951, net.c:959, twotowers_manual.c:18545 (+1) | net_setenv(tt_coop_setting_env(3), "0"); /* (no teleport: each his own camera) |
-| `TT_NET_DMGT` |  | net.c:951, net.c:959, twotowers_manual.c:18545 (+1) | net_setenv(tt_coop_setting_env(3), "0"); /* (no teleport: each his own camera) |
+| `TT_NET_DMGE` |  | net.c:951, net.c:959, twotowers_manual.c:18561 (+1) | net_setenv(tt_coop_setting_env(3), "0"); /* (no teleport: each his own camera) |
+| `TT_NET_DMGT` |  | net.c:951, net.c:959, twotowers_manual.c:18561 (+1) | net_setenv(tt_coop_setting_env(3), "0"); /* (no teleport: each his own camera) |
 | `TT_NET_DROP` |  | net.c:331, net.c:331 | { /* (test) TT_NET_DROP=percent: packets lost on the way, as on a busy network |
 | `TT_NET_HERO` |  | net.c:399, net.c:399, net.c:921 |  |
-| `TT_NET_LOBBY` |  | menus.c:580, menus.c:2049, net.c:401 (+5) | (2.0.1) online play held back for 2.0.2: no Online on the main menu unless TT_ONLINE (or an online game's own restart) |
+| `TT_NET_LOBBY` |  | menus.c:580, menus.c:2056, net.c:401 (+5) | (2.0.1) online play held back for 2.0.2: no Online on the main menu unless TT_ONLINE (or an online game's own restart) |
 | `TT_NET_ME` |  | net.c:398, net.c:398, net.c:918 |  |
 | `TT_NET_NEXTSCRIPT` |  | net.c:924, net.c:925 | (tests: the next start's own presses) |
 | `TT_NET_NEXTSCRIPT2` |  | net.c:925 | net_setenv("RECOMP_PAD_SCRIPT", getenv("TT_NET_NEXTSCRIPT")); /* (tests: the next start's own presses) |
@@ -2423,113 +2423,114 @@ All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). S
 | `TT_NET_SAVE` |  | net.c:404, net.c:404, net.c:941 (+1) | if (getenv("TT_NET_POSTWAIT")) s_post_wait = 1; /* (2.1) player 2 back from his upgrades: waiting for the host |
 | `TT_NET_SEED` |  | net.c:367, net.c:367, net.c:920 |  |
 | `TT_NET_SETTINGS` |  | net.c:400, net.c:400, net.c:917 |  |
-| `TT_NET_STEPMS` |  | twotowers_manual.c:20410, twotowers_manual.c:20410 | (2.1) online, one step is 1/75 s on every machine (the frame rate held to 75 there): TT_NET_STEPMS to change it |
+| `TT_NET_STEPMS` |  | twotowers_manual.c:20426, twotowers_manual.c:20426 | (2.1) online, one step is 1/75 s on every machine (the frame rate held to 75 there): TT_NET_STEPMS to change it |
 | `TT_NET_TYPELOG` |  | net.c:847, net.c:873, options.c:426 (+1) |  |
-| `TT_NET_WATCHOFF` |  | twotowers_manual.c:20389, twotowers_manual.c:20389 |  |
-| `TT_NMLOG` |  | twotowers_manual.c:19167 | (research) the special move's name element (list 1, 15): its text and switch |
-| `TT_NOACCENTS` | new | lang.c:534 |  |
+| `TT_NET_WATCHOFF` |  | twotowers_manual.c:20405, twotowers_manual.c:20405 |  |
+| `TT_NMLOG` |  | twotowers_manual.c:19183 | (research) the special move's name element (list 1, 15): its text and switch |
+| `TT_NOACCENTS` | new | lang.c:547 |  |
 | `TT_NOAIM` |  | heroes.c:1107, heroes.c:1825 |  |
 | `TT_NOAIM2` |  | heroes.c:1098, heroes.c:1838 |  |
 | `TT_NOALIGN` |  | heroes.c:2169 | his swing's strike at the hero's strike moment: the hero's events * (the strike, the swoosh, the next move's input window) timed by a * piecewise map that puts the hero's strike (its first strike event, * type 5) on his swing's fastest moment |
 | `TT_NOBACKLEAF` |  | options.c:2003, options.c:2059, options.c:2227 | if (s_page == PG_P2CTL) draw_pad_line(ROW_Y0 + ROW_SHOWN * ROW_STEP + 14); /* (below the rows) |
-| `TT_NOBEAM` |  | heroes.c:9093, heroes.c:9257, heroes.c:9558 (+2) | if (id == 22 && phase == 0) { extern uint32_t coop_p2_actor(void); uint32_t p2a = coop_p2_actor(); s_launch_p2 = p2a && G32(g_esp + 0x18) == p2a; } /* (1.9.9) player 2's shot: none of player 1's guest's ways (player 2 Legolas shot player 1 Saruman's beams) |
+| `TT_NOBEAM` |  | heroes.c:9154, heroes.c:9318, heroes.c:9619 (+2) | if (id == 22 && phase == 0) { extern uint32_t coop_p2_actor(void); uint32_t p2a = coop_p2_actor(); s_launch_p2 = p2a && G32(g_esp + 0x18) == p2a; } /* (1.9.9) player 2's shot: none of player 1's guest's ways (player 2 Legolas shot player 1 Saruman's beams) |
 | `TT_NOCADENCE` |  | heroes.c:2149 | Sauron conserva su comportamiento de la entrega anterior. |
-| `TT_NOCATCH` |  | heroes.c:8302 |  |
+| `TT_NOCATCH` |  | heroes.c:8363 |  |
 | `TT_NOCINE` |  | heroes.c:3004 |  |
-| `TT_NOCINESET` |  | heroes.c:7040 | (1.7 final) The cutscenes' copies of the hero (Fangorn's: records * with his model and a set of his own, the hero's skeleton and the * cutscene's moves) kept that set: his model, now the guest's, was * posed on the hero's skeleton and came out torn and stretc… |
+| `TT_NOCINESET` |  | heroes.c:7101 | (1.7 final) The cutscenes' copies of the hero (Fangorn's: records * with his model and a set of his own, the hero's skeleton and the * cutscene's moves) kept that set: his model, now the guest's, was * posed on the hero's skeleton and came out torn and stretc… |
 | `TT_NOCOMBATLOG` |  | heroes_troll_log.h:30 |  |
-| `TT_NOCOMBOFX` | new | heroes.c:5982 |  |
+| `TT_NOCOMBOFX` | new | heroes.c:5986 |  |
 | `TT_NOCREDITS2` |  | credits_music.c:232, credits_music.c:246 |  |
 | `TT_NODIFFSWOOSH` |  | menus.c:144, menus.c:171 | (2.1) the game's own swoosh for Easy, Normal, Expert at the words diff_layout moved, as the mouse's |
 | `TT_NOEASE` |  | heroes.c:1106, heroes.c:2307 |  |
-| `TT_NOENDLVLSWAP` |  | heroes.c:4668 |  |
-| `TT_NOENTJUDGE` | new | twotowers_manual.c:11778 |  |
+| `TT_NOENDLVLSWAP` |  | heroes.c:4672 |  |
+| `TT_NOENTJUDGE` | new | twotowers_manual.c:11779 |  |
 | `TT_NOEXIT` |  | menus.c:79 |  |
-| `TT_NOFEW` |  | heroes.c:7236 |  |
-| `TT_NOFIG` |  | heroes.c:4564 |  |
-| `TT_NOFIGW` |  | heroes.c:4137 | his sword-hand weapon: its prop ("prxb": 32-byte vertices from +0x1000, * a strip), at his hand's attach point in the bind pose |
+| `TT_NOFEW` |  | heroes.c:7297 |  |
+| `TT_NOFIG` |  | heroes.c:4568 |  |
+| `TT_NOFIGW` |  | heroes.c:4139 | his sword-hand weapon: its prop ("prxb": 32-byte vertices from +0x1000, * a strip), at his hand's attach point in the bind pose |
 | `TT_NOFILMSKIP` |  | twotowers_manual.c:3010, twotowers_manual.c:3011 |  |
-| `TT_NOFIREROCK` |  | heroes.c:9155 | (1.7) a plain stone, as Frodo's, until his ranged weapon's last * upgrade (Lava Rocks): then the burning rock, and every third one * lands as the Orthanc archers' fire pots do (projectile 4: it * bursts and leaves burning ground that hurts whoever stands in i… |
-| `TT_NOFRODOSWAP` |  | heroes.c:9117, heroes.c:9132, heroes.c:9576 | (handled as this one when it strikes: below) |
+| `TT_NOFIREROCK` |  | heroes.c:9216 | (1.7) a plain stone, as Frodo's, until his ranged weapon's last * upgrade (Lava Rocks): then the burning rock, and every third one * lands as the Orthanc archers' fire pots do (projectile 4: it * bursts and leaves burning ground that hurts whoever stands in i… |
+| `TT_NOFRODOSWAP` |  | heroes.c:9178, heroes.c:9193, heroes.c:9637 | (handled as this one when it strikes: below) |
 | `TT_NOHELPMOVE` |  | menus.c:632 |  |
 | `TT_NOHITBONE` |  | heroes.c:1083, heroes.c:2268 |  |
 | `TT_NOHUDAMMO` |  | heroes.c:1092, heroes.c:3157 |  |
 | `TT_NOIDLEFILL` |  | heroes.c:2334 |  |
 | `TT_NOIMPWORD` |  | menus.c:145, menus.c:186 | int tt_diff_swoosh_x(int k, int def) { static const int cxs[3] = { 85, 228, 375 }; return diff_here() && k &gt;= 0 && k &lt; 3 && !getenv("TT_NODIFFSWOOSH") ? cxs[k] : def; } /* (2.1) the game's own swoosh for Easy, Normal, Expert at the words diff_layout moved, as… |
 | `TT_NOKIT` | new | heroes.c:1067, heroes_kits.h:53 | (2.0.7) the campaign's kits, not Versus' set |
-| `TT_NOLABELS` |  | heroes.c:7365 |  |
+| `TT_NOLABELS` |  | heroes.c:7426 |  |
 | `TT_NOLAUNCHKEY` |  | menus.c:647 |  |
-| `TT_NOMACEVOLUME` |  | heroes.c:8875, heroes.c:8925 |  |
+| `TT_NOMACEVOLUME` |  | heroes.c:8936, heroes.c:8986 |  |
 | `TT_NOMAPLOG` |  | menus.c:1133, menus.c:1206 | (research) once: each place's highlight boxes and the map's pictures (640x480) |
-| `TT_NOMENUWEAPON` |  | heroes.c:4631, heroes.c:5707 | his weapon in the figure's hand (Isildur's sword, key 10) |
+| `TT_NOMENUWEAPON` |  | heroes.c:4635, heroes.c:5711 | his weapon in the figure's hand (Isildur's sword, key 10) |
 | `TT_NOMERGE` |  | heroes.c:754 | a model of several parts keeps its palette as it is: the * later parts' strips use the first part's slots as they * stand (Gandalf's hat tip) |
-| `TT_NOMSGLATCH` |  | menus.c:2083 | { /* a message's "Press Enter to continue": Start as A. (2.0.0) And Start kept from the game until it is let go: the moment the * message closed, the Start still held was a fresh press to the screen under it -- on Load Game with no saves (screen 3) that * was… |
+| `TT_NOMSGLATCH` |  | menus.c:2090 | { /* a message's "Press Enter to continue": Start as A. (2.0.0) And Start kept from the game until it is let go: the moment the * message closed, the Start still held was a fresh press to the screen under it -- on Load Game with no saves (screen 3) that * was… |
 | `TT_NOOPTPAGES` |  | options.c:2078 |  |
 | `TT_NOP2SELECT` |  | menus.c:1360, menus.c:1437, menus.c:1439 (+2) |  |
-| `TT_NOP2UPN` |  | heroes.c:6279, heroes.c:6309 |  |
-| `TT_NOPICCACHE` | new | heroes.c:9982, heroes.c:10004 |  |
-| `TT_NOPOTBURST` |  | heroes.c:8179 | a fire-pot rock the game put down without bursting it (its * landing on the ground often ends it as a plain rock would): * burst as the pot does, where it lies |
+| `TT_NOP2UPN` |  | heroes.c:6332, heroes.c:6362 |  |
+| `TT_NOPICCACHE` | new | heroes.c:10043, heroes.c:10065 |  |
+| `TT_NOPOTBURST` |  | heroes.c:8240 | a fire-pot rock the game put down without bursting it (its * landing on the ground often ends it as a plain rock would): * burst as the pot does, where it lies |
 | `TT_NOPTADD` |  | heroes.c:1879 | { /* the attach points every playable hero has and his skeleton lacks * (4 head, 6 the spine turned to the target, 7 head, spine, hands, * pelvis, knees and feet, 8 head): the hero's lists, his bones for * the hero's, at the chunk's end. Sauron's had only 0-3… |
 | `TT_NOPTFIX` |  | heroes.c:1916 |  |
-| `TT_NOREDBOLT` |  | heroes.c:8265 |  |
+| `TT_NOREDBOLT` |  | heroes.c:8326 |  |
 | `TT_NORESOVR` |  | heroes.c:2878 |  |
 | `TT_NORETARGET` |  | heroes.c:1095, heroes.c:1800, heroes.c:2026 | KitBlow kb; int kit = s_compose_menu ? KIT_NONE : kit_blow(g, s, &kb); /* (2.0.7) his kit has the last word |
 | `TT_NORISING` |  | heroes.c:1801, heroes.c:2005 | (the Uruk-hai's rising attack: his own getting up, below) |
-| `TT_NOROCKPOT` |  | heroes.c:9173 |  |
+| `TT_NOROCKPOT` |  | heroes.c:9234 |  |
 | `TT_NOROOTLOW` |  | heroes.c:1924 |  |
 | `TT_NOROSTER` | new | roster.inc:333 |  |
-| `TT_NOSCENEARROW` |  | heroes.c:9515 | { /* (1.9.1) in a scene (no HUD) the arrow is nothing for a hero with no * bow: the level's archers draw it (the Plains of Rohan's opening, on * the wall) and drew Sauron's mace back as an arrow |
+| `TT_NOSCENEARROW` |  | heroes.c:9576 | { /* (1.9.1) in a scene (no HUD) the arrow is nothing for a hero with no * bow: the level's archers draw it (the Plains of Rohan's opening, on * the wall) and drew Sauron's mace back as an arrow |
 | `TT_NOSHADOW` |  | heroes.c:778 | What follows the tables (up to the first part's indices) is the * shadow volume's data, laid out by the model's own skeleton: with * a skeleton much unlike the hero's (Gandalf, Lurtz: over 50 bones * in use) the volumes come out torn and the stencil shadow sm… |
 | `TT_NOSHIELD` |  | heroes.c:2542, heroes.c:2884 | (Versus) the shield orc's: placed by his left hand 33 (attach point 1, where the prologue's script puts it), on forearm 30 * (1.9.9: skin 12 -- it still said 14, his place before the roster changed: the shield was never his to break, and * Gandalf the White's… |
-| `TT_NOSHOTSND` |  | heroes.c:2488, heroes.c:5165, heroes.c:5217 |  |
+| `TT_NOSHOTSND` |  | heroes.c:2488, heroes.c:5169, heroes.c:5221 |  |
 | `TT_NOSIGNATURE` | new | heroes_signature.inc:50 |  |
 | `TT_NOSIZE` |  | heroes.c:3533 |  |
 | `TT_NOSTRETCH` |  | heroes.c:2123 | { /* a move of his for one of the hero's: played at near the hero's pace * (attacks no slower than a little over his: they must answer the * button as the hero's do) |
-| `TT_NOSWORD2` |  | heroes.c:7086, heroes.c:9517 | the sword drawn in his hand |
-| `TT_NOTEX2` |  | heroes.c:9547 | its second layer (Sting's glow) |
-| `TT_NOTINT` |  | heroes.c:4149, heroes.c:4633, heroes.c:5709 (+1) | if (skin_weapon(g, 1, &ws, &wm, &wt) && wm != EMPTY_PROP_KEY && !getenv("TT_NOMENUWEAPON")) { /* his weapon in the figure's hand (Isildur's sword, key 10) |
+| `TT_NOSWORD2` |  | heroes.c:7147, heroes.c:9578 | the sword drawn in his hand |
+| `TT_NOTEX2` |  | heroes.c:9608 | its second layer (Sting's glow) |
+| `TT_NOTINT` |  | heroes.c:4151, heroes.c:4637, heroes.c:5713 (+1) | if (skin_weapon(g, 1, &ws, &wm, &wt) && wm != EMPTY_PROP_KEY && !getenv("TT_NOMENUWEAPON")) { /* his weapon in the figure's hand (Isildur's sword, key 10) |
 | `TT_NOTOUGH` |  | heroes.c:2131, heroes.c:2966 | if(troll_exit)target=ad; /* postura propia durante la salida, reloj del combo intacto |
-| `TT_NOTROLL2` |  | heroes.c:5733 |  |
-| `TT_NOTROLLBODY` |  | heroes.c:8902 | (134) pegado al troll: tambien el recorrido de su cuerpo a la cabeza |
-| `TT_NOTROLLREACH` |  | heroes.c:8890 |  |
-| `TT_NOTROLLSLAM` |  | twotowers_manual.c:19310 | { /* (1.9.9) the cave troll's club: as the NPC's, each swing ends in the slam of it striking the ground (Balin's Tomb's * 930; 926 is not in its bank), a moment after the swing's whoosh -- every mode, player 1 or 2 (TT_TROLLSLAM_MS the delay, TT_NOTROLLSLAM o… |
-| `TT_NOUPGFIG` |  | heroes.c:4617 |  |
-| `TT_NOUPGITEMS` |  | heroes.c:4478 |  |
-| `TT_NOUPGNAMES` |  | heroes.c:6332 |  |
-| `TT_NOVOICE` |  | heroes.c:5419, heroes.c:5429, heroes.c:5723 | if (getenv("TT_SNDLOG")) tt_dbg("[SND] select voice %d (ok %d)\n", g, s_selv_ok); /* testing |
-| `TT_NOWAXIS` |  | heroes.c:8875, heroes.c:8921 | if (ret != 0xBA2AEu && ret != 0xBA314u) return 0; /* the sweep's two samples |
-| `TT_NOWDROP` |  | heroes.c:8953 |  |
-| `TT_NOWEAPON` |  | heroes.c:289, heroes.c:5811, heroes.c:9472 (+1) | his second hand: once the player's sword is given, the op again * for another slot, with his shield (the lookups swapped below) |
-| `TT_NOWHITEBOLT` |  | heroes.c:8267, heroes.c:8268 | (2.0.6) the White: always |
-| `TT_NOWHITEPOWER` | new | heroes.c:7834 |  |
+| `TT_NOTROLL2` |  | heroes.c:5737 |  |
+| `TT_NOTROLLBODY` |  | heroes.c:8963 | (134) pegado al troll: tambien el recorrido de su cuerpo a la cabeza |
+| `TT_NOTROLLREACH` |  | heroes.c:8951 |  |
+| `TT_NOTROLLSLAM` |  | twotowers_manual.c:19326 | { /* (1.9.9) the cave troll's club: as the NPC's, each swing ends in the slam of it striking the ground (Balin's Tomb's * 930; 926 is not in its bank), a moment after the swing's whoosh -- every mode, player 1 or 2 (TT_TROLLSLAM_MS the delay, TT_NOTROLLSLAM o… |
+| `TT_NOUPFAM` | new | heroes.c:6240, heroes.c:6389 | if (fam[0] && !strcmp(fam[0], "nazgul")) fam[0] = fam[1] = NULL; /* (his own list has them all) |
+| `TT_NOUPGFIG` |  | heroes.c:4621 |  |
+| `TT_NOUPGITEMS` |  | heroes.c:4482 |  |
+| `TT_NOUPGNAMES` |  | heroes.c:6386 |  |
+| `TT_NOVOICE` |  | heroes.c:5423, heroes.c:5433, heroes.c:5727 | if (getenv("TT_SNDLOG")) tt_dbg("[SND] select voice %d (ok %d)\n", g, s_selv_ok); /* testing |
+| `TT_NOWAXIS` |  | heroes.c:8936, heroes.c:8982 | if (ret != 0xBA2AEu && ret != 0xBA314u) return 0; /* the sweep's two samples |
+| `TT_NOWDROP` |  | heroes.c:9014 |  |
+| `TT_NOWEAPON` |  | heroes.c:289, heroes.c:5815, heroes.c:9533 (+1) | his second hand: once the player's sword is given, the op again * for another slot, with his shield (the lookups swapped below) |
+| `TT_NOWHITEBOLT` |  | heroes.c:8328, heroes.c:8329 | (2.0.6) the White: always |
+| `TT_NOWHITEPOWER` | new | heroes.c:7895 |  |
 | `TT_NO_ANIMCARRY` |  | twotowers_manual.c:2664 |  |
 | `TT_NO_FALLFIX` |  | twotowers_manual.c:2823 |  |
 | `TT_NO_FLAT_DISPATCH` |  | main.c:1216 | { /* (1.9.5) indirect calls (C++ virtual functions, the game's function * tables) find their target in one table read instead of a binary * search over the 8,700 functions |
 | `TT_NO_GPUDOG` |  | twotowers_manual.c:1291 |  |
 | `TT_NO_HOLD2` |  | twotowers_manual.c:1436 |  |
 | `TT_NO_MSCARRY` |  | twotowers_manual.c:897 |  |
-| `TT_NO_OPENRETRY` |  | menus.c:3401 | { extern volatile int tt_vs_start_pending; if (tt_coop_menu_go \|\| tt_coop_cover \|\| tt_vs_start_pending \|\| s_go_retry) s_coop_opening = 0; } /* (1.9.8: a start under way is never undone) |
+| `TT_NO_OPENRETRY` |  | menus.c:3412 | { extern volatile int tt_vs_start_pending; if (tt_coop_menu_go \|\| tt_coop_cover \|\| tt_vs_start_pending \|\| s_go_retry) s_coop_opening = 0; } /* (1.9.8: a start under way is never undone) |
 | `TT_NO_PRIME` |  | main.c:1499, main.c:1518 |  |
-| `TT_NO_STICKPAD` |  | menus.c:2144 |  |
-| `TT_NO_UPGCOUNTFIX` |  | twotowers_manual.c:19060 |  |
+| `TT_NO_STICKPAD` |  | menus.c:2151 |  |
+| `TT_NO_UPGCOUNTFIX` |  | twotowers_manual.c:19076 |  |
 | `TT_NO_WATCHDOG` |  | main.c:985 |  |
-| `TT_OBJDUMP` |  | twotowers_manual.c:12367 | (research) |
-| `TT_OBJNEAR` |  | twotowers_manual.c:11971, twotowers_manual.c:11971, twotowers_manual.c:17697 | (research) |
+| `TT_OBJDUMP` |  | twotowers_manual.c:12368 | (research) |
+| `TT_OBJNEAR` |  | twotowers_manual.c:11972, twotowers_manual.c:11972, twotowers_manual.c:17713 | (research) |
 | `TT_OLDCLOCK` |  | twotowers_manual.c:731 | uint32_t tt_net_seed_v = 0x5EED1234u; /* (online: the host's, for every machine's "random" choices) |
 | `TT_OLDCOOPCINE` |  | heroes.c:3313 | if (adds[k].compose) cap += 0x400000; /* (B15) 2 MB was short: the Uruk archer's are 2.4 MB |
 | `TT_OLDEXTRAS` | new | heroes.c:337 |  |
 | `TT_OLDFIN11T` |  | heroes.c:1052, heroes.c:1109, heroes_motion_quality.h:57 | (FIN11T) |
-| `TT_OLDGOCLICK` |  | menus.c:2898 | (2.0.4) General Options' Difficulty: |
-| `TT_OLDIMPHOVER` |  | menus.c:2875 | (2.0.4) Impossible only shown under the pointer: off again once it goes (a click keeps it) -- |
-| `TT_OLDIMPKEYS` |  | menus.c:1792 | (2.0.4: the row seen this moment, and |
+| `TT_OLDGOCLICK` |  | menus.c:2905 | (2.0.4) General Options' Difficulty: |
+| `TT_OLDIMPHOVER` |  | menus.c:2882 | (2.0.4) Impossible only shown under the pointer: off again once it goes (a click keeps it) -- |
+| `TT_OLDIMPKEYS` |  | menus.c:1799 | (2.0.4: the row seen this moment, and |
 | `TT_OLDSENSDRAG` |  | options.c:2751 |  |
-| `TT_OLDTEXTGUARD` |  | twotowers_manual.c:2538, twotowers_manual.c:2548, twotowers_manual.c:14955 | (2.0.4) a text that is no text (a pointer outside the Xbox's memory: a 4-player Versus' special move name read from * past the game's table, 0xFFFF4A36, a Linux playtest's crash) left undrawn. TT_OLDTEXTGUARD: as before |
-| `TT_OLDVSGAL` |  | menus.c:2859 | (2.0.4) our pages (the Versus menu: its |
+| `TT_OLDTEXTGUARD` |  | twotowers_manual.c:2538, twotowers_manual.c:2548, twotowers_manual.c:14956 | (2.0.4) a text that is no text (a pointer outside the Xbox's memory: a 4-player Versus' special move name read from * past the game's table, 0xFFFF4A36, a Linux playtest's crash) left undrawn. TT_OLDTEXTGUARD: as before |
+| `TT_OLDVSGAL` |  | menus.c:2866 | (2.0.4) our pages (the Versus menu: its |
 | `TT_ONEHAND` |  | heroes.c:1948 | testing: the bow's attach point the sword hand's |
 | `TT_ONEPART` |  | heroes.c:711 | testing |
 | `TT_ONLINE` |  | menus.c:580 | (2.0.1) online play held back for 2.0.2: no Online on the main menu unless TT_ONLINE (or an online game's own restart) |
 | `TT_ONLINE_DX` |  | menus.c:591, menus.c:591 |  |
-| `TT_ONLINE_LOG` |  | menus.c:601, menus.c:2807 | float px = pointer_x_for((float)cx, (float)y + hh * 0.5f); /* (the pointer where this word is drawn: in a wide window the HUD's right side is moved out, and * the word with it -- taken as the middle's, the box sat off the word, a playtest) |
+| `TT_ONLINE_LOG` |  | menus.c:601, menus.c:2814 | float px = pointer_x_for((float)cx, (float)y + hh * 0.5f); /* (the pointer where this word is drawn: in a wide window the HUD's right side is moved out, and * the word with it -- taken as the middle's, the box sat off the word, a playtest) |
 | `TT_ONLINE_NOSWOOSH` |  | menus.c:605 | if (s_on_swoosh) { s_on_swoosh = 0; /* (2.1) the swoosh the game's items have, to Online's word: as the game's, at its height (the items' swoosh is * 0x104 + 28 a row; Credits', row 3, by its element's y), across from the middle of the word |
 | `TT_ONLINE_WIDEBOX` |  | menus.c:592 | (2.1) its box just the word's (160), its middle kept: as wide as the |
 | `TT_OPT_BACKONEPORT` |  | options.c:2156, options.c:2171 | { /* (1.9.8) B or Back on the first page or the Co-op / Versus menu, from any device: every pad the game reads gets * it for a moment. The game leaves Options on the port it listens to (the one that started the game or the pause), * which after a change of co… |
@@ -2541,92 +2542,92 @@ All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). S
 | `TT_OWNROOT` |  | heroes.c:1105, heroes.c:2216 |  |
 | `TT_OWNSPECIAL` |  | heroes.c:1774 | (1.7.3: only the long scene moves, 39 and 136 -- 37 and 38 play * as a fight starts, and the short ones are fight moves: their * own there, as in 1.6) |
 | `TT_OWNSTAB` |  | heroes.c:1788 | (131) 't' en rtcls: la estocada del heroe para ese invitado. * Lurtz es espadachin como Isildur: su remate R2 eran tajos de * pie y la hoja nunca bajaba al enemigo caido. |
-| `TT_P1MSGLOG` |  | twotowers_manual.c:18560 |  |
-| `TT_P1PATH` |  | twotowers_manual.c:14678, twotowers_manual.c:14680, twotowers_manual.c:14681 | (testing: "ms;x,y,z;x,y,z;..." -- after ms, player 1 carried along the points at 8 units a second) |
-| `TT_P1POSLOG` |  | menus.c:3276 | (test) |
-| `TT_P1SCRIPT` |  | menus.c:1692, menus.c:2033 | (the menus listen to any pad; in play, co-op's own pads -- TT_P1SCRIPT_INPLAY: player 1's port too) |
-| `TT_P1SCRIPT_FROMMENU` |  | menus.c:1697 | { /* times count from the main menu's first appearance (state 0 on screen 4) when TT_P1SCRIPT_FROMMENU is set, else from the launch |
-| `TT_P1SCRIPT_FROMPLAY` |  | menus.c:1700 | (test: from play) |
-| `TT_P1SCRIPT_INPLAY` |  | menus.c:2032, menus.c:2033 | if ((tt_vs_return \|\| tt_vs_played) && port &lt; 4) vs_return_nav(st); /* (any pad: which one the game reads as player 1's is not known here) |
-| `TT_P1SCRIPT_REPEAT` |  | menus.c:1701, menus.c:1701 | (test: the script over and over) |
-| `TT_P1SCRIPT_SHOTDIR` |  | menus.c:1719, menus.c:1726, menus.c:3329 (+1) | else if (!strcmp(c, "SHOT")) { /* a frame dump: &lt;smoke dir from TT_P1SCRIPT_SHOTDIR&gt;\p1s_&lt;from&gt;.bmp, once |
-| `TT_P1SCRIPT_SIM` | new | menus.c:1683, menus.c:1700 | (test) the script's clock: TT_P1SCRIPT_SIM=1 the game's own steps (with TT_FAKE_FRAME_MS, the same frames at any speed of the machine) |
-| `TT_P1TELE` |  | twotowers_manual.c:14687, twotowers_manual.c:14688 | (testing: "x,y,z,ms" -- player 1 put there once, any mode) |
-| `TT_P2DUMP` |  | twotowers_manual.c:12652 |  |
+| `TT_P1MSGLOG` |  | twotowers_manual.c:18576 |  |
+| `TT_P1PATH` |  | twotowers_manual.c:14679, twotowers_manual.c:14681, twotowers_manual.c:14682 | (testing: "ms;x,y,z;x,y,z;..." -- after ms, player 1 carried along the points at 8 units a second) |
+| `TT_P1POSLOG` |  | menus.c:3283 | (test) |
+| `TT_P1SCRIPT` |  | menus.c:1694, menus.c:2040 | (the menus listen to any pad; in play, co-op's own pads -- TT_P1SCRIPT_INPLAY: player 1's port too) |
+| `TT_P1SCRIPT_FROMMENU` |  | menus.c:1699 | { /* times count from the main menu's first appearance (state 0 on screen 4) when TT_P1SCRIPT_FROMMENU is set, else from the launch |
+| `TT_P1SCRIPT_FROMPLAY` |  | menus.c:1707 | (test: from play) |
+| `TT_P1SCRIPT_INPLAY` |  | menus.c:1701, menus.c:2039, menus.c:2040 | (test) a level's loading screen does not run the script's clock: it ticks there as fast as the machine asks |
+| `TT_P1SCRIPT_REPEAT` |  | menus.c:1708, menus.c:1708 | (test: the script over and over) |
+| `TT_P1SCRIPT_SHOTDIR` |  | menus.c:1726, menus.c:1733, menus.c:3336 (+2) | else if (!strcmp(c, "SHOT")) { /* a frame dump: &lt;smoke dir from TT_P1SCRIPT_SHOTDIR&gt;\p1s_&lt;from&gt;.bmp, once |
+| `TT_P1SCRIPT_SIM` | new | menus.c:1683, menus.c:1701, menus.c:1707 | (test) the script's clock: TT_P1SCRIPT_SIM=1 the game's own steps (with TT_FAKE_FRAME_MS, the same frames at any speed of the machine) |
+| `TT_P1TELE` |  | twotowers_manual.c:14688, twotowers_manual.c:14689 | (testing: "x,y,z,ms" -- player 1 put there once, any mode) |
+| `TT_P2DUMP` |  | twotowers_manual.c:12653 |  |
 | `TT_PADCLOCK_LVL` |  | twotowers_manual.c:741 | #include "versus_tas.inc" /* (TAS) a person's Survival or Conquest match recorded, and played again the same |
-| `TT_PADSEEN` |  | menus.c:2034 | (research) each pad as it changes, before our own changes |
+| `TT_PADSEEN` |  | menus.c:2041 | (research) each pad as it changes, before our own changes |
 | `TT_PADSRC` |  | prompts.inc:708, prompts.inc:709 | testing: "act:src,act:src" -- as if bound so |
 | `TT_PAD_STRICTOPEN` |  | twotowers_manual.c:1816 | (1.9.8) the one pad handle is shared: each open counted, each close takes one back, and a read of it is answered even * with none left open (TT_PAD_STRICTOPEN: as before). One flag set by every open and cleared by any close left a * player's title deaf: somet… |
-| `TT_PARTDUMP` |  | heroes.c:8646, heroes.c:8648 | testing: a particle effect's emitters (the effects' table at [0x32AF90]) |
-| `TT_PARTLOG` |  | heroes.c:7995 |  |
-| `TT_PASSBRAIN_NOGUARD` |  | twotowers_manual.c:16650 |  |
-| `TT_PB3MB` |  | twotowers_manual.c:20809 |  |
-| `TT_PBLOG` |  | twotowers_manual.c:15691, twotowers_manual.c:15692 |  |
-| `TT_PBMB` |  | twotowers_manual.c:20810, twotowers_manual.c:20810, twotowers_manual.c:20813 (+1) |  |
+| `TT_PARTDUMP` |  | heroes.c:8707, heroes.c:8709 | testing: a particle effect's emitters (the effects' table at [0x32AF90]) |
+| `TT_PARTLOG` |  | heroes.c:8056 |  |
+| `TT_PASSBRAIN_NOGUARD` |  | twotowers_manual.c:16651 |  |
+| `TT_PB3MB` |  | twotowers_manual.c:20825 |  |
+| `TT_PBLOG` |  | twotowers_manual.c:15692, twotowers_manual.c:15693 |  |
+| `TT_PBMB` |  | twotowers_manual.c:20826, twotowers_manual.c:20826, twotowers_manual.c:20829 (+1) |  |
 | `TT_PERFCOOP` |  | twotowers_manual.c:201 |  |
-| `TT_PERFDIFF` |  | twotowers_manual.c:12878, twotowers_manual.c:12879 | (research) what Perfect mode changes on player 1: his actor before and after |
-| `TT_PERFECT10` |  | twotowers_manual.c:16994 |  |
-| `TT_PERFECT_SECS` |  | twotowers_manual.c:16994 |  |
-| `TT_PKCHUNK` |  | twotowers_manual.c:19368 |  |
-| `TT_PLAYAS` |  | heroes.c:489, heroes.c:5728 | (player 1 a guest: the level is his rebuild; player 2 a copy) |
+| `TT_PERFDIFF` |  | twotowers_manual.c:12879, twotowers_manual.c:12880 | (research) what Perfect mode changes on player 1: his actor before and after |
+| `TT_PERFECT10` |  | twotowers_manual.c:16995 |  |
+| `TT_PERFECT_SECS` |  | twotowers_manual.c:16995 |  |
+| `TT_PKCHUNK` |  | twotowers_manual.c:19384 |  |
+| `TT_PLAYAS` |  | heroes.c:489, heroes.c:5732 | (player 1 a guest: the level is his rebuild; player 2 a copy) |
 | `TT_POKE8` |  | twotowers_manual.c:399 | TT_POKE8="1B0BFD:1,..." (testing): hold guest bytes at a value every * frame, e.g. the debug menu's switches (0x1B0BFD "DEBUG/Drop Pickups", * 0x43B112 "DEBUG/Display EXP and Runes"). |
-| `TT_POOLTRACE` |  | twotowers_manual.c:20544, twotowers_manual.c:20874, twotowers_manual.c:20875 (+1) | (2.1) the game's allocators (0x000E6B50 and 0x000E6BD0 from the bottom, 0x000E6CE0 and 0x000E6D30 from the top): wrapped. * TT_POOLTRACE: what each caller takes from the pool (its "left" word, 0x6B1CE4) and the arena, logged every 10 s |
-| `TT_POOL_FLOORKB` |  | twotowers_manual.c:20868 | { /* (2.0.3) with the memory above the console's (plenty, its own): the pool's last 1 MB kept, not 192 KB. * TT_POOL_FLOORKB: that many KB (testing) |
-| `TT_POOL_MB` |  | twotowers_manual.c:19653 |  |
-| `TT_POOL_NOFLOOR` |  | twotowers_manual.c:20864 |  |
-| `TT_POOL_NOSPILL` |  | twotowers_manual.c:20823 | (2.1: 1 MB at most -- the Breached Wall's last asks were sizes read from broken data, 1.9 MB each, and spent it all) |
-| `TT_POOL_SPILLEARLY` |  | twotowers_manual.c:5868 | (2.0.1: not by default -- see pool_spill) |
-| `TT_POOL_SPILLKEEP` |  | twotowers_manual.c:20848 | (2.0.2) the main menu (4) and the mission select (1) only: 5 is |
-| `TT_POOL_SPILLLOW` |  | twotowers_manual.c:20580, twotowers_manual.c:20869 | { /* (2.0.3) with the memory above the console's (plenty, its own): the pool's last 1 MB kept, not 192 KB. * TT_POOL_FLOORKB: that many KB (testing) |
-| `TT_POOL_SPILLMB` |  | twotowers_manual.c:20824, twotowers_manual.c:20824 | if (getenv("TT_POOL_NOSPILL") \|\| !size \|\| size &gt; 0x100000u) return 0; /* (2.1: 1 MB at most -- the Breached Wall's last asks were sizes read from broken data, 1.9 MB each, and spent it all) |
-| `TT_POOL_TESTDRAIN` |  | twotowers_manual.c:5869, twotowers_manual.c:20896 | if (coop_p2_t0 && coop_mode() == 3 && coop_nx() &gt;= 2 && getenv("TT_POOL_SPILLEARLY")) { static int once; if (!once) { once = 1; extern void tt_pool_spill_ready(void); tt_pool_spill_ready(); } } /* (2.0.1: not by default -- see pool_spill) */ /* (2.1: the spil… |
-| `TT_POPLOG` |  | twotowers_manual.c:19187 | (research) the HUD texts that change: every element of the 21 lists, its text |
-| `TT_POPSCAN` |  | twotowers_manual.c:19153, twotowers_manual.c:19154 | (research) where a pointer to a text starting with TT_POPSCAN's letters is kept |
-| `TT_POPSCAN2` |  | twotowers_manual.c:19177, twotowers_manual.c:19178 | (research) TT_POPSCAN2=word: its UTF-16 copies in memory, then every 300 ms what points at them |
-| `TT_POSLOG` |  | heroes.c:7615, heroes.c:7916, heroes.c:7958 (+1) | testing: the player actor's place, twice a second |
-| `TT_POSLOGF` |  | heroes.c:8623 | testing: the player's place (0x43B15C +0xF0) every 15 frames |
-| `TT_POSPUSH` |  | heroes.c:8447, heroes.c:8448 | testing: his place pushed along x this much each frame (do the writes hold?) |
-| `TT_POTEVERY` |  | heroes.c:9173, heroes.c:9173 |  |
-| `TT_PPOS` |  | heroes.c:8728 | testing: the player (0x43B15C)'s place (+0xF0) and matrix (+0x60), twice a second |
-| `TT_PPOSMS` |  | heroes.c:8730, heroes.c:8730 | if (getenv("TT_PPOS") && G32(0x43B15Cu) &gt;= 0x80000000u) { /* testing: the player (0x43B15C)'s place (+0xF0) and matrix (+0x60), twice a second |
+| `TT_POOLTRACE` |  | twotowers_manual.c:20560, twotowers_manual.c:20890, twotowers_manual.c:20891 (+1) | (2.1) the game's allocators (0x000E6B50 and 0x000E6BD0 from the bottom, 0x000E6CE0 and 0x000E6D30 from the top): wrapped. * TT_POOLTRACE: what each caller takes from the pool (its "left" word, 0x6B1CE4) and the arena, logged every 10 s |
+| `TT_POOL_FLOORKB` |  | twotowers_manual.c:20884 | { /* (2.0.3) with the memory above the console's (plenty, its own): the pool's last 1 MB kept, not 192 KB. * TT_POOL_FLOORKB: that many KB (testing) |
+| `TT_POOL_MB` |  | twotowers_manual.c:19669 |  |
+| `TT_POOL_NOFLOOR` |  | twotowers_manual.c:20880 |  |
+| `TT_POOL_NOSPILL` |  | twotowers_manual.c:20839 | (2.1: 1 MB at most -- the Breached Wall's last asks were sizes read from broken data, 1.9 MB each, and spent it all) |
+| `TT_POOL_SPILLEARLY` |  | twotowers_manual.c:5869 | (2.0.1: not by default -- see pool_spill) |
+| `TT_POOL_SPILLKEEP` |  | twotowers_manual.c:20864 | (2.0.2) the main menu (4) and the mission select (1) only: 5 is |
+| `TT_POOL_SPILLLOW` |  | twotowers_manual.c:20596, twotowers_manual.c:20885 | { /* (2.0.3) with the memory above the console's (plenty, its own): the pool's last 1 MB kept, not 192 KB. * TT_POOL_FLOORKB: that many KB (testing) |
+| `TT_POOL_SPILLMB` |  | twotowers_manual.c:20840, twotowers_manual.c:20840 | if (getenv("TT_POOL_NOSPILL") \|\| !size \|\| size &gt; 0x100000u) return 0; /* (2.1: 1 MB at most -- the Breached Wall's last asks were sizes read from broken data, 1.9 MB each, and spent it all) |
+| `TT_POOL_TESTDRAIN` |  | twotowers_manual.c:5870, twotowers_manual.c:20912 | if (coop_p2_t0 && coop_mode() == 3 && coop_nx() &gt;= 2 && getenv("TT_POOL_SPILLEARLY")) { static int once; if (!once) { once = 1; extern void tt_pool_spill_ready(void); tt_pool_spill_ready(); } } /* (2.0.1: not by default -- see pool_spill) */ /* (2.1: the spil… |
+| `TT_POPLOG` |  | twotowers_manual.c:19203 | (research) the HUD texts that change: every element of the 21 lists, its text |
+| `TT_POPSCAN` |  | twotowers_manual.c:19169, twotowers_manual.c:19170 | (research) where a pointer to a text starting with TT_POPSCAN's letters is kept |
+| `TT_POPSCAN2` |  | twotowers_manual.c:19193, twotowers_manual.c:19194 | (research) TT_POPSCAN2=word: its UTF-16 copies in memory, then every 300 ms what points at them |
+| `TT_POSLOG` |  | heroes.c:7676, heroes.c:7977, heroes.c:8019 (+1) | testing: the player actor's place, twice a second |
+| `TT_POSLOGF` |  | heroes.c:8684 | testing: the player's place (0x43B15C +0xF0) every 15 frames |
+| `TT_POSPUSH` |  | heroes.c:8508, heroes.c:8509 | testing: his place pushed along x this much each frame (do the writes hold?) |
+| `TT_POTEVERY` |  | heroes.c:9234, heroes.c:9234 |  |
+| `TT_PPOS` |  | heroes.c:8789 | testing: the player (0x43B15C)'s place (+0xF0) and matrix (+0x60), twice a second |
+| `TT_PPOSMS` |  | heroes.c:8791, heroes.c:8791 | if (getenv("TT_PPOS") && G32(0x43B15Cu) &gt;= 0x80000000u) { /* testing: the player (0x43B15C)'s place (+0xF0) and matrix (+0x60), twice a second |
 | `TT_PRDUMP` |  | prompts.inc:751 | testing: every pad button in each style, 64 and 32 px, to prdump.bmp |
 | `TT_PRIME_NOTE` |  | main.c:1501, main.c:1508, main.c:1520 (+2) |  |
-| `TT_PRJSCAN` |  | heroes.c:9193 | (research) the launched object's pointers to models and textures |
+| `TT_PRJSCAN` |  | heroes.c:9254 | (research) the launched object's pointers to models and textures |
 | `TT_PROBE_CAMSHIFT` |  | twotowers_manual.c:3032, twotowers_manual.c:3032 |  |
 | `TT_PROBE_HP` |  | twotowers_manual.c:2961, twotowers_manual.c:2962, twotowers_manual.c:2963 |  |
 | `TT_PROF_ALL` |  | main.c:879 | testing: every function, however small |
-| `TT_PROJDUMP` |  | heroes.c:9057 | testing: the projectile database (rows 0x40 at [0x424A50], count [[0x424A4C]+0xC]) |
-| `TT_PROJLOG` |  | heroes.c:9386, heroes.c:9397 | testing: projectiles |
+| `TT_PROJDUMP` |  | heroes.c:9118 | testing: the projectile database (rows 0x40 at [0x424A50], count [[0x424A4C]+0xC]) |
+| `TT_PROJLOG` |  | heroes.c:9447, heroes.c:9458 | testing: projectiles |
 | `TT_PROMPTS` |  | twotowers_host.h:325, gfx_menu.c:331 |  |
 | `TT_PROMPTS_KIND` |  | prompts.inc:40 | testing |
 | `TT_PS3_HIDAPI` |  | xinput_device.c:700, xinput_device.c:700 | Linux: a DualShock 3 through the kernel's own driver (hid-sony, evdev), * as SDL does by default there. Forced onto SDL's HIDAPI driver it was * found and named, but on a system whose hidraw node is readable (a udev * rule) no report ever came: the kernel dri… |
-| `TT_PSURVEY` |  | heroes.c:8190 | testing: where it left |
+| `TT_PSURVEY` |  | heroes.c:8251 | testing: where it left |
 | `TT_PS_PAD` |  | prompts.inc:471, twotowers_host.h:325 |  |
-| `TT_PTP` |  | heroes.c:8732, heroes.c:8736, heroes.c:8737 | testing: "x,y,z,deg,frame" -- the player put there (with +0xF0) |
-| `TT_PXRINGANG` |  | twotowers_manual.c:20237, twotowers_manual.c:20237, twotowers_manual.c:20254 (+1) | (test) |
-| `TT_PXRINGLOG` |  | twotowers_manual.c:20220, twotowers_manual.c:20255 | if (q == 5 && getenv("TT_PXRINGANG")) MEMF(e + 0xD4) = (float)atof(getenv("TT_PXRINGANG")); /* (test) |
-| `TT_PXRINGSHOT` |  | twotowers_manual.c:20256, twotowers_manual.c:20256 | if (q == 5 && getenv("TT_PXRINGANG")) MEMF(e + 0xD4) = (float)atof(getenv("TT_PXRINGANG")); /* (test) |
-| `TT_PXRINGXY` |  | twotowers_manual.c:20253, twotowers_manual.c:20253 | (test) |
-| `TT_PXRING_DX` |  | twotowers_manual.c:20244, twotowers_manual.c:20244 |  |
-| `TT_PXRING_DY` |  | twotowers_manual.c:20244, twotowers_manual.c:20244 |  |
-| `TT_PXRING_H` |  | twotowers_manual.c:20243, twotowers_manual.c:20243 | if (q == 5 && getenv("TT_PXRING_OLD")) { /* (2.1) his ring of flames: its size from its width (30 rounds his small medallion; scaled, 15, it was a speck), set * by eye round the medallion; mirrored (player 4) as player 2's is: the same way round, moved across… |
-| `TT_PXRING_OLD` |  | twotowers_manual.c:20216, twotowers_manual.c:20225, twotowers_manual.c:20240 | (2.0.1) his ring's own place and size (his meter's |
-| `TT_PXRING_OLD2` |  | twotowers_manual.c:20225 | (2.0.4) round his medallion. The ring is drawn |
-| `TT_PXRING_W` |  | twotowers_manual.c:20243, twotowers_manual.c:20243 | if (q == 5 && getenv("TT_PXRING_OLD")) { /* (2.1) his ring of flames: its size from its width (30 rounds his small medallion; scaled, 15, it was a speck), set * by eye round the medallion; mirrored (player 4) as player 2's is: the same way round, moved across… |
-| `TT_QLOG` |  | twotowers_manual.c:15118, twotowers_manual.c:15850, twotowers_manual.c:15851 |  |
-| `TT_RANGEDTOP` |  | heroes.c:8093, heroes.c:8093 |  |
-| `TT_RECDUMP` |  | twotowers_manual.c:12366, twotowers_manual.c:12366 | (research) |
-| `TT_RECLOG` |  | twotowers_manual.c:6552 | (research) |
-| `TT_REFLOG` |  | heroes.c:7021 | testing: where the hero's keys stand |
-| `TT_RELOCK` |  | heroes.c:9749 | testing: a save that has not finished the game |
-| `TT_REMAP` |  | heroes.c:5691, heroes.c:5789 | each on his own skeleton with his own stance, pose and move * (TT_REMAP=1: re-rigged, with Aragorn's) |
-| `TT_ROCKAHEAD` |  | heroes.c:9142, heroes.c:9142 | (el troll, mas ancho) |
-| `TT_ROCKFLAME` |  | heroes.c:8169, heroes.c:8169 |  |
-| `TT_ROCKFROMHAND` |  | heroes.c:9139 | from in front of him: the throw leaves from his empty bow hand, * which in his swing is at his side or behind him, and the rock * would strike his own body first. It leaves from the hand's place * moved ahead along the throw (TT_ROCKAHEAD units) |
-| `TT_ROCKLOG` |  | heroes.c:8191 | if (getenv("TT_PSURVEY")) for (c = 0; c &lt; 3; c++) { a[c] = b[c] = GF(o + 0x3E8 + 4 * c); } /* testing: where it left |
-| `TT_ROCKOLDFIRE` |  | heroes.c:9163 | { /* (1.8.2) the burning rock's fire: the fire pots' own trail (an effect * the game ties to each shot), not effects of ours made each frame -- * those took over the archers' pots' fire (the effect is one per id: * theirs went out while his rock flew) and sho… |
-| `TT_ROCKPART` |  | heroes.c:8168, heroes.c:8168 |  |
-| `TT_ROCKPARTS` |  | heroes.c:9212, heroes.c:9213 | testing: a particle per throw, in turn |
+| `TT_PTP` |  | heroes.c:8793, heroes.c:8797, heroes.c:8798 | testing: "x,y,z,deg,frame" -- the player put there (with +0xF0) |
+| `TT_PXRINGANG` |  | twotowers_manual.c:20253, twotowers_manual.c:20253, twotowers_manual.c:20270 (+1) | (test) |
+| `TT_PXRINGLOG` |  | twotowers_manual.c:20236, twotowers_manual.c:20271 | if (q == 5 && getenv("TT_PXRINGANG")) MEMF(e + 0xD4) = (float)atof(getenv("TT_PXRINGANG")); /* (test) |
+| `TT_PXRINGSHOT` |  | twotowers_manual.c:20272, twotowers_manual.c:20272 | if (q == 5 && getenv("TT_PXRINGANG")) MEMF(e + 0xD4) = (float)atof(getenv("TT_PXRINGANG")); /* (test) |
+| `TT_PXRINGXY` |  | twotowers_manual.c:20269, twotowers_manual.c:20269 | (test) |
+| `TT_PXRING_DX` |  | twotowers_manual.c:20260, twotowers_manual.c:20260 |  |
+| `TT_PXRING_DY` |  | twotowers_manual.c:20260, twotowers_manual.c:20260 |  |
+| `TT_PXRING_H` |  | twotowers_manual.c:20259, twotowers_manual.c:20259 | if (q == 5 && getenv("TT_PXRING_OLD")) { /* (2.1) his ring of flames: its size from its width (30 rounds his small medallion; scaled, 15, it was a speck), set * by eye round the medallion; mirrored (player 4) as player 2's is: the same way round, moved across… |
+| `TT_PXRING_OLD` |  | twotowers_manual.c:20232, twotowers_manual.c:20241, twotowers_manual.c:20256 | (2.0.1) his ring's own place and size (his meter's |
+| `TT_PXRING_OLD2` |  | twotowers_manual.c:20241 | (2.0.4) round his medallion. The ring is drawn |
+| `TT_PXRING_W` |  | twotowers_manual.c:20259, twotowers_manual.c:20259 | if (q == 5 && getenv("TT_PXRING_OLD")) { /* (2.1) his ring of flames: its size from its width (30 rounds his small medallion; scaled, 15, it was a speck), set * by eye round the medallion; mirrored (player 4) as player 2's is: the same way round, moved across… |
+| `TT_QLOG` |  | twotowers_manual.c:15119, twotowers_manual.c:15851, twotowers_manual.c:15852 |  |
+| `TT_RANGEDTOP` |  | heroes.c:8154, heroes.c:8154 |  |
+| `TT_RECDUMP` |  | twotowers_manual.c:12367, twotowers_manual.c:12367 | (research) |
+| `TT_RECLOG` |  | twotowers_manual.c:6553 | (research) |
+| `TT_REFLOG` |  | heroes.c:7082 | testing: where the hero's keys stand |
+| `TT_RELOCK` |  | heroes.c:9810 | testing: a save that has not finished the game |
+| `TT_REMAP` |  | heroes.c:5695, heroes.c:5793 | each on his own skeleton with his own stance, pose and move * (TT_REMAP=1: re-rigged, with Aragorn's) |
+| `TT_ROCKAHEAD` |  | heroes.c:9203, heroes.c:9203 | (el troll, mas ancho) |
+| `TT_ROCKFLAME` |  | heroes.c:8230, heroes.c:8230 |  |
+| `TT_ROCKFROMHAND` |  | heroes.c:9200 | from in front of him: the throw leaves from his empty bow hand, * which in his swing is at his side or behind him, and the rock * would strike his own body first. It leaves from the hand's place * moved ahead along the throw (TT_ROCKAHEAD units) |
+| `TT_ROCKLOG` |  | heroes.c:8252 | if (getenv("TT_PSURVEY")) for (c = 0; c &lt; 3; c++) { a[c] = b[c] = GF(o + 0x3E8 + 4 * c); } /* testing: where it left |
+| `TT_ROCKOLDFIRE` |  | heroes.c:9224 | { /* (1.8.2) the burning rock's fire: the fire pots' own trail (an effect * the game ties to each shot), not effects of ours made each frame -- * those took over the archers' pots' fire (the effect is one per id: * theirs went out while his rock flew) and sho… |
+| `TT_ROCKPART` |  | heroes.c:8229, heroes.c:8229 |  |
+| `TT_ROCKPARTS` |  | heroes.c:9273, heroes.c:9274 | testing: a particle per throw, in turn |
 | `TT_ROOTKEYS` |  | heroes.c:1640 | testing |
 | `TT_ROOTLOG` |  | heroes.c:2308 | testing: how far each move's root and its child go, his and the hero's |
 | `TT_ROSTERMODE` | new | heroes.c:433 |  |
@@ -2643,118 +2644,119 @@ All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). S
 | `TT_RT_OLDMAP` |  | heroes.c:1097, heroes.c:1210, heroes.c:1226 (+1) | and a bone the map hangs on another branch of the hero than its * parent's (Boromir's coat panels and belt, under his pelvis, given the * hero's spine) follows its parent's bone: his coat swings with his * hips, not his chest |
 | `TT_RUMBLE_LOG` |  | twotowers_manual.c:1850 |  |
 | `TT_SAMEKEYS` |  | heroes.c:281, heroes.c:1099 | the keys the player's guest model, texture and moves go in under in a * level (not the guest's own: the level's own copy of him keeps those) |
-| `TT_SCENEBACK` |  | menus.c:3248, menus.c:3252 | (2.0.1: Back too -- its skip in co-op left the camera |
-| `TT_SCENEBACKSKIP` |  | menus.c:3244 | (2.0.1) no cutscene skipping: Back (Tab) skipped a level's cutscene, a playtest |
+| `TT_SCENEBACK` |  | menus.c:3255, menus.c:3259 | (2.0.1: Back too -- its skip in co-op left the camera |
+| `TT_SCENEBACKSKIP` |  | menus.c:3251 | (2.0.1) no cutscene skipping: Back (Tab) skipped a level's cutscene, a playtest |
 | `TT_SCENESKIP` |  | twotowers_manual.c:1556 |  |
-| `TT_SCENESKIPAT` |  | twotowers_manual.c:20080, twotowers_manual.c:20080 | (test) |
-| `TT_SCENESTART` |  | menus.c:3251 | if (port &lt; 4 && (st-&gt;Gamepad.wButtons & (PAD_START \| (getenv("TT_SCENEBACK") ? 0 : PAD_BACK)))) { /* (2.0.1: Back too -- its skip in co-op left the camera * wandering through the rest of the scene, a playtest: Tab at the Gates of Moria's opening) |
+| `TT_SCENESKIPAT` |  | twotowers_manual.c:20096, twotowers_manual.c:20096 | (test) |
+| `TT_SCENESTART` |  | menus.c:3258 | if (port &lt; 4 && (st-&gt;Gamepad.wButtons & (PAD_START \| (getenv("TT_SCENEBACK") ? 0 : PAD_BACK)))) { /* (2.0.1: Back too -- its skip in co-op left the camera * wandering through the rest of the scene, a playtest: Tab at the Gates of Moria's opening) |
 | `TT_SCREENLOG` |  | twotowers_manual.c:583 | (research) each front-end screen change: its object, vtable, the screen it came from, the hero byte |
-| `TT_SCREEN_NOCHECK` |  | twotowers_manual.c:15101 |  |
-| `TT_SCRLOG` |  | menus.c:3292 | (research) |
-| `TT_SCRWATCH` |  | twotowers_manual.c:14089, twotowers_manual.c:16504 |  |
+| `TT_SCREEN_NOCHECK` |  | twotowers_manual.c:15102 |  |
+| `TT_SCRLOG` |  | menus.c:3299 | (research) |
+| `TT_SCRWATCH` |  | twotowers_manual.c:14090, twotowers_manual.c:16505 |  |
 | `TT_SDLBOX` |  | win32_compat.c:1749 | (ours first: SDL's may have no message system, or no font on a bare X server -- the AppImage catalog's test) |
-| `TT_SEAMLOG` |  | twotowers_manual.c:10429 |  |
-| `TT_SELDIFF` |  | menus.c:3411 | (research) the character select's object: its words that change |
-| `TT_SELFHIT` |  | twotowers_manual.c:17069 | { /* (1.9.8) a hero's own weapon hitting him (Versus, player 1 as Frodo: his knife's blows landed on him while player 2's * knocked him about -- 20 and 30 units from player 2, a playtest: "Aragorn hits Frodo from anywhere"). Dropped. * TT_SELFHIT: as before |
-| `TT_SELLOG` |  | heroes.c:9729 |  |
-| `TT_SELVTEST` |  | heroes.c:9660 | testing: each guest's select line in turn |
-| `TT_SETPOSLOG` |  | twotowers_manual.c:18560, twotowers_manual.c:18600, twotowers_manual.c:19793 | uint32_t tt_p1_setpos_from; /* (the last SetPosition on player 1: its caller) |
+| `TT_SEAMLOG` |  | twotowers_manual.c:10430 |  |
+| `TT_SELDIFF` |  | menus.c:3422 | (research) the character select's object: its words that change |
+| `TT_SELFHIT` |  | twotowers_manual.c:17070 | { /* (1.9.8) a hero's own weapon hitting him (Versus, player 1 as Frodo: his knife's blows landed on him while player 2's * knocked him about -- 20 and 30 units from player 2, a playtest: "Aragorn hits Frodo from anywhere"). Dropped. * TT_SELFHIT: as before |
+| `TT_SELLOG` |  | heroes.c:9790 |  |
+| `TT_SELVTEST` |  | heroes.c:9721 | testing: each guest's select line in turn |
+| `TT_SETPOSLOG` |  | twotowers_manual.c:18576, twotowers_manual.c:18616, twotowers_manual.c:19809 | uint32_t tt_p1_setpos_from; /* (the last SetPosition on player 1: its caller) |
 | `TT_SHBONE` |  | heroes.c:1080, heroes.c:1080, heroes.c:2759 (+2) | testing: other bones |
 | `TT_SHLOG` |  | nv2a_d3d11.inc:1696, nv2a_gl.inc:3265 | { /* testing: TT_SHLOG -- the repairs made, once a second |
-| `TT_SHOTBURST` |  | menus.c:3334, menus.c:3338 | bot test: "start_ms,count,step_ms,dir" -- a run of frame dumps |
-| `TT_SHOTDRAWS` |  | twotowers_manual.c:19466, twotowers_manual.c:19466 | (test) |
-| `TT_SHOTDUMP` |  | heroes.c:8782, heroes.c:9120, heroes.c:9185 (+1) | Gandalf's beam: as his bolt leaves (the launch done: the projectile * holds where it left, +0x3E8, and where it is aimed, +0x3F8), a line * of glowing particles from his staff's head to that point |
-| `TT_SHOTDUMP1` |  | heroes.c:8782 |  |
-| `TT_SHOTDUMPALL` |  | heroes.c:9239 | Gandalf's beam: as his bolt leaves (the launch done: the projectile * holds where it left, +0x3E8, and where it is aimed, +0x3F8), a line * of glowing particles from his staff's head to that point |
-| `TT_SHOTLOG` |  | heroes.c:8131, heroes.c:8184, heroes.c:8186 (+11) | && (G32(g_esp + 16) == 15u \|\| shot_res_is(G32(g_esp + 4), s_bow_res, EMPTY_PROP_KEY)) && !getenv("TT_FRODOAXE")) { /* (1.9.1: the bow's arrows too, the variant he plays now) |
-| `TT_SHOTMEM` |  | heroes.c:9184, heroes.c:9234 |  |
-| `TT_SHOTPATH` |  | twotowers_manual.c:19466, twotowers_manual.c:19466 | (test) |
-| `TT_SHOTS` |  | menus.c:3318, menus.c:3319 | bot test: "ms:file,..." frame dumps timed from the launch (menus too) |
+| `TT_SHOTBURST` |  | menus.c:3345, menus.c:3349 | bot test: "start_ms,count,step_ms,dir" -- a run of frame dumps |
+| `TT_SHOTDRAWS` |  | twotowers_manual.c:19482, twotowers_manual.c:19482 | (test) |
+| `TT_SHOTDUMP` |  | heroes.c:8843, heroes.c:9181, heroes.c:9246 (+1) | Gandalf's beam: as his bolt leaves (the launch done: the projectile * holds where it left, +0x3E8, and where it is aimed, +0x3F8), a line * of glowing particles from his staff's head to that point |
+| `TT_SHOTDUMP1` |  | heroes.c:8843 |  |
+| `TT_SHOTDUMPALL` |  | heroes.c:9300 | Gandalf's beam: as his bolt leaves (the launch done: the projectile * holds where it left, +0x3E8, and where it is aimed, +0x3F8), a line * of glowing particles from his staff's head to that point |
+| `TT_SHOTLOG` |  | heroes.c:8192, heroes.c:8245, heroes.c:8247 (+11) | && (G32(g_esp + 16) == 15u \|\| shot_res_is(G32(g_esp + 4), s_bow_res, EMPTY_PROP_KEY)) && !getenv("TT_FRODOAXE")) { /* (1.9.1: the bow's arrows too, the variant he plays now) |
+| `TT_SHOTMEM` |  | heroes.c:9245, heroes.c:9295 |  |
+| `TT_SHOTPATH` |  | twotowers_manual.c:19482, twotowers_manual.c:19482 | (test) |
+| `TT_SHOTS` |  | menus.c:3325, menus.c:3326 | bot test: "ms:file,..." frame dumps timed from the launch (menus too) |
 | `TT_SHSKIN` |  | heroes.c:1081, heroes.c:1081, heroes.c:2759 (+2) | testing: other bones |
-| `TT_SHVOL` |  | twotowers_manual.c:21729 |  |
-| `TT_SHVOL2` |  | twotowers_manual.c:21712 |  |
-| `TT_SIGBAR` | new | twotowers_manual.c:19233, twotowers_manual.c:19233 | if (!w && !(more &gt; 0.0f) && bar_ != 1) { /* testing: TT_SIGBAR=ms, the campaign's skill bar past Perfect that often (as TT_COOP_TESTPERF1) |
-| `TT_SIGTEST` | new | twotowers_manual.c:19237 |  |
-| `TT_SIMHASH` |  | twotowers_manual.c:20374, twotowers_manual.c:20386, twotowers_manual.c:20401 |  |
-| `TT_SIMHASH_ALL` |  | twotowers_manual.c:20402 |  |
-| `TT_SIMHASH_AT` |  | twotowers_manual.c:20381 | { /* TT_SIMHASH_AT=a,b: every character of frames a to b, for finding where two runs part |
-| `TT_SINK` |  | heroes.c:8306, heroes.c:8309 | testing: "frame,count[,depth]" -- he sinks depth (3) a frame for count frames from that frame of play (a fall-through, made) |
-| `TT_SKINDRAWLOG` |  | twotowers_manual.c:19457, twotowers_manual.c:19463 |  |
+| `TT_SHVOL` |  | twotowers_manual.c:21745 |  |
+| `TT_SHVOL2` |  | twotowers_manual.c:21728 |  |
+| `TT_SIGBAR` | new | twotowers_manual.c:19249, twotowers_manual.c:19249 | if (!w && !(more &gt; 0.0f) && bar_ != 1) { /* testing: TT_SIGBAR=ms, the campaign's skill bar past Perfect that often (as TT_COOP_TESTPERF1) |
+| `TT_SIGTEST` | new | twotowers_manual.c:19253 |  |
+| `TT_SIMHASH` |  | twotowers_manual.c:20390, twotowers_manual.c:20402, twotowers_manual.c:20417 |  |
+| `TT_SIMHASH_ALL` |  | twotowers_manual.c:20418 |  |
+| `TT_SIMHASH_AT` |  | twotowers_manual.c:20397 | { /* TT_SIMHASH_AT=a,b: every character of frames a to b, for finding where two runs part |
+| `TT_SINK` |  | heroes.c:8367, heroes.c:8370 | testing: "frame,count[,depth]" -- he sinks depth (3) a frame for count frames from that frame of play (a fall-through, made) |
+| `TT_SKINDRAWLOG` |  | twotowers_manual.c:19473, twotowers_manual.c:19479 |  |
 | `TT_SKIPMOVIES` |  | net.c:923, kernel_bridge.c:3260 | (testing, coop-anything) TT_SKIPMOVIES: the movie reported missing, so bot runs don't sit through it * (the levels' preloaded death movie kept: the game-over death cam uses it). The host handle is left open. |
-| `TT_SKIPPROLOGUE` |  | menus.c:3305 | (off: New Game keeps its prologue; the fix was for a launch with no save going into it) |
-| `TT_SLOTLOG` |  | heroes.c:7879, heroes.c:8789, heroes.c:8801 (+4) | { /* testing: TT_SLOTLOG, player 1's own moves as they change |
-| `TT_SLOTLOG2` | new | heroes.c:8061 |  |
+| `TT_SKIPPROLOGUE` |  | menus.c:3312 | (off: New Game keeps its prologue; the fix was for a launch with no save going into it) |
+| `TT_SLOTLOG` |  | heroes.c:7940, heroes.c:8850, heroes.c:8862 (+4) | { /* testing: TT_SLOTLOG, player 1's own moves as they change |
+| `TT_SLOTLOG2` | new | heroes.c:8122 |  |
 | `TT_SLOTSCAN` |  | heroes.c:2376 | testing: each motion's top (the highest bone) at its start and end, his and the hero's |
-| `TT_SNDBLOCK` |  | twotowers_manual.c:19378, twotowers_manual.c:19378 | (testing; cdecl) |
-| `TT_SNDLOG` |  | heroes.c:5428, heroes.c:9862, twotowers_manual.c:19297 (+1) | testing |
-| `TT_SNDMEM` |  | heroes.c:9864 | testing: the entry the id finds, and its data |
-| `TT_SPAWNLOG` |  | twotowers_manual.c:16277, twotowers_manual.c:16379, twotowers_manual.c:16393 (+8) | if (coop_ladarg[j].done) return; /* (kept already) |
+| `TT_SNDBLOCK` |  | twotowers_manual.c:19394, twotowers_manual.c:19394 | (testing; cdecl) |
+| `TT_SNDLOG` |  | heroes.c:5432, heroes.c:9923, twotowers_manual.c:19313 (+1) | testing |
+| `TT_SNDMEM` |  | heroes.c:9925 | testing: the entry the id finds, and its data |
+| `TT_SPAWNLOG` |  | twotowers_manual.c:16278, twotowers_manual.c:16380, twotowers_manual.c:16394 (+8) | if (coop_ladarg[j].done) return; /* (kept already) |
 | `TT_SPLOG` |  | twotowers_manual.c:2731 |  |
 | `TT_SPLOG_FROM` |  | twotowers_manual.c:2758 |  |
 | `TT_SPLOG_TO` |  | twotowers_manual.c:2758 |  |
-| `TT_SPRINT` |  | heroes.c:8433, twotowers_host.h:330, gfx_menu.c:334 |  |
-| `TT_SPRINTLOG` |  | heroes.c:8485 | testing |
-| `TT_SPRINTNOGATE` |  | heroes.c:8476 | (1.9.1: no longer "at his usual running speed" -- that speed, once * overestimated, kept the sprint off; up against a wall his own step is * next to nothing anyway, and the extra is in proportion to it) |
+| `TT_SPRINT` |  | heroes.c:8494, twotowers_host.h:330, gfx_menu.c:334 |  |
+| `TT_SPRINTLOG` |  | heroes.c:8546 | testing |
+| `TT_SPRINTNOGATE` |  | heroes.c:8537 | (1.9.1: no longer "at his usual running speed" -- that speed, once * overestimated, kept the sprint off; up against a wall his own step is * next to nothing anyway, and the extra is in proportion to it) |
 | `TT_STABSCAN` |  | heroes.c:1726 | testing: each hero motion's sword hand, which way its axes point (z: up) |
 | `TT_STARTUP_AREA` |  | twotowers_manual.c:2595, twotowers_manual.c:2595 | (testing: TT_STARTUP_AREA=bytes) |
-| `TT_STEERLOG` |  | heroes.c:8549, heroes.c:8558 |  |
-| `TT_STEERTEST` |  | menus.c:2616, menus.c:2618, menus.c:2621 | (testing: "dx,dy" -- the mouse moved so much every frame) |
-| `TT_STEERTURN` |  | heroes.c:8521, heroes.c:8524 | testing: "a,b" -- a steady turn to the right from a to b s into play |
-| `TT_STEER_DIR` |  | menus.c:2630 | (2.0.3, later: back as it was -- the mouse's push the stick, a playtest asked for it back; TT_STEER_DIR: the direction only, the 2.0.3 take) |
+| `TT_STEERLOG` |  | heroes.c:8610, heroes.c:8619 |  |
+| `TT_STEERTEST` |  | menus.c:2623, menus.c:2625, menus.c:2628 | (testing: "dx,dy" -- the mouse moved so much every frame) |
+| `TT_STEERTURN` |  | heroes.c:8582, heroes.c:8585 | testing: "a,b" -- a steady turn to the right from a to b s into play |
+| `TT_STEER_DIR` |  | menus.c:2637 | (2.0.3, later: back as it was -- the mouse's push the stick, a playtest asked for it back; TT_STEER_DIR: the direction only, the 2.0.3 take) |
 | `TT_STLOG` |  | twotowers_manual.c:825 | (research) the player's state changes (+0x408), his animation machine (+0x3F8) and the stick |
 | `TT_STRIKEKEEP` |  | heroes.c:1104, heroes.c:2189 | (1.7: on the hero's moment exactly -- 30% of his own * lateness kept, the blow came after the hit window and * missed; TT_STRIKEKEEP=1 the old way) |
-| `TT_STRLOG` |  | twotowers_manual.c:19782 |  |
+| `TT_STRLOG` |  | twotowers_manual.c:19798 |  |
 | `TT_SV50_BRAIN` | new | versus_sv50.inc:360 |  |
 | `TT_SV50_HWATCH` | new | versus_sv50.inc:401 |  |
 | `TT_SV50_HWJUMP` | new | versus_svwarg.inc:66 | { /* testing (TT_SV50_HWJUMP=1): who moves the first warg more than 12 u at once |
 | `TT_SV50_KINDS` | new | versus_sv50.inc:48 |  |
 | `TT_SVHUD5_DEMO` | new | versus_svhud5.inc:20 |  |
-| `TT_SVLADDER_CAPTURE` | new | twotowers_manual.c:16442 | (SVLADDER) the climb as the campaign's script gives it, kept for Survival, |
+| `TT_SVLADDER_CAPTURE` | new | twotowers_manual.c:16443 | (SVLADDER) the climb as the campaign's script gives it, kept for Survival, |
 | `TT_SVVAR_DUMP` | new | versus_svvar.inc:16 |  |
-| `TT_SWAPALL` |  | heroes.c:7015 | only where the hero's model stands close by (his records, * the cutscenes' copies of him, the level's list of his * resources): others share the hero's moves (an elf, Sauron * in the prologue) and keep them |
-| `TT_SWAPMESH` |  | heroes.c:7648, heroes.c:7649 | testing: Boromir's slot with Gandalf's model (or texture with =2) |
-| `TT_SWEEPLOG` |  | heroes.c:8012, heroes.c:8833 |  |
-| `TT_SWEEPT` |  | heroes.c:8838 | testing: each weapon's sweeps, at most one line per 100 ms, with the weapon's model |
-| `TT_SWORD2ALL` |  | heroes.c:9518 |  |
-| `TT_TABDUMP` |  | heroes.c:9043 | testing: the table at 0x424A0C (rows 0x4C), count [0x424A10]+0xC |
+| `TT_SWAPALL` |  | heroes.c:7076 | only where the hero's model stands close by (his records, * the cutscenes' copies of him, the level's list of his * resources): others share the hero's moves (an elf, Sauron * in the prologue) and keep them |
+| `TT_SWAPMESH` |  | heroes.c:7709, heroes.c:7710 | testing: Boromir's slot with Gandalf's model (or texture with =2) |
+| `TT_SWEEPLOG` |  | heroes.c:8073, heroes.c:8894 |  |
+| `TT_SWEEPT` |  | heroes.c:8899 | testing: each weapon's sweeps, at most one line per 100 ms, with the weapon's model |
+| `TT_SWORD2ALL` |  | heroes.c:9579 |  |
+| `TT_TABDUMP` |  | heroes.c:9104 | testing: the table at 0x424A0C (rows 0x4C), count [0x424A10]+0xC |
 | `TT_TAILDUMP` |  | heroes.c:2401 | testing: the hero's record's header and tail |
+| `TT_TALLZOOM` | new | twotowers_manual.c:17442, twotowers_manual.c:17442 |  |
 | `TT_TAS` | new | versus_tas.inc:187 | tas_mode = 2; tas_pads = tas_key_u("pads"); tt_net_ms = tas_t0 - 600000u; /* (all the menus' stamps older than the match) |
 | `TT_TAS_DIR` | new | versus_tas.inc:92 |  |
 | `TT_TAS_EXIT` | new | versus_tas.inc:184, versus_tas.inc:212 |  |
 | `TT_TAS_FAKEPAD` | new | versus_tas.inc:310 |  |
 | `TT_TAS_PLAY` | new | versus_tas.inc:183 |  |
-| `TT_TELEPORT` |  | heroes.c:8755, heroes.c:8770, heroes.c:8772 | testing: no weapon op seen -- the player found by his start place |
-| `TT_TEST49C80` |  | twotowers_manual.c:14475, twotowers_manual.c:14476 | (research) +49C bit 0x80 put on player 1 from this many ms on; his position logged |
-| `TT_TESTBACKAT` |  | menus.c:3243, menus.c:3243 | (test) Back pressed three times |
-| `TT_TESTBACKTAPS` | new | menus.c:3235, menus.c:3236 | (test, jefes42) every 6 s BACK tapped twice, 30, 80 or 150 ms apart, then an A held 300 ms, then B: the shop opens once, buys once, closes once |
+| `TT_TELEPORT` |  | heroes.c:8816, heroes.c:8831, heroes.c:8833 | testing: no weapon op seen -- the player found by his start place |
+| `TT_TEST49C80` |  | twotowers_manual.c:14476, twotowers_manual.c:14477 | (research) +49C bit 0x80 put on player 1 from this many ms on; his position logged |
+| `TT_TESTBACKAT` |  | menus.c:3250, menus.c:3250 | (test) Back pressed three times |
+| `TT_TESTBACKTAPS` | new | menus.c:3242, menus.c:3243 | (test, jefes42) every 6 s BACK tapped twice, 30, 80 or 150 ms apart, then an A held 300 ms, then B: the shop opens once, buys once, closes once |
 | `TT_TESTHP` |  | heroes.c:1094, heroes.c:1094, heroes.c:2962 (+3) | testing: his health |
 | `TT_TEST_EATNET` |  | menus.c:718 | (testing: the press lost) |
-| `TT_TEST_GUESTBEAT` |  | heroes.c:6608, heroes.c:6608 | (test: Boromir's own records with that level finished) |
-| `TT_TEST_KILLFOES` |  | twotowers_manual.c:14419, twotowers_manual.c:14419 | (test) every enemy but the boss downed, once a second: the level's script moves on |
-| `TT_TEST_KILLHP` |  | twotowers_manual.c:14423, twotowers_manual.c:14423 |  |
+| `TT_TEST_GUESTBEAT` |  | heroes.c:6669, heroes.c:6669 | (test: Boromir's own records with that level finished) |
+| `TT_TEST_KILLFOES` |  | twotowers_manual.c:14420, twotowers_manual.c:14420 | (test) every enemy but the boss downed, once a second: the level's script moves on |
+| `TT_TEST_KILLHP` |  | twotowers_manual.c:14424, twotowers_manual.c:14424 |  |
 | `TT_TEST_NONET` |  | menus.c:490 |  |
-| `TT_TEST_PXBOMB` |  | twotowers_manual.c:18671, twotowers_manual.c:18672 | (testing: player 1's hit on an explosive prop as if player 3 (0) or 4 (1) had made it) |
+| `TT_TEST_PXBOMB` |  | twotowers_manual.c:18687, twotowers_manual.c:18688 | (testing: player 1's hit on an explosive prop as if player 3 (0) or 4 (1) had made it) |
 | `TT_TEST_RAWCOOP` |  | menus.c:714 | (testing: the game gets the press itself, for the safety net in tt_mm_colors_post) |
-| `TT_TEXCAT` |  | twotowers_manual.c:21769 |  |
-| `TT_TEXCAT_MENUS` |  | twotowers_manual.c:21841 | (2.0.4: in play only -- the marks written in the front end's draws (the Options |
+| `TT_TEXCAT` |  | twotowers_manual.c:21785 |  |
+| `TT_TEXCAT_MENUS` |  | twotowers_manual.c:21857 | (2.0.4: in play only -- the marks written in the front end's draws (the Options |
 | `TT_TEXCAT_NOMENUS` |  | menus.c:1286 |  |
-| `TT_TIP` |  | heroes.c:9351, heroes.c:9360, heroes.c:9360 | if (shield_on(bg)) { tip[0] = 1.2f; tip[1] = 1.4f; tip[2] = 3.6f; } /* the staff's head, in his left hand |
-| `TT_TITLELOG` |  | menus.c:550, menus.c:2200, twotowers_manual.c:1827 (+1) | (1.9.8, research) the title: the game's copy of pad 0 at each poll while anything shows ([TITLEPAD]) |
-| `TT_TITLE_GAMEPICK` |  | menus.c:2205 |  |
-| `TT_TOASTDUMP` |  | twotowers_manual.c:12411, twotowers_manual.c:12412 | if (getenv("TT_ACH_TEST") && vs_state == 0 && now - vs_round_t0 &gt; 2000u) { COOP_PS int d; extern void tt_ach_unlock(const char *id); if (!d++) tt_ach_unlock(getenv("TT_ACH_TEST")); } /* (test) |
-| `TT_TPANY` |  | menus.c:3277, menus.c:3280 | (testing) "x,y,z,ms[,dir]": player 1 put there ms after play starts, then a frame a second into dir |
-| `TT_TPHL` |  | heroes.c:8745, heroes.c:8747 | testing: "x,y,z,heading_deg" -- the player put there (once, the first frames the owner is known) |
-| `TT_TPIDX` |  | heroes.c:8765, heroes.c:8765 |  |
-| `TT_TPNOPM` |  | menus.c:3284 |  |
-| `TT_TPSTART` |  | heroes.c:8758, heroes.c:8758 |  |
+| `TT_TIP` |  | heroes.c:9412, heroes.c:9421, heroes.c:9421 | if (shield_on(bg)) { tip[0] = 1.2f; tip[1] = 1.4f; tip[2] = 3.6f; } /* the staff's head, in his left hand |
+| `TT_TITLELOG` |  | menus.c:550, menus.c:2207, twotowers_manual.c:1827 (+1) | (1.9.8, research) the title: the game's copy of pad 0 at each poll while anything shows ([TITLEPAD]) |
+| `TT_TITLE_GAMEPICK` |  | menus.c:2212 |  |
+| `TT_TOASTDUMP` |  | twotowers_manual.c:12412, twotowers_manual.c:12413 | if (getenv("TT_ACH_TEST") && vs_state == 0 && now - vs_round_t0 &gt; 2000u) { COOP_PS int d; extern void tt_ach_unlock(const char *id); if (!d++) tt_ach_unlock(getenv("TT_ACH_TEST")); } /* (test) |
+| `TT_TPANY` |  | menus.c:3284, menus.c:3287 | (testing) "x,y,z,ms[,dir]": player 1 put there ms after play starts, then a frame a second into dir |
+| `TT_TPHL` |  | heroes.c:8806, heroes.c:8808 | testing: "x,y,z,heading_deg" -- the player put there (once, the first frames the owner is known) |
+| `TT_TPIDX` |  | heroes.c:8826, heroes.c:8826 |  |
+| `TT_TPNOPM` |  | menus.c:3291 |  |
+| `TT_TPSTART` |  | heroes.c:8819, heroes.c:8819 |  |
 | `TT_TROLLBOWTHROW` |  | heroes_troll_throw.h:19 |  |
 | `TT_TROLLFULLWIND` |  | heroes.c:1114, heroes.c:2086 | 126: la opcion cambia el banco generado; separar ambas caches para * que el retorno a la preparacion completa funcione sin borrar nada. |
-| `TT_TROLLKIND0` |  | heroes.c:7818 |  |
-| `TT_TROLLROCK` |  | heroes.c:3271, heroes.c:5874, heroes.c:9128 | (1.9.9) his log's bark (troll_log_patch) |
-| `TT_TROLLROCKHAND` |  | heroes.c:9146 |  |
-| `TT_TROLLROCKZ` |  | heroes.c:8112, heroes.c:8112 |  |
-| `TT_TROLLSLAMLOG` |  | twotowers_manual.c:19223 | if (!troll_slam_due[w]) { troll_slam_due[w] = (tt_sim_tick() + d) \| 1u; if (tt_vs_on() && w &gt;= 0 && w &lt; 2 && vs_state == 0) tt_vs_st[w].swings++; } /* (Troll Battle's results: club swings) |
-| `TT_TROLLSLAM_MS` |  | twotowers_manual.c:19220, twotowers_manual.c:19220 |  |
+| `TT_TROLLKIND0` |  | heroes.c:7879 |  |
+| `TT_TROLLROCK` |  | heroes.c:3271, heroes.c:5878, heroes.c:9189 | (1.9.9) his log's bark (troll_log_patch) |
+| `TT_TROLLROCKHAND` |  | heroes.c:9207 |  |
+| `TT_TROLLROCKZ` |  | heroes.c:8173, heroes.c:8173 |  |
+| `TT_TROLLSLAMLOG` |  | twotowers_manual.c:19239 | if (!troll_slam_due[w]) { troll_slam_due[w] = (tt_sim_tick() + d) \| 1u; if (tt_vs_on() && w &gt;= 0 && w &lt; 2 && vs_state == 0) tt_vs_st[w].swings++; } /* (Troll Battle's results: club swings) |
+| `TT_TROLLSLAM_MS` |  | twotowers_manual.c:19236, twotowers_manual.c:19236 |  |
 | `TT_TROLLURUKICON` |  | heroes.c:3150 | (1.9.9: the troll's own, hudammo\\troll.bmp -- was the Uruk-hai's burning rock) |
 | `TT_TROLL_LEGACY_KNOCK` |  | heroes.c:1749 |  |
 | `TT_TSCAN` |  | heroes.c:1051, heroes.c:1108, heroes.c:2290 (+1) | (FIN11T, testing) |
@@ -2762,51 +2764,51 @@ All the `TT_*` / `RECOMP_*` names the code reads with `getenv` (3045 of them). S
 | `TT_ULTRA_CUSTOM` |  | twotowers_host.h:332, twotowers_host.h:339, twotowers_host.h:340 (+1) | { /* (2.0.4) an ini from before the three texture settings: textures_custom as Ultra textures was (it turned them on) |
 | `TT_ULTRA_TEX` |  | twotowers_host.h:331, twotowers_host.h:338, gfx_menu.c:334 | { /* (2.0.4) an ini from before the three texture settings: textures_custom as Ultra textures was (it turned them on) |
 | `TT_UNUSED` |  | options.c:219 | (2.1, online: the host's settings for every machine) |
-| `TT_UPGALL` |  | heroes.c:9440 | testing: every upgrade bought, every hero |
-| `TT_UPGITEMDUMP` |  | heroes.c:4502 | testing: the pictures as made |
-| `TT_UPGXP` |  | twotowers_manual.c:19039 |  |
-| `TT_UPG_SELFTEST` |  | heroes.c:4600, heroes.c:7652 | if (end && s_endlvl_g &gt;= 0 && s_endlvl_g &lt; N_EXTRA) g = s_endlvl_g; /* (2.1) co-op: an extra hero played by player 2-4 -- his picture as hero 4's for his results screen (and the one asked * for by endlvl_pic, player 1 an extra hero too: s_guest is then the ne… |
-| `TT_UPG_STEPS` |  | menus.c:3007, menus.c:3016 |  |
-| `TT_UPNDUMP` |  | heroes.c:8632 | testing: hero 4's upgrade strings now against the game's own (how many differ, the first few) |
-| `TT_UPNLOG` |  | heroes.c:6357 | testing |
-| `TT_URUKPROJ` |  | heroes.c:9128, heroes.c:9128 | (1.9.9) the troll: Fangorn's trolls' log |
+| `TT_UPGALL` |  | heroes.c:9501 | testing: every upgrade bought, every hero |
+| `TT_UPGITEMDUMP` |  | heroes.c:4506 | testing: the pictures as made |
+| `TT_UPGXP` |  | twotowers_manual.c:19055 |  |
+| `TT_UPG_SELFTEST` |  | heroes.c:4604, heroes.c:7713 | if (end && s_endlvl_g &gt;= 0 && s_endlvl_g &lt; N_EXTRA) g = s_endlvl_g; /* (2.1) co-op: an extra hero played by player 2-4 -- his picture as hero 4's for his results screen (and the one asked * for by endlvl_pic, player 1 an extra hero too: s_guest is then the ne… |
+| `TT_UPG_STEPS` |  | menus.c:3014, menus.c:3023 |  |
+| `TT_UPNDUMP` |  | heroes.c:8693 | testing: hero 4's upgrade strings now against the game's own (how many differ, the first few) |
+| `TT_UPNLOG` |  | heroes.c:6418 | testing |
+| `TT_URUKPROJ` |  | heroes.c:9189, heroes.c:9189 | (1.9.9) the troll: Fangorn's trolls' log |
 | `TT_USB_HLE` |  | twotowers_manual.c:1728 |  |
 | `TT_VEH_STATS` |  | main.c:1094, win32_compat.c:2501 | { /* testing: TT_VEH_STATS=1 -- which device registers trap, every 10 s |
-| `TT_VERSUS` |  | net.c:943, net.c:959, twotowers_manual.c:3121 | net_setenv(tt_coop_setting_env(3), "0"); /* (no teleport: each his own camera) |
+| `TT_VERSUS` |  | net.c:943, net.c:959, twotowers_manual.c:3122 | net_setenv(tt_coop_setting_env(3), "0"); /* (no teleport: each his own camera) |
 | `TT_VS` |  | versus_arena_grid.inc:17 |  |
-| `TT_VS4LOG` |  | twotowers_manual.c:21384 |  |
-| `TT_VS4_CAMPULLLOG` |  | twotowers_manual.c:21614 |  |
-| `TT_VS4_CAMSEP` |  | twotowers_manual.c:21566, twotowers_manual.c:21566 | (held at 18: the eye goes back and up with it, and at 35 apart it stood 31 back and 17 up -- over the roof or behind * the walls of an arena with them, a black screen in a bot test) |
-| `TT_VS4_DOWNLOG` |  | twotowers_manual.c:21296 |  |
-| `TT_VS4_LEASH` |  | twotowers_manual.c:21313, twotowers_manual.c:21313 | (21 units from the others' middle: the camera, held at 18 apart, keeps them in view) |
-| `TT_VS4_NOCAMPULL` |  | twotowers_manual.c:21609 |  |
-| `TT_VS4_NOHOLD` |  | twotowers_manual.c:21300, twotowers_manual.c:21306 | (v2, AI) the knockdown (47 falling, 48 lying, 52 getting up) raised again while he lies, |
-| `TT_VS4_NOHUD` |  | twotowers_manual.c:12921, twotowers_manual.c:13612 |  |
-| `TT_VS4_OVLHUD` |  | twotowers_manual.c:12921, twotowers_manual.c:13612 |  |
-| `TT_VS4_TAGHP` |  | twotowers_manual.c:21595 | (their gauges show it now, vs4_hud_frame; the game's font drew '%' as "up") |
-| `TT_VSNAVLOG` |  | menus.c:2024 |  |
+| `TT_VS4LOG` |  | twotowers_manual.c:21400 |  |
+| `TT_VS4_CAMPULLLOG` |  | twotowers_manual.c:21630 |  |
+| `TT_VS4_CAMSEP` |  | twotowers_manual.c:21582, twotowers_manual.c:21582 | (held at 18: the eye goes back and up with it, and at 35 apart it stood 31 back and 17 up -- over the roof or behind * the walls of an arena with them, a black screen in a bot test) |
+| `TT_VS4_DOWNLOG` |  | twotowers_manual.c:21312 |  |
+| `TT_VS4_LEASH` |  | twotowers_manual.c:21329, twotowers_manual.c:21329 | (21 units from the others' middle: the camera, held at 18 apart, keeps them in view) |
+| `TT_VS4_NOCAMPULL` |  | twotowers_manual.c:21625 |  |
+| `TT_VS4_NOHOLD` |  | twotowers_manual.c:21316, twotowers_manual.c:21322 | (v2, AI) the knockdown (47 falling, 48 lying, 52 getting up) raised again while he lies, |
+| `TT_VS4_NOHUD` |  | twotowers_manual.c:12922, twotowers_manual.c:13613 |  |
+| `TT_VS4_OVLHUD` |  | twotowers_manual.c:12922, twotowers_manual.c:13613 |  |
+| `TT_VS4_TAGHP` |  | twotowers_manual.c:21611 | (their gauges show it now, vs4_hud_frame; the game's font drew '%' as "up") |
+| `TT_VSNAVLOG` |  | menus.c:2031 |  |
 | `TT_W2` |  | heroes.c:293, heroes.c:295, heroes.c:1110 | testing: LEVEL,MESH,TEX |
-| `TT_WALKCAMPAIGN` |  | menus.c:3275, menus.c:3275 | (test) |
-| `TT_WALKGRID` |  | twotowers_manual.c:11966 |  |
+| `TT_WALKCAMPAIGN` |  | menus.c:3282, menus.c:3282 | (test) |
+| `TT_WALKGRID` |  | twotowers_manual.c:11967 |  |
 | `TT_WATCH` |  | twotowers_manual.c:1215 |  |
-| `TT_WDBDUMP` |  | heroes.c:7995 |  |
+| `TT_WDBDUMP` |  | heroes.c:8056 |  |
 | `TT_WD_TEST` |  | main.c:721 |  |
 | `TT_WHEELLOG` |  | options.c:2559 | } else if (s_page == PG_COOPMENU) { /* (2.1) the Co-op menu's rows: the view moves, the choice kept in it (on New / Load Game: left there) |
-| `TT_WHITERGB` |  | heroes.c:8246, heroes.c:8246 |  |
+| `TT_WHITERGB` |  | heroes.c:8307, heroes.c:8307 |  |
 | `TT_WIDE_TRACE` |  | twotowers_manual.c:1102 |  |
 | `TT_WINS` |  | heroes.c:3670, heroes.c:3670 |  |
-| `TT_WOBJSHOW` |  | heroes.c:7615, heroes.c:7912, heroes.c:7913 (+1) | testing: flag word +0x110 bits off |
-| `TT_WOBJWATCH` |  | heroes.c:7615, heroes.c:7920, heroes.c:7920 (+2) |  |
-| `TT_WOPDUMP` |  | heroes.c:9447 | the weapon script op: the player's weapon in that hand becomes the * guest's own (resource lookups of type 2 = model, 1 = texture) |
-| `TT_WOPLOG` |  | heroes.c:9499, heroes.c:9525 | if (id == 2 && phase == 0 && getenv("TT_LKLOG")) /* testing: every resource lookup |
-| `TT_WORLDDUMP` |  | twotowers_manual.c:12359 | (research) the world, its sectors and portals |
-| `TT_WREACH` |  | heroes.c:8921, heroes.c:8921 | if (ret != 0xBA2AEu && ret != 0xBA314u) return 0; /* the sweep's two samples |
+| `TT_WOBJSHOW` |  | heroes.c:7676, heroes.c:7973, heroes.c:7974 (+1) | testing: flag word +0x110 bits off |
+| `TT_WOBJWATCH` |  | heroes.c:7676, heroes.c:7981, heroes.c:7981 (+2) |  |
+| `TT_WOPDUMP` |  | heroes.c:9508 | the weapon script op: the player's weapon in that hand becomes the * guest's own (resource lookups of type 2 = model, 1 = texture) |
+| `TT_WOPLOG` |  | heroes.c:9560, heroes.c:9586 | if (id == 2 && phase == 0 && getenv("TT_LKLOG")) /* testing: every resource lookup |
+| `TT_WORLDDUMP` |  | twotowers_manual.c:12360 | (research) the world, its sectors and portals |
+| `TT_WREACH` |  | heroes.c:8982, heroes.c:8982 | if (ret != 0xBA2AEu && ret != 0xBA314u) return 0; /* the sweep's two samples |
 | `TT_WSLOT` |  | heroes.c:292, heroes.c:292 | if ((slot == 0 \|\| slot == 1) && !strcmp(s_skins[sk].name, "ent") && !getenv("TT_ENTCLUB")) { *src = s_skins[sk].wsrc; *mesh = EMPTY_PROP_KEY; *tex = s_skins[sk].wtex; return 1; } /* (1.9.9) bare-handed |
 | `TT_WWATCH` |  | twotowers_manual.c:817 | { /* testing: TT_WATCH=guest address, from TT_WATCH_AT ms of game time ([WATCH] lines: who writes it) |
 | `TT_WWATCH_AT` |  | twotowers_manual.c:817 | { /* testing: TT_WATCH=guest address, from TT_WATCH_AT ms of game time ([WATCH] lines: who writes it) |
 | `TT_XENT` |  | heroes.c:1082, heroes.c:1082, heroes.c:1911 (+1) | testing |
 | `TT_XSLOT` |  | heroes.c:1079, heroes.c:1079, heroes.c:1906 (+3) | { /* his third weapon: the weapon op puts script slot 2 on the skeleton's * attach point 8 (the head's) and slot 3 on point 12 (none in the * guests' skeletons) -- point 12 made the bow hand's (point 0's * bone list), so Boromir's shield is on his left arm |
-| `TT_YAWFIND` |  | heroes.c:8568 |  |
+| `TT_YAWFIND` |  | heroes.c:8629 |  |
 | `TT_ZSCAN` |  | heroes.c:2311 | testing: each composed move's root height (lowest, and over the lowest bone), his and the hero's |
 
 ## Runtime (xboxrecomp) switches — `RECOMP_*` (275)

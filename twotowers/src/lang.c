@@ -109,12 +109,14 @@ static int utf8_to16(const char *s, uint16_t *o, int max)
 static int cmp_g(const void *a, const void *b) { return strcmp(((const Str16 *)a)->key, ((const Str16 *)b)->key); }
 static int cmp_t(const void *a, const void *b) { return strcmp(((const Str8 *)a)->key, ((const Str8 *)b)->key); }
 /* key <TAB> value lines */
-static void load_lines(const char *path, int game)
+/* (more: its lines only fill what is missing: a second file read after the first) */
+static void load_lines2(const char *path, int game, int more)
 {
+    const int g0 = s_ng, t0 = s_nt;
     size_t n;
     unsigned char *b = read_all(path, &n);
     char *p, *e;
-    int cap = 0;
+    int cap = game ? g0 : t0;
     if (!b) return;
     for (p = (char *)b; p && *p; p = e) {
         char *tab, *ln = p;
@@ -123,6 +125,11 @@ static void load_lines(const char *path, int game)
         if (ln[0] && ln[strlen(ln) - 1] == '\r') ln[strlen(ln) - 1] = 0;
         if (!ln[0] || ln[0] == '#' || !(tab = strchr(ln, '\t'))) continue;
         *tab++ = 0;
+        if (more && game && strncmp(ln, "P:", 2)) continue;   /* (the disc's own words stay as they are) */
+        if (more) {
+            Str16 kg; Str8 kt; kg.key = kt.key = ln;
+            if (game ? g0 && bsearch(&kg, s_g, (size_t)g0, sizeof *s_g, cmp_g) : t0 && bsearch(&kt, s_t, (size_t)t0, sizeof *s_t, cmp_t)) continue;
+        }
         unescape(tab);
         if (game) {
             uint16_t tmp[4096];
@@ -142,6 +149,7 @@ static void load_lines(const char *path, int game)
     if (game) qsort(s_g, (size_t)s_ng, sizeof *s_g, cmp_g);
     else qsort(s_t, (size_t)s_nt, sizeof *s_t, cmp_t);
 }
+static void load_lines(const char *path, int game) { load_lines2(path, game, 0); }
 static const Str16 *find_g(const char *key)
 {
     Str16 k; k.key = (char *)key;
@@ -401,6 +409,10 @@ int tt_lang_on(void)
         }
         snprintf(p, sizeof p, "%s/game.txt", s_pack); load_lines(p, 1); s_stamp = file_stamp(p);
         snprintf(p, sizeof p, "%s/text.txt", s_pack); load_lines(p, 0); s_stamp = s_stamp * 31u + file_stamp(p);
+        if (!_strnicmp(s_code, "pal-", 4)) {   /* (2.0.6) a disc's own language: the port's texts (arenas, Versus' results...) are in the community pack's file */
+            snprintf(p, sizeof p, "%s/lang/%s/text.txt", s_dir, s_code + 4); load_lines2(p, 0, 1);
+            snprintf(p, sizeof p, "%s/lang/%s/game.txt", s_dir, s_code + 4); load_lines2(p, 1, 1);   /* (the same words, for the game's fonts) */
+        }
         snprintf(p, sizeof p, "%s/glyphs.bin", s_pack); load_glyphs(p); s_stamp = s_stamp * 31u + file_stamp(p);
         snprintf(p, sizeof p, "%s/glyphs4.bin", s_pack); s_stamp = s_stamp * 31u + file_stamp(p);
         /* (1.9.9) the Ultra textures' state too: a copy made before the pack was made ready had no upscaled fonts to pair
@@ -493,6 +505,7 @@ static const char *tt_mode_fallback(const char *english)
 {
     static const struct { const char *english, *spanish; } words[] = {
         { "Survival", "Supervivencia" }, { "Conquest", "Conquista" },   /* (the main menu's) */
+        { "Westfold", "Folde Oeste" },
         { "Start Match", "Empezar partida" }, { "Players:", "Jugadores:" },
         { "Arena:", "Arena:" }, { "Rounds:", "Rondas:" }, { "Mode:", "Modo:" },
         { "Camera:", "Camara:" }, { "Wave:", "Oleada:" },

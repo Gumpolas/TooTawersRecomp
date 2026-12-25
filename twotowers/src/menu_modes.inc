@@ -133,18 +133,18 @@ static void vm_grid(const int *lst, int n, int np)
         if (s_vg_cur < n) {
             static const RoText no = { "Not for this side", "No es de este bando", "Nicht fuer diese Seite", "Non per questa fazione", "Pas pour ce camp" };
             int h = lst[s_vg_cur], ok = vs_hero_ok(s_vg_turn, h);
-            vm_text(0, 2, 230, 308, 138, ok ? COL_OFF : 0xFF6080F0u, ok ? vm_side_name(h) : ro_t(no));
-            vm_text(0, 0, 16, 308, 210, COL_ON, vm_name(h));
-            vm_text(0, 0, 16, 323, 352, VM_WHITE, vm_how(h));
+            vm_text(0, 2, 230, 299, 138, ok ? COL_OFF : 0xFF6080F0u, ok ? vm_side_name(h) : ro_t(no));
+            vm_text(0, 0, 16, 299, 210, COL_ON, vm_name(h));
+            vm_text(0, 0, 16, 315, 352, VM_WHITE, vm_how(h));
         } else {
             static const RoText rnd = { "Random", "Al azar", "Zufall", "A caso", "Au hasard" },
                 what = { "The game picks for you", "El juego elige por ti", "Das Spiel waehlt fuer dich", "Il gioco sceglie per te", "Le jeu choisit pour vous" };
-            vm_text(0, 0, 16, 308, 210, COL_ON, ro_t(rnd)); vm_text(0, 0, 16, 323, 352, VM_WHITE, ro_t(what));
+            vm_text(0, 0, 16, 299, 210, COL_ON, ro_t(rnd)); vm_text(0, 0, 16, 315, 352, VM_WHITE, ro_t(what));
         }
     } else {
         static const RoText all = { "Everyone is ready", "Todos listos", "Alle bereit", "Tutti pronti", "Tout le monde est pret" },
             how = { "Start, or press B to choose again", "Empieza, o pulsa B para volver a elegir", "Starten, oder B: neu waehlen", "Inizia, o premi B per scegliere di nuovo", "Commencez, ou B pour choisir encore" };
-        vm_text(0, 0, 16, 308, 352, VM_GREEN, ro_t(all)); vm_text(0, 0, 16, 323, 352, COL_OFF, ro_t(how));
+        vm_text(0, 0, 16, 299, 352, VM_GREEN, ro_t(all)); vm_text(0, 0, 16, 315, 352, COL_OFF, ro_t(how));
     }
 }
 static void vm_gallery(void)
@@ -161,6 +161,8 @@ static void vm_gallery(void)
     }
     x = VG_X0 + 2 + (cur % vm_gcols()) * vm_gpitch(); y = VG_Y0 + 2 + (cur / vm_gcols()) * vm_gpitch();
     vg_frame(x - 4, y - 4, c + 8, c + 8, 4, COL_ON);
+    if (n <= vm_gcols() && l[cur] < VS_NARENA) {   /* (one row only, Conquest's: the arena under the cursor, large, in the room left) */
+        uint32_t o = vg_atex(l[cur]); if (o) { vg_quad(s_vm_white, 184 - 76, 136, 152, 152, VM_LINE); vg_quad(o, 184 - 74, 138, 148, 148, 0xFFFFFFFFu); } }
     vm_text(1, 1, 14, 294, 356, COL_ON, s_vs_arena_rand ? ro_t(rnd) : s_vs_arenas[s_vs_arena].name);
 }
 
@@ -194,11 +196,11 @@ static void vm_conquest(void)
         int x = v ? 250 : 16, on = v == mine;
         vg_quad(s_vm_white, x, 88, 118, 178, on ? VM_BAR : 0xFF14120Fu);
         vg_frame(x, 88, 118, 178, on ? 3 : 1, on ? COL_ON : VM_LINE);
-        vm_text(0, 1, x + 4, 88, 110, on ? VM_WHITE : VM_DIM, ro_t(on ? yours : foe));
-        vm_text(1, 1, x + 4, 103, 110, on ? COL_ON : COL_OFF, c6s_menu_faction(v));
-        vm_pic(vm_hero(vm_soldier_key(v, on ? c : 0)), x + 31, 131, 52, on ? COL_ON : VM_LINE, 0);
-        vm_pic(vm_hero(v ? "lurtz" : "aragorn"), x + 31, 189, 52, on ? COL_ON : VM_LINE, 0);
-        vm_text(0, 1, x + 4, 243, 110, on ? VM_WHITE : VM_DIM, v ? "Lurtz" : "Aragorn");
+        vm_text(0, 1, x + 4, 87, 110, on ? VM_WHITE : VM_DIM, ro_t(on ? yours : foe));
+        vm_text(1, 1, x + 4, 102, 110, on ? COL_ON : COL_OFF, c6s_menu_faction(v));
+        vm_pic(vm_hero(vm_soldier_key(v, on ? c : 0)), x + 33, 131, 48, on ? COL_ON : VM_LINE, 0);
+        vm_pic(vm_hero(v ? "lurtz" : "aragorn"), x + 33, 184, 48, on ? COL_ON : VM_LINE, 0);
+        vm_text(0, 1, x + 4, 235, 110, on ? VM_WHITE : VM_DIM, v ? "Lurtz" : "Aragorn");
     }
     vm_wrap(0, 0, 18, 270, 348, 16, 5, COL_OFF, ro_t(what));
 }
@@ -254,15 +256,15 @@ static void vm_card(int k, int np, const int *lst, int n)
     tx = x + (big ? 9 : 7) + pic + (big ? 10 : 5); tw = x + w - (big ? 8 : 2) - tx;
     if (big) {
         int sw = vm_width(0, st);
-        vm_text(0, 2, x + w - 8 - sw, y + 4, sw + 1, stc, st);
-        vm_text(0, 0, tx, y + 4, tw - sw - 8, col, tag);
-        vm_text(1, 0, tx, y + 18, tw, blank ? VM_DIM : VM_WHITE, nm);
+        vm_text(0, 2, x + w - 8 - sw, y + 3, sw + 1, stc, st);
+        vm_text(0, 0, tx, y + 3, tw - sw - 8, col, tag);
+        vm_text(1, 0, tx, y + 20, tw, blank ? VM_DIM : VM_WHITE, nm);
         if (np == 1 && s_vg_focus) {   /* (alone, chosen: what he is like; before, it is under the grid) */
-            vm_text(0, 0, tx, y + 42, tw, COL_OFF, rnd ? "" : vm_how(h));
+            vm_text(0, 0, tx, y + 45, tw, COL_OFF, rnd ? "" : vm_how(h));
         } else {
             sw = rnd ? 0 : vm_width(0, vm_side_name(h));
-            if (sw && np <= 2) vm_text(0, 2, x + w - 8 - sw, y + 42, sw + 1, blank ? VM_DIM : COL_OFF, vm_side_name(h)); else sw = 0;
-            vm_text(0, 0, tx, y + 42, tw - sw - 8, blank ? VM_DIM : COL_OFF, vm_ctrl(k, 0));
+            if (sw && np <= 2) vm_text(0, 2, x + w - 8 - sw, y + 45, sw + 1, blank ? VM_DIM : COL_OFF, vm_side_name(h)); else sw = 0;
+            vm_text(0, 0, tx, y + 45, tw - sw - 8, blank ? VM_DIM : COL_OFF, vm_ctrl(k, 0));
         }
     } else {   /* four: the name across the bottom */
         vm_text(0, 0, tx, y + 2, tw, col, tag);
@@ -292,6 +294,19 @@ static const char *vm_label(int i)
     if (i == 3 && s_vs_mode == 2) return ro_t(wave);
     return ro_t(i == 1 ? players : i == 2 ? arena : i == 3 ? rounds : i == 4 ? mode : cam);
 }
+/* the arenas' names for the narrow column (the whole name is at the top of the page), by the level's index */
+static const char *vm_arena(int level)
+{
+    static const RoText nm[14] = { { "Mount Doom", "Monte del Destino", "Schicksalsberg", "Monte Fato", "Mont Destin" },
+        { "Weathertop", "Los Vientos", "Wetterspitze", "Colle Vento", "Mont Venteux" }, { "Gates of Moria", "Moria", "Moria", "Moria", "Moria" },
+        { "Balin's Tomb", "Tumba de Balin", "Balins Grab", "Balin", "Tombe de Balin" }, { "Amon Hen", "Amon Hen", "Amon Hen", "Amon Hen", "Amon Hen" },
+        { "Fangorn", "Fangorn", "Fangorn", "Fangorn", "Fangorn" }, { "Plains of Rohan", "Rohan", "Rohan", "Rohan", "Rohan" },
+        { "Westfold", "Folde Oeste", "Westfold", "Westfold", "Westfold" }, { "To Helm's Deep", "Al Abismo", "Helms Klamm", "Fosso di Helm", "Gouffre de Helm" },
+        { "Deeping Wall", "Muro del Bajo", "Klammwall", "Muro del Fosso", "Mur du Gouffre" }, { "Breached Wall", "Muro abierto", "Bresche", "La breccia", "La breche" },
+        { "Hornburg", "Cuernavilla", "Hornburg", "Trombatorrione", "Fort-le-Cor" }, { "Orthanc", "Orthanc", "Orthanc", "Orthanc", "Orthanc" },
+        { "Orthanc Summit", "Cima de Orthanc", "Orthanc-Spitze", "Cima di Orthanc", "Haut d'Orthanc" } };
+    return ro_t(nm[level >= 0 && level < 14 ? level : 0]);
+}
 static void vm_value(int i, char *t, int n)
 {
     static const RoText fmt[VS_NFORMAT] = { { "1 vs 1", "1 vs 1", "1 vs 1", "1 vs 1", "1 vs 1" }, { "2 vs 2", "2 vs 2", "2 vs 2", "2 vs 2", "2 vs 2" },
@@ -309,6 +324,7 @@ static void vm_value(int i, char *t, int n)
     else if (i == 1 && !vs_cqxm_on() && !vg_side_row(1) && s_vs_mode == 2) snprintf(t, (size_t)n, "%s", ro_t(vg_n() == 1 ? solo : duo));
     else if (i == 1 && s_vs_mode == 0) { vs_format_load(); snprintf(t, (size_t)n, "%s", ro_t(fmt[s_vs_format >= 0 && s_vs_format < VS_NFORMAT ? s_vs_format : 0])); }
     else if (i == 2 && s_vs_arena_rand && vs_b7_on()) snprintf(t, (size_t)n, "%s", ro_t(rnd));
+    else if (i == 2) snprintf(t, (size_t)n, "%s", vm_arena(s_vs_arenas[s_vs_arena].level));
     else if (i == 3 && s_vs_mode == 2) snprintf(t, (size_t)n, "%d", s_vs_sv_start_i);
     else if (i == 3 && s_vs_mode < 2) snprintf(t, (size_t)n, ro_t(goal), tt_vs_goal_pick());
     else if (i == 4 && (vs_svm() || vs_cqm()) && vs44_menu_diff(s_vs_mode)) {
@@ -325,7 +341,7 @@ static const char *vm_help(int i, int np)
         wait = { "Someone has yet to choose. Y fills the empty places.", "Falta alguien por elegir. Y completa los huecos.", "Es fehlt noch eine Figur. Y fuellt die Plaetze.", "Manca una scelta. Y riempie i posti vuoti.", "Il manque un choix. Y remplit les places." },
         army = { "Fighters on each side at the same time.", "Combatientes de cada bando a la vez.", "So viele kaempfen je Seite zugleich.", "Combattenti per parte allo stesso tempo.", "Combattants par camp en meme temps." },
         side = { "For the free peoples, or for the White Hand.", "Con los pueblos libres o con la Mano Blanca.", "Fuer die freien Voelker oder die Weisse Hand.", "Per i popoli liberi o per la Mano Bianca.", "Pour les peuples libres ou la Main Blanche." },
-        arena = { "Where you fight. Left and right change it.", "Donde se lucha. Cambia con izquierda y derecha.", "Der Kampfplatz. Links und rechts wechseln ihn.", "Dove si combatte. Cambia con sinistra e destra.", "Le lieu du combat. Gauche et droite le changent." },
+        arena = { "Where you fight. Left and right change it.", "El campo de batalla. Cambia con izquierda y derecha.", "Der Kampfplatz. Links und rechts wechseln ihn.", "Dove si combatte. Cambia con sinistra e destra.", "Le lieu du combat. Gauche et droite le changent." },
         rounds = { "Rounds to win to take the match.", "Rondas que hay que ganar para llevarse la partida.", "So viele Runden braucht der Sieg.", "Round da vincere per la partita.", "Manches a gagner pour la victoire." },
         wave = { "The wave you begin with. The further on, the harder.", "La oleada con la que empiezas. Cuanto mas alta, mas dura.", "Mit dieser Welle beginnst du. Je hoeher, desto haerter.", "L'ondata da cui inizi. Piu e alta, piu e dura.", "La vague de depart. Plus elle est haute, plus c'est dur." },
         solo = { "You alone against the horde.", "Tu solo contra la horda.", "Du allein gegen die Horde.", "Tu solo contro l'orda.", "Vous seul contre la horde." },

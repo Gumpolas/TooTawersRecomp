@@ -3963,6 +3963,7 @@ static void dxt5_encode(const uint32_t *in, int w, int h, unsigned char *d)
 }
 /* triangles of one strip into img: X, Nv, UV per vertex (already turned) */
 typedef struct { float mnx, mxx, mnz, sc, lx, ly, lz; int W, H; uint32_t *img; float *zb; } FigView;
+static int s_fig_holes;   /* the texture's clear dots are holes (the Ent's leaves) */
 static void fig_strip(const FigView *v, const unsigned char *idx, uint32_t n, uint32_t base, uint32_t nv,
                       const float *X, const float *Nv, const float *UV, const uint32_t *tex, int tw, int th)
 {
@@ -3998,6 +3999,7 @@ static void fig_strip(const FigView *v, const unsigned char *idx, uint32_t n, ui
                 uu = w0 * u[0] + w1 * u[1] + w2 * u[2]; vq = w0 * vv[0] + w1 * vv[1] + w2 * vv[2];
                 uu -= floorf(uu); vq -= floorf(vq);
                 tc = tex ? tex[((int)(vq * th) % th) * tw + ((int)(uu * tw) % tw)] : 0x909090u;
+                if (s_fig_holes && !(tc & 0xFFFFFFu)) continue;
                 l = w0 * sh[0] + w1 * sh[1] + w2 * sh[2];
                 r = (uint32_t)fminf(255, ((tc >> 16) & 255) * l); gg = (uint32_t)fminf(255, ((tc >> 8) & 255) * l); bb = (uint32_t)fminf(255, (tc & 255) * l);
                 v->zb[y * W + x] = z;
@@ -4333,7 +4335,9 @@ static uint32_t *figure_render_wh(int g, int W, int H)
             s_fig_head_ok = 1;
         }
         for (i = 0; i < (uint32_t)(W * H); i++) zb[i] = -1e9f;
+        s_fig_holes = !strcmp(s_skins[g].name, "ent");
         fig_strip(&v, M + io, ic, 0, vc, X, Nv, UV, tex, tw, th);
+        s_fig_holes = 0;
         if (nw) fig_strip(&v, P + pa + pioff, pinb / 2, vc, nw, X, Nv, UV, wtex, wtw, wth);
     }
     tt_dbg("[HEROES] %s: his figure for the upgrades, %u vertices of weapon on bone %d\n", s_skins[g].name, nw, hb);
@@ -6220,6 +6224,54 @@ static void hl_find(void)
     s_hla_saved=s_hla_n;
     tt_dbg("[HEROES] %d strings that name hero 4's things (in the language)\n", s_hla_n);
 }
+/* (2.0.6) The names the rest of the extra heroes' upgrades take: bow, fury, wrath, strengths, sword (tools/mode_i18n/upgrades.txt).
+ * A hero has the names of his people and those of what he throws. The kin whose names the game's guests already have
+ * (Lurtz', the Berserker's, Elrond's) stay as they were, but for the stones */
+#include "heroes_upgrades_i18n.inc"
+static void up_fams(int g, const char *fam[2])
+{
+    static const char *const t[][3] = {
+        { "eomer", "rohan", "stones" }, { "rohanwarrior", "rohan", "stones" }, { "rohanarcher", "rohan", "rohanbow" },
+        { "orc", "mordor", "stones" }, { "orcmelee", "mordor", "stones" }, { "goblin", "mordor", "stones" }, { "goblinshield", "mordor", "stones" }, { "orcarcher", "mordor", "orcbow" },
+        { "nazgul", "nazgul", "darts" }, { "troll", "troll", "logs" }, { "troll2", "troll", "logs" }, { "ent", "ent", "stones" },
+        { "urukhai", NULL, "stones" }, { "scout", NULL, "stones" } };
+    unsigned i;
+    fam[0] = fam[1] = NULL;
+    if (g < 7 || g >= N_EXTRA || getenv("TT_NOUPFAM")) return;
+    for (i = 0; i < sizeof t / sizeof t[0]; i++) if (!strcmp(t[i][0], s_skins[g].name)) { fam[0] = t[i][1]; fam[1] = t[i][2]; return; }
+}
+/* his words for the string of this hash, in the language of this column (en es fr de it), or NULL */
+static const char *up_fam_text(int g, uint32_t hash, int lang)
+{
+    const char *fam[2]; unsigned i; int f;
+    up_fams(g, fam);
+    for (f = 0; f < 2; f++) if (fam[f]) for (i = 0; i < sizeof s_up_fam / sizeof s_up_fam[0]; i++)
+        if (s_up_fam[i].hash == hash && !strcmp(s_up_fam[i].fam, fam[f])) return s_up_fam[i].t[lang];
+    return NULL;
+}
+/* the same in the game's letters: a name or a sentence of the table, or one of the game's own "(Requires <name>)" with
+ * the name changed in it. Its length, or 0 */
+static int up_fam16(int g, uint32_t hash, uint16_t *out, int max)
+{
+    static const uint32_t req[][2] = { { 0x1C742C09u, 0xDF332280u }, { 0xF3D48718u, 0x7D213CCEu }, { 0x96A8AB86u, 0xB8AB07B9u }, { 0xB54F0B8Au, 0x8B17B5C5u }, { 0xEF4043FDu, 0xA28B29AAu } };
+    static const char *const two[] = { "en", "es", "fr", "de", "it" };
+    extern const char *tt_lang_code(void);
+    const char *c = tt_lang_code(), *t; const uint16_t *s, *w; int lang = -1, i, k, sn, wn, tn;
+    for (i = 0; i < 5; i++) if (!strncmp(c, two[i], 2) && (!c[2] || c[2] == '-')) lang = i;
+    if (lang < 0) return 0;
+    if ((t = up_fam_text(g, hash, lang)) != NULL) { for (k = 0; t[k] && k < max; k++) out[k] = (uint8_t)t[k]; return t[k] ? 0 : k; }
+    for (i = 0; i < 5; i++) if (req[i][0] == hash) break;
+    if (i == 5 || !(t = up_fam_text(g, req[i][1], lang))) return 0;
+    sn = tt_lang_key16(hash, &s); wn = tt_lang_key16(req[i][1], &w); tn = (int)strlen(t);
+    if (sn <= 0 || wn <= 0 || sn - wn + tn > max) return 0;
+    for (i = 0; i + wn <= sn; i++) if (!memcmp(s + i, w, 2 * (size_t)wn)) {
+        memcpy(out, s, 2 * (size_t)i);
+        for (k = 0; k < tn; k++) out[i + k] = (uint8_t)t[k];
+        memcpy(out + i + tn, s + i + wn, 2 * (size_t)(sn - i - wn));
+        return sn - wn + tn;
+    }
+    return 0;
+}
 static int hl_set(int g)
 {
     const char *who = g >= 0 && g < N_SKINS ? s_skins[g].name : NULL;
@@ -6244,6 +6296,7 @@ static int hl_set(int g)
         if (who && !(nuevo && (s_hla[i].from == 0xDEEF44C1u || s_hla[i].from == 0x46EA0007u))) for (j = 0; j < HL_N; j++)
             if (s_hl[j].from == s_hla[i].from && !strcmp(s_hl[j].hero, who)) { tn = tt_lang_key16(s_hl[j].to, &tu); break; }
         uint16_t own[256];
+        if (nuevo) { int fn = up_fam16(g, s_hla[i].from, own, 255); if (fn > 0) { tn = fn; tu = own; } }
         if(nuevo)for(unsigned z=0;z<sizeof s_new_es/sizeof s_new_es[0];z++){
             if(strcmp(s_new_es[z].guest,s_skins[g].name) ||s_new_es[z].hash!=s_hla[i].from)continue;
             const char *text=NULL;
@@ -6327,9 +6380,13 @@ uint32_t tt_heroes_p2_popup_text(uint32_t tp)
 }
 static void upn_set(int g)
 {
-    const UpgName *L = upn_list(g);
-    int i;
+    static const char *const kin[][2] = { { "urukcap", "lurtz" }, { "urukhai", "lurtz" }, { "urukarcher", "lurtz" }, { "scout", "lurtz" }, { "bomber", "uruk" }, { "elvenwarrior", "elrond" }, { "elfarcher", "elrond" }, { "gandalfwhite", "gandalf" } };
+    const UpgName *L = upn_list(g), *K = NULL; const char *fam[2];
+    int i, pass;
     if (getenv("TT_NOUPGNAMES")) return;
+    up_fams(g, fam);
+    if (fam[0] && !strcmp(fam[0], "nazgul")) fam[0] = fam[1] = NULL;   /* (his own list has them all) */
+    if (g >= 0 && g < N_EXTRA && !getenv("TT_NOUPFAM")) for (i = 0; i < (int)(sizeof kin / sizeof kin[0]); i++) if (!strcmp(kin[i][0], s_skins[g].name)) K = upn_list(skin_by_name(kin[i][1]));
     if (tt_lang_on()) { if (hl_set(g) > 0) s_upn_cur = g; if (s_upn_n < 0) s_upn_n = 0; return; }
     if (s_upn_n <= 0) upn_find();   /* (none yet: startup.BFF not loaded -- again later) */
     if (s_upn_cur == g || s_upn_n == 0) return;
@@ -6340,12 +6397,16 @@ static void upn_set(int g)
         for (k = 0; k < l; k++) t[k] = (char)s_upn_orig[i][k];
         t[l] = 0;
         if (cmb_text(g, cmb_hash(s_upn_orig[i], l), o, l + 1) > 0) strcpy(t, o);
-        else if (L) for (j = 0; L[j].from; j++) {
-            char *p = t;
-            while ((p = strstr(p, L[j].from)) != NULL) {
-                size_t fl = strlen(L[j].from), nl = strlen(L[j].to);
+        else for (pass = 0; pass < 3; pass++) for (j = 0;; j++) {   /* (2.0.6) his people's words and his missile's, his own list, his kin's */
+            const char *from, *to; char *p = t;
+            if (pass == 1) { if (!L || !L[j].from) break; from = L[j].from; to = L[j].to; }
+            else if (pass == 2) { if (!K || !K[j].from) break; from = K[j].from; to = K[j].to; if (!strncmp(from, "Isildur's", 9)) continue; }
+            else { if (j >= (int)(sizeof s_up_fam / sizeof s_up_fam[0])) break; from = s_up_fam[j].from; to = s_up_fam[j].t[0];
+                   if (!to || !((fam[0] && !strcmp(fam[0], s_up_fam[j].fam)) || (fam[1] && !strcmp(fam[1], s_up_fam[j].fam)))) continue; }
+            while ((p = strstr(p, from)) != NULL) {
+                size_t fl = strlen(from), nl = strlen(to);
                 if (strlen(t) - fl + nl > (size_t)l || strlen(t) - fl + nl >= sizeof o) break;   /* (no room: as it was) */
-                snprintf(o, sizeof o, "%.*s%s%s", (int)(p - t), t, L[j].to, p + fl);
+                snprintf(o, sizeof o, "%.*s%s%s", (int)(p - t), t, to, p + fl);
                 p = t + (p - t) + nl;
                 strcpy(t, o);
             }
@@ -9974,7 +10035,7 @@ int tt_roster_set_mode(int m)
     return 1;
 }
 /* ---- the pictures made of the models are kept on the disc (heroes\\pictures): made once, there at once ever after ---- */
-#define PIC_VER 0x31504954u   /* "TIP1": change it when the pictures do */
+#define PIC_VER 0x33504954u   /* "TIP3": change it when the pictures do */
 static int pic_cached(const char *n, int w, int h, uint32_t *out)   /* out NULL: is it there */
 {
     char p[700]; FILE *f; uint32_t hd[3]; int ok;

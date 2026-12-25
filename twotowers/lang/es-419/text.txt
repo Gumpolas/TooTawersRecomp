@@ -1785,7 +1785,7 @@ P:Find the Shield	Encuentra el escudo
 P:Keyboard & Mouse	Teclado y mouse
 P:Automatic ({1})	Automático ({1})
 P:Automatic (Keyboard & Mouse)	Automático (teclado y mouse)
-P:Automatic (none connected)	Automático (ninguno conectado)
+P:Automatic (none connected)	Auto (sin mando)
 P:Controller {1} (not connected)	Control {1} (no conectado)
 P:No controller connected	Ningún control conectado
 P:Press A	Presiona A

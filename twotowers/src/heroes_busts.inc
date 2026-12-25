@@ -3,7 +3,7 @@
  * reads as one set. Made while the game runs from the level files the player has (nothing of the game's is kept here).
  *
  * The model, both its parts where it has two (Lurtz, Saruman, Gandalf and the Nazgul: the face is in the second), skinned
- * to the first moment of the stance (slot 34, every set has it); turned so that the head, not the feet, looks at the
+ * to the first moment of the stance (slot 34, every set has it), or upright where the stance hides the face; turned so that the head, not the feet, looks at the
  * viewer at the angle asked for; no weapon, it would cross the face. The square is a share of his height, its top a
  * little above the crown. The numbers below were set by eye on a sheet of the thirty-two.
  *
@@ -15,19 +15,20 @@ typedef struct {
     float dy;                /* the square moved up (sides) */
     float expo;              /* the exposure; 0: from the picture's own brightness */
     int bone; float above;   /* the head's bone and how far above it the square's top is (sides); -1: the skeleton's highest, the crown */
+    int upright;             /* 1: as the model stands, not in the stance (the ones who crouch or look over a shoulder hid their faces) */
 } Bust;
 static const Bust s_busts[] = {
-    { "aragorn", 0, .45f, .27f, 0, 0, -1, 0 }, { "legolas", 0, .45f, .27f, 0, 0, -1, 0 }, { "gimli", 0, .45f, .27f, 0, 0, -1, 0 },
+    { "aragorn", 0, .45f, .27f, 0, 0, -1, 0 }, { "legolas", 0, .45f, .27f, 0, 0, -1, 0 }, { "gimli", 0, .45f, .27f, 0, 0, -1, 0, 1 },
     { "isildur", 0, .45f, .27f, 0, 0, -1, 0 }, { "boromir", 0, .45f, .27f, 0, 0, -1, 0 }, { "frodo", 0, .45f, .27f, 0, 1.25f, -1, 0 },
-    { "gandalf", 1, .45f, .28f, -.03f, 1.1f, -1, 0 }, { "gandalfwhite", 1, .45f, .24f, -.22f, .9f, -1, 0 }, { "saruman", 1, -.45f, .25f, 0, 0, -1, 0 },
-    { "eomer", 2, .45f, .27f, 0, 0, -1, 0 }, { "rohanwarrior", 2, .4f, .27f, 0, 1.15f, -1, 0 }, { "rohanarcher", 2, -.55f, .27f, 0, 1.15f, -1, 0 },
+    { "gandalf", 1, .45f, .32f, 0, 1.1f, -1, 0, 1 }, { "gandalfwhite", 1, .45f, .25f, -.20f, .9f, -1, 0, 1 }, { "saruman", 1, -.45f, .25f, 0, 0, -1, 0 },
+    { "eomer", 2, .45f, .27f, 0, 0, -1, 0, 1 }, { "rohanwarrior", 2, .4f, .27f, 0, 1.15f, -1, 0, 1 }, { "rohanarcher", 2, -.55f, .27f, 0, 1.15f, -1, 0, 1 },
     { "elrond", 2, .45f, .27f, 0, 0, -1, 0 }, { "elvenwarrior", 2, .45f, .27f, 0, 0, -1, 0 }, { "elfarcher", 2, -.55f, .27f, 0, 0, -1, 0 },
-    { "lurtz", 3, .4f, .27f, 0, 1.9f, -1, 0 }, { "uruk", 3, .45f, .27f, 0, 0, -1, 0 }, { "urukcap", 3, .4f, .27f, 0, 1.6f, -1, 0 },
-    { "urukhai", 3, .45f, .27f, 0, 1.5f, -1, 0 }, { "urukarcher", 3, -.45f, .27f, 0, 1.8f, -1, 0 }, { "scout", 3, .45f, .27f, 0, 1.0f, -1, 0 },
-    { "bomber", 3, .45f, .34f, 0, 1.5f, 39, .33f },
-    { "sauron", 4, .4f, .32f, 0, 2.0f, -1, 0 }, { "nazgul", 4, .4f, .30f, 0, 1.0f, -1, 0 }, { "orc", 4, .45f, .27f, 0, 0, -1, 0 },
-    { "orcmelee", 4, .45f, .27f, 0, 0, -1, 0 }, { "goblin", 4, .35f, .27f, 0, 1.2f, -1, 0 }, { "goblinshield", 4, .2f, .27f, 0, 0, -1, 0 },
-    { "orcarcher", 4, .4f, .27f, 0, 0, -1, 0 },
+    { "lurtz", 3, .4f, .27f, 0, 1.9f, -1, 0 }, { "uruk", 3, .45f, .27f, 0, 0, -1, 0, 1 }, { "urukcap", 3, .4f, .27f, 0, 1.6f, -1, 0, 1 },
+    { "urukhai", 3, .45f, .27f, 0, 1.5f, -1, 0, 1 }, { "urukarcher", 3, -.45f, .27f, 0, 1.8f, -1, 0, 1 }, { "scout", 3, .45f, .27f, 0, 1.0f, -1, 0, 1 },
+    { "bomber", 3, .45f, .34f, 0, 1.5f, 39, .33f, 1 },
+    { "sauron", 4, .4f, .32f, 0, 2.0f, -1, 0 }, { "nazgul", 4, .4f, .30f, 0, 1.0f, -1, 0 }, { "orc", 4, .45f, .27f, 0, 0, -1, 0, 1 },
+    { "orcmelee", 4, .45f, .27f, 0, 0, -1, 0, 1 }, { "goblin", 4, .35f, .27f, 0, 1.2f, -1, 0, 1 }, { "goblinshield", 4, .2f, .27f, 0, 0, -1, 0, 1 },
+    { "orcarcher", 4, .4f, .27f, 0, 0, -1, 0, 1 },
     { "troll", 5, .45f, .42f, 0, 1.3f, 50, .36f }, { "troll2", 5, -.45f, .42f, 0, 0, 50, .36f }, { "ent", 5, .35f, .40f, 0, 1.5f, 14, .50f },
 };
 static const float s_bust_col[6][3] = {   /* the Fellowship's gold, the wizards' blue, Rohan's and the elves' green, Isengard, Mordor's red, the giants' stone */
@@ -115,6 +116,7 @@ static int bust_pixels(int g, int N, uint32_t *out)
       for (i = 0; i < (uint32_t)nb; i++) {
           for (c2 = 0; c2 < 3; c2++) { uint32_t v = rd32(S, m3 + i * 128 + 64 + 48 + 4 * (uint32_t)c2); memcpy(&BT[i][c2], &v, 4); }
           SK[i] = qnormq(qmulq(s_pose_Q[i], qconj(BW[i])));
+          if (bu->upright) { memcpy(P[i], BT[i], sizeof P[i]); SK[i] = qnormq(qmulq(BW[i], qconj(BW[i]))); }
           if (BT[i][2] > BT[hb][2]) hb = (int)i;
       } }
     if (bu->bone >= 0 && bu->bone < nb) hb = bu->bone;

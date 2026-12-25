@@ -1784,7 +1784,7 @@ P:Find the Shield	Finde den Schild
 P:Keyboard & Mouse	Tastatur & Maus
 P:Automatic ({1})	Automatisch ({1})
 P:Automatic (Keyboard & Mouse)	Automatisch (Tastatur & Maus)
-P:Automatic (none connected)	Automatisch (keiner verbunden)
+P:Automatic (none connected)	Auto (kein Pad)
 P:Controller {1} (not connected)	Controller {1} (nicht verbunden)
 P:No controller connected	Kein Controller verbunden
 P:Press A	A drücken

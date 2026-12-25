@@ -294,7 +294,7 @@ static void ro_draw_mode(void)
     static const RoText title = { "How do you want to play?", "Como quieres jugar?", "Wie willst du spielen?", "Come vuoi giocare?", "Comment veux-tu jouer ?" };
     static const RoText name[2] = { { "Original characters", "Personajes originales", "Originalfiguren", "Personaggi originali", "Personnages d'origine" }, { "Free mode", "Modo libre", "Freier Modus", "Modalita libera", "Mode libre" } };
     static const RoText l1[2] = { { "The game's four heroes,", "Los cuatro heroes del", "Die vier Helden des", "I quattro eroi del", "Les quatre heros du" }, { "%d characters by side,", "%d personajes por bandos,", "%d Figuren nach Seiten,", "%d personaggi per fazione,", "%d personnages par camp," } };
-    static const RoText l2[2] = { { "as in 2002", "juego, como en 2002", "Spiels, wie 2002", "gioco, come nel 2002", "jeu, comme en 2002" }, { "each with his own combos", "cada uno con sus combos", "jede mit eigenen Kombos", "ognuno con le sue combo", "chacun avec ses combos" } };
+    static const RoText l2[2] = { { "as in 2002", "juego, como en 2002", "Spiels, wie 2002", "gioco, come nel 2002", "jeu, comme en 2002" }, { "each with their own combos", "cada uno con sus combos", "jede mit eigenen Kombos", "ognuno con le sue combo", "chacun avec ses combos" } };
     static const RoText now = { "In use", "En uso", "Aktiv", "In uso", "Actif" };
     static const RoText hint = { "%s: Choose   %s: Back", "%s: Elegir   %s: Volver", "%s: Waehlen   %s: Zurueck", "%s: Scegli   %s: Indietro", "%s: Choisir   %s: Retour" };
     static const RoText change = { "You can change it here whenever you like", "Puedes cambiarlo aqui cuando quieras", "Hier jederzeit zu aendern", "Puoi cambiarlo qui quando vuoi", "A changer ici quand tu veux" };
@@ -339,7 +339,7 @@ void tt_roster_draw(void)
         int x, y, h, a, i = ro_index(tt_roster_front(&x, &y, &h, &a));
         if (i >= 0 && a > 8) {
             uint32_t o = ro_figure(i, 1); int big = !strcmp(s_ro[i].key, "ent"), small = !strncmp(s_ro[i].key, "goblin", 6) || !strcmp(s_ro[i].key, "frodo");
-            h = !strncmp(s_ro[i].key, "troll", 5) ? 560 : big ? 340 : small ? 236 : 300;   /* (the ring's own heroes stand about 300 high) */
+            h = !strncmp(s_ro[i].key, "troll", 5) ? 560 : big ? 300 : small ? 236 : 300;   /* (the ring's own heroes stand about 300 high) */
             if (o) ro_quad(o, 256, 512, x - h / 4, y - h, h / 2, h, (uint32_t)(a > 255 ? 255 : a) << 24 | 0xFFFFFFu);
             else if (s_ro_nofig[i] && (o = ro_tex(i)) != 0) ro_quad(o, 128, 128, x - 60, y - 200, 120, 120, (uint32_t)(a > 255 ? 255 : a) << 24 | 0xFFFFFFu);
         }
@@ -378,7 +378,7 @@ static void ro_open_now(void)
     s_ro_open = 1; s_ro_move_t = GetTickCount(); move_sound();
     tt_dbg("[ROSTER] opened at %s\n", i >= 0 ? s_ro[i].key : "?");
 }
-static void ro_close(void) { s_ro_open = 0; s_ro_block = 1; }
+static void ro_close(void) { s_ro_open = 0; s_ro_block = 1; s_ro_t = GetTickCount() | 1; }   /* (the pick may have stalled a while -- the names' search, the discs -- and the press that made it is still not the ring's: it went through to Continue, "Aragorn" over the Ent) */
 static void ro_choose(void)
 {
     int i = ro_at(s_ro_grp, s_ro_cur);
