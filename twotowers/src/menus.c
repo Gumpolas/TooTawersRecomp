@@ -1683,6 +1683,7 @@ extern void (*volatile xbox_pad_filter)(unsigned long port, XState *st);
 static DWORD p1s_now(void) { extern volatile uint32_t tt_net_ms; static int sim = -1; if (sim < 0) sim = getenv("TT_P1SCRIPT_SIM") != NULL; return sim ? (DWORD)tt_net_ms + 1u : GetTickCount(); }
 /* bot test (TT_P1SCRIPT=file): player 1's pad driven by a script, lines "<from ms> <to ms> <button>" from the launch
  * (A, B, X, Y, START, BACK, UP, DOWN, LEFT, RIGHT), for the menus (co-op's TT_COOP_PAD2SCRIPT drives player 2's) */
+static DWORD p1s_rec;   /* (test) "<from> <to> REC": every frame dumped as f_<number>.bmp until this time of the script's clock */
 static void p1_script(XState *st)
 {
     static int loaded, n; static DWORD t0; static struct { DWORD a, b; char c[12]; } ev[256];
@@ -1696,10 +1697,11 @@ static void p1_script(XState *st)
         static DWORD tm; static int title; if (getenv("TT_P1SCRIPT_FROMMENU")) { if (G32(FE_SCREEN) == 4 && G32(MM_OBJ + 0x10) == 1) title = 1;
             if (!tm && title && G32(FE_SCREEN) == 4 && G32(MM_OBJ + 0x10) == 0) { tm = p1s_now(); tt_dbg("[P1SCRIPT] main menu up (after the title screen): steps timed from now\n"); } if (!tm) { if (G32(FE_SCREEN) == 4 && G32(MM_OBJ + 0x10) == 1 && (p1s_now() / 700) % 2) st->Gamepad.wButtons |= PAD_START; return; } t0 = tm; } }   /* (until then: Start pressed on the title screen, on and off) */
     now = p1s_now() - t0;
-    if (getenv("TT_P1SCRIPT_FROMPLAY")) { static DWORD tp; extern int tt_net_level_loaded(void); if (!tp && G32(FE_SCREEN) == 6 && (!getenv("TT_P1SCRIPT_SIM") || tt_net_level_loaded())) tp = p1s_now(); if (!tp) return; now = p1s_now() - tp; }   /* (test: from play) */
+    if (getenv("TT_P1SCRIPT_FROMPLAY")) { static DWORD tp; extern int tt_net_level_loaded(void); if (!tp && G32(FE_SCREEN) == 6 && (!getenv("TT_P1SCRIPT_SIM") || tt_net_level_loaded())) tp = p1s_now(); if (!tp) return; now = p1s_now() - tp; t0 = tp; }   /* (test: from play) */
     if (getenv("TT_P1SCRIPT_REPEAT")) { DWORD pr = (DWORD)atoi(getenv("TT_P1SCRIPT_REPEAT")); if (pr) now %= pr; }   /* (test: the script over and over) */
     for (i = 0; i < n; i++) if (now >= ev[i].a && now < ev[i].b) {
         const char *c = ev[i].c;
+        if (!strcmp(c, "REC")) { p1s_rec = t0 + ev[i].b; continue; }
         if (strchr(c, '@')) { static char cb[8]; const char *at = strchr(c, '@'); if ((uint32_t)atoi(at + 1) != G32(FE_SCREEN)) continue; snprintf(cb, sizeof cb, "%.*s", (int)(at - c), c); c = cb; }   /* (test: "RIGHT@10" only on that screen) */
         { static int logged[512]; if (!logged[i]) { logged[i] = 1; tt_dbg("[P1SCRIPT] step %d: %s at %lu ms (screen %u)\n", i, c, (unsigned long)now, G32(FE_SCREEN)); } }
         st->dwPacketNumber += (uint32_t)(i + 1) << 24;   /* (the packet number moves with the press, or the game may see no change) */
@@ -3323,6 +3325,11 @@ void tt_menus_tick(void)
             if (!done[i] && now >= ms) { size_t L = end ? (size_t)(end - f) : strlen(f); if (L > 250) L = 250; memcpy(path, f, L); path[L] = 0; xbox_PresentDumpRequest(path); done[i] = 1;
                 tt_dbg("[SHOTS] %s at %lu ms (front-end screen %u, main menu state %u item %u, co-op %d)\n", path, now, G32(FE_SCREEN), G32(MM_OBJ + 0x10), G32(MM_OBJ + 0x14), tt_coop_menu_on); }
             if (!end) break; v = end + 1; i++; }
+    }
+    if (p1s_rec && getenv("TT_P1SCRIPT_SHOTDIR")) {   /* (test) the script's REC: with TT_FAKE_FRAME_MS and TT_P1SCRIPT_SIM=1 a smooth film at any speed of the machine */
+        static int nf; extern void xbox_PresentDumpRequest(const char *path); char path[300];
+        if (p1s_now() < p1s_rec) { snprintf(path, sizeof path, "%s/f_%05d.bmp", getenv("TT_P1SCRIPT_SHOTDIR"), nf++); xbox_PresentDumpRequest(path); }
+        else { tt_dbg("[P1SCRIPT] film of %d frames ended\n", nf); p1s_rec = 0; }
     }
     if (getenv("TT_SHOTBURST")) {   /* bot test: "start_ms,count,step_ms,dir" -- a run of frame dumps */
         static DWORD t0, next; static int n, cnt, step; static char dir[200];

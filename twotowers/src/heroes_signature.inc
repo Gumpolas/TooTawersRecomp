@@ -9,34 +9,34 @@
 enum { SIG_NONE, SIG_QUAKE, SIG_CRY, SIG_HEAL, SIG_FIRE, SIG_VOLLEY, SIG_FURY };
 enum { MK_NONE, MK_LIGHT = 0x135, MK_EMBERS = 16, MK_FLAME = 4 };
 static const struct { const char *who; unsigned char power; unsigned short mark; float r; unsigned char pct; signed char voice; } s_sig[] = {
-    { "boromir",      SIG_CRY,    MK_NONE,   9.0f,  0, 3 },
+    { "boromir",      SIG_CRY,    MK_NONE,   13.0f,  0, 3 },
     { "eomer",        SIG_FURY,   MK_NONE,   0.0f,  0, 3 },
     { "rohanwarrior", SIG_FURY,   MK_NONE,   0.0f,  0, 3 },
     { "rohanarcher",  SIG_VOLLEY, MK_NONE,  16.0f,  0, 3 },
     { "elrond",       SIG_HEAL,   MK_LIGHT,  0.0f,  0, 3 },
     { "elvenwarrior", SIG_FURY,   MK_LIGHT,  0.0f,  0, 3 },
     { "elfarcher",    SIG_VOLLEY, MK_LIGHT, 16.0f,  0, 3 },
-    { "frodo",        SIG_CRY,    MK_LIGHT,  7.0f,  0, 3 },
-    { "lurtz",        SIG_QUAKE,  MK_NONE,   7.0f, 40, 3 },
-    { "sauron",       SIG_QUAKE,  MK_LIGHT, 10.0f, 60, 3 },
-    { "uruk",         SIG_FIRE,   MK_EMBERS, 6.5f, 60, 3 },
-    { "saruman",      SIG_QUAKE,  MK_LIGHT,  8.0f, 40, 3 },
-    { "urukcap",      SIG_CRY,    MK_NONE,   8.0f,  0, 3 },
+    { "frodo",        SIG_CRY,    MK_LIGHT,  11.0f,  0, 3 },
+    { "lurtz",        SIG_QUAKE,  MK_NONE,   11.0f, 40, 3 },
+    { "sauron",       SIG_QUAKE,  MK_LIGHT, 14.0f, 60, 3 },
+    { "uruk",         SIG_FIRE,   MK_EMBERS, 10.0f, 60, 3 },
+    { "saruman",      SIG_QUAKE,  MK_LIGHT,  12.0f, 40, 3 },
+    { "urukcap",      SIG_CRY,    MK_NONE,   12.0f,  0, 3 },
     { "urukhai",      SIG_FURY,   MK_NONE,   0.0f,  0, 3 },
     { "scout",        SIG_FURY,   MK_NONE,   0.0f,  0, 3 },
     { "urukarcher",   SIG_VOLLEY, MK_NONE,  16.0f,  0, 3 },
-    { "nazgul",       SIG_CRY,    MK_LIGHT,  9.0f,  0, 3 },
+    { "nazgul",       SIG_CRY,    MK_LIGHT,  13.0f,  0, 3 },
     { "orc",          SIG_FURY,   MK_NONE,   0.0f,  0, 3 },
-    { "orcmelee",     SIG_CRY,    MK_NONE,   6.0f,  0, 3 },
+    { "orcmelee",     SIG_CRY,    MK_NONE,   10.0f,  0, 3 },
     { "goblin",       SIG_FURY,   MK_NONE,   0.0f,  0, 3 },
-    { "goblinshield", SIG_QUAKE,  MK_NONE,   5.0f, 20, 3 },
+    { "goblinshield", SIG_QUAKE,  MK_NONE,    9.0f, 20, 3 },
     { "orcarcher",    SIG_VOLLEY, MK_NONE,  16.0f,  0, 3 },
-    { "bomber",       SIG_FIRE,   MK_EMBERS, 7.0f, 80, 3 },
-    { "gandalf",      SIG_QUAKE,  MK_LIGHT,  8.0f, 30, 3 },
+    { "bomber",       SIG_FIRE,   MK_EMBERS, 10.0f, 80, 3 },
+    { "gandalf",      SIG_QUAKE,  MK_LIGHT,  12.0f, 30, 3 },
     { "gandalfwhite", SIG_HEAL,   MK_LIGHT,  0.0f,  0, 3 },
-    { "ent",          SIG_QUAKE,  MK_NONE,   9.0f, 40, 5 },
-    { "troll",        SIG_QUAKE,  MK_NONE,   9.0f, 40, 3 },
-    { "troll2",       SIG_QUAKE,  MK_NONE,   9.0f, 40, 3 },
+    { "ent",          SIG_QUAKE,  MK_NONE,   13.0f, 40, 5 },
+    { "troll",        SIG_QUAKE,  MK_NONE,   13.0f, 40, 3 },
+    { "troll2",       SIG_QUAKE,  MK_NONE,   13.0f, 40, 3 },
 };
 #define SIG_OK(p) ((p) >= 0x80000000u && (p) < 0x83FFF000u)
 static int fx_free(void);
@@ -127,7 +127,7 @@ void tt_sig_tick(void)
         if (lg < 0) lg = getenv("TT_SLOTLOG") != NULL;
         if (lg && SIG_OK(a) && (s = cmb_slot(a, &ms)) != last) { tt_dbg("[SLOT] t %u +248:%d>%d\n", (unsigned)GetTickCount(), last, s); last = s; }
     }
-    extern int tt_sig_perfect(int w, float more), tt_sig_foes(int w, uint32_t by, uint32_t skip, float r, int dmg, int down);
+    extern int tt_sig_perfect(int w, float more), tt_sig_foes(int w, uint32_t by, uint32_t skip, float r, int dmg, int down), tt_sig_near(uint32_t by, float r, uint32_t *out, int max);
     extern int tt_vs_voice(const char *who, int slot, float vol), tt_vs_bank_sound(const char *bank, uint32_t id, float vol);
     extern uint32_t coop_p2_actor(void); extern int coop_hp_upg_extra(int w);
     int w;
@@ -167,7 +167,10 @@ void tt_sig_tick(void)
         if (ring > fx_free()) ring = fx_free();
         for (k = 0; k < ring; k++) { float a = 6.2831853f * (float)k / (float)ring; sig_part(mark, x + cosf(a) * r * 0.55f, y + sinf(a) * r * 0.55f, z + 1.0f); }
         tt_vs_voice(s_skins[skin_by_name(s_sig[i].who)].name, s_sig[i].voice, 0.9f);
-        { static int seen; if (seen++ < 60) tt_dbg("[SIG] P%d %s: power %d, %d reached\n", w + 1, s_sig[i].who, s_sig[i].power, n); }
+        { static int seen; if (seen++ < 60) {
+            uint32_t e[1]; float d = -1.0f;
+            if (tt_sig_near(o, 40.0f, e, 1)) d = sqrtf((GF(e[0] + 0xF0) - x) * (GF(e[0] + 0xF0) - x) + (GF(e[0] + 0xF4) - y) * (GF(e[0] + 0xF4) - y));
+            tt_dbg("[SIG] P%d %s: power %d, %d reached (the nearest at %.1f)\n", w + 1, s_sig[i].who, s_sig[i].power, n, d); } }
     }
 }
 /* the words for it, after the heavy combo's and the last one's own (Latin-1) */

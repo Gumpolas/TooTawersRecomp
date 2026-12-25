@@ -27,7 +27,7 @@ Families: B = Versus blocks, C = 2.0.x adaptation / Conquest fixes, CQ = Conques
 | A10WD | `TT_VS_OLDA10WD` |  | `versus_survival.inc`: 3 | twotowers/src/versus_survival.inc:11408 — the wave that still never ends. SVTAIL1 brings back only unseen orcs past 40 u, and its last resort is for the |
 | B9 |  | yes | `twotowers_manual.c`: 1 | twotowers/src/twotowers_manual.c:8419 — Versus: the level script's death (@ObjectDie) of the round's last blow can come after the round's revival, him at |
 | B10a |  | yes | `twotowers_manual.c`: 9, `versus_hit_feel.inc`: 2, `options.c`: 1 | twotowers/src/options.c:480 — a hero's title by its key, for the HUD's names; NULL: not in the list |
-| B10b |  | yes | `options.c`: 19, `menus.c`: 7, `twotowers_manual.c`: 7, `gfx_menu.c`: 2, `menu_modes.inc`: 1, `versus_end10.inc`: 1 | twotowers/src/menus.c:1848 — a third line on the note when the CPU plays: the bots' level, changed by X (the J key) or a click |
+| B10b |  | yes | `options.c`: 19, `menus.c`: 7, `twotowers_manual.c`: 7, `gfx_menu.c`: 2, `menu_modes.inc`: 1, `versus_end10.inc`: 1 | twotowers/src/menus.c:1850 — a third line on the note when the CPU plays: the bots' level, changed by X (the J key) or a click |
 | B11 |  | yes | `twotowers_manual.c`: 1 | twotowers/src/twotowers_manual.c:9741 — : the strong take more, |
 | B12 |  | yes | `options.c`: 3, `twotowers_manual.c`: 2, `versus_arena.inc`: 1 | twotowers/src/twotowers_manual.c:3108 — Versus' players at most: 5 to 8 the CPU, a probe (TT_VS_N=5..8; TT_VS_NO8P: 4 at most, as before) |
 | B13 |  | yes | `options.c`: 7, `twotowers_manual.c`: 5 | twotowers/src/options.c:729 — 4 vs 4: players 1, 3, 5, 7 against 2, 4, 6, 8. Players 1-4 as in 2 vs 2 (a person or the CPU, their |
@@ -237,7 +237,7 @@ Families: B = Versus blocks, C = 2.0.x adaptation / Conquest fixes, CQ = Conques
 | CQ12E02 | `TT_VS_OLDCQ12E02` | yes | `twotowers_manual.c`: 1 | twotowers/src/twotowers_manual.c:11373 — Conquest: an eye under the ground or behind the slope; (SVCAMBLK, jf3w) Survival too: the level eye behind the Amon Hen ruins walls |
 | CQ12E03 | `TT_VS_OLDCQ12E03` | yes | `versus_conquest.inc`: 2 | twotowers/src/versus_conquest.inc:6288 — the opening: all to the front |
 | CQ12E04 | `TT_VS_OLDCQ12E04` | yes | `twotowers_manual.c`: 1 | twotowers/src/twotowers_manual.c:13360 — Conquest: the chest |
-| CQ12E11 | `TT_VS_OLDCQ12E11` | yes | `menus.c`: 1 | twotowers/src/menus.c:1862 — the game's language, lines that fit |
+| CQ12E11 | `TT_VS_OLDCQ12E11` | yes | `menus.c`: 1 | twotowers/src/menus.c:1864 — the game's language, lines that fit |
 | CQ12E9 | `TT_VS_OLDCQ12E9` | yes | `versus_conquest.inc`: 1 | twotowers/src/versus_conquest.inc:3457 —  |
 | CQ12L | `TT_VS_OLDCQ12L` | yes | `versus_conquest.inc`: 3 | twotowers/src/versus_conquest.inc:7304 — the lean Conquest: the CQ10/CQ11 specials off through their own switches; TT_VS_OLDCQ12L=1 all on as before |
 | CQ12P | `TT_VS_OLDCQ12P` | yes | `twotowers_manual.c`: 3, `versus_conquest_b48_nav.inc`: 1 | twotowers/src/twotowers_manual.c:6100 — the campaign troll: not in this balance |
