@@ -4298,3 +4298,14 @@ twotowers/src/twotowers_manual.c, heroes.c, menus.c, options.c, e3hud.c
     clear of the ground, the troll of Fangorn has a skeleton that holds, and the figure is drawn whole from its own
     pose (heroes.c figure_render_wh). The grid counts frames as well as time before it takes the select for gone, so
     a slow machine reading the portraits does not close it.
+  - Next version, hero selection by sides: the grid is split into the peoples of the story (LT / RT), and the first time
+    it asks between the original characters and free mode. Y or X in the select changes it later ([Mods] roster_free).
+    Pictures are kept in heroes/pictures, so only the first opening draws them (TT_NOPICCACHE=1 draws them always).
+  - Next version, a power of their own: with the skill meter at Perfect, finishing one of the combos bought lets out the
+    hero's power (ground blow, cry that stuns, healing, fire, volley or fury), with a rest between two of them, and a
+    battle cry marks the entry into Perfect (heroes_signature.inc; TT_NOSIGNATURE=1 leaves it out).
+  - Next version, the Ent and Saruman hit in the campaign: their blows are judged by reach, as their weapons have no
+    trail the game can follow (tt_ent_judged; TT_NOENTJUDGE=1 for the way before).
+  - Next version, accents in the mod's own Spanish, French, Italian and German words (accents_i18n.h, written by
+    gen_accents.py; TT_NOACCENTS=1), and the right-hand column of the main menu fits its longest word.
+  - Next version, [Mods] athelas=1: an edition without the seven guests, co-op and Versus, for use as an Athelas mod.
