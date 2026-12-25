@@ -1680,7 +1680,8 @@ typedef struct { uint16_t wButtons; uint8_t bAnalogButtons[8]; int16_t sThumbLX,
 typedef struct { uint32_t dwPacketNumber; XPad Gamepad; } XState;
 extern void (*volatile xbox_pad_filter)(unsigned long port, XState *st);
 /* (test) the script's clock: TT_P1SCRIPT_SIM=1 the game's own steps (with TT_FAKE_FRAME_MS, the same frames at any speed of the machine) */
-static DWORD p1s_now(void) { extern volatile uint32_t tt_net_ms; static int sim = -1; if (sim < 0) sim = getenv("TT_P1SCRIPT_SIM") != NULL; return sim ? (DWORD)tt_net_ms + 1u : GetTickCount(); }
+static DWORD p1s_still;   /* (the pause: the game takes no steps there, its screens still draw) */
+static DWORD p1s_now(void) { extern volatile uint32_t tt_net_ms; static int sim = -1; if (sim < 0) sim = getenv("TT_P1SCRIPT_SIM") != NULL; return sim ? (DWORD)tt_net_ms + 1u + p1s_still : GetTickCount(); }
 /* bot test (TT_P1SCRIPT=file): player 1's pad driven by a script, lines "<from ms> <to ms> <button>" from the launch
  * (A, B, X, Y, START, BACK, UP, DOWN, LEFT, RIGHT), for the menus (co-op's TT_COOP_PAD2SCRIPT drives player 2's) */
 /* (test) the level is there to be played: its flag, or the HUD on screen (Fangorn's stays 0 after its film) */
@@ -3272,6 +3273,7 @@ static void net_pause_note_tick(void)   /* (2.1, online) player 1 paused: the on
 }
 void tt_menus_tick(void)
 {
+    { extern volatile uint32_t tt_net_ms; static uint32_t was; static int n; if (tt_net_ms != was) { was = tt_net_ms; n = 0; } else if (++n > 3 && G32(FE_SCREEN) != 4) p1s_still += 17u; }   /* (test) see p1s_still */
     {
         extern void tt_dlss5_notify_movie(int movie);
         tt_dlss5_notify_movie(xbox_MoviePlaying() ? 1 : ((G32(FE_SCREEN) != 6 && G32(FE_SCREEN) != 8) || tt_opt_up()) ? 2 : 0);

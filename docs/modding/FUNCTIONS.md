@@ -181,11 +181,11 @@ Code inside `#if 0` is skipped (versus_conquest.inc starts with an archive of re
 | 1347 | `pick_keep` |  |
 | 1431 | `tt_roster_allowed` | (2.0.6) may the roster be opened now: the ring up and nobody's choice made, none of our own presses under way; and whose * turn it is (0: one player) |
 | 1439 | `tt_roster_turn` |  |
-| 1683 | `p1s_now` | (test) the script's clock: TT_P1SCRIPT_SIM=1 the game's own steps (with TT_FAKE_FRAME_MS, the same frames at any speed of the machine) |
-| 1687 | `p1s_level` | (test) the level is there to be played: its flag, or the HUD on screen (Fangorn's stays 0 after its film) |
-| 3217 | `tt_svshop_eat` | (jefes22 SVSHOP2) Survival's shop open: player 1's presses go to the shop, not to his hero (X bought and swung, B closed and * rolled, the stick moved the row and the hero). The shop reads them raw (tt_svshop_raw); the game gets Start and the camera * stick o… |
-| 3218 | `tt_svshop_raw` |  |
-| 3229 | `svshop_filter` |  |
+| 1684 | `p1s_now` | static DWORD p1s_still; /* (the pause: the game takes no steps there, its screens still draw) |
+| 1688 | `p1s_level` | (test) the level is there to be played: its flag, or the HUD on screen (Fangorn's stays 0 after its film) |
+| 3218 | `tt_svshop_eat` | (jefes22 SVSHOP2) Survival's shop open: player 1's presses go to the shop, not to his hero (X bought and swung, B closed and * rolled, the stick moved the row and the hero). The shop reads them raw (tt_svshop_raw); the game gets Start and the camera * stick o… |
+| 3219 | `tt_svshop_raw` |  |
+| 3230 | `svshop_filter` |  |
 
 ## `twotowers/src/options.c` (18)
 
