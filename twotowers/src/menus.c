@@ -1862,10 +1862,12 @@ static void vs_pause_restart_tick(void)
         int e11 = !getenv("TT_VS_OLDCQ12E11");   /* (CQ12E11) the game's language, lines that fit */
         const char *l1 = e11 ? tt_mode_text("Restart match: BACK (Backspace / Tab)", "Reiniciar partida: BACK (Retroceso / Tab)") : "Restart Match: BACK (Backspace / Tab) or click";
         const char *l2 = e11 ? tt_mode_text("Restart round: Y (I key)", "Reiniciar ronda: Y (tecla I)") : "Restart Round: Y (the I key) or click this line";
+        extern const char *tt_own8(const char *t, char *o, int max); char o1[128], o2[128], o3[128];   /* (with their accents) */
+        l1 = tt_own8(l1, o1, sizeof o1); l2 = tt_own8(l2, o2, sizeof o2);
         if (b > 0) { char d[80];
             if (e11) snprintf(d, sizeof d, tt_mode_text("Bots: %s - X (J key)", "Bots: %s - X (tecla J)"), tt_mode_text(lv[b], lv_es[b]));
             else snprintf(d, sizeof d, "Bots: %s - X (the J key) or click here", lv[b]);
-            xbox_BannerSet3(l1, l2, d); }
+            xbox_BannerSet3(l1, l2, tt_own8(d, o3, sizeof o3)); }
         else xbox_BannerSet(l1, l2);
         shown = 1; s_vs_bots_shown = b; }
     else if (!p && shown) { xbox_BannerSet("", ""); shown = 0; s_vs_bots_shown = 0; }

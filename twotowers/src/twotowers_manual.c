@@ -819,6 +819,8 @@ void sub_000E3350(void)
         }
 #endif
         { extern void tt_troll_slam_tick(void); tt_troll_slam_tick(); }
+        { extern void tt_sig_tick(void); tt_sig_tick(); }   /* (2.0.7) the extra heroes' powers in Perfect mode */
+        { extern int tt_vs_on(void); extern void tt_vs_ent_hands(void); if (!tt_vs_on()) tt_vs_ent_hands(); }   /* (2.0.7) the Ent's bare hands at his reach */
         { extern void tt_hero_hp_tick(void); tt_hero_hp_tick(); }
         if (getenv("TT_STLOG")) {   /* (research) the player's state changes (+0x408), his animation machine (+0x3F8) and the stick */
             static uint32_t ls = ~0u, lt, lm; uint32_t p = MEM32(0x43B15Cu);
@@ -11763,11 +11765,66 @@ void tt_vs_ent_box_weapon(int w, uint32_t wo)   /* (the weapons his attack boxes
  * ... to the enemies"; a bot run: 47 contacts, every one on his hands). For the length of each test of his attack box the
  * hands but the box's own weapon are put far under the map, then back. TT_VS_NOENTHIDE: as before */
 static float vs_ent_hidden[24][3]; static uint32_t vs_ent_hid[24]; static int vs_ent_nhid;
+/* (2.0.7) the campaign and co-op: the Ent goes bare-handed there too, and his blows reached no one (90 s among the enemies: none;
+ * one with a club put back in his hand). His hands are placed and kept out of the way as in Versus, so that what breaks
+ * breaks, and his attack boxes strike the enemies before him: the game's own message of a blow (0xC7610, as its
+ * contact test sends it), so the shields, the sounds, the deaths, the experience, the bar and the combos (heroes.c) are its
+ * own. A big arm sweeps: all those before him. TT_NOENTJUDGE: as before
+ * Saruman's too: his own fighting is a wizard's, gestures of hand and staff that push from afar and touch no one (seven
+ * blows landed in 90 s, all of them the hero's rising one) -- what stands before him, up to 6 units off, is struck by it,
+ * with a light on each */
+int tt_ent_sending;
+static int judged_as(int w) { const char *k = vs_skin_name(w); return !strcmp(k, "ent") ? 1 : !strcmp(k, "saruman") ? 2 : 0; }
+static int ent_campaign(void) { static int no = -1; if (no < 0) no = getenv("TT_NOENTJUDGE") != NULL; return !no && !tt_vs_on(); }
+int tt_ent_judged(uint32_t owner)   /* (heroes.c) this one's blows on the enemies are judged here */
+{
+    int w = owner >= 0x10000u && (owner == coop_first_char || owner == MEM32(0x43B15Cu)) ? 0 : owner >= 0x10000u && (owner == coop_p2 || owner == coop_twin) ? 1 : -1;
+    return w >= 0 && ent_campaign() && judged_as(w);
+}
+static void ent_send(uint32_t e, uint32_t weapon, uint32_t h, uint32_t dmg, uint32_t kind, float dx, float dy)
+{
+    extern void sub_000C7610(void);
+    uint32_t sa = eax, sb = ebx, sc = ecx, sd = edx, ss = esi, sdi = edi, sp = esp; float v[8]; int i;
+    uint32_t tail[4];
+    v[0] = MEMF(e + 0xF0) - dx * 0.6f; v[1] = MEMF(e + 0xF4) - dy * 0.6f; v[2] = MEMF(e + 0xF8) + 1.2f; v[3] = 1.0f;
+    v[4] = dx; v[5] = dy; v[6] = 0.0f; v[7] = 0.0f;
+    tail[0] = dmg; tail[1] = kind; tail[2] = 0xFFFFFFFFu; tail[3] = 0;
+    for (i = 3; i >= 0; i--) PUSH32(esp, tail[i]);
+    for (i = 7; i >= 0; i--) { uint32_t q; memcpy(&q, &v[i], 4); PUSH32(esp, q); }
+    PUSH32(esp, h); PUSH32(esp, weapon); PUSH32(esp, e);
+    PUSH32(esp, 0x000BECFFu);
+    ecx = 0x43C628u;
+    tt_ent_sending = 1; sub_000C7610(); tt_ent_sending = 0;
+    eax = sa; ebx = sb; ecx = sc; edx = sd; esi = ss; edi = sdi; esp = sp;
+}
+static void ent_blow(int w, uint32_t weapon, int32_t dmg, uint32_t kind)
+{
+    extern uint32_t coop_wobjs[]; extern int coop_nwobjs;
+    static uint32_t last[2], list[12]; static float lx[12], ly[12];
+    uint32_t now = tt_sim_tick(), h = w ? coop_p2 : MEM32(0x43B15Cu); float fx, fy, fn; int i, j, n = 0, as = judged_as(w); float reach = as == 2 ? 8.0f : 7.0f, cone = as == 2 ? 0.25f : 0.1f, all = as == 2 ? 3.5f : 5.0f;   /* (all: so near, any side of him) */
+    if (h < 0x10000u || (int32_t)MEM32(h + 0x2FC) <= 0 || !as) return;
+    if (last[w] && now - last[w] < 300u) return;
+    last[w] = now | 1u;
+    if (as == 1 && dmg < 60) dmg = 60; if (dmg > 400) dmg = 400;
+    fx = MEMF(h + 0x70); fy = MEMF(h + 0x74); fn = sqrtf(fx * fx + fy * fy); if (fn > 1e-3f) { fx /= fn; fy /= fn; } else { fx = 0; fy = 1; }
+    for (i = 0; i < coop_nchars && n < 12; i++) { uint32_t e = coop_chars[i], sh = 0; float ex, ey, d;
+        if (e < 0x10000u || e == h || e == coop_first_char || e == coop_p2 || e == coop_twin || MEM32(e) != 0x1741C0u || MEM32(e + 0x114) != 3u || (int32_t)MEM32(e + 0x2FC) <= 0) continue;
+        ex = MEMF(e + 0xF0) - MEMF(h + 0xF0); ey = MEMF(e + 0xF4) - MEMF(h + 0xF4); d = sqrtf(ex * ex + ey * ey);
+        if (d > reach || fabsf(MEMF(e + 0xF8) - MEMF(h + 0xF8)) > 4.0f || (d > all && ex * fx + ey * fy < cone * d)) continue;
+        for (j = 0; j < coop_nwobjs; j++) { uint32_t q = coop_wobjs[j]; if (q >= 0x10000u && MEM32(q) == 0x174980u && MEM32(q + 0x11C) == e && (MEM32(q + 0x5EC) & 1u) && (int32_t)MEM32(q + 0x2FC) > 0) sh = q; }
+        lx[n] = d > 0.01f ? ex / d : fx; ly[n] = d > 0.01f ? ey / d : fy; list[n++] = sh ? sh : e; }   /* (a shield he holds takes the blow) */
+    if (as == 2) { extern void tt_sig_light(uint32_t who); for (i = 0; i < n && i < 3; i++) tt_sig_light(list[i]); }
+    for (i = 0; i < n; i++) ent_send(list[i], weapon, h, (uint32_t)dmg, kind, lx[i], ly[i]);
+    if (!n && getenv("TT_SLOTLOG")) { float bd = 1e9f; uint32_t b = 0; for (i = 0; i < coop_nchars; i++) { uint32_t e = coop_chars[i]; float ex, ey, d; if (e < 0x10000u || e == h || e == coop_first_char || MEM32(e) != 0x1741C0u || (int32_t)MEM32(e + 0x2FC) <= 0) continue;
+            ex = MEMF(e + 0xF0) - MEMF(h + 0xF0); ey = MEMF(e + 0xF4) - MEMF(h + 0xF4); d = sqrtf(ex * ex + ey * ey); if (d < bd) { bd = d; b = e; } }
+        if (b) tt_dbg("[ENTMISS] near %s d %.1f dot %.2f dz %.1f +114 %u\n", coop_nm(b), bd, ((MEMF(b + 0xF0) - MEMF(h + 0xF0)) * fx + (MEMF(b + 0xF4) - MEMF(h + 0xF4)) * fy) / (bd > 0.01f ? bd : 1.0f), MEMF(b + 0xF8) - MEMF(h + 0xF8), MEM32(b + 0x114)); }
+    { static int said, lg = -1; if (lg < 0) lg = getenv("TT_SLOTLOG") != NULL; if ((n && said++ < 12) || lg) tt_dbg("[ENT] P%d's arm strikes %d of them: %d, kind %u, slot %u at %u ms\n", w + 1, n, dmg, kind, MEM32(h + 0x3D0) >= 0x10000u ? MEM32(MEM32(h + 0x3D0) + 0x248) : 0, MEM32(h + 0x3D0) >= 0x10000u ? MEM32(MEM32(h + 0x3D0) + 0x24C) : 0); }
+}
 int tt_vs_ent_hide(uint32_t attacker, uint32_t weapon)
 {
     extern uint32_t coop_wobjs[]; extern int coop_nwobjs; int w, i;
     vs_ent_nhid = 0;
-    if (!tt_vs_on() || getenv("TT_VS_NOENTHIDE") || attacker < 0x10000u) return 0;
+    if ((!tt_vs_on() && !ent_campaign()) || getenv("TT_VS_NOENTHIDE") || attacker < 0x10000u) return 0;
     w = attacker == coop_first_char ? 0 : (attacker == coop_twin || attacker == coop_p2) ? 1 : -1;
     if (w < 0 || strcmp(vs_skin_name(w), "ent")) return 0;
     {   uint32_t h = w ? coop_p2 : coop_first_char, h2 = w ? coop_twin : coop_first_char;
@@ -11794,7 +11851,7 @@ void tt_vs_ent_unhide(void)
 void tt_vs_ent_hands(void)
 {
     extern uint32_t coop_wobjs[]; extern int coop_nwobjs; int w, i, k;
-    if (!tt_vs_on() || getenv("TT_VS_NOENTHANDS")) return;
+    if ((!tt_vs_on() && !ent_campaign()) || getenv("TT_VS_NOENTHANDS")) return;
     for (w = 0; w < 2; w++) {
         uint32_t h = w ? coop_p2 : coop_first_char, h2 = w ? coop_twin : coop_first_char, list[24]; int n = 0;
         float hx, hy, hz, fx, fy, fn, rx, ry, ph, R = 3.0f, x, y;
@@ -15426,6 +15483,7 @@ void sub_000BA020(void)
         }
     }
     if (tt_vs_on() && a[1] >= 0x10000u && a[1] < 0x88000000u && (a[0] == coop_first_char || (a[0] == coop_twin && a[0]))) { extern void tt_vs_ent_box_weapon(int w, uint32_t wo); extern void tt_vs_ent_blow(int w, int32_t dmg, uint32_t kind); tt_vs_ent_box_weapon(a[0] == coop_first_char ? 0 : 1, a[1]); tt_vs_ent_blow(a[0] == coop_first_char ? 0 : 1, (int32_t)a[2], a[3]); }
+    if (ent_campaign() && a[1] >= 0x10000u && a[1] < 0x88000000u && tt_ent_judged(a[0])) { int w = a[0] == coop_first_char || a[0] == MEM32(0x43B15Cu) ? 0 : 1; tt_vs_ent_box_weapon(w, a[1]); ent_blow(w, a[1], (int32_t)a[2], a[3]); }
     sub_000BA020_gen();
     if (getenv("TT_COOP_BOXSTAT") && a[0] >= 0x10000u && a[0] < 0x88000000u) { static unsigned mk[5]; static uint32_t mt; int pl = a[0] == coop_first_char ? 1 : tt_coop_player_of(a[0]);
         if (pl >= 1 && pl <= 4) mk[pl]++; if (coop_now() - mt > 5000u) { mt = coop_now(); tt_dbg("[BOXSTAT] made P1 %u P2 %u P3 %u P4 %u (last: P%d weapon %08X '%s' owner %08X, slot %d)\n", mk[1], mk[2], mk[3], mk[4], pl, a[1], a[1] >= 0x10000u && a[1] < 0x88000000u ? coop_nm(a[1]) : "", a[1] >= 0x10000u && a[1] < 0x88000000u ? MEM32(a[1] + 0x11C) : 0, coop_slot_cur); } }
@@ -19161,6 +19219,62 @@ static void tt_troll_slam_arm(int w, uint32_t actor)
     (void)actor;
     if (!troll_slam_due[w]) { troll_slam_due[w] = (tt_sim_tick() + d) | 1u; if (tt_vs_on() && w >= 0 && w < 2 && vs_state == 0) tt_vs_st[w].swings++; }   /* (Troll Battle's results: club swings) */
     if (getenv("TT_TROLLSLAMLOG")) tt_dbg("[TROLL] P%d swings: the slam in %u ms\n", w + 1, d);
+}
+/* (2.0.7) for heroes_signature.inc: is player w in Perfect mode (his record's +0x5C, the seconds left of it), "more" seconds
+ * added to it (never past a whole one, +0x60) */
+static uint32_t coop_hero_rec(void);
+int tt_sig_perfect(int w, float more)
+{
+    uint32_t r1 = coop_rec_addr ? coop_rec_addr : coop_hero_rec();   /* (player 1's record: coop_rec_addr is co-op's; alone it is asked for) */
+    static int test = -1; static uint32_t bar_, bar_at;
+    if (!w && !(more > 0.0f) && bar_ != 1) {   /* testing: TT_SIGBAR=ms, the campaign's skill bar past Perfect that often (as TT_COOP_TESTPERF1) */
+        if (!bar_) { bar_ = getenv("TT_SIGBAR") ? (uint32_t)atoi(getenv("TT_SIGBAR")) | 2u : 1u; }
+        if (bar_ != 1 && (int32_t)(tt_sim_tick() - bar_at) >= 0) { bar_at = tt_sim_tick() + bar_; MEMF(r1 + 4) = MEMF(0x175324u) + 0.5f;
+            tt_dbg("[SIG] test: the bar past Perfect\n"); } }
+    { uint32_t r = w ? (coop_p2rec_ok ? COOP_P2REC : 0) : r1; float left, all;
+    if (test < 0) test = getenv("TT_SIGTEST") != NULL;
+    if (!r) return test;
+    left = MEMF(r + 0x5C); all = MEMF(r + 0x60);
+    if (!(left > 0.0f)) return test;
+    if (more > 0.0f && all > 0.0f && all < 60.0f) { left += more; MEMF(r + 0x5C) = left < all ? left : all; }
+    return 1; }
+}
+/* the foes within r of him (not the one he just struck): dmg of damage by the game's own, in his name, and down -- or stopped, the
+ * heavy ones (a troll, a captain) neither. How many it reached */
+int tt_sig_foes(int w, uint32_t by, uint32_t skip, float r, int dmg, int down)
+{
+    int i, n = 0, m = coop_nchars; uint32_t list[24];
+    for (i = 0; i < m && n < 24; i++) { uint32_t e = coop_chars[i]; float dx, dy, dz;
+        if (e < 0x10000u || e == by || e == skip || MEM32(e) != 0x1741C0u || MEM32(e + 0x114) != 3u || (int32_t)MEM32(e + 0x2FC) <= 0) continue;
+        dx = MEMF(e + 0xF0) - MEMF(by + 0xF0); dy = MEMF(e + 0xF4) - MEMF(by + 0xF4); dz = MEMF(e + 0xF8) - MEMF(by + 0xF8);
+        if (dz > 4.0f || dz < -4.0f || dx * dx + dy * dy >= r * r) continue;
+        list[n++] = e; }
+    for (i = 0; i < n; i++) { uint32_t e = list[i], args[2];
+        if (dmg > 0) { args[0] = (uint32_t)dmg; args[1] = 0; MEM32(e + 0x4BC) = by; MEM8(e + 0x526) = 1; coop_lastdmg_note(e, w + 1); tt_gcall(0x00084220u, e, 2, args); }
+        if ((int32_t)MEM32(e + 0x2FC) > 0 && (int32_t)MEM32(e + 0x300) < 1200) coop_hero_state(e, down ? 2u : 5u); }
+    return n;
+}
+/* the foes within r of him, the nearest first, up to max (the archers' rain, heroes_signature.inc) */
+int tt_sig_near(uint32_t by, float r, uint32_t *out, int max)
+{
+    float d2[16]; int i, j, n = 0; if (max > 16) max = 16;
+    for (i = 0; i < coop_nchars; i++) { uint32_t e = coop_chars[i]; float dx, dy, dz, d;
+        if (e < 0x10000u || e == by || MEM32(e) != 0x1741C0u || MEM32(e + 0x114) != 3u || (int32_t)MEM32(e + 0x2FC) <= 0) continue;
+        dx = MEMF(e + 0xF0) - MEMF(by + 0xF0); dy = MEMF(e + 0xF4) - MEMF(by + 0xF4); dz = MEMF(e + 0xF8) - MEMF(by + 0xF8); d = dx * dx + dy * dy;
+        if (dz > 8.0f || dz < -8.0f || d >= r * r) continue;
+        for (j = n < max ? n++ : max; j > 0 && d2[j - 1] > d; j--) if (j < max) { d2[j] = d2[j - 1]; out[j] = out[j - 1]; }
+        if (j < max) { d2[j] = d; out[j] = e; } }
+    return n;
+}
+/* one of his own arrows let fly from a place at a speed (0xD4460: the game's shot with no one locked). 0: no projectile free */
+int tt_sig_arrow(uint32_t by, const float *from, const float *vel)
+{
+    uint32_t sc = (esp - 0x3000u) & ~0xFu, args[4], keep = edi, r; int i;
+    for (i = 0; i < 3; i++) { MEMF(sc + 4 * i) = from[i]; MEMF(sc + 16 + 4 * i) = vel[i]; }
+    MEMF(sc + 12) = 1.0f; MEMF(sc + 28) = sqrtf(vel[0] * vel[0] + vel[1] * vel[1] + vel[2] * vel[2]);
+    args[0] = by; args[1] = sc; args[2] = sc + 16; args[3] = 0;
+    edi = by; r = tt_gcall(0x000D4460u, 0, 4, args); edi = keep;   /* (the launch hooks read the shooter in edi) */
+    return (int)(r & 0xFFu);
 }
 void tt_troll_slam_tick(void)
 {

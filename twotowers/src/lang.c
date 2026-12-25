@@ -575,6 +575,17 @@ int tt_own16(const char *t, uint16_t *u, int max)
     return tt_accents16(u, n, max);
 }
 
+/* the same for the port's own fonts, which read UTF-8 (the pause's note) */
+const char *tt_own8(const char *t, char *o, int max)
+{
+    uint16_t u[600]; int n = tt_own16(t, u, 600), i, m = 0;
+    for (i = 0; i < n && m < max - 2; i++) {
+        if (u[i] < 0x80) o[m++] = (char)u[i];
+        else { o[m++] = (char)(0xC0 | (u[i] >> 6 & 0x1F)); o[m++] = (char)(0x80 | (u[i] & 0x3F)); } }
+    if (max > 0) o[m] = 0;
+    return o;
+}
+
 /* (research) TT_LANGMISS=file: each key the pack has no text for, once, in that file (what is left to translate) */
 static int s_miss_off;
 static void lang_miss(const char *key)

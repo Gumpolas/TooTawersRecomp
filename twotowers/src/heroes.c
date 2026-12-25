@@ -2941,6 +2941,22 @@ static void char_db_patch(unsigned char *o, const unsigned char *t, size_t tl, s
         { "troll2", 0x056A06A4u, 1750 },           /* Fangorn's troll: the cave troll's numbers */
         { "troll2", 0xF3023D1Du, 550 },
         { "troll2", 0x2DD1F42Bu, 0x461C4000u },
+        /* (2.0.7) the rest, each by what he is: soldiers a little over the heroes, the Uruks heavier, the Ringwraith and the
+         * Ent hard to move. The goblin, the orc archer and Frodo stay as the heroes: light and quick */
+        { "eomer", 0x056A06A4u, 1200 }, { "eomer", 0x2DD1F42Bu, 0x43C80000u },
+        { "rohanwarrior", 0x056A06A4u, 1150 }, { "rohanwarrior", 0x2DD1F42Bu, 0x43960000u },
+        { "rohanarcher", 0x056A06A4u, 1050 }, { "rohanarcher", 0x2DD1F42Bu, 0x43160000u },
+        { "elvenwarrior", 0x056A06A4u, 1100 }, { "elvenwarrior", 0x2DD1F42Bu, 0x43960000u },
+        { "elfarcher", 0x056A06A4u, 1050 }, { "elfarcher", 0x2DD1F42Bu, 0x43480000u },
+        { "urukhai", 0x056A06A4u, 1250 }, { "urukhai", 0x2DD1F42Bu, 0x44BB8000u },
+        { "scout", 0x056A06A4u, 1100 }, { "scout", 0x2DD1F42Bu, 0x44160000u },
+        { "urukarcher", 0x056A06A4u, 1150 }, { "urukarcher", 0x2DD1F42Bu, 0x44480000u },
+        { "bomber", 0x056A06A4u, 1200 }, { "bomber", 0x2DD1F42Bu, 0x44960000u },
+        { "nazgul", 0x056A06A4u, 1350 }, { "nazgul", 0x2DD1F42Bu, 0x453B8000u },
+        { "orc", 0x056A06A4u, 1050 }, { "orc", 0x2DD1F42Bu, 0x437A0000u },
+        { "orcmelee", 0x056A06A4u, 1150 }, { "orcmelee", 0x2DD1F42Bu, 0x43C80000u },
+        { "goblinshield", 0x056A06A4u, 1250 }, { "goblinshield", 0x2DD1F42Bu, 0x44480000u },
+        { "ent", 0x056A06A4u, 1700 }, { "ent", 0x2DD1F42Bu, 0x461C4000u },
     };
     if (sk < 0 || sk >= N_SKINS) return;
     if (!res_find(t, tl, 0, 910, &a, &e2, &ty) || e2 > len || e2 - a < 0x30 || memcmp(o + a, "DBDB", 4)) { if (getenv("TT_TESTHP")) tt_dbg("[HEROES]   (testing) no record: %d %X %X\n", res_find(t, tl, 0, 910, &a, &e2, &ty), a, e2); return; }
@@ -5949,6 +5965,7 @@ typedef struct { const char *from, *to; } UpgName;
 /* (2.0.6) The six combos bought (upgrades 27-32): each extra hero's own names, and in the campaign what his do when they
  * land and the words that say so (heroes_combos.inc). The game's strings are known by their words' hash (lang.c's) */
 #include "heroes_combos.inc"
+#include "heroes_signature.inc"
 static const uint32_t s_cmb_key[12] = {   /* the names, then their descriptions */
     0xF7D6DC76u, 0xB34DCC39u, 0x207C1523u, 0x6C2653E9u, 0x6B68444Du, 0x701FD063u,
     0xC0B8F80Au, 0x6CBE68E9u, 0xB4790643u, 0x9709901Bu, 0x2A888253u, 0x6DF8DC34u };
@@ -5985,7 +6002,13 @@ static int cmb_text(int g, uint32_t h, char *out, int max)
     n = snprintf(out, (size_t)max, "%s", how); if (n < 0 || n >= max) return 0;
     if (s_cmb_fx[i].kind == CMB_NEXT) i = snprintf(out + n, (size_t)(max - n), say, s_cmb_fx[i].n, s_cmb_fx[i].pct);
     else i = snprintf(out + n, (size_t)(max - n), say, s_cmb_fx[i].pct);
-    return i > 0 && i < max - n ? n + i : 0;
+    if (i <= 0 || i >= max - n) return 0;
+    n += i;
+    if (k >= 10 && (i = sig_of(g)) >= 0) {   /* the heavy combo and the last: his power in Perfect mode too, where there is room */
+        const char *more = s_sig_say[lang][s_sig[i].power]; int l = (int)strlen(more);
+        if (n + l < max) { memcpy(out + n, more, (size_t)l + 1); n += l; }
+        else { static int said; if (said++ < 6) tt_dbg("[SIG] no room for the words (%d + %d of %d)\n", n, l, max); } }
+    return n;
 }
 /* (1.8) Each hero's own: whole strings first (his six named moves, which were
  * "Isildur's Swift Terror" and the like -- now names of their own; his ranged
@@ -7833,7 +7856,7 @@ static int cmb_slot(uint32_t a, uint32_t *ms)
 static int cmb_hit_apply(uint32_t sp)
 {
     extern uint32_t coop_p2_actor(void); extern const char *tt_coop_p2_char_now; extern int coop_hp_upg_extra(int w);
-    static struct { uint32_t who, ms; int slot, healed, next; } st[2];
+    static struct { uint32_t who, ms; int slot, healed, next, signed_; } st[2];
     static int seen, bad;
     uint32_t owner, victim, dmg, now, ms = 0; int w, g, i, s, bought, hp, top, vhp, vtop, pct = 0;
     if (sp < 0x10000u || sp >= 0x83FFFFC0u || G32(sp) != 0xBECFFu || G8(0x43BABCu) || !extras2_on()) return 0;
@@ -7845,12 +7868,13 @@ static int cmb_hit_apply(uint32_t sp)
     if (victim == G32(0x43B15Cu) || victim == coop_p2_actor() || (i = cmb_fx(g)) < 0) return 0;
     if ((s = cmb_slot(owner, &ms)) < 0) { if (!bad++) tt_dbg("[COMBOFX] the blow's slot cannot be read: no effect\n"); return 0; }
     if (st[w].who != owner) { memset(&st[w], 0, sizeof st[w]); st[w].who = owner; st[w].slot = -1; }
-    if (st[w].slot != s || ms < st[w].ms) { st[w].healed = 0; if (st[w].slot >= 0 && st[w].next > 0) st[w].next--; }   /* a new blow */
+    if (st[w].slot != s || ms < st[w].ms) { st[w].healed = 0; st[w].signed_ = 0; if (st[w].slot >= 0 && st[w].next > 0) st[w].next--; }   /* a new blow */
     st[w].slot = s; st[w].ms = ms;
     bought = s == 193 || s == 191 || s == 35 || s == 54 || s == 48;
     hp = (int)G32(owner + 0x2FC); top = (int)G32(owner + 0x300) + coop_hp_upg_extra(w);
     vhp = (int)G32(victim + 0x2FC); vtop = (int)G32(victim + 0x300);
     now = dmg;
+    { static int lg = -1; if (lg < 0) lg = getenv("TT_SLOTLOG") != NULL; if (lg) tt_dbg("[HIT] P%d slot %d at %u ms: %u to %08X (%d/%d)\n", w + 1, s, ms, dmg, victim, vhp, vtop); }
     if (!bought) { if (st[w].next > 0 && s_cmb_fx[i].kind == CMB_NEXT) pct = s_cmb_fx[i].pct; }
     else switch (s_cmb_fx[i].kind) {
     case CMB_NEXT: st[w].next = s_cmb_fx[i].n + 1; break;   /* (the first new blow after this one takes one off) */
@@ -7862,12 +7886,18 @@ static int cmb_hit_apply(uint32_t sp)
     case CMB_HEAL: if (hp > 0 && hp < top && st[w].healed < 3) { st[w].healed++; hp += s_cmb_fx[i].pct; G32(owner + 0x2FC) = (uint32_t)(hp < top ? hp : top); } break;
     }
     if (pct > 0) { now = dmg + (dmg * (uint32_t)pct + 50u) / 100u; G32(sp + 0x30) = now; }
+    if (bought && !st[w].signed_) { st[w].signed_ = 1; sig_note(w, g, owner, victim, now); }   /* (heroes_signature.inc) */
     if (seen < 40 && (bought || pct)) { seen++; tt_dbg("[COMBOFX] P%d %s slot %d -> %08X (%d/%d): %u -> %u, his health %d/%d\n", w + 1, s_skins[g].name, s, victim, vhp, vtop, dmg, now, (int)G32(owner + 0x2FC), top); }
     return pct > 0;
 }
 int tt_troll_hit(uint32_t sp)
 {
     int applied=troll_hit_apply(sp)||white_hit_apply(sp);
+    {   /* (2.0.7) the Ent's blows on the enemies are sent whole by his own judge: the contact test's own on the same one, now
+         * and then, doesn't strike him a second time (what breaks is still the test's) */
+        extern int tt_ent_sending, tt_ent_judged(uint32_t owner);
+        if (!tt_ent_sending && sp >= 0x10000u && sp < 0x83FFFFC0u && G32(sp) == 0xBECFFu && G32(sp + 4) >= 0x10000u && G32(G32(sp + 4)) == 0x1741C0u && tt_ent_judged(G32(sp + 12))) { G32(sp + 0x30) = 0; return 1; }
+    }
     if(cmb_hit_apply(sp))applied=1;
     if(sp>=0x10000u&&sp<0x83FFFFC0u&&G32(sp)==0xBECFFu)clog_event(sp,applied);
     else if(sp>=0x10000u&&sp<0x83FFFFC0u)clog_impact(sp);   /* (137) rocas y demas danos */
@@ -8022,9 +8052,11 @@ static void slot_log(uint32_t own)
 {
     /* the object holding the pointer to his "aniz" set (the actor, or one
      * pointer away): its small-number words (< 256) logged as they change */
-    static uint32_t obj, prev[256]; static int tried;
+    static uint32_t obj, prev[256]; static int tried, last = -2;
     uint32_t o, p, k;
     char buf[1024]; int n = 0;
+    (void)last;
+    if (!getenv("TT_SLOTLOG2")) return;
     if (!tried) {
         tried = 1;
         for (o = 0; o < 0x2000 && !obj; o += 4) {
