@@ -492,6 +492,7 @@ const char *tt_mode_text(const char *english, const char *spanish)
 static const char *tt_mode_fallback(const char *english)
 {
     static const struct { const char *english, *spanish; } words[] = {
+        { "Survival", "Supervivencia" }, { "Conquest", "Conquista" },   /* (the main menu's) */
         { "Start Match", "Empezar partida" }, { "Players:", "Jugadores:" },
         { "Arena:", "Arena:" }, { "Rounds:", "Rondas:" }, { "Mode:", "Modo:" },
         { "Camera:", "Camara:" }, { "Wave:", "Oleada:" },

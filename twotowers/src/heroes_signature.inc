@@ -41,6 +41,9 @@ static const struct { const char *who; unsigned char power; unsigned short mark;
 #define SIG_OK(p) ((p) >= 0x80000000u && (p) < 0x83FFF000u)
 static int fx_free(void);
 static struct { uint32_t owner, victim, due; int i, w, dmg, power; } s_sig_due[2];
+/* the power is the move's, not the blow's: in Perfect a bought combo that comes to its strike (280 ms in) gives it whether
+ * or not somebody stands there; once a move, and 3.5 s of rest between one and the next */
+static struct { uint32_t who, ms, rest, cry; int slot, done, perfect; } s_sig_move[2];
 static int sig_of(int g)
 {
     int i;
@@ -55,7 +58,36 @@ static void sig_note(int w, int g, uint32_t owner, uint32_t victim, uint32_t dmg
     int i = sig_of(g);
     if (i < 0) return;
     s_sig_due[w].owner = owner; s_sig_due[w].victim = victim; s_sig_due[w].i = i; s_sig_due[w].w = w; s_sig_due[w].dmg = (int)dmg;
-    s_sig_due[w].power = tt_sig_perfect(w, 0.0f); s_sig_due[w].due = tt_sim_tick() | 1u;
+    s_sig_due[w].power = tt_sig_perfect(w, 0.0f) && !s_sig_move[w].done && (int32_t)(tt_sim_tick() - s_sig_move[w].rest) >= 0;
+    s_sig_due[w].due = tt_sim_tick() | 1u;
+    if (s_sig_due[w].power) { s_sig_move[w].done = 1; s_sig_move[w].rest = tt_sim_tick() + 3500u; }
+}
+static int cmb_slot(uint32_t a, uint32_t *ms);
+static void sig_part(uint32_t id, float x, float y, float z);
+static void sig_move(int w)
+{
+    extern uint32_t coop_p2_actor(void); extern const char *tt_coop_p2_char_now;
+    uint32_t a = w ? coop_p2_actor() : G32(0x43B15Cu), ms = 0; int s, g;
+    if (s_sig_move[w].who != a) { s_sig_move[w].who = a; s_sig_move[w].slot = -1; s_sig_move[w].rest = s_sig_move[w].cry = tt_sim_tick(); s_sig_move[w].perfect = 0; }
+    if (!SIG_OK(a) || G8(0x43BABCu) || !extras2_on() || (int)G32(a + 0x2FC) <= 0) return;
+    g = w ? (tt_coop_p2_char_now ? skin_by_name(tt_coop_p2_char_now) : -1) : G8(HERO_BYTE) == 4 ? s_guest : -1;
+    {   /* the moment he enters Perfect: his war cry and his own light (8 s at least between two) */
+        extern int tt_sig_perfect(int w, float more), tt_vs_voice(const char *who, int slot, float vol);
+        int i = sig_of(g), p = i >= 0 && tt_sig_perfect(w, 0.0f);
+        if (p && !s_sig_move[w].perfect && (int32_t)(tt_sim_tick() - s_sig_move[w].cry) >= 0) {
+            s_sig_move[w].cry = tt_sim_tick() + 8000u;
+            sig_part(s_sig[i].mark ? s_sig[i].mark : MK_LIGHT, GF(a + 0xF0), GF(a + 0xF4), GF(a + 0xF8) + 3.0f);
+            tt_vs_voice(s_skins[g].name, s_sig[i].voice, 0.9f);
+            { static int seen; if (seen++ < 20) tt_dbg("[SIG] P%d %s enters Perfect\n", w + 1, s_sig[i].who); }
+        }
+        s_sig_move[w].perfect = p;
+    }
+    if ((s = cmb_slot(a, &ms)) < 0) return;
+    if (s != s_sig_move[w].slot || ms < s_sig_move[w].ms) s_sig_move[w].done = 0;
+    s_sig_move[w].slot = s; s_sig_move[w].ms = ms;
+    if ((s != 193 && s != 191 && s != 35 && s != 54 && s != 48) || ms < 280u || s_sig_move[w].done || s_sig_due[w].due) return;
+    sig_note(w, g, a, 0, 240u);
+    s_sig_move[w].done = 1;
 }
 static void sig_part(uint32_t id, float x, float y, float z)
 {
@@ -88,7 +120,6 @@ static void sig_rain(int w)
     v[0] *= t; v[1] *= t; v[2] *= t;
     { static int said; int ok = tt_sig_arrow(o, from, v); if (said++ < 40) tt_dbg("[RAIN] P%d arrow %d on %08X (%d hp, %d near): %s\n", w + 1, k, e[k % n], (int)G32(e[k % n] + 0x2FC), n, ok ? "away" : "none free"); }
 }
-static int cmb_slot(uint32_t a, uint32_t *ms);
 void tt_sig_tick(void)
 {
     {   /* testing: TT_SLOTLOG, player 1's own moves as they change */
@@ -101,7 +132,7 @@ void tt_sig_tick(void)
     extern uint32_t coop_p2_actor(void); extern int coop_hp_upg_extra(int w);
     int w;
     for (w = 0; w < 2; w++) {
-        sig_rain(w);
+        sig_rain(w); sig_move(w);
         uint32_t o = s_sig_due[w].owner, v = s_sig_due[w].victim; int i = s_sig_due[w].i, n = 0, k, ring = 0; uint32_t mark; float r, x, y, z;
         if (!s_sig_due[w].due) continue;
         s_sig_due[w].due = 0;

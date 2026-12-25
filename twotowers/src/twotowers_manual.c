@@ -15483,6 +15483,8 @@ void sub_000BA020(void)
         }
     }
     if (tt_vs_on() && a[1] >= 0x10000u && a[1] < 0x88000000u && (a[0] == coop_first_char || (a[0] == coop_twin && a[0]))) { extern void tt_vs_ent_box_weapon(int w, uint32_t wo); extern void tt_vs_ent_blow(int w, int32_t dmg, uint32_t kind); tt_vs_ent_box_weapon(a[0] == coop_first_char ? 0 : 1, a[1]); tt_vs_ent_blow(a[0] == coop_first_char ? 0 : 1, (int32_t)a[2], a[3]); }
+    { static int bl = -1; if (bl < 0) bl = getenv("TT_SLOTLOG") != NULL;   /* (each attack box of player 1's: in which slot, when) */
+      if (bl && a[0] >= 0x10000u && a[0] == MEM32(0x43B15Cu) && MEM32(a[0] + 0x3D0) >= 0x10000u) tt_dbg("[BOX] P1 slot %u at %u ms: %u, kind %u\n", MEM32(MEM32(a[0] + 0x3D0) + 0x248), MEM32(MEM32(a[0] + 0x3D0) + 0x24C), a[2], a[3]); }
     if (ent_campaign() && a[1] >= 0x10000u && a[1] < 0x88000000u && tt_ent_judged(a[0])) { int w = a[0] == coop_first_char || a[0] == MEM32(0x43B15Cu) ? 0 : 1; tt_vs_ent_box_weapon(w, a[1]); ent_blow(w, a[1], (int32_t)a[2], a[3]); }
     sub_000BA020_gen();
     if (getenv("TT_COOP_BOXSTAT") && a[0] >= 0x10000u && a[0] < 0x88000000u) { static unsigned mk[5]; static uint32_t mt; int pl = a[0] == coop_first_char ? 1 : tt_coop_player_of(a[0]);
