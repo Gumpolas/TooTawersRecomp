@@ -501,6 +501,8 @@ static void gfxBuildOptions()
         {{L"Off", L"0"}, {L"On (sharper boss portraits, upgrade and results pictures; every texture with the GLOS69 pack)", L"1"}}});
     g_gfx.push_back({L"Ultra textures (textures_custom)", L"ultra_custom", L"0",
         {{L"Off", L"0"}, {L"On (your own pictures in the textures_custom folder)", L"1"}}});
+    g_gfx.push_back({L"Better lighting", L"lighting", L"1",
+        {{L"On (shadows, bounced light, sun rays, reflections; F8 in the game)", L"1"}, {L"Off (faster)", L"0"}}});
     g_gfx.push_back({L"Internal resolution", L"render_scale", L"1",
         {{L"1x  (640 x 480, original)", L"1"}, {L"2x  (1280 x 960)", L"2"}, {L"3x  (1920 x 1440)", L"3"}, {L"4x  (2560 x 1920)", L"4"}, {L"4.5x (2160 lines: 3840 x 2160 at 16:9)", L"4.5"}, {L"5x  (3200 x 2400)", L"5"}, {L"6x  (3840 x 2880)", L"6"}, {L"7x  (4480 x 3360)", L"7"}, {L"8x  (5120 x 3840)", L"8"},
          {L"9x  (5760 x 4320)", L"9"}, {L"10x (6400 x 4800)", L"10"}, {L"11x (7040 x 5280)", L"11"}, {L"12x (7680 x 5760)", L"12"}}});

@@ -96,4 +96,11 @@ static const struct { const char *guest; uint32_t hash; const char *text, *en; }
     { "saruman",0x6C2653E9u,"Finta del embaucador",NULL },
     { "saruman",0x6B68444Du,"Furia de Isengard",NULL },
     { "saruman",0x701FD063u,"Ira de la Mano Blanca",NULL },
+    { "gandalfwhite",0xDEEF44C1u,"Gandalf el Blanco","Gandalf the White" },
+    { "gandalfwhite",0xF7D6DC76u,"Llama de Anor",NULL },
+    { "gandalfwhite",0xB34DCC39u,"Guardia del Mago Blanco",NULL },
+    { "gandalfwhite",0x207C1523u,"Carga de Sombragris",NULL },
+    { "gandalfwhite",0x6C2653E9u,"Finta blanca",NULL },
+    { "gandalfwhite",0x6B68444Du,"Furia de Mithrandir",NULL },
+    { "gandalfwhite",0x701FD063u,"Ira del Maia",NULL },
 };

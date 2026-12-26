@@ -139,6 +139,17 @@ static const Ach s_ach[] = {
     { "imp_all", "DIAMOND: The Unbreakable", "Win every level of the story on Impossible. Very few ever will." },
 };
 #define N_ACH ((int)(sizeof s_ach / sizeof s_ach[0]))
+/* (The128ReBits) the Athelas edition has no co-op and no Versus: their achievements are neither shown nor given */
+static int ach_out(int i)
+{
+    static const char *const k[] = { "coop", "vs", "troll_", "ffa_", "tdm_" };
+    extern int tt_athelas(void);
+    int j;
+    if (i < 0 || i >= N_ACH || !tt_athelas()) return 0;
+    for (j = 0; j < (int)(sizeof k / sizeof k[0]); j++) if (!strncmp(s_ach[i].id, k[j], strlen(k[j]))) return 1;
+    return 0;
+}
+static int ach_nth(int n) { int i; for (i = 0; i < N_ACH; i++) if (!ach_out(i) && !n--) return i; return -1; }   /* the page's nth */
 static unsigned char s_got[N_ACH];
 static int s_loaded;
 /* (1.9.7) running counts kept with them ("count <key> <n>" lines) and sets ("set <key> <item>") */
@@ -204,7 +215,7 @@ void tt_ach_unlock(const char *id)
     int i;
     load();
     if (!ach_on()) return;
-    if ((i = find(id)) < 0 || s_got[i]) return;
+    if ((i = find(id)) < 0 || s_got[i] || ach_out(i)) return;
     s_got[i] = 1;
     save();
     tt_dbg("[ACH] earned: %s (%s)\n", s_ach[i].name, id);
@@ -221,10 +232,10 @@ static void story_check(void)
 }
 
 /* the panel's page */
-static int a_n(void) { load(); return N_ACH; }
-static const char *a_name(int i) { return i >= 0 && i < N_ACH ? s_ach[i].name : ""; }
-static const char *a_desc(int i) { return i >= 0 && i < N_ACH ? s_ach[i].desc : ""; }
-static int a_got(int i) { return i >= 0 && i < N_ACH && s_got[i]; }
+static int a_n(void) { int i, n = 0; load(); for (i = 0; i < N_ACH; i++) n += !ach_out(i); return n; }
+static const char *a_name(int i) { return i >= 0 && (i = ach_nth(i)) >= 0 ? s_ach[i].name : ""; }
+static const char *a_desc(int i) { return i >= 0 && (i = ach_nth(i)) >= 0 ? s_ach[i].desc : ""; }
+static int a_got(int i) { return i >= 0 && (i = ach_nth(i)) >= 0 && s_got[i]; }
 static void reg(void) { static int done; if (!done) { done = 1; xbox_GfxSetAchievements(a_n, a_name, a_desc, a_got); } }
 #if defined(__GNUC__)
 __attribute__((constructor)) static void ach_ctor(void) { reg(); }

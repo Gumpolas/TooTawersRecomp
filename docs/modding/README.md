@@ -1,6 +1,6 @@
 # Modding guide — Survival, Conquest, split screen and cameras
 
-This folder documents **every line** The128ReBits added on top of the port's 2.0.3 code, so anyone can read it, change it, or take pieces of it into their own build.
+This folder documents **every line** The128ReBits added on top of the port's code (the reference pages compare against 2.0.5), so anyone can read it, change it, or take pieces of it into their own build.
 
 Start with [`../../SURVIVAL_CONQUEST.md`](../../SURVIVAL_CONQUEST.md) (the short tour). Then use the guides below.
 
@@ -30,15 +30,15 @@ Start with [`../../SURVIVAL_CONQUEST.md`](../../SURVIVAL_CONQUEST.md) (the short
 
 | Page | Contents |
 |---|---|
-| [FILES.md](FILES.md) | Every file the mod touches or adds: lines, lines added/removed against 2.0.3, what the file is for |
+| [FILES.md](FILES.md) | Every file the mod touches or adds: lines, lines added/removed against 2.0.5, what the file is for |
 | [TAGS.md](TAGS.md) | Every change tag (`(C35D)`, `(PD3)`, `(SV12B)`...): where it is, what it does, and its off switch |
-| [SWITCHES.md](SWITCHES.md) | Every `TT_*` / `RECOMP_*` environment variable read by the code: new or from 2.0.3, where it is read, and the comment beside it |
+| [SWITCHES.md](SWITCHES.md) | Every `TT_*` / `RECOMP_*` environment variable read by the code: new or from 2.0.5, where it is read, and the comment beside it |
 | [FUNCTIONS.md](FUNCTIONS.md) | Every function the mod adds, with its file, line and comment |
 
 Regenerate them from the repository root (Python 3, no extra packages):
 
 ```
-python twotowers/tools/docs/gen_docs.py            # compares against 2.0.3 (commit 7e44419)
+python twotowers/tools/docs/gen_docs.py            # compares against 2.0.5 (commit abf8ecc)
 python twotowers/tools/docs/gen_docs.py <commit>   # or against any other base
 ```
 

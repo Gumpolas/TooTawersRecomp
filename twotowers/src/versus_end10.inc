@@ -27,7 +27,7 @@ static void vs10e_draw(int *n, uint32_t tmpl)
     vs_res_box(n, bt, 90, 426, 460, 2, 0xFF40A0C8u); vs_res_box(n, bt, 90, 452, 460, 2, 0xFF40A0C8u);
     vs_res_box(n, bt, bx[1], 430, 2, 20, 0x8040A0C8u); vs_res_box(n, bt, bx[2], 430, 2, 20, 0x8040A0C8u);
     for (i = 0; i < 3; i++) {
-        static const char *const spanish[] = { "A REPETIR", "X CAMBIAR BANDO", "B ELEGIR HEROE" };
+        static const char *const spanish[] = { "A REPETIR", "X OTRO BANDO", "B ELEGIR HEROE" };
         vs_res_line(n, tmpl, (bx[i] + bx[i + 1]) / 2 - 95, 428, 190, tt_mode_text(lab[i], spanish[i]), live);
     }
 }

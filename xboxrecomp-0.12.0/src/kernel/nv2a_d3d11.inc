@@ -1126,12 +1126,17 @@ static void gpu_set_blend(int write_mask_only_clear)
     }
 }
 
+/* The HUD's flat pieces write "infinitely far" over their whole rectangle, transparent corners too. The game never
+ * looks at it again, but a filter that reads the depth (the better lighting, DLSS 5) sees holes in the scene there:
+ * boxes around the gauges. With one of those loaded they leave the depth alone. */
+int xbox_hud_no_depth;
 static void gpu_set_depth(int have_dsv)
 {
     uint64_t k[3];
     ID3D11DepthStencilState *ds;
     int dt = have_dsv && s_3d.depth_test, st = have_dsv && s_3d.stencil_test;
-    k[0] = ((uint64_t)dt << 63) | ((uint64_t)(dt && s_3d.depth_mask) << 62) | ((uint64_t)st << 61)
+    int zw = dt && s_3d.depth_mask && !(xbox_hud_no_depth && s_3d.mode == 2 && s_vpd_len <= 3 && g_frame_3d);
+    k[0] = ((uint64_t)dt << 63) | ((uint64_t)zw << 62) | ((uint64_t)st << 61)
          | ((uint64_t)(s_3d.depth_func & 0xF) << 48) | ((uint64_t)(s_3d.st_func & 0xF) << 40)
          | ((uint64_t)(s_3d.st_mask & 0xFF) << 32) | ((uint64_t)(s_3d.st_wmask & 0xFF) << 24);
     k[1] = ((uint64_t)s_3d.st_fail << 32) | s_3d.st_zfail;
@@ -1141,7 +1146,7 @@ static void gpu_set_depth(int have_dsv)
         D3D11_DEPTH_STENCIL_DESC d;
         memset(&d, 0, sizeof d);
         d.DepthEnable = dt;
-        d.DepthWriteMask = (dt && s_3d.depth_mask) ? D3D11_DEPTH_WRITE_MASK_ALL : D3D11_DEPTH_WRITE_MASK_ZERO;
+        d.DepthWriteMask = zw ? D3D11_DEPTH_WRITE_MASK_ALL : D3D11_DEPTH_WRITE_MASK_ZERO;
         d.DepthFunc = gl_cmp(s_3d.depth_func);
         d.StencilEnable = st;
         d.StencilReadMask = (UINT8)s_3d.st_mask;

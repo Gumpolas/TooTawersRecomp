@@ -1,5 +1,7 @@
 # Conquest — how the mode works and where to change it
 
+> **Written for 2.0.3, still the base of the mode.** What came after it is in ["Since 2.0.5"](#since-205) at the end; where the two differ, the end counts.
+
 Conquest is a battle of two armies over control points, in the style of Battlefront: each side has **tickets** (reinforcements), soldiers come in by **waves** from their base, holding more points makes the other side **bleed** tickets, and player 1 starts as a soldier who can **rise to hero**.
 
 > **Status:** the base works (points, tickets, waves, merit, AI heroes, Amon Hen rebuilt as "CQX"), but balance and the AI's routes still need work. Treat it as a foundation to build on.
@@ -118,3 +120,22 @@ The soldiers could not find their way on the Helm's Deep maps, so the routes are
 ## Logs
 
 `TT_VS_CQLOG=1`. Tags: `[CQ44]` captures and ticket debits, `[CQ49]` merit, `[C7ASC]` rising, `[CQ13H]` AI heroes, `[CQ48]` walking, `[CQX…]` Amon Hen, `[CQ12L]` lean mode. Test helpers: `TT_VS_CQTESTSECONDS=60` (short match), `TT_VS_CQFOEKILL=n` (fell an enemy every n s). See [SWITCHES.md](SWITCHES.md) for every `TT_VS_CQ*` switch and [BUILD_AND_TEST.md](BUILD_AND_TEST.md) for the match summaries (`cqsum`).
+
+## Since 2.0.5
+
+- **Length** (CQLEN15, CQBLEED15): a match lasts 15 minutes, with 300 tickets a side and a bleed every 10 s, 3 at most. `TT_VS_OLDCQLEN15=1`: 10 minutes, 240 tickets, every 6 s.
+- **Prophecy** (CQPROF): one rule for both sides, drawn at the start and changed half way (`TT_VS_OLDCQPROF`).
+
+| File | What it does | Off |
+|---|---|---|
+| `versus_cqphase.inc` | the battle in five acts by the clock: soldiers, captains, champions, Lurtz, the last charge | `TT_VS_OLDCQPHASE` |
+| `versus_cqboss.inc` | Lurtz with a health bar and an end; what sword, pike and archer are good at | `TT_VS_OLDCQBOSS`, `TT_VS_OLDCQCLASS` |
+| `versus_cq2.inc` | nobody returns within 50 units of a player or in view when another site will do | `TT_VS_OLDCQ2` |
+| `versus_cqduel.inc` | a soldier walks into reach of his rival and strikes; before, they mostly hit the air | `TT_VS_OLDCQDUEL` |
+| `versus_cqmind.inc` | each soldier is a hunter, a conqueror or a defender | `TT_VS_OLDCQMIND` |
+| `versus_cqroles.inc` | archer posts, retreat of the wounded, captains' groups | `TT_VS_OLDCQROLES` |
+| `versus_cqflank.inc` | second routes to a flag, and defenders for one in danger (maps 9, 10 and 11) | `TT_VS_OLDCQFLANK` |
+| `versus_cqmarch.inc` | a man stuck on the march goes round the obstacle | `TT_VS_OLDCQMARCH` |
+| `versus_cqempty.inc`, `versus_cq10v10.inc` | armies built from templates on maps 9, 10 and 11; bigger battles where they fit | `TT_VS_OLDCQEMPTY`, `TT_VS_OLDCQ10V10` |
+
+Careful: the first part of `versus_conquest.inc` is an `#if 0` archive with functions of the same name as live ones. Edit the copy after `cq_on()`.

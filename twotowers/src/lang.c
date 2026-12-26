@@ -109,12 +109,14 @@ static int utf8_to16(const char *s, uint16_t *o, int max)
 static int cmp_g(const void *a, const void *b) { return strcmp(((const Str16 *)a)->key, ((const Str16 *)b)->key); }
 static int cmp_t(const void *a, const void *b) { return strcmp(((const Str8 *)a)->key, ((const Str8 *)b)->key); }
 /* key <TAB> value lines */
-static void load_lines(const char *path, int game)
+/* (more: its lines only fill what is missing: a second file read after the first) */
+static void load_lines2(const char *path, int game, int more)
 {
+    const int g0 = s_ng, t0 = s_nt;
     size_t n;
     unsigned char *b = read_all(path, &n);
     char *p, *e;
-    int cap = 0;
+    int cap = game ? g0 : t0;
     if (!b) return;
     for (p = (char *)b; p && *p; p = e) {
         char *tab, *ln = p;
@@ -123,6 +125,11 @@ static void load_lines(const char *path, int game)
         if (ln[0] && ln[strlen(ln) - 1] == '\r') ln[strlen(ln) - 1] = 0;
         if (!ln[0] || ln[0] == '#' || !(tab = strchr(ln, '\t'))) continue;
         *tab++ = 0;
+        if (more && game && strncmp(ln, "P:", 2)) continue;   /* (the disc's own words stay as they are) */
+        if (more) {
+            Str16 kg; Str8 kt; kg.key = kt.key = ln;
+            if (game ? g0 && bsearch(&kg, s_g, (size_t)g0, sizeof *s_g, cmp_g) : t0 && bsearch(&kt, s_t, (size_t)t0, sizeof *s_t, cmp_t)) continue;
+        }
         unescape(tab);
         if (game) {
             uint16_t tmp[4096];
@@ -142,6 +149,7 @@ static void load_lines(const char *path, int game)
     if (game) qsort(s_g, (size_t)s_ng, sizeof *s_g, cmp_g);
     else qsort(s_t, (size_t)s_nt, sizeof *s_t, cmp_t);
 }
+static void load_lines(const char *path, int game) { load_lines2(path, game, 0); }
 static const Str16 *find_g(const char *key)
 {
     Str16 k; k.key = (char *)key;
@@ -401,6 +409,10 @@ int tt_lang_on(void)
         }
         snprintf(p, sizeof p, "%s/game.txt", s_pack); load_lines(p, 1); s_stamp = file_stamp(p);
         snprintf(p, sizeof p, "%s/text.txt", s_pack); load_lines(p, 0); s_stamp = s_stamp * 31u + file_stamp(p);
+        if (!_strnicmp(s_code, "pal-", 4)) {   /* (2.0.6) a disc's own language: the port's texts (arenas, Versus' results...) are in the community pack's file */
+            snprintf(p, sizeof p, "%s/lang/%s/text.txt", s_dir, s_code + 4); load_lines2(p, 0, 1);
+            snprintf(p, sizeof p, "%s/lang/%s/game.txt", s_dir, s_code + 4); load_lines2(p, 1, 1);   /* (the same words, for the game's fonts) */
+        }
         snprintf(p, sizeof p, "%s/glyphs.bin", s_pack); load_glyphs(p); s_stamp = s_stamp * 31u + file_stamp(p);
         snprintf(p, sizeof p, "%s/glyphs4.bin", s_pack); s_stamp = s_stamp * 31u + file_stamp(p);
         /* (1.9.9) the Ultra textures' state too: a copy made before the pack was made ready had no upscaled fonts to pair
@@ -413,7 +425,8 @@ int tt_lang_on(void)
     }
     return s_on;
 }
-const char *tt_lang_code(void) { tt_lang_on(); return s_code; }
+/* (a pack made from a PAL disc is "pal-es": the language is what comes after) */
+const char *tt_lang_code(void) { tt_lang_on(); return !_strnicmp(s_code, "pal-", 4) ? s_code + 4 : s_code; }
 int tt_lang_rtl(void) { return tt_lang_on() && s_rtl; }
 
 #include "mode_i18n.h"   /* (C36L) */
@@ -441,16 +454,58 @@ const char *tt_vs_mode_label(int mode)
     return !_strnicmp(tt_lang_code(), "es", 2) ? es[mode] : en[mode];
 }
 
+/* (I18NMODES) the combo and shop notices given German/Italian/French rows, six translations over 47 bytes shortened and the
+ * sapper's English notice (49 bytes, cut to "...FROM AFA" by the 48-byte notice) shortened. TT_VS_OLDI18NMODES=1: these keys
+ * as they were (a NULL column: no row then, the English or Spanish text). TT_VS_I18NLOG=1: [I18NMODES] each key once, its bytes */
+static const struct { const char *key, *en, *col[3]; } tt_i18nmodes_old[] = {
+    { "P%d: NEW COMBO! %d/%d", NULL, { NULL, NULL, NULL } },
+    { "NEW COMBO! %d/%d", NULL, { NULL, NULL, NULL } },
+    { "P%d: COMBOS AT %d%%", NULL, { NULL, NULL, NULL } },
+    { "COMBOS STRONGER: %d%%", NULL, { NULL, NULL, NULL } },
+    { "YOU HAVE EVERY COMBO", NULL, { NULL, NULL, NULL } },
+    { "THE CAPTAIN", NULL, { NULL, NULL, NULL } },
+    { "THE ORC CAPTAIN", NULL, { NULL, NULL, NULL } },
+    { "THE FORGE (POINT %c): +20%% DAMAGE TO ITS HOLDER", NULL, { NULL, "LA FORGIA (PUNTO %c): +20%% DANNO A CHI LA TIENE", NULL } },
+    { "PALANTIR: TOUCH IT - X2 POINTS, TOUGHER ORCS", NULL, { "PALANTIR: BERUEHR IHN - X2 PUNKTE, HAERTERE ORKS", NULL, NULL } },
+    { "LAST BREATH: SAVED FROM DEATH EVERY 2 WAVES", NULL, { "LETZTER ATEM: ALLE 2 WELLEN VOR DEM TOD GERETTET", NULL, NULL } },
+    { "SAPPER WITH ORTHANC'S FIRE: KILL HIM FROM AFAR!", "A SAPPER WITH ORTHANC'S FIRE: KILL HIM FROM AFAR!",
+      { "PIONIER MIT ORTHANCS FEUER: TOETE IHN AUS DER FERNE!", "GUASTATORE CON IL FUOCO DI ORTHANC: DA LONTANO!", "SAPEUR AU FEU D'ORTHANC: ABATS-LE DE LOIN!" } },
+    { "MORDOR'S ORCS HAVE TURNED ON THE WHITE HAND", NULL, { NULL, NULL, "LES ORCS DU MORDOR SE RETOURNENT CONTRE SAROUMANE" } },
+    { "SHIELDED ELITE: BREAK IT OR HIT FROM BEHIND", NULL, { NULL, NULL, "ELITE A BOUCLIER: BRISE-LE OU FRAPPE DANS LE DOS" } },
+};
+static int tt_i18nmodes_find(const char *english)
+{
+    int k;
+    if (!english) return -1;
+    for (k = 0; k < (int)(sizeof tt_i18nmodes_old / sizeof tt_i18nmodes_old[0]); k++) if (!strcmp(english, tt_i18nmodes_old[k].key)) return k;
+    return -1;
+}
+static const char *tt_mode_text_i18nmodes(const char *english, const char *spanish, const char *x)
+{
+    static int old = -1, log = -1; static unsigned char said[16];
+    const char *c = tt_lang_code(), *r; int k, col;
+    if (old < 0) { old = getenv("TT_VS_OLDI18NMODES") != NULL; log = getenv("TT_VS_I18NLOG") != NULL; }
+    if (!old && !log) return x ? x : !_strnicmp(c, "es", 2) ? spanish : english;
+    k = tt_i18nmodes_find(english);
+    col = !_strnicmp(c, "de", 2) ? 1 : !_strnicmp(c, "it", 2) ? 2 : !_strnicmp(c, "fr", 2) ? 3 : 0;
+    if (k >= 0 && old) r = col && tt_i18nmodes_old[k].col[col - 1] ? tt_i18nmodes_old[k].col[col - 1]
+        : !_strnicmp(c, "es", 2) ? spanish : tt_i18nmodes_old[k].en ? tt_i18nmodes_old[k].en : english;
+    else r = x ? x : !_strnicmp(c, "es", 2) ? spanish : english;
+    if (k >= 0 && k < 16 && log && !said[k]) { said[k] = 1; tt_dbg("[I18NMODES] lang %s key '%s' -> '%s' bytes %u%s\n", c, english, r, (unsigned)strlen(r), old ? " (old)" : ""); }
+    return r;
+}
+
 const char *tt_mode_text(const char *english, const char *spanish)
 {
     const char *x = tt_mode_i18n_get(english);   /* (C36L) */
-    if (x) return x;
-    return !_strnicmp(tt_lang_code(), "es", 2) ? spanish : english;
+    return tt_mode_text_i18nmodes(english, spanish, x);   /* (I18NMODES) */
 }
 
 static const char *tt_mode_fallback(const char *english)
 {
     static const struct { const char *english, *spanish; } words[] = {
+        { "Survival", "Supervivencia" }, { "Conquest", "Conquista" },   /* (the main menu's) */
+        { "Westfold", "Folde Oeste" },
         { "Start Match", "Empezar partida" }, { "Players:", "Jugadores:" },
         { "Arena:", "Arena:" }, { "Rounds:", "Rondas:" }, { "Mode:", "Modo:" },
         { "Camera:", "Camara:" }, { "Wave:", "Oleada:" },
@@ -477,6 +532,72 @@ static const char *tt_mode_fallback(const char *english)
     for (i = 0; i < sizeof words / sizeof words[0]; ++i)
         if (!strcmp(english, words[i].english)) return words[i].spanish;
     return english;
+}
+
+#include "accents_i18n.h"
+/* our own words are written plain ("CAPITAN", "SCHLAEGE"); the game's fonts do have the Latin-1 letters, so what is shown gets
+ * them back: whole words (or phrases) of tt_accents[], in the case they were written in. In place, up to max units with the
+ * ending 0; the new length. A text that would not fit stays as it was. TT_NOACCENTS=1: plain */
+static int acc_letter(uint16_t c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= 0xC0 && c <= 0xFF && c != 0xD7 && c != 0xF7); }
+int tt_accents16(uint16_t *u, int n, int max)
+{
+    static int off = -1; static char cur[3]; static int first[128], end;
+    const char *c = tt_lang_code();
+    uint16_t o[600]; int i = 0, m = 0, k, any = 0;
+    if (off < 0) off = getenv("TT_NOACCENTS") != NULL;
+    if (off || n <= 0 || n >= 590 || !c[0]) return n;
+    if (_strnicmp(c, cur, 2) || !cur[0]) {   /* where each first letter starts, for this language */
+        cur[0] = (char)tolower((unsigned char)c[0]); cur[1] = (char)tolower((unsigned char)c[1]);
+        for (k = 0; k < 128; k++) first[k] = -1;
+        for (k = 0, end = 0; k < (int)(sizeof tt_accents / sizeof tt_accents[0]); k++) if (!strcmp(tt_accents[k].lang, cur)) {
+            if (first[(int)tt_accents[k].from[0]] < 0) first[(int)tt_accents[k].from[0]] = k;
+            end = k + 1; }
+    }
+    if (!end) return n;
+    while (i < n) {
+        const char *to = NULL; int j = 0, up = 1, letters = 0;
+        if (u[i] < 128 && acc_letter(u[i]) && (!i || !acc_letter(u[i - 1])) && (k = first[tolower(u[i])]) >= 0)
+            for (; k < end && tt_accents[k].from[0] == tolower(u[i]); k++) {
+                const char *f = tt_accents[k].from;
+                for (j = 0; f[j] && i + j < n && u[i + j] < 128 && tolower(u[i + j]) == f[j]; j++) ;
+                if (!f[j] && (i + j == n || !acc_letter(u[i + j]))) { to = tt_accents[k].to; break; }
+            }
+        if (m + 2 >= 598) return n;
+        if (!to) { o[m++] = u[i++]; continue; }
+        for (k = 0; k < j; k++) if (acc_letter(u[i + k])) { letters++; if (u[i + k] >= 'a') up = 0; }
+        if (letters == 1) up = 0;   /* (a letter on its own: as a first letter) */
+        for (k = 0, letters = 0; to[k] && m < 597; k++) {
+            uint16_t x = (uint8_t)to[k];
+            if (x == 0xDF && up) { o[m++] = 'S'; o[m++] = 'S'; continue; }
+            if (acc_letter(x) && ((up || (!letters && u[i] < 'a'))) && x != 0xDF) x = (uint16_t)(x - 0x20);
+            if (acc_letter(x)) letters++;
+            o[m++] = x;
+        }
+        i += j; any = 1;
+    }
+    if (!any || m > max - 1) return n;
+    memcpy(u, o, 2 * (size_t)m); u[m] = 0;
+    return m;
+}
+/* one of our texts in the game's characters, with its accents */
+int tt_own16(const char *t, uint16_t *u, int max)
+{
+    int n = 0;
+    if (max <= 0) return 0;
+    for (; t && t[n] && n < max - 1; n++) u[n] = (uint8_t)t[n];
+    u[n] = 0;
+    return tt_accents16(u, n, max);
+}
+
+/* the same for the port's own fonts, which read UTF-8 (the pause's note) */
+const char *tt_own8(const char *t, char *o, int max)
+{
+    uint16_t u[600]; int n = tt_own16(t, u, 600), i, m = 0;
+    for (i = 0; i < n && m < max - 2; i++) {
+        if (u[i] < 0x80) o[m++] = (char)u[i];
+        else { o[m++] = (char)(0xC0 | (u[i] >> 6 & 0x1F)); o[m++] = (char)(0x80 | (u[i] & 0x3F)); } }
+    if (max > 0) o[m] = 0;
+    return o;
 }
 
 /* (research) TT_LANGMISS=file: each key the pack has no text for, once, in that file (what is left to translate) */
@@ -515,7 +636,7 @@ int tt_tr16(const char *en, uint16_t *out, int max)
     if (r) { n = r->n < max - 1 ? r->n : max - 1; memcpy(out, r->v, 2 * (size_t)n); }
     else if (en) {
         const char *text = tt_mode_fallback(en); if (tt_lang_on()) lang_miss(k);
-        for (; text[n] && n < max - 1; n++) out[n] = (uint8_t)text[n];
+        return tt_own16(text, out, max);
     }
     out[n] = 0;
     return n;
@@ -565,7 +686,8 @@ int tt_tr16n(const char *en, uint16_t *out, int max)
         if (fallback == k + 2) return tt_tr16(en, out, max);
         for (i = 0; fallback[i] && i < 599; ++i) translated[i] = (uint8_t)fallback[i];
         translated[i] = 0;
-        return put_tmpl(translated, i, (const char (*)[48])args, na, out, max);
+        i = put_tmpl(translated, i, (const char (*)[48])args, na, out, max);
+        return tt_accents16(out, i, max);
     }
     return put_tmpl(r->v, r->n, (const char (*)[48])args, na, out, max);
 }
@@ -1148,7 +1270,7 @@ static const char *vs_music_redirect(const char *xp)
     { extern void tt_dbg(const char *, ...); tt_dbg("[VS] music: %s -> %s\n", xp, out); }
     return out;
 }
-static const char *redirect_all(const char *xp)
+static const char *redirect_all_base(const char *xp)   /* (SVDONOR) existing hero/language redirects */
 {
     const char *r = tt_heroes_redirect ? tt_heroes_redirect(xp) : NULL;
     { const char *v = vs_music_redirect(xp); if (v) return v; }
@@ -1160,6 +1282,13 @@ static const char *redirect_all(const char *xp)
         const char *c = lang_copy(xp, src);
         return c ? c : r;
     }
+}
+/* (SVDONOR) Opt-in final overlay, after heroes and localization. */
+static const char *redirect_all(const char *xp)
+{
+    extern const char *tt_svvar_redirect(const char *,const char *);
+    const char *base=redirect_all_base(xp), *donor=tt_svvar_redirect(xp,base);
+    return donor ? donor : base;
 }
 /* startup.BFF's copy, made now (its area is made before the file is read:
  * twotowers_manual.c): its size, with room */

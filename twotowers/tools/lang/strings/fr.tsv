@@ -1784,7 +1784,7 @@ P:Find the Shield	Trouver le bouclier
 P:Keyboard & Mouse	Clavier & souris
 P:Automatic ({1})	Automatique ({1})
 P:Automatic (Keyboard & Mouse)	Automatique (clavier & souris)
-P:Automatic (none connected)	Automatique (aucun connecté)
+P:Automatic (none connected)	Auto (aucune manette)
 P:Controller {1} (not connected)	Manette {1} (non connectée)
 P:No controller connected	Aucune manette connectée
 P:Press A	Appuyez sur A

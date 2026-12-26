@@ -719,7 +719,7 @@ static const struct { const char *code, *name; } s_levels[] = {
 static const struct { const char *key, *name; } s_heroes[] = {
     { "aragorn", "Aragorn" }, { "legolas", "Legolas" }, { "gimli", "Gimli" }, { "isildur", "Isildur" }, { "boromir", "Boromir" },
     { "gandalf", "Gandalf" }, { "frodo", "Frodo" }, { "lurtz", "Lurtz" }, { "elrond", "Elrond" }, { "sauron", "Sauron" },
-    { "uruk", "Berserker" }, { "urukcap", "Uruk Captain" }, { "saruman", "Saruman" } };
+    { "uruk", "Berserker" }, { "urukcap", "Uruk Captain" }, { "saruman", "Saruman" }, { "gandalfwhite", "Gandalf the White" } };
 #define NET_NHERO ((int)(sizeof s_heroes / sizeof s_heroes[0]))
 static const char *const s_diffs[4] = { "Easy", "Normal", "Expert", "Impossible" };
 static int s_lb_init;
@@ -932,8 +932,11 @@ static void net_relaunch(int game)
         {   /* (2.1) Versus: player 1 any hero -- an extra hero is hero 4 (Isildur's place) wearing the pick (TT_GUEST); Troll Battle the cave troll */
             int h1 = s_settings[ST_HERO] % NET_NHERO, vs = s_settings[ST_MODE] && !s_settings[ST_FLOW], tr = vs && lb_troll();
             const char *p1 = s_settings[ST_FLOW] ? s_p1key : !vs ? s_heroes[h1 % 3].key : tr || h1 >= 3 ? "isildur" : s_heroes[h1].key;
+            static const char *const named[] = { "aragorn", "legolas", "gimli", "isildur", "boromir", "gandalf", "frodo", "lurtz", "elrond", "sauron", "saruman", "eomer" };
+            const char *guest = NULL; int q;   /* (2.0.6) a mission with one of the roster's others: hero 4 wearing him, as in Versus */
+            if (s_settings[ST_FLOW]) { for (q = 0; q < (int)(sizeof named / sizeof named[0]) && strcmp(named[q], s_p1key); q++) ; if (q == (int)(sizeof named / sizeof named[0])) { guest = s_p1key; p1 = "isildur"; } }
             snprintf(v, sizeof v, "SKIPMAINMENU=1;HERO=%s;LEVEL=%s", p1, s_levels[s_settings[ST_LEVEL] % NET_NLEVEL].code);
-            net_setenv("TT_GUEST", tr ? "troll" : vs && h1 >= 4 ? s_heroes[h1].key : NULL);
+            net_setenv("TT_GUEST", tr ? "troll" : vs && h1 >= 4 ? s_heroes[h1].key : guest);
             net_setenv("TT_VS_TROLL", tr ? "1" : NULL); }
         net_setenv("TT_NET_SAVE", s_settings[ST_FLOW] && s_save_ok ? "online_save.bin" : NULL);
         net_setenv("TT_TWEAKS", v); net_setenv("TT_COOP", "clone");

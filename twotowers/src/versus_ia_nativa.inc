@@ -35,14 +35,33 @@ static int ia2_recent(uint32_t e, uint32_t now);
 /* IA4  An archer (arrows left: word +0x304, max +0x306) chased into melee never shoots: its brain's MOVEOUT walks to a
  *      fire point and only aims on ARRIVED, and every chase cancels that walk. With the target 3-25 u away, in sight
  *      and less than 8 u above/below, the archer only gets the target and our own running chase is stopped; it
- *      shoots from where it is. Farther or out of sight it walks as before. TT_VS_OLDIA4=1: off. */
+ *      shoots from where it is. Farther or out of sight it walks as before. TT_VS_OLDIA4=1: off.
+ * (A9AR, versus_conquest.inc, defined later in this translation unit) g3_window_open(e, rival): 1 while Conquest's
+ * own ia_cq_hold has had e's rival 3-8 u with no hit for 6 s and opened its 8 s movement window. When it is open,
+ * IA4 below must not re-hold the archer in place: both layers have to agree, or N releasing it is undone here the
+ * moment anything calls ia1_chase on the same pair. Off outside Conquest and under TT_VS_OLDG3A/TT_VS_OLDA9AR. */
+static int g3_window_open(uint32_t e, uint32_t rival);
 static unsigned ia4_held, ia4_stopped;
 static int ia4_archer(uint32_t e)
 {
     uint32_t w;
     if (getenv("TT_VS_OLDIA4") || !coop_va_ok(e, 0x500u)) return 0;
     w = MEM32(e + 0x304u);
-    return (w >> 16) && (w >> 16) <= 5000u && (w & 0xFFFFu);
+    if (!((w >> 16) && (w >> 16) <= 5000u && (w & 0xFFFFu))) return 0;
+    if (!getenv("TT_VS_OLDG3C")) {   /* (G3C) ammo alone is not a bow: Amon Hen's Uruk-hai (and the Rohan copies of Uruk01)
+         * carry some, so IA4 held every soldier 3-25 u off its rival -- in pairs, face to face, no blow for a minute (G3T,
+         * bots g3t_conqah) -- and stopped their chase of the hero at 25 u. Only a real archer (its name says so) or
+         * Legolas holds to shoot; the rest close in. TT_VS_OLDG3C=1: any ammo, as before */
+        const char *n = coop_nm(e); char b[40]; int i;
+        for (i = 0; i < 39 && n[i]; i++) b[i] = (char)(n[i] | 0x20); b[i] = 0;
+        if (!strstr(b, "archer") && !strstr(b, "legolas")) {
+            static uint32_t seen[64]; static int ns; static unsigned lg;
+            for (i = 0; i < ns && seen[i] != e; i++) {}
+            if (i == ns && ns < 64) { seen[ns++] = e; if (lg++ < 40) tt_dbg("[G3C] %s %08X: ammo %u/%u but no bow, not held as an archer\n", n, e, w & 0xFFFFu, w >> 16); }
+            return 0;
+        }
+    }
+    return 1;
 }
 static int ia4_in_range(uint32_t e, uint32_t t)
 {
@@ -85,10 +104,18 @@ static int ia1_keep(uint32_t c, uint32_t e, uint32_t hero)
 {
     uint32_t now = coop_now();
     int i = ia1_slot(c, 0);
-    if (ia4_in_range(e, hero)) return 0;   /* (IA4) the caller goes on to ia1_chase, which holds the archer */
+    if (ia4_in_range(e, hero) && !g3_window_open(e, hero)) return 0;   /* (IA4) the caller goes on to ia1_chase, which holds
+        * the archer, unless (A9AR) Conquest's movement window is open for this pair: fall through to the normal dedupe below */
     if (!getenv("TT_VS_OLDIA1") && i >= 0 && ia1_tab[i].e == e && ia1_tab[i].hero == hero
         && now - ia1_tab[i].at < 6000u && ia1_live(c, e) && MEM32(c + 0x98u) == hero && !ia2_recent(e, now)) {
         float dx = MEMF(e + 0xF0u) - ia1_tab[i].from[0], dy = MEMF(e + 0xF4u) - ia1_tab[i].from[1];
+        if (tt_vs_survival() && !getenv("TT_VS_OLDSVDIR")) {   /* (SVDIR) only coming closer counts: circling is moving too */
+            float fx = ia1_tab[i].from[0] - MEMF(hero + 0xF0u), fy = ia1_tab[i].from[1] - MEMF(hero + 0xF4u);
+            float nx = MEMF(e + 0xF0u) - MEMF(hero + 0xF0u), ny = MEMF(e + 0xF4u) - MEMF(hero + 0xF4u);
+            float d0 = sqrtf(fx * fx + fy * fy), d1 = sqrtf(nx * nx + ny * ny);
+            dx = d0 - d1; dy = 0.0f; if (dx < 0.0f) dx = 0.0f;
+            if (d1 <= 3.0f) dx = 1.0f;
+        }
         if (now - ia1_tab[i].at < 1500u || dx * dx + dy * dy >= 1.0f) {
             ++ia1_kept;
             if (ia_log() && now - ia1_tlog >= 3000u) { ia1_tlog = now; tt_dbg("[IA1] t %u chase kept %u sent %u (last e %08X hero %08X age %u)\n", now, ia1_kept, ia1_sent, e, hero, now - ia1_tab[i].at); }
@@ -98,11 +125,13 @@ static int ia1_keep(uint32_t c, uint32_t e, uint32_t hero)
     return 0;
 }
 
+static void ia1_forget(uint32_t c) { int i = ia1_slot(c, 0); if (i >= 0) ia1_tab[i].at = coop_now() - 7000u; }   /* (SVDIR) the next chase is sent */
+static int svpmx_hold(uint32_t e);   /* (SVPMX) versus_survival.inc */
 static int ia1_chase(uint32_t c, uint32_t e, uint32_t hero, int alert, uint32_t side)
 {
     uint32_t now = coop_now(), in8 = 8u, mv[6];
-    int i;
-    if (ia4_in_range(e, hero)) {   /* (IA4) shoot from here */
+    int i; int a9ar_open = g3_window_open(e, hero);   /* (A9AR) Conquest only; always 0 elsewhere or under the old switches */
+    if (ia4_in_range(e, hero) && !a9ar_open) {   /* (IA4) shoot from here */
         uint32_t h = hero, op = MEM32(c + 8u);
         if (MEM32(c + 0x98u) != hero) tt_gcall(0x00053F20u, c, 1, &h);
         i = ia1_slot(c, 0);
@@ -110,7 +139,12 @@ static int ia1_chase(uint32_t c, uint32_t e, uint32_t hero, int alert, uint32_t 
         if (!(ia4_held++ & 63u) && ia_log()) tt_dbg("[IA4] t %u archer %08X holds and shoots at %08X (held %u, chases stopped %u)\n", now, e, hero, ia4_held, ia4_stopped);
         return 2;
     }
+    if (tt_vs_survival() && svpmx_hold(e)) return 2;   /* (SVPMX) walking to a pathmap seam: his move order stays */
     if (ia1_keep(c, e, hero)) return 2;
+    /* (A9AR) the window is open and there is no live order yet for this pair: this is the one reposition attempt --
+     * a normal chase/goto order (transitable by the engine's own pathing), not a forced cancel of anything running.
+     * ia1_keep's dedupe above (age < 6 s or < 1 u progress) is what keeps it to a single attempt per window. */
+    if (a9ar_open && ia_log()) { static unsigned lg; if (lg++ < 24) tt_dbg("[A9AR] t %u archer %08X moves toward %08X instead of holding (window open)\n", now, e, hero); }
     mv[0] = hero; mv[1] = 0; mv[2] = 0; mv[3] = 0x40000000u; mv[4] = side; mv[5] = 0;
     if (alert) tt_gcall(0x00055C70u, c + 0x20u, 1, &in8);
     tt_gcall(0x00053C50u, c, 6, mv);

@@ -168,7 +168,7 @@ static int vs_b5_norest(int ma, int lvl, int chain)
 static uint32_t vs_b5_pid(int who, uint32_t pid)
 {
     const char *k = vs_skin_abs(who);
-    if (vs_b5_off() || who != 0 || pid != 15u || (k && (!strcmp(k, "saruman") || !strcmp(k, "gandalf") || !strcmp(k, "sauron")))) return pid;
+    if (vs_b5_off() || who != 0 || pid != 15u || (k && (!strcmp(k, "saruman") || !strcmp(k, "gandalf") || !strcmp(k, "gandalfwhite") || !strcmp(k, "sauron")))) return pid;
     { static int nl; if (nl++ < 4) tt_dbg("[B5] ARROWPID P1 (%s): projectile 15 judged as 13, as players 2-4 fire with the same hero\n", k ? k : "?"); }
     return 13u;
 }

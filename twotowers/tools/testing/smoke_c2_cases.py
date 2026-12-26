@@ -187,5 +187,34 @@ CASES["svhero"] = (dict(CASES["xsvsolo"][0], TT_VS_SVSTARTPTS="2000", TT_VS_SVLI
 CASES["cqarch"] = (dict(CASES["xdieh"][0], TT_VS_TESTRESPAWN_BUTTONS="DX"), 200)                                              # archer: 40 arrows
 CASES["cqhero"] = (dict(CASES["xdieh"][0], TT_VS_CQASCEND="1", TT_VS_CQASCENDAT="20", TT_VS_TESTRESPAWN_BUTTONS="DDRX"), 200)                     # hero for merit 5, point B/A
 CASES["xkill"] = (dict(_C33CQ, TT_VS_CQFOEKILL="4", TT_VS_HP="2000"), 200)                      # (C34T) an enemy felled every 4 s: their respawns
+CASES["q2c"] = (dict(_C33CQ, TT_VS_CPU1="0", TT_VS_HP="5000", TT_VS_CQFOEKILL="4", TT_VS_P1TELE="525,-208,-39.5,22000"), 180)   # (CQ2) idle P1 put on C (by the Isengard base): the foes respawns
+CASES["q2b"] = (dict(_C33CQ, TT_VS_CPU1="0", TT_VS_HP="5000", TT_VS_CQFOEKILL="4", TT_VS_P1TELE="342,-102,-14.9,22000"), 180)  # (CQ2) idle P1 put on B
+CASES["q2k"] = (dict(_C33CQ, TT_VS_HP="3000", TT_VS_CQFOEKILL="5"), 180)                       # (CQ2) bot P1, foes felled every 5 s
+CASES["q2c0"] = (dict(CASES["q2c"][0], TT_VS_OLDCQ2R="1", TT_VS_OLDCQ2G="1"), 180)   # (CQ2) as q2c, the old spawns (the watch still on)
+CASES["q2b0"] = (dict(CASES["q2b"][0], TT_VS_OLDCQ2R="1", TT_VS_OLDCQ2G="1"), 180)
 CASES["xasc"] = (dict(_C33CQ, TT_VS_CQASCENDAT="30", TT_VS_CQASCEND="1", TT_VS_HP="2000"), 150)   # (C34A) merit 5 at 30 s: Aragorn at once
 CASES["xkill15"] = (dict(_C33CQ, TT_VS_CQSIZE="15", TT_VS_CQFOEKILL="3", TT_VS_HP="2000"), 200)
+# (RESTO WALKDUMP) the three maps the brief names by file, Survival so the dump runs once the arena is up
+CASES["wdfang"] = vs("14FANG2", 5, 2, 150, TT_VS_SURVIVAL="1", TT_VS_SVLOG="1")
+CASES["wdroh1"] = vs("16ROHAN1", 7, 2, 150, TT_VS_SURVIVAL="1", TT_VS_SVLOG="1")
+CASES["wdroh2"] = vs("16ROHAN2", 6, 2, 150, TT_VS_SURVIVAL="1", TT_VS_SVLOG="1")
+CASES["svfang"] = vs("14FANG2", 5, 2, 420, TT_VS_SURVIVAL="1", TT_VS_SVLOG="1")   # (RESTO SVSEEDS) Fangorn long enough for phase 2
+# (RESTO SVROHAN) Survival on the Westfold crossroads (level 7) for 10 min: the five zones
+CASES["svroh"] = (dict(CASES["survwf"][0]), 600)
+# (RESTO SVLADDER probe) Survival on the Deeping Wall (9) and the yard (11): do the siege ladders' scripts climb in Survival?
+CASES["svl9"] = vs("17TOP1", 9, 2, 300, TT_VS_SURVIVAL="1", TT_VS_SVLOG="1", TT_SPAWNLOG="1")
+CASES["svl11"] = vs("20YARD1", 11, 2, 300, TT_VS_SURVIVAL="1", TT_VS_SVLOG="1", TT_SPAWNLOG="1")
+# (RESTO COOPHUD) split screen in Versus: 2 side by side, 2 stacked, 3 and 4 views; RECOMP_SPLITVP_LOG for the rectangles
+CASES["spl2"] = vs("13AMON1", 4, 2, 90, TT_SPLIT="2", RECOMP_SPLITVP_LOG="1", TT_SPLIT_DBG="128", TT_HUDFITLOG="1")
+CASES["spl2h"] = vs("13AMON1", 4, 2, 90, TT_SPLIT="2", TT_SPLIT_LAYOUT="1", RECOMP_SPLITVP_LOG="1", TT_HUDFITLOG="1")
+CASES["spl3"] = vs("13AMON1", 4, 3, 90, TT_VS_FFA="1", TT_SPLIT="3", RECOMP_SPLITVP_LOG="1", TT_HUDFITLOG="1")
+CASES["spl4"] = vs("13AMON1", 4, 4, 90, TT_VS_FFA="1", TT_SPLIT="4", RECOMP_SPLITVP_LOG="1", TT_HUDFITLOG="1")
+# (CQCUSTOMCOMBOS) the NPC1 extras' composed attacks: two extras a duel, each one's [CQCUSTOMCOMBOS] lines and combos
+CASES["ccA"] = vs("13AMON1", 4, 2, 120, heroes=["orcmelee", "scout", "gimli", "boromir"], TT_COOP_COMBOLOG="1")
+CASES["ccB"] = vs("13AMON1", 4, 2, 120, heroes=["goblin", "elfarcher", "gimli", "boromir"], TT_COOP_COMBOLOG="1")
+CASES["ccC"] = vs("13AMON1", 4, 2, 120, heroes=["goblinshield", "orcarcher", "gimli", "boromir"], TT_COOP_COMBOLOG="1")
+CASES["q3p"] = (dict(_C33CQ, TT_VS_HP="3000", TT_VS_CQCLASS="2"), 150)                        # (CQ3) the pikeman class (Rohan soldier, lunges)
+CASES["q3a"] = (dict(_C33CQ, TT_VS_HERO1="rohanarcher", TT_VS_HP="3000", TT_VS_CQCLASS="1"), 150)   # (CQ3) the archer class
+CASES["q2v"] = (dict(_C33CQ, TT_VS_HERO1="urukhai", TT_VS_HERO2="lurtz", TT_VS_HERO3="lurtz", TT_VS_HERO4="aragorn", TT_VS_HP="3000", TT_VS_CQFOEKILL="5"), 180)   # (CQ2W) Amon Hen as Isengard
+CASES["q2t"] = (dict(CASES["conq"][0], TT_VS_HP="3000", TT_VS_CQFOEKILL="5"), 180)   # (CQ2W) the Deep's Conquest
+CASES["q3s"] = (dict(_C33CQ, TT_VS_HP="3000", TT_VS_CQCLASS="0"), 150)   # (CQ3T) the sword

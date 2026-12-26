@@ -141,14 +141,14 @@ def read_pack_lines(path):
     return open(path, encoding='utf-8').read().splitlines()
 
 
-def build(usa, pal, community, outdir, code, folder, variant, comm, name, report):
+def build(usa, pal, community, outdir, code, folder, variant, comm, name, report, pairs=None):
     stats = {'tablas_distintas': [], 'entradas_distintas': 0, 'archivos_sin_pal': []}
     by_en = defaultdict(Counter)
     for u, p in file_pairs(usa, pal, folder):
         if not p or not os.path.exists(p):
             stats['archivos_sin_pal'].append(u)
             continue
-        for en, tr in pairs_for(u, p, variant, stats):
+        for en, tr in (pairs or pairs_for)(u, p, variant, stats):
             by_en[en][tr] += 1
     official, conflicts = {}, 0
     for en, c in by_en.items():
@@ -185,9 +185,10 @@ def build(usa, pal, community, outdir, code, folder, variant, comm, name, report
             open(os.path.join(d, n), 'wb').write(open(src, 'rb').read())
     # creditos PAL enteros (tienen mas lineas que los USA): lang.c abre lang/<codigo>/ui/credits.BFF.
     # El juego USA lee la tabla 900; las tres entradas se apuntan a la de la variante.
-    cr = bytearray(load(os.path.join(pal, folder, 'UI', 'credits.BFF')))
-    tab = struct.unpack_from('<I', cr, 4)[0]
-    ents = table(bytes(cr))
+    credits_file = os.path.join(pal, folder, 'UI', 'credits.BFF')
+    cr = bytearray(load(credits_file)) if os.path.exists(credits_file) else bytearray()
+    tab = struct.unpack_from('<I', cr, 4)[0] if cr else 0
+    ents = table(bytes(cr)) if cr else []
     src_off = [o for t, o, x, e in ents if t == 900 + variant]
     if len(src_off) == 1 and {t for t, o, x, e in ents} == {900, 901, 902}:
         for i in range(len(ents)):

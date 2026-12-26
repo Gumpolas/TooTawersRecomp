@@ -1,5 +1,7 @@
 # Survival — how the mode works and where to change it
 
+> **Written for 2.0.3, still the base of the mode.** What came after it is in ["Since 2.0.5"](#since-205) at the end; where the two differ, the end counts.
+
 Survival is a Versus match of 1 or 2 heroes (human or CPU) against endless waves of the level's own enemies. Kill the wave's target to clear it; when every hero is down, the run ends and the score goes on the record table.
 
 All the code is in `twotowers/src/`:
@@ -164,3 +166,33 @@ Over many rounds a lot of small specials were added (F9B … F11S: streak bonuse
 ## Logs
 
 Run with `TT_VS_SVLOG=1`. Lines start with the tag: `[SURV]` (kills, waves), `[SV26]` (ledger, zones, skips), `[SV12A]` (lean mode), `[C34H]` (horde), `[B30]` (shop), `[SV13]`… Every `TT_VS_SV*` switch is listed with its comment in [SWITCHES.md](SWITCHES.md).
+
+## Since 2.0.5
+
+Each part has its own file with a longer comment at the top, its log tag and its off switch.
+
+### The 50 rounds (Amon Hen, good side)
+
+- `versus_sv50.inc` brings other levels' enemies to Amon Hen: orcs, shield orcs, berserkers, trolls, wargs, Nazgul. It writes a copy of the level's archive beside the exe, made from the player's own files; the originals are not touched. `TT_VS_OLDSV50=1`: as before.
+- `versus_sv50r.inc` is the table: who comes in each round and who the boss is. **To change a round, change its line in `sv50r_tab`.** After 50 the blocks of five come again, mixed and harder.
+- `versus_sv50b.inc` is how each boss fights: charges, ground blows, the Nazgul's cry, the phases of round 50.
+- `versus_jefes.inc` plays the bosses' attacks. An optional `jefes_anim` folder beside the exe (`TT_VS_JEFESDIR`) holds edited animations; it is not in the repository, and without it the game's own are used.
+- The other maps and the evil side keep the open-ended waves described above.
+
+### Enemies
+
+| File | What it does | Off |
+|---|---|---|
+| `versus_sv_class.inc` | plain, brute, quick and veteran orcs, with their own health and blows | `TT_VS_OLDSVCLASS` |
+| `versus_svrole.inc` | scouts go for the back, archers keep away, and the horde answers to how you play | `TT_VS_OLDSVROLE` |
+| `versus_svwarg.inc`, `versus_svbomb.inc` | wargs that make their pass, bombers that can be shot from afar | `TT_VS_OLDSVWARG`, `TT_VS_OLDSVBOMB` |
+| `versus_svspawn.inc` | scores up to 8 spawn sites and takes the best | `TT_VS_OLDSPAWNSCORE` |
+| `versus_sv_bo2.inc`, `versus_svtail.inc` | orcs come from afar; the boss hunts; a wave does not hang on orcs that went away | see the files |
+| `versus_svstates.inc` | the brain's state numbers of each kind | `TT_VS_OLDSVSTATES` |
+
+### Rules and screen
+
+- **SVHARD**: the difficulty no longer levels off after wave 8 (`TT_VS_OLDSVHARD`).
+- **SVPROF**: a "prophecy", one rule for the whole game, drawn again after each boss (`TT_VS_OLDSVPROF`; `TT_VS_SVPROF=1..6` forces one).
+- **SVPAY / SVSHOP3**: points for each kill, and the shop's own panel.
+- **SVHUD5**: the new screen, alone and not split (`TT_VS_OLDSVHUD5`).

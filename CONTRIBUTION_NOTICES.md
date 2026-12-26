@@ -29,3 +29,13 @@ Public collaboration thread: https://github.com/Gumpolas/TooTawersRecomp/issues/
 The contribution starts from tag 1.9.4, commit `6c091d99150075139885265e3cf2ff9ec54277f6`. R8 game changes, language tools and the later save fix are separate commits. The final documentation-only commit records this licensing decision and attribution.
 
 The supplied build/test reports describe the author's recorded results. This licensing preparation did not rebuild the game or rerun the 31 character tests. This exact build still needs the gameplay checks identified in the delivery notes, including co-op/Versus adaptation. Integration into a released upstream version has not been announced or assumed.
+
+## Later contribution: Survival, Conquest, lighting and disc languages (base: 2.0.5, commit `abf8ecc`)
+
+The same MIT terms (`LICENSE-The128ReBits.txt`) cover what The128ReBits wrote for this contribution: the `versus_*.inc` files and their hooks, `dlss5.inc`, the guard add-on's source and the author's own shaders in `twotowers/lighting/`, the disc tools in `twotowers/tools/regions/` and the documentation.
+
+- The third-party shaders in `twotowers/lighting/` keep their own licenses (MIT, CC0, BSD); the texts are in `twotowers/lighting/licenses/`. The ReShade program itself is not in the repository.
+- `versus_zona_data.h` and the tables in the `.inc` files are measurements (coordinates, sizes, hashes, state numbers) made by The128ReBits for the mod. They hold no models, textures, sounds or text of the game.
+- The bosses can also use an optional folder of edited animations, `jefes_anim`. It derives from the game's own clips, so it is **not** part of this contribution; without it the bosses use the game's animations.
+- `ttfmv.cs` reads the PS2 films from the user's own disc and uses no RAD software. No game data is supplied.
+- Claude is again identified in the commits as technical assistance.

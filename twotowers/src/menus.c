@@ -55,7 +55,7 @@ extern uint32_t tt_gcall(uint32_t va, uint32_t thisptr, int n, const uint32_t *a
 #define ITEM_COOP   4
 #define ITEM_VS     5   /* (1.9.7) Versus, under Co-op: Exit moves down to item 6 */
 /* (B22) Survival, its own mode under Versus: Exit moves down to item 7. TT_VS_OLD22=1 (or OLD21/OLD20, OLD19): not there */
-/* (2.0.4) Survival and Conquest taken out of the release (too much to keep working on every map): the column and the modes only with TT_VS_NEWMODES=1 */
+/* (2.0.4) Survival and Conquest taken out of the release (too much to keep working on every map): since then finished and back in: TT_VS_NEWMODES=0 takes them out */
 static int mm_sv_on(void) { const char *e; extern int tt_newmodes_on(void); return tt_newmodes_on() && !getenv("TT_VS_OLD19") && !((e = getenv("TT_VS_OLD22")) && atoi(e) == 1) && !((e = getenv("TT_VS_OLD21")) && atoi(e) == 1) && !((e = getenv("TT_VS_OLD20")) && atoi(e) == 1); }
 /* (B28) Conquest, its own mode under Survival. TT_VS_OLD28=1: not there */
 static int mm_cq_on(void) { const char *e = getenv("TT_VS_OLD28"); return mm_sv_on() && !(e && atoi(e) == 1); }
@@ -64,8 +64,8 @@ static int mm_cq_on(void) { const char *e = getenv("TT_VS_OLD28"); return mm_sv_
 #define ITEM_EXIT   6
 #define ITEM_SV     7
 #define ITEM_CQ     8
-#define SIDE_CX     505   /* the column's middle (640-wide frame) */
-#define SIDE_W      200
+#define SIDE_CX     512   /* the column's middle (640-wide frame) */
+#define SIDE_W      250
 static int s_side_from = ITEM_VS;   /* (the list's item the column was entered from: left goes back there) */
 static uint32_t s_vs_el, s_vs_txt;   /* its element and words (contiguous memory of ours) */
 static uint32_t s_sv_el, s_sv_txt;   /* (B22) Survival's */
@@ -222,8 +222,15 @@ static void go_done(uint32_t el)
         tt_gcall(0x000C8940u, w, 0, NULL);
     }
 }
+/* (2.0.6) the roster (roster.inc) over the character select: the select's own elements are not drawn meanwhile (their words
+ * would show through it: the game puts words over pictures whatever the order) */
+extern int tt_roster_open(void); extern int tt_select_places(void);
+static uint32_t s_ro_hid_el; static uint8_t s_ro_hid_v;
+int tt_menu_kb(void) { return press_kb(); }
 void tt_menu_el(uint32_t el, uint32_t ret)
 {
+    if (ret >= 0x00076E00u && ret < 0x00077000u && el >= 0x10000u && el < 0x04000000u && G32(FE_SCREEN) == 1 && tt_roster_open()) { s_ro_hid_el = el; s_ro_hid_v = G8(el + 0x24); G8(el + 0x24) = 0; }
+    else if (el >= 0x0042DAB8u && el < 0x0042E198u && G32(FE_SCREEN) == 1 && (tt_roster_open() || (tt_select_places() > 5 && G32(el + 0x20) >> 24 < 0x80u))) { s_ro_hid_el = el; s_ro_hid_v = G8(el + 0x24); G8(el + 0x24) = 0; }   /* the game's words under its four ("Level 3"): not over the roster, and only the front one's in a full ring */
     if ((el == 0x0042D590u || el == 0x0042D66Cu || el == 0x0042D748u || el == 0x0042D824u) && ret == 0x00076F17u && beaten_here()) {   /* (co-op: "Already Beaten" in the hero lines' place) */
         if (el == 0x0042D590u) {
             if (!s_beaten_txt) {
@@ -306,12 +313,13 @@ void tt_menu_list(uint32_t obj, int x, int y)
 /* after it is drawn: its own colour back */
 void tt_menu_el_done(uint32_t el)
 {
+    if (s_ro_hid_el && el == s_ro_hid_el) { G8(el + 0x24) = s_ro_hid_v; s_ro_hid_el = 0; }
     if (el == 0x0042D590u && s_beaten_on) { G32(el + 0x34) = s_beaten_saved34; s_beaten_on = 0; }
     if (el == 0x0042D66Cu || el == 0x0042D748u || el == 0x0042D824u) { int k = el == 0x0042D66Cu ? 0 : el == 0x0042D748u ? 1 : 2; if (s_beaten_hid[k]) { G8(el + 0x24) = (uint8_t)(s_beaten_hid[k] - 1); s_beaten_hid[k] = 0; } }
     { int k = replay_slot(el); if (k >= 0 && s_replay_hidden[k]) { s_replay_hidden[k] = 0; G8(el + 0x24) = 1; } }
     if (s_unav_on && el == tt_unav_word_el) { G32(el + 0x34) = s_unav_saved; s_unav_on = 0; }
     if (G32(FE_SCREEN) == 1) { extern void tt_map_research(void); tt_map_research(); }
-    if (el == 0x00430ADCu) { extern void tt_coop_select_draw(void); tt_coop_select_draw(); }   /* the character select's last element (Help): co-op's prompt on top */
+    if (el == 0x00430ADCu) { extern void tt_coop_select_draw(void); extern void tt_roster_draw(void); if (!tt_roster_open()) tt_coop_select_draw(); tt_roster_draw(); }   /* the character select's last element (Help): co-op's prompt on top */
     if (el == DIFF_EXPERT) diff_imp_draw();
     go_done(el);
     if (s_tint_on && el == s_tint_el) { G32(el + 0x20) = s_tint_saved; s_tint_on = 0; }
@@ -386,13 +394,14 @@ static int32_t mm_step(void)
     int32_t d = (int32_t)G32(MM_CREDITS + 0x0C) - (int32_t)G32(MM_CREDITS - EL_SIZE + 0x0C);
     return d >= 16 && d <= 40 ? d : 26;
 }
+extern int tt_athelas(void);   /* (heroes.c) the edition for the Athelas launcher: no Co-op and no Versus, Exit two rows higher */
 static void exit_el_setup(void)
 {
     extern int tt_tr16(const char *en, uint16_t *out, int max);
     uint16_t txt[24];
     uint32_t i, n = (uint32_t)tt_tr16("Exit", txt, 24);   /* (in the chosen language: lang.c) */
     for (i = 0; i < EL_SIZE; i += 4) G32(EXIT_EL + i) = G32(MM_CREDITS + i);
-    G32(EXIT_EL + 0x0C) = G32(MM_CREDITS + 0x0C) + 3 * mm_step();   /* (under Co-op and Versus) */
+    G32(EXIT_EL + 0x0C) = G32(MM_CREDITS + 0x0C) + (tt_athelas() ? 1 : 3) * mm_step();   /* (under Co-op and Versus) */
     for (i = 0; i < n; i++) G16(EXIT_TXT + 2 * i) = txt[i];
     G16(EXIT_TXT + 2 * i) = 0;
     G32(EXIT_EL + 0x34) = EXIT_TXT;
@@ -444,7 +453,7 @@ static void play_sound(uint32_t id, float pan)
 }
 static void swoosh_to(int idx)
 {
-    uint32_t a[3] = { 0x1A, 0x140, (uint32_t)(idx * 0x1C + 0x104) };
+    uint32_t a[3] = { 0x1A, 0x140, (uint32_t)((idx - (idx == ITEM_EXIT && tt_athelas() ? 2 : 0)) * 0x1C + 0x104) };
     if (idx >= ITEM_SV) {   /* (2.0.4) the right-hand column: across from its word, at its height (Credits', row 3, by its element's y) */
         uint32_t el = idx == ITEM_SV ? s_sv_el : s_cq_el;
         if (!el) return;
@@ -459,6 +468,7 @@ int tt_mm_down(uint32_t scr)
     if (getenv("TT_MMLOG")) tt_dbg("[MMDOWN] scr %08X cur %u here %d sub %u screen %u\n", scr, cur, mm_here(scr), G32(scr + 0x10), G32(FE_SCREEN));
     if (mm_here(scr) && cur >= ITEM_SV) return 1;   /* (2.0.4: the right-hand column moves by side_pad) */
     if (!mm_here(scr) || cur < 3 || to > (uint32_t)(exit_on() ? ITEM_EXIT : ITEM_VS)) return 0;   /* Credits -> Co-op -> Versus -> Exit */
+    if (to == ITEM_COOP && tt_athelas()) { if (!exit_on()) return 0; to = ITEM_EXIT; }
     G32(scr + 0x14) = to;
     swoosh_to((int)to);
     play_sound(0xA9D, -1.0f);   /* (the game's two cues for a move) */
@@ -660,11 +670,14 @@ void tt_mm_draw(uint32_t scr)
     launcher_prompt();
     exit_el_setup();
     online_draw(scr);
+    { static uint32_t last; uint32_t c = G32(scr + 0x14);   /* (the Athelas edition) the game's own "up" from Exit: past the Versus and the Co-op that are not there */
+      if ((c == ITEM_COOP || c == ITEM_VS) && tt_athelas() && G32(scr + 0x10) == 0) { c = last == 3 && exit_on() ? ITEM_EXIT : 3; G32(scr + 0x14) = c; swoosh_to((int)c); }
+      last = c; }
     G32(COOP_EL + 0x20) = (G32(scr + 0x14) == ITEM_COOP && !s_on_sel) || (s_coop_opening && !tt_vs_menu_on) ? COL_ON : COL_OFF;
     if (getenv("TT_MMLOG")) { static int n2; if (n2++ % 120 == 0) tt_dbg("[MMDRAW] y: credits %d coop %d vs %d sv %d exit %d, h %d, step %d\n", (int)G32(MM_CREDITS + 0x0C), (int)G32(COOP_EL + 0x0C), s_vs_el ? (int)G32(s_vs_el + 0x0C) : -1, s_sv_el ? (int)G32(s_sv_el + 0x0C) : -1, (int)G32(EXIT_EL + 0x0C), (int)G32(MM_CREDITS + 0x14), (int)mm_step()); }
     G8(COOP_EL + 0x24) = 1;
-    tt_gcall(0x000C8940u, COOP_EL, 0, NULL);
-    if (s_vs_el) {
+    if (!tt_athelas()) tt_gcall(0x000C8940u, COOP_EL, 0, NULL);
+    if (s_vs_el && !tt_athelas()) {
         G32(s_vs_el + 0x20) = (G32(scr + 0x14) == ITEM_VS && !s_on_sel) || (s_coop_opening && tt_vs_menu_on && !(tt_sv_menu_on && mm_sv_on()) && !(tt_cq_menu_on && mm_cq_on())) ? COL_ON : COL_OFF;
         G8(s_vs_el + 0x24) = 1;
         tt_gcall(0x000C8940u, s_vs_el, 0, NULL);
@@ -699,6 +712,7 @@ static int tt_mm_input(unsigned long port, int a_down, int start_down)
      * press that reached the game without it left the game acting on item 4 or 5, which it has no screen for (a black
      * screen, the front end calling a null screen object, 0x000D1907, in a playtest). Once acted on the item is 2 */
     if (getenv("TT_TEST_RAWCOOP") && (cur == ITEM_COOP || cur == ITEM_VS || cur == ITEM_SV || cur == ITEM_CQ)) return 0;   /* (testing: the game gets the press itself, for the safety net in tt_mm_colors_post) */
+    if ((cur == ITEM_COOP || cur == ITEM_VS) && tt_athelas()) return now;   /* (one frame at most: tt_mm_draw moves it on) */
     if (cur == ITEM_COOP) {   /* co-op on, and the press goes to the game as Options: opened on the Co-op menu (options.c) */
         if (now) { extern volatile int tt_coop_screen_req; tt_coop_menu_on = 1; tt_vs_menu_on = 0; tt_sv_menu_on = 0; tt_cq_menu_on = 0; tt_coop_screen_req = 1; s_coop_opening = 1; s_open_t = GetTickCount(); s_open_item = ITEM_COOP; s_open_tries = 0; G32(MM_OBJ + 0x14) = 2; tt_dbg("[MENU] Co-op chosen: co-op on, into the Co-op menu\n"); }
         return getenv("TT_TEST_EATNET") != NULL;   /* (testing: the press lost) */
@@ -1326,6 +1340,11 @@ extern int tt_coop_nplayers(void);
 static DWORD s_p2wait;
 static char s_p2msg[80], s_p1msg[80];
 static char s_p1tmpl[48], s_p2tmpl[48], s_p1name[40], s_p2name[40];   /* (1.9.9) a line with a hero's name: its template and the name, for the translation */   /* the two status lines: player 1's, player 2's under it */
+/* (2.0.6) the picks by name: hero 4's place may hold any character of the roster, so a place says little once the next
+ * player has looked at another */
+extern int tt_roster_pick(const char *n);
+static char s_p1skin[32], s_ptitle[4][40];
+static void pick_keep(int pl, int p) { const char *sk = tt_select_place_skin(p); if (!pl) snprintf(s_p1skin, sizeof s_p1skin, "%s", sk ? sk : ""); snprintf(s_ptitle[pl], sizeof s_ptitle[pl], "%s", tt_select_place_title(p)); }
 int tt_coop_p2_turn(void) { return s_p2t == 2; }
 /* (2.0.4) heroes.c stamps it by its clock (tt_sim_tick, odd since REV2: up to 1 ms ahead of GetTickCount here) -- the plain
  * difference went round to 4294967295 ms, the select taken as left the moment player 1 had picked (a playtest: co-op's hero
@@ -1347,7 +1366,7 @@ static void p2_turn_tick(void)
         snprintf(s_p1msg, sizeof s_p1msg, "Player 1: choose your hero"); s_p1tmpl[0] = 0;
         snprintf(s_p2msg, sizeof s_p2msg, "Player 2: waiting"); s_p2tmpl[0] = 0;
         if (mode == 3) {
-            s_p1place = p; tt_coop_p2_selected[0] = 0; tt_coop_px_selected[0][0] = tt_coop_px_selected[1][0] = 0; s_pk = 2; s_pxplace[0] = s_pxplace[1] = -1; s_p2place = -1;
+            s_p1place = p; pick_keep(0, p); tt_coop_p2_selected[0] = 0; tt_coop_px_selected[0][0] = tt_coop_px_selected[1][0] = 0; s_pk = 2; s_pxplace[0] = s_pxplace[1] = -1; s_p2place = -1;
             snprintf(s_p1msg, sizeof s_p1msg, "Player 1: %s", tt_select_place_title(p)); snprintf(s_p1tmpl, sizeof s_p1tmpl, "Player 1: {1}"); snprintf(s_p1name, sizeof s_p1name, "%s", tt_select_place_title(p));
             tt_dbg("[P2SELECT] player 1 picked place %d (%s): player 2's turn\n", p, tt_select_place_title(p));
             press(INJ_B); s_p2t = 1; s_p2wait = GetTickCount();
@@ -1364,7 +1383,7 @@ static void p2_turn_tick(void)
             const char *sk = tt_select_place_skin(p);
             int lvq = tt_coop_select_level(), dup_ok = getenv("TT_COOP_SAMEHEROES") || ((lvq == 0 || lvq == 1) && !getenv("TT_COOP_UNIQUEHEROES"));   /* (2.0.1) one hero to a player
                 * -- the same one only on the prologue and Weathertop (their heroes are few: Isildur alone; Aragorn, Legolas and Gimli), a playtest */
-            int taken = !dup_ok && (p == s_p1place || (s_pk > 2 && p == s_p2place) || (s_pk > 3 && p == s_pxplace[0]));
+            int taken = !dup_ok && sk && (!strcmp(sk, s_p1skin) || (s_pk > 2 && !strcmp(sk, tt_coop_p2_selected)) || (s_pk > 3 && !strcmp(sk, tt_coop_px_selected[0])));
             { static int n; if (n++ < 20) tt_dbg("[P2SELECT] level %d (1BB2A4 %d, map %d): %s\n", lvq, (int)G32(0x1BB2A4u), (int)G32(0x4AD050u + 8u + 0x10u), dup_ok ? "a hero may be taken twice" : "one hero to a player"); }   /* (2.1: any hero for any player, the same one
                 * as another player's too -- a playtest: "every character can be selected for any player"; TT_COOP_UNIQUEHEROES: a hero is one player's) */
             if (!sk || taken) {   /* not player 1's hero */
@@ -1375,6 +1394,7 @@ static void p2_turn_tick(void)
                 press(INJ_B); s_p2t = 1; s_p2wait = GetTickCount();
                 break;
             }
+            pick_keep(s_pk - 1, p);
             if (s_pk == 2) { snprintf(tt_coop_p2_selected, 32, "%s", sk); s_p2place = p; }
             else { snprintf(tt_coop_px_selected[s_pk - 3], 32, "%s", sk); s_pxplace[s_pk - 3] = p; }
             tt_dbg("[P2SELECT] player %d picked place %d (%s): \"%s\"\n", s_pk, p, tt_select_place_title(p), sk);
@@ -1383,6 +1403,7 @@ static void p2_turn_tick(void)
         }
         break;
     case 4:   /* the ring back to player 1's hero, a step at a time (each one seen before the next) */
+        { const char *sk = tt_select_place_skin(p); if (s_p1skin[0] && (!sk || strcmp(sk, s_p1skin)) && !s_p2steps && tt_roster_pick(s_p1skin)) { s_p2steps = 1; s_p2last = p; s_p2wait = GetTickCount(); break; } }   /* (2.0.6) at once, whatever stands at hero 4's place */
         if (p == s_p1place) { press(PAD_START); s_p2t = 5; s_p2wait = GetTickCount(); break; }
         if (p != s_p2last || GetTickCount() - s_p2wait > 1200) {
             if (++s_p2steps > 24) { tt_dbg("[P2SELECT] could not turn back to place %d (at %d)\n", s_p1place, p); s_p2t = 6; break; }
@@ -1391,11 +1412,11 @@ static void p2_turn_tick(void)
         break;
     case 5:
         if (mode == 3) {
-            const char *t2 = s_p2place >= 0 ? tt_select_place_title(s_p2place) : "Frodo";
+            const char *t2 = s_p2place >= 0 ? s_ptitle[1] : "Frodo";
             snprintf(s_p2msg, sizeof s_p2msg, "Player 2: %s", t2); snprintf(s_p2tmpl, sizeof s_p2tmpl, "Player 2: {1}"); snprintf(s_p2name, sizeof s_p2name, "%s", t2);
-            if (tt_coop_nplayers() > 2) { char t3[24], t4[24]; snprintf(t3, sizeof t3, "%s", s_pxplace[0] >= 0 ? tt_select_place_title(s_pxplace[0]) : "-"); snprintf(t4, sizeof t4, "%s", s_pxplace[1] >= 0 ? tt_select_place_title(s_pxplace[1]) : "");
+            if (tt_coop_nplayers() > 2) { char t3[24], t4[24]; snprintf(t3, sizeof t3, "%s", s_pxplace[0] >= 0 ? s_ptitle[2] : "-"); snprintf(t4, sizeof t4, "%s", s_pxplace[1] >= 0 ? s_ptitle[3] : "");
                 if (tt_coop_nplayers() > 3) snprintf(s_p2msg, sizeof s_p2msg, "P2 %s, P3 %s, P4 %s", t2, t3, t4); else snprintf(s_p2msg, sizeof s_p2msg, "P2 %s, P3 %s", t2, t3); s_p2tmpl[0] = 0; }
-            tt_dbg("[P2SELECT] done: player 1 %s, player 2 %s (\"%s\")\n", tt_select_place_title(s_p1place), t2, tt_coop_p2_selected);
+            tt_dbg("[P2SELECT] done: player 1 %s, player 2 %s (\"%s\")\n", s_ptitle[0], t2, tt_coop_p2_selected);
             s_p2t = 6;
         } else if (GetTickCount() - s_p2wait > 1500) { press(PAD_START); s_p2wait = GetTickCount(); }
         break;
@@ -1404,6 +1425,18 @@ static void p2_turn_tick(void)
         break;
     }
 }
+/* (2.0.6) may the roster be opened now: the ring up and nobody's choice made, none of our own presses under way; and whose
+ * turn it is (0: one player) */
+extern int tt_roster_ready(void), tt_net_joiner_waiting(void);
+int tt_roster_allowed(void)
+{
+    static DWORD seen;   /* the select's words last seen: they can be missing from a frame of a slow machine, and a press must not be lost to that */
+    uint32_t o = sel_obj(); int here = charsel_here();
+    if (here) seen = GetTickCount() | 1;
+    else here = seen && G32(FE_SCREEN) == MAP_SCREEN && (int32_t)((uint32_t)GetTickCount() - (uint32_t)seen) < 500;
+    return o && here && tt_roster_ready() && G32(o + 0x20) == 2u && !s_phase && !tt_net_joiner_waiting() && (!tt_coop_menu_on || getenv("TT_NOP2SELECT") || s_p2t == 0 || s_p2t == 2);
+}
+int tt_roster_turn(void) { return !tt_coop_menu_on || getenv("TT_NOP2SELECT") ? 0 : s_p2t == 2 ? s_pk : 1; }
 /* the prompt, drawn with the select's own (heroes.c: the carousel's drawing, after it) */
 extern uint32_t xbox_ContiguousAlloc(uint32_t size, uint32_t alignment);
 extern uint32_t tt_gcall(uint32_t va, uint32_t thisptr, int n, const uint32_t *args);
@@ -1646,25 +1679,37 @@ static int mouse_log(void) { static int on = -1; if (on < 0) on = getenv("TT_MOU
 typedef struct { uint16_t wButtons; uint8_t bAnalogButtons[8]; int16_t sThumbLX, sThumbLY, sThumbRX, sThumbRY; } XPad;
 typedef struct { uint32_t dwPacketNumber; XPad Gamepad; } XState;
 extern void (*volatile xbox_pad_filter)(unsigned long port, XState *st);
+/* (test) the script's clock: TT_P1SCRIPT_SIM=1 the game's own steps (with TT_FAKE_FRAME_MS, the same frames at any speed of the machine) */
+static DWORD p1s_still;   /* (the pause: the game takes no steps there, its screens still draw) */
+static DWORD p1s_now(void) { extern volatile uint32_t tt_net_ms; static int sim = -1; if (sim < 0) sim = getenv("TT_P1SCRIPT_SIM") != NULL; return sim ? (DWORD)tt_net_ms + 1u + p1s_still : GetTickCount(); }
 /* bot test (TT_P1SCRIPT=file): player 1's pad driven by a script, lines "<from ms> <to ms> <button>" from the launch
  * (A, B, X, Y, START, BACK, UP, DOWN, LEFT, RIGHT), for the menus (co-op's TT_COOP_PAD2SCRIPT drives player 2's) */
+/* (test) the level is there to be played: its flag, or the HUD on screen (Fangorn's stays 0 after its film) */
+static int p1s_level(void) { extern int tt_net_level_loaded(void); extern volatile uint64_t tt_hud_drawn_ms; extern uint64_t tt_sim_tick64(void); return tt_net_level_loaded() || (tt_hud_drawn_ms && tt_sim_tick64() - tt_hud_drawn_ms < 300); }
+static DWORD p1s_rec;   /* (test) "<from> <to> REC": every frame dumped as f_<number>.bmp until this time of the script's clock */
 static void p1_script(XState *st)
 {
-    static int loaded, n; static DWORD t0; static struct { DWORD a, b; char c[12]; } ev[64];
+    static int loaded, n; static DWORD t0, off; static struct { DWORD a, b; char c[12]; } ev[256];   /* (off: what the loading screens took) */
     DWORD now; int i;
     if (!loaded) {
-        const char *f = getenv("TT_P1SCRIPT"); FILE *fp; loaded = 1; t0 = GetTickCount();
-        if (f && (fp = fopen(f, "r"))) { char ln[96]; while (n < 64 && fgets(ln, sizeof ln, fp)) { unsigned long a, b; char c[12]; if (sscanf(ln, "%lu %lu %11s", &a, &b, c) == 3) { ev[n].a = a; ev[n].b = b; memcpy(ev[n].c, c, 12); n++; } } fclose(fp);
+        const char *f = getenv("TT_P1SCRIPT"); FILE *fp; loaded = 1; t0 = p1s_now();
+        if (f && (fp = fopen(f, "r"))) { char ln[96]; while (n < 256 && fgets(ln, sizeof ln, fp)) { unsigned long a, b; char c[12]; if (sscanf(ln, "%lu %lu %11s", &a, &b, c) == 3) { ev[n].a = a; ev[n].b = b; memcpy(ev[n].c, c, 12); n++; } } fclose(fp);
             tt_dbg("[P1SCRIPT] %d steps from %s\n", n, f); }
     }
     {   /* times count from the main menu's first appearance (state 0 on screen 4) when TT_P1SCRIPT_FROMMENU is set, else from the launch */
         static DWORD tm; static int title; if (getenv("TT_P1SCRIPT_FROMMENU")) { if (G32(FE_SCREEN) == 4 && G32(MM_OBJ + 0x10) == 1) title = 1;
-            if (!tm && title && G32(FE_SCREEN) == 4 && G32(MM_OBJ + 0x10) == 0) { tm = GetTickCount(); tt_dbg("[P1SCRIPT] main menu up (after the title screen): steps timed from now\n"); } if (!tm) { if (G32(FE_SCREEN) == 4 && G32(MM_OBJ + 0x10) == 1 && (GetTickCount() / 700) % 2) st->Gamepad.wButtons |= PAD_START; return; } t0 = tm; } }   /* (until then: Start pressed on the title screen, on and off) */
-    now = GetTickCount() - t0;
-    if (getenv("TT_P1SCRIPT_FROMPLAY")) { static DWORD tp; if (!tp && G32(FE_SCREEN) == 6) tp = GetTickCount(); if (!tp) return; now = GetTickCount() - tp; }   /* (test: from play) */
+            if (!tm && title && G32(FE_SCREEN) == 4 && G32(MM_OBJ + 0x10) == 0) { tm = p1s_now(); tt_dbg("[P1SCRIPT] main menu up (after the title screen): steps timed from now\n"); } if (!tm) { if (G32(FE_SCREEN) == 4 && G32(MM_OBJ + 0x10) == 1 && (p1s_now() / 700) % 2) st->Gamepad.wButtons |= PAD_START; return; } t0 = tm; } }   /* (until then: Start pressed on the title screen, on and off) */
+    if (getenv("TT_P1SCRIPT_SIM") && getenv("TT_P1SCRIPT_INPLAY")) {   /* (test) a level's loading screen does not run the script's clock: it ticks there as fast as the machine asks */
+        static DWORD held; static int in; DWORD t = p1s_now();   /* (in: the level was seen; from then on no HUD means the pause, not a load) */
+        if (!in && G32(FE_SCREEN) == 6) in = p1s_level();
+        if (!in && G32(FE_SCREEN) == 6) { if (!held) held = t; off += t - held; held = t; return; }
+        if (held) { off += t - held; held = 0; } }
+    now = p1s_now() - t0 - off;
+    if (getenv("TT_P1SCRIPT_FROMPLAY")) { static DWORD tp; if (!tp && G32(FE_SCREEN) == 6 && (!getenv("TT_P1SCRIPT_SIM") || p1s_level())) tp = p1s_now(); if (!tp) return; now = p1s_now() - tp; t0 = tp; off = 0; }   /* (test: from play) */
     if (getenv("TT_P1SCRIPT_REPEAT")) { DWORD pr = (DWORD)atoi(getenv("TT_P1SCRIPT_REPEAT")); if (pr) now %= pr; }   /* (test: the script over and over) */
     for (i = 0; i < n; i++) if (now >= ev[i].a && now < ev[i].b) {
         const char *c = ev[i].c;
+        if (!strcmp(c, "REC")) { p1s_rec = t0 + off + ev[i].b; continue; }
         if (strchr(c, '@')) { static char cb[8]; const char *at = strchr(c, '@'); if ((uint32_t)atoi(at + 1) != G32(FE_SCREEN)) continue; snprintf(cb, sizeof cb, "%.*s", (int)(at - c), c); c = cb; }   /* (test: "RIGHT@10" only on that screen) */
         { static int logged[512]; if (!logged[i]) { logged[i] = 1; tt_dbg("[P1SCRIPT] step %d: %s at %lu ms (screen %u)\n", i, c, (unsigned long)now, G32(FE_SCREEN)); } }
         st->dwPacketNumber += (uint32_t)(i + 1) << 24;   /* (the packet number moves with the press, or the game may see no change) */
@@ -1706,7 +1751,7 @@ static void vs_return_nav(XState *st)
     if (tt_vs_played && (fe == 6 || fe == 8)) {
         if (mm_cq_on() && tt_vs_conquest()) return_item = ITEM_CQ;
         else if (mm_sv_on() && tt_vs_survival()) return_item = ITEM_SV;
-        else return_item = ITEM_VS;
+        else return_item = tt_athelas() ? ITEM_SV : ITEM_VS;
     }
     if (tt_vs_played && !tt_vs_return && fe == 4) { tt_vs_return = 2; t0 = now; tt_dbg("[VSMENU] a Versus game left (screen %u): back to the Versus menu\n", fe); }
     if (!tt_vs_return) { s_vs_cover = 0; return; }
@@ -1827,10 +1872,12 @@ static void vs_pause_restart_tick(void)
         int e11 = !getenv("TT_VS_OLDCQ12E11");   /* (CQ12E11) the game's language, lines that fit */
         const char *l1 = e11 ? tt_mode_text("Restart match: BACK (Backspace / Tab)", "Reiniciar partida: BACK (Retroceso / Tab)") : "Restart Match: BACK (Backspace / Tab) or click";
         const char *l2 = e11 ? tt_mode_text("Restart round: Y (I key)", "Reiniciar ronda: Y (tecla I)") : "Restart Round: Y (the I key) or click this line";
+        extern const char *tt_own8(const char *t, char *o, int max); char o1[128], o2[128], o3[128];   /* (with their accents) */
+        l1 = tt_own8(l1, o1, sizeof o1); l2 = tt_own8(l2, o2, sizeof o2);
         if (b > 0) { char d[80];
             if (e11) snprintf(d, sizeof d, tt_mode_text("Bots: %s - X (J key)", "Bots: %s - X (tecla J)"), tt_mode_text(lv[b], lv_es[b]));
             else snprintf(d, sizeof d, "Bots: %s - X (the J key) or click here", lv[b]);
-            xbox_BannerSet3(l1, l2, d); }
+            xbox_BannerSet3(l1, l2, tt_own8(d, o3, sizeof o3)); }
         else xbox_BannerSet(l1, l2);
         shown = 1; s_vs_bots_shown = b; }
     else if (!p && shown) { xbox_BannerSet("", ""); shown = 0; s_vs_bots_shown = 0; }
@@ -1968,7 +2015,7 @@ static void side_pad(unsigned long port, XState *st)
         else return;
         st->Gamepad.wButtons &= (uint16_t)~PAD_RIGHT; if (st->Gamepad.sThumbLX > 0) st->Gamepad.sThumbLX = 0;
     } else {
-        if (edge & (2 | 16)) to = s_side_from >= 0 && s_side_from <= (exit_on() ? ITEM_EXIT : ITEM_VS) ? s_side_from : ITEM_VS;
+        if (edge & (2 | 16)) to = s_side_from >= 0 && s_side_from <= (exit_on() ? ITEM_EXIT : ITEM_VS) ? s_side_from : tt_athelas() ? 3 : ITEM_VS;
         else if ((edge & 8) && cur == ITEM_SV && mm_cq_on()) to = ITEM_CQ;
         else if ((edge & 4) && cur == ITEM_CQ) to = ITEM_SV;
         st->Gamepad.wButtons &= (uint16_t)~(PAD_UP | PAD_DOWN | PAD_LEFT | PAD_RIGHT);   /* (the game's list keeps still meanwhile) */
@@ -2248,8 +2295,9 @@ static void pad_filter(unsigned long port, XState *st)
     }
     coop_pause_p2upg_pad(port, st);   /* (after the merge: every pad's A) */
     {   /* the Options pages of ours (options.c) */
-        extern void tt_opt_filter(unsigned long port, XState *st);
+        extern void tt_opt_filter(unsigned long port, XState *st); extern void tt_roster_filter(unsigned long port, XState *st);
         tt_opt_filter(port, st);
+        tt_roster_filter(port, st);   /* (the character grid) */
     }
     { extern void tt_hero_size_filter(unsigned long port,void *state);
       tt_hero_size_filter(port,st); }
@@ -2490,7 +2538,7 @@ static void pointer_frame(void)
     int held, clk, rclk, want_rel = 0, script = getenv("TT_MOUSE_SCRIPT") != NULL;
     static float lmx = -1, lmy = -1;
     float mx, my, m[5];
-    int inside, btn, down, rdown, moved = 0, scr = (int)G32(FE_SCREEN), menu, front = xbox_InputGameInFront();
+    int inside, btn, down, rdown, moved = 0, scr = (int)G32(FE_SCREEN), menu, front = xbox_InputGameInFront() || script;   /* (a test's mouse needs no window in front) */
     if (!inited) {
         inited = 1;
         cursor_art();
@@ -2866,6 +2914,8 @@ static void pointer_frame(void)
     {   /* our options pages: their own pointer handling (options.c) */
         extern int tt_opt_mouse(float x, float y, int moved, int clk, int down);
         if (tt_opt_mouse(s_gx, s_gy, moved && s_shown && inside, clk && s_shown && inside, down && inside)) { go_clear(); return; }
+        { extern int tt_roster_mouse(float x, float y, int moved, int clk, int down);
+          if (tt_roster_mouse(s_gx, s_gy, moved && s_shown && inside, clk && s_shown && inside, down && inside)) { go_clear(); return; } }
     }
 
     {
@@ -3161,9 +3211,43 @@ done:
 /* (2.0.1) co-op: Start in a level's own scene (play, no HUD, not paused) goes nowhere -- it paused under the scene, the camera
  * went its way, and the scene's picture was gone with its sound still playing (a playtest: Enter at the Gates of Moria's opening).
  * Back still skips a scene, as the game has it. TT_SCENESTART: as before */
+/* (jefes22 SVSHOP2) Survival's shop open: player 1's presses go to the shop, not to his hero (X bought and swung, B closed and
+ * rolled, the stick moved the row and the hero). The shop reads them raw (tt_svshop_raw); the game gets Start and the camera
+ * stick only, while the shop keeps asking (tt_svshop_eat, renewed each frame: it lapses on its own). TT_VS_OLDSVSHOP2: as before */
+static volatile DWORD s_svshop_until; static volatile unsigned long s_svshop_port = 0xFFFFFFFFul; static XState s_svshop_raw[4]; static DWORD s_svshop_raw_t[4];
+void tt_svshop_eat(uint32_t port, uint32_t ms) { s_svshop_port = port; s_svshop_until = (GetTickCount() + ms) | 1u; }
+int tt_svshop_raw(uint32_t port, void *out, unsigned n)
+{
+    /* (SVSHOPRAW, jefes42) the stamp is `tick | 1`: on an even tick it was 1 ms ahead, the unsigned age huge and the read refused, so the shop saw the
+     * held-back pad (nothing pressed) and one tick later the same press again: BACK opened and closed the shop, one A bought twice */
+    static int old_ = -1; DWORD age_;
+    if (old_ < 0) old_ = getenv("TT_VS_OLDSVSHOPRAW") != NULL;
+    if (port >= 4 || !s_svshop_raw_t[port] || n > sizeof(XState)) return 0;
+    age_ = GetTickCount() - s_svshop_raw_t[port];
+    if (age_ > 200u && (old_ || (int32_t)age_ > 0)) return 0;
+    memcpy(out, &s_svshop_raw[port], n); return 1;
+}
+static void svshop_filter(unsigned long port, XState *st)
+{
+    if (port >= 4) return;
+    s_svshop_raw[port] = *st; s_svshop_raw_t[port] = GetTickCount() | 1u;
+    if (s_svshop_until && port == s_svshop_port && (int32_t)(s_svshop_until - GetTickCount()) > 0) {
+        uint16_t keep = st->Gamepad.wButtons & PAD_START; int16_t rx = st->Gamepad.sThumbRX, ry = st->Gamepad.sThumbRY;
+        memset(&st->Gamepad, 0, sizeof st->Gamepad);
+        st->Gamepad.wButtons = keep; st->Gamepad.sThumbRX = rx; st->Gamepad.sThumbRY = ry;
+    }
+}
 static void pad_filter_all(unsigned long port, XState *st)
 {
     pad_filter(port, st);
+    if (port == 0 && getenv("TT_TESTBACKTAPS")) {   /* (test, jefes42) every 6 s BACK tapped twice, 30, 80 or 150 ms apart, then an A held 300 ms, then B: the shop opens once, buys once, closes once */
+        static DWORD t1; static int lk = -1; DWORD d, k, gap, w0 = (DWORD)atoi(getenv("TT_TESTBACKTAPS")); if (!t1) t1 = GetTickCount(); d = GetTickCount() - t1;
+        if (d > w0) { d -= w0; k = d / 6000u; d %= 6000u; gap = k % 3u == 0 ? 30u : k % 3u == 1 ? 80u : 150u;
+            if ((int)k != lk) { lk = (int)k; tt_dbg("[SVSHOP4] test %d: BACK twice, %u ms apart\n", lk, gap); }
+            st->Gamepad.wButtons &= (WORD)~PAD_BACK; st->Gamepad.bAnalogButtons[0] = st->Gamepad.bAnalogButtons[1] = 0;
+            if (d < 100u || (d >= 100u + gap && d < 200u + gap)) st->Gamepad.wButtons |= PAD_BACK;
+            if (d >= 1500u && d < 1800u) st->Gamepad.bAnalogButtons[0] = 255;
+            if (d >= 3000u && d < 3200u) st->Gamepad.bAnalogButtons[1] = 255; } }
     if (port == 0 && getenv("TT_TESTBACKAT")) { static DWORD t0; if (!t0) t0 = GetTickCount(); { DWORD d = GetTickCount() - t0, a = (DWORD)atoi(getenv("TT_TESTBACKAT")); if ((d > a && d < a + 300u) || (d > a + 3000u && d < a + 3300u) || (d > a + 6000u && d < a + 6300u)) st->Gamepad.wButtons |= PAD_BACK; } }   /* (test) Back pressed three times */
     if (port < 4 && (st->Gamepad.wButtons & PAD_BACK) && !getenv("TT_SCENEBACKSKIP")) {   /* (2.0.1) no cutscene skipping: Back (Tab) skipped a level's cutscene, a playtest */
         extern int tt_cine_active(void);
@@ -3176,6 +3260,7 @@ static void pad_filter_all(unsigned long port, XState *st)
             static DWORD lt; st->Gamepad.wButtons &= (WORD)~(PAD_START | (getenv("TT_SCENEBACK") ? 0 : PAD_BACK));
             if (GetTickCount() - lt > 2000u) { lt = GetTickCount(); tt_dbg("[COOP] Start in a scene: held back (port %lu)\n", port); } }
     }
+    svshop_filter(port, st);   /* (jefes22 SVSHOP2) */
 }
 
 /* once a frame (twotowers_manual.c: the game's wait for the next frame) */
@@ -3188,6 +3273,11 @@ static void net_pause_note_tick(void)   /* (2.1, online) player 1 paused: the on
 }
 void tt_menus_tick(void)
 {
+    { extern volatile uint32_t tt_net_ms; static uint32_t was; static int n; if (tt_net_ms != was) { was = tt_net_ms; n = 0; } else if (++n > 3 && G32(FE_SCREEN) != 4) p1s_still += 17u; }   /* (test) see p1s_still */
+    {
+        extern void tt_dlss5_notify_movie(int movie);
+        tt_dlss5_notify_movie(xbox_MoviePlaying() ? 1 : ((G32(FE_SCREEN) != 6 && G32(FE_SCREEN) != 8) || tt_opt_up()) ? 2 : 0);
+    }
     net_pause_note_tick();
     vs_pause_restart_tick();
     coop_pause_tele_tick();
@@ -3245,6 +3335,15 @@ void tt_menus_tick(void)
                 tt_dbg("[SHOTS] %s at %lu ms (front-end screen %u, main menu state %u item %u, co-op %d)\n", path, now, G32(FE_SCREEN), G32(MM_OBJ + 0x10), G32(MM_OBJ + 0x14), tt_coop_menu_on); }
             if (!end) break; v = end + 1; i++; }
     }
+    if (p1s_rec && getenv("TT_P1SCRIPT_SHOTDIR")) {   /* (test) the script's REC: with TT_FAKE_FRAME_MS and TT_P1SCRIPT_SIM=1 a smooth film at any speed of the machine */
+        static int nf; extern void xbox_PresentDumpRequest(const char *path); char path[300];
+        if (p1s_now() < p1s_rec) {
+            int w;   /* the picture goes out on the renderer's thread: one frame is written before the next is asked for */
+            if (nf) { snprintf(path, sizeof path, "%s/f_%05d.bmp", getenv("TT_P1SCRIPT_SHOTDIR"), nf - 1); for (w = 0; w < 1000 && GetFileAttributesA(path) == INVALID_FILE_ATTRIBUTES; w++) Sleep(1); }
+            snprintf(path, sizeof path, "%s/f_%05d.bmp", getenv("TT_P1SCRIPT_SHOTDIR"), nf++); xbox_PresentDumpRequest(path);
+        }
+        else { tt_dbg("[P1SCRIPT] film of %d frames ended\n", nf); p1s_rec = 0; }
+    }
     if (getenv("TT_SHOTBURST")) {   /* bot test: "start_ms,count,step_ms,dir" -- a run of frame dumps */
         static DWORD t0, next; static int n, cnt, step; static char dir[200];
         extern void xbox_PresentDumpRequest(const char *path);
@@ -3261,8 +3360,9 @@ void tt_menus_tick(void)
     }
     pointer_frame();
     {
-        extern void tt_opt_tick(void);
+        extern void tt_opt_tick(void); extern void tt_roster_tick(void);
         tt_opt_tick();
+        tt_roster_tick();
     }
     p2_turn_tick();
     mm_net_tick();
@@ -3333,10 +3433,7 @@ void tt_menus_tick(void)
 /* (2.1, online Co-op) player 1's hero from the host's character select, for every machine's start (net.c) */
 const char *tt_net_p1_key(void)
 {
-    static char k[32]; const char *t = s_p1place >= 0 ? tt_select_place_title(s_p1place) : NULL; int i;
-    static const char *const ok[] = { "aragorn", "legolas", "gimli", "isildur", "boromir", "gandalf", "frodo", "lurtz", "elrond", "sauron", "saruman", "eomer" };
-    if (!t) return "aragorn";
-    for (i = 0; t[i] && i < 31; i++) k[i] = (char)(t[i] >= 'A' && t[i] <= 'Z' ? t[i] + 32 : t[i]); k[i] = 0;
-    for (i = 0; i < (int)(sizeof ok / sizeof ok[0]); i++) if (!strcmp(k, ok[i])) return k;
+    /* (2.0.6) the skin's own name: every one of the roster, not only those whose title was their key */
+    if (s_p1skin[0]) return s_p1skin;
     return "aragorn";
 }

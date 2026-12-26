@@ -3,1533 +3,1394 @@
 Every function this mod adds, file by file, in source order, with the comment written just above it (or on its line). For a file new in this mod that is all its functions; for a file the port already had, only the functions this mod added.
 Code inside `#if 0` is skipped (versus_conquest.inc starts with an archive of rejected systems kept for reference).
 
-## `twotowers/src/heroes.c` (23)
+## `twotowers/src/achieve.c` (6)
 
 | Line | Function | Comment |
 |---:|---|---|
-| 360 | `c2k_pairs_mirror` | (C2k) players 5-8 (slots 3-6): P1's copy, then player 2's, 3's and 4's pairs (with slot 0 in place) |
-| 386 | `coop_ctx_skin` | (2.1) the co-op player in place's own skin: player 2's (slot 0), or player 3's or 4's in theirs (-1: a copy of player 1's hero) |
-| 688 | `heroes_ko3_mode` | The128ReBits: FFA KO uses a real prone/death motion, not Nazgul's flight. |
-| 693 | `heroes_ko3` |  |
-| 3663 | `figure_render` |  |
-| 3664 | `figure_render_wh` |  |
-| 4501 | `tt_bank_voice` | (C6V) a voice line of a streamed bank by name (the caller keeps it: malloc'd PCM, mono), and a path beside the exe |
-| 4502 | `tt_c6v_file` | (C6V) a voice line of a streamed bank by name (the caller keeps it: malloc'd PCM, mono), and a path beside the exe |
-| 4995 | `cqx_wants_rohan` | (CQX) Amon Hen's Conquest from scratch: its Rohan soldiers need the rohanwarrior hero's model in the level. Player 1's * own when he plays him; else added in player 3's place (Conquest has no player 3 there) |
-| 5002 | `tt_cqx_rohan_weapon` | (C34W) the rohanwarrior hero's sword: model, texture |
-| 5008 | `tt_cqx_skin_keys` |  |
-| 5015 | `vsx_decide` |  |
-| 5053 | `vsx_put` |  |
-| 5064 | `vsx_adds` | players 3 and 4's own heroes into the rebuild: each on his own skeleton with his own moves (as player 2's), his weapons * and his ranged weapon |
-| 5086 | `vsx_sub` |  |
-| 5097 | `yard_on` |  |
-| 6155 | `vsx_apply` | (v2) players 3 and 4's own heroes: their pairs (the hero's record's keys as they are now -&gt; theirs) for their twins, and * their resources named on a list (only what a list names gets loaded, coop_pairs_apply). The hero's list has room on no * level, but hold… |
-| 6230 | `tt_heroes_vsx` | players 3 and 4 (j 0, 1): how they look this level (s_vsx_how); their own: his name and pairs |
-| 6237 | `tt_cq_party_resources` |  |
-| 9131 | `fig_portrait` | (U203) a portrait for a hero with no picture of his own: his model drawn (figure_render_wh, 256 x 512, the bind pose * with the arms lowered, a quarter turn) and his head and shoulders cut from it, on the grid's dark panel with a soft * light behind; out 64 x… |
-| 9188 | `tt_vs_portrait_pixels` |  |
-| 9235 | `dxt5_decode` | (The128ReBits v2, block 7) an arena's picture for the Versus menu's map selector (options.c, vg_atex): 64 x 64, * swizzled 32-bit, opaque. The player's own versus\arenas\&lt;level&gt;.bmp (24/32-bit) first; else the game's own art: the * level select's coloured med… |
-| 9257 | `tt_vs_arena_pixels` |  |
+| 143 | `ach_out` | (The128ReBits) the Athelas edition has no co-op and no Versus: their achievements are neither shown nor given |
+| 152 | `ach_nth` | the page's nth |
+| 235 | `a_n` | the panel's page |
+| 236 | `a_name` | the panel's page |
+| 237 | `a_desc` |  |
+| 238 | `a_got` |  |
 
-## `twotowers/src/lang.c` (5)
+## `twotowers/src/dlss5.inc` (4)
 
 | Line | Function | Comment |
 |---:|---|---|
-| 420 | `tt_mode_cmp` | #include "mode_i18n.h" /* (C36L) |
-| 422 | `tt_mode_i18n_get` | (C36L) the German/Italian/French text for an English mode text, or NULL (TT_VS_OLDC36L=1: off) |
-| 435 | `tt_vs_mode_label` | Built-in labels for screens that can run without an installed language pack. |
-| 444 | `tt_mode_text` |  |
-| 451 | `tt_mode_fallback` |  |
+| 7 | `tt_dlss5_notify_movie` | The better lighting (shadows, bounced light, rays, reflections) and, on a GeForce RTX, DLSS 5 on top of it. Both are * optional folders beside the game; the game's own code is not touched. The game picks by itself: * dlss5\ ReShade + the DLSS feeder + the neu… |
+| 23 | `tt_rtx_card` | an NVIDIA RTX among the cards with a screen or without (no DXGI here: ReShade must load its own first) |
+| 30 | `tt_reshade_load` |  |
+| 64 | `tt_dlss5_init` |  |
 
-## `twotowers/src/main.c` (1)
-
-| Line | Function | Comment |
-|---:|---|---|
-| 302 | `tt_env_old_c3c` | (C3c) options.c, versus.c |
-
-## `twotowers/src/menus.c` (6)
+## `twotowers/src/heroes.c` (56)
 
 | Line | Function | Comment |
 |---:|---|---|
-| 57 | `mm_sv_on` | (B22) Survival, its own mode under Versus: Exit moves down to item 7. TT_VS_OLD22=1 (or OLD21/OLD20, OLD19): not there |
-| 60 | `mm_cq_on` | (B28) Conquest, its own mode under Survival: Exit moves down to item 8. TT_VS_OLD28=1: not there |
-| 379 | `mm_ostep` | (B28) |
-| 548 | `tt_mm_colors_pre` |  |
-| 1706 | `vs_bots_on` | static int s_vs_bots_shown; /* (the level the note shows; 0 none) |
-| 1805 | `vs_end_pad` | (The128ReBits v2, B10b) the results' buttons (twotowers_manual.c, versus_end10.inc): A Rematch, X Swap sides, B Change heroes * from any pad; while the buttons show, A, B and X do nothing else (no blows at the end) |
+| 271 | `skin_npc1` | (NPC1) the extras made playable: 1 a blade and a throw (as the Uruk-hai), 2 an archer (the Uruk archer's way); 0 not one |
+| 334 | `extras2_on` | (2.0.6) the extra heroes' reworked blows, health and weight: the campaign and co-op only (Versus, Survival and * Conquest keep the balance they were tested with). TT_OLDEXTRAS=1: as they were |
+| 357 | `eqp1_apply` | measured, 27CA6034 is the Rohirrim's round SHIELD and 77760CF4 an ARROW (the archers' shot, not their bow). The native * archers hold DD0320B0 (orcArcherObj 21ORTH1, RohanArcherObj 20YARD1: 1.73 x 5.63 u), the Uruk archers the crossbow * 801F087C (UrukHaiArch… |
+| 406 | `tt_athelas` | (The128ReBits) the edition handed out for the Athelas launcher ([Mods] athelas=1; TT_ATHELAS for tests): it holds only its own author's * work, so the port's own seven extra heroes and Versus (Gumpolas) and the co-op campaign (Volverine-Dude) are left out of… |
+| 412 | `tt_not_ours` |  |
+| 431 | `tt_roster_mode` | (The128ReBits) the character select's own choice, kept in the ini ([Mods] roster_free): 0 the original characters (the game's four and its * own way to Isildur), 1 free mode (everybody), -1 not chosen yet (as free; the select asks once). Online everybody has… |
+| 438 | `free_on` |  |
+| 996 | `cqcc_on` | (CQCUSTOMCOMBOS) a guest's own attack clip is used only if it is a real motion: a record inside the set, with a * length (a 0 ms clip froze him in its first pose and the hero's strike times collapsed onto one frame). A clip that * fails gives way to the next… |
+| 997 | `cqcc_clip_ok` | (CQCUSTOMCOMBOS) a guest's own attack clip is used only if it is a real motion: a record inside the set, with a * length (a 0 ms clip froze him in its first pose and the hero's strike times collapsed onto one frame). A clip that * fails gives way to the next… |
+| 1028 | `extras_mix` | (2.0.6) Boromir, Elrond and Frodo have two swings or one of their own, so a whole chain was the same cut again and * again. A few steps of it now take the hero's blow fitted to them (retarget_rec keeps its length and strike times); the * first blow of each ch… |
+| 3661 | `unlock_need` | the roster's others: Gandalf the White with the Grey, Eomer first of all, the rest once the ring is complete |
+| 3836 | `upg_figure_picture` | (2.0.6) the roster beyond the seven has no still from the films' menus: his own model, head and chest, on a warm dark ground |
+| 4058 | `fig_one_part` | a mesh of several parts (the retail heroes': the arms are one of their own) made one: every part's vertices, their bones by number, * and the strips joined. NULL: it has one part, or is not as expected. |
+| 4964 | `tt_jf_read_all` | (JF1) the boss clips, for versus_jefes.inc |
+| 5458 | `vsx_any` |  |
+| 5481 | `tt_fellow_by_key` | (G4B) a model key (a placement record's +0x44) that is one of the Fellowship's: its name ("aragorn", "legolas", "gimli"), * the level's own key or the copy's made for a player; else NULL |
+| 5506 | `cqvar_on` | (CQVAR) a playtest: "no hay diferencia entre piquero arquero o espada, sale el mismo personaje". Amon Hen's CQX Rohan * was fifteen copies of Uruk01 wearing the rohanwarrior hero, no archer among them (so player 1's bow class found no body * to take, cq19_bod… |
+| 5512 | `cqvar_decide` |  |
+| 5528 | `tt_cqx_class_keys` | (CQVAR) a class's keys (PLAYER_KEYs of the slot's skin), when its slot made it onto the level's list: cls 1 Rohan's * archers (rohanarcher, slot 1), 2 Isengard's heavy Uruk-hai (urukhai, slot 2). 0: none (the copy keeps its own look) |
+| 5538 | `tt_cqx_class_weapon` | (CQVAR) a Rohan archer copy's weapon (it was built from an Uruk archer's record): the Uruk archer's prop in the same hand * (slot 0 the crossbow's, slot 1 the blade's) traded for the rohanarcher hero's (his bow, the Rohirrim's sword). old: the * weapon record… |
+| 5976 | `cmb_hash` |  |
+| 5982 | `cmb_key` |  |
+| 5983 | `cmb_fx` |  |
+| 5991 | `cmb_text` | guest g's words for the string of that hash (Latin-1): their length, 0 when the game's (or an older list's) stay |
+| 6231 | `up_fams` | (2.0.6) The names the rest of the extra heroes' upgrades take: bow, fury, wrath, strengths, sword (tools/mode_i18n/upgrades.txt). * A hero has the names of his people and those of what he throws. The kin whose names the game's guests already have * (Lurtz', t… |
+| 6244 | `up_fam_text` | his words for the string of this hash, in the language of this column (en es fr de it), or NULL |
+| 6254 | `up_fam16` | the same in the game's letters: a name or a sentence of the table, or one of the game's own "(Requires &lt;name&gt;)" with * the name changed in it. Its length, or 0 |
+| 6563 | `recx_path` |  |
+| 6564 | `recx_save_file` |  |
+| 6584 | `recx_load_file` |  |
+| 7227 | `guest_place` |  |
+| 7363 | `place_guest` | the guest a place stands for: -1 Isildur / not hero 4 |
+| 7379 | `guest_off` | hero 4 is Isildur again, and whoever is in front if it was not one of the other three: Aragorn |
+| 7890 | `white_hit_apply` | (2.0.6) Gandalf the White fights from afar: his bolts 50 % harder than the bow they stand for, his blows in reach 15 % * softer (the Grey keeps the hero's own numbers in both). The same call as the troll's, by its return: 0xBECFF a blow, * 0xDA95C and 0xDB102… |
+| 7911 | `cmb_slot` | (2.0.6) What an extra hero's bought combos do (heroes_combos.inc). The blow in course is his clip's slot: the actor's * animation (+0x3D0), its slot (+0x248) and time (+0x24C), its bank (+0x208, "aniz"). Slots 193, 191, 35, 54 and 48 open * only with the comb… |
+| 7919 | `cmb_hit_apply` |  |
+| 9034 | `select_drawn` | the character select is up, for a level that is not itself the final or the secret one (their own "finished" stays true there) |
+| 9938 | `roster_spot` | where the roster character's figure goes: hero 4's place in the ring, seen on the screen (feet, height) |
+| 9958 | `tt_roster_front` | options.c: the character from outside the ring at hero 4's place (NULL: none, or the select is not up) |
+| 9985 | `tt_select_tex_template` | ---- the roster (options.c draws it and takes its buttons) ---- * Named by skin, with "aragorn", "legolas", "gimli" and "isildur" for the game's four. |
+| 9986 | `roster_retail` | ---- the roster (options.c draws it and takes its buttons) ---- * Named by skin, with "aragorn", "legolas", "gimli" and "isildur" for the game's four. |
+| 9993 | `tt_roster_ready` |  |
+| 9994 | `tt_roster_locked` |  |
+| 10002 | `tt_roster_level` |  |
+| 10010 | `tt_roster_need` | the finishes of the secret level a character asks for (0: none of ours) |
+| 10012 | `tt_roster_pick` | character n taken to the front of the select. 0: not now, or locked |
+| 10026 | `tt_roster_set_mode` | the select's choice between the original characters (0) and free mode (1); 0: not now |
+| 10039 | `pic_cached` | out NULL: is it there |
+| 10050 | `pic_keep` |  |
+| 10059 | `tt_picture_ready` |  |
+| 10060 | `tt_figure_ready` |  |
+| 10062 | `tt_pictures_next` | a menu with nothing to do (options.c): the next one not made yet. 0: all there |
+| 10079 | `tt_figure_pixels` | his whole figure, standing, as large as it goes with his feet at the bottom: 256 x 512 swizzled 32-bit with its alpha |
+| 10252 | `tt_vs_portrait_pixels` | (2.0.6) N x N, 64 or 128: the player's own picture first, then the character's bust (heroes_busts.inc: all in one style), * then what there was before it (TT_VS_OLDPORT=1: without the busts) |
+| 10253 | `tt_vs_portrait_pixels_n` |  |
+| 10330 | `tt_vs_arena_pixels_n` | N x N, a power of two |
 
-## `twotowers/src/options.c` (117)
-
-| Line | Function | Comment |
-|---:|---|---|
-| 395 | `vs_b22` | volatile int tt_sv_menu_on; /* (B22) the menu screen opened from the main menu's Survival: Survival only |
-| 396 | `vs_svm` | volatile int tt_sv_menu_on; /* (B22) the menu screen opened from the main menu's Survival: Survival only |
-| 399 | `vs_cqm` | (B28) Conquest, its own item in the main menu: the same menu screen, mode 3 only (the Deeping Wall). TT_VS_OLD28=1: not there |
-| 470 | `tt_vs_hero_title_of` | (B10a) a hero's title by its key, for the HUD's names; NULL: not in the list |
-| 484 | `vs_old21` |  |
-| 485 | `vs_sv_start_name` |  |
-| 486 | `vs_old20` |  |
-| 487 | `tt_vs_sv_solo` |  |
-| 488 | `tt_vs_sv_start` |  |
-| 503 | `vs44_cqclassic` | (B19) Survival: the arenas with the level's own orcs (tt_vs_enemies_on) |
-| 508 | `vs_cqxm_on` | (CQXM) Army size for non-classic Conquest. |
-| 516 | `vs42_menu_on` |  |
-| 525 | `vs44_menu_diff` |  |
-| 530 | `vs42_load` |  |
-| 541 | `tt_vs_mode_diff42` |  |
-| 546 | `vs42_change` |  |
-| 556 | `vs42_diff_text` |  |
-| 565 | `vs42_decimal` |  |
-| 576 | `vs42_accept_record` |  |
-| 587 | `vs42_read_record` |  |
-| 624 | `vs_u203m` | (U203M) the new maps: Conquest on Amon Hen, Survival on Westfold |
-| 625 | `vs_arena_surv` | static int vs_u203m(void) { return getenv("TT_VS_OLDU203M") == NULL; } /* (U203M) the new maps: Conquest on Amon Hen, Survival on Westfold |
-| 627 | `vs_arena_cq` | (B28) Conquest: the Deeping Wall (17TOP1), the one with its armies tried (B27) |
-| 633 | `vs_arena_mode` |  |
-| 635 | `vs_old19` | (B19) rollback: no Survival |
-| 636 | `vs_mode_open` | (B22: Survival from the main menu, the Versus menu without it) |
-| 641 | `vs_b7_on` | (The128ReBits v2, block 7) the map selector: Random, an arena of the mode drawn at the start ([Versus] arena_random=1), * and the arenas' pictures (vg_draw_gallery). TT_VS_OLD7=1: the arena row as before (the name only, no Random) |
-| 648 | `vs_ctrl_load` |  |
-| 659 | `vs_ctrl_change` |  |
-| 671 | `vs_cpu_base` | a side's control in the match: 0 a person, 1-4 the CPU's level. Only in a match started from the Versus menu (or with the * test switches TT_VS_CPU1..4) |
-| 689 | `tt_vs_cpu` | (The128ReBits v2, B10b) the pause's bot level (menus.c: X, the J key, or a click on the note's third line): every CPU player * of this match at that level from now on (tt_vs_cpu is read every frame), and the Versus menu's controls set to it when it * opens ag… |
-| 691 | `tt_vs_bots_level` |  |
-| 692 | `tt_vs_bots_cycle` |  |
-| 700 | `tt_vs_ctrl_name` | volatile int tt_vs_after_match; /* (B10b) the results' choice: 1 Change heroes, 2 Swap sides (twotowers_manual.c) |
-| 711 | `vs_b13_on` | (B20: out of the row; TT_VS_4V4=1 brings it back) |
-| 719 | `vs_b8_on` |  |
-| 720 | `vs_hvv_open` |  |
-| 722 | `vs_format_load` |  |
-| 732 | `vs_format_cur` | if (s_vs_format == VS_4V4 && !vs_b13_on()) s_vs_format = 1; /* (B13: TT_VS_OLD13, 2 vs 2) |
-| 733 | `vs_format_change` |  |
-| 745 | `tt_vs_cq_party` |  |
-| 756 | `tt_vs_cqx_menu_size` | (CQX) Amon Hen's Conquest from scratch: each army's size, 10 or 15 a side (the ini's [Versus] cqsize; the Versus menu's * "Army" item sets it; TT_VS_CQSIZE overrides) |
-| 763 | `tt_vs_cqx_menu_set` |  |
-| 769 | `tt_vs_n` |  |
-| 778 | `tt_vs_teams` | return s_vs_format == 0 ? 2 : s_vs_format == 2 ? 3 : s_vs_format == VS_4V4 ? 8 : 4; /* (B13: 4 vs 4, eight) |
-| 786 | `tt_vs_sv_side` | (B21) Survival's side by P1's hero: 0 the Free Peoples, 1 Isengard's, 2 Mordor's; TT_VS_SVSIDE; TT_VS_OLD21=1: 0 |
-| 795 | `vs_villain_name` |  |
-| 796 | `tt_cq_player_villain` |  |
-| 800 | `tt_vs_hvv` |  |
-| 809 | `tt_vs_side_name` | the side's name for the score: team 0 player 1's, team 1 player 2's (HEROES or VILLAINS); NULL: not Heroes vs Villains, * or both the same side (a test run so set) |
-| 818 | `tt_vs_camera_mode` |  |
-| 869 | `tt_vs_team_mode` | (C1) 2.0.1's Team Deathmatch: our 2 vs 2, Heroes vs Villains, 4 vs 4 |
-| 870 | `tt_vs_ffa_mode` | (C1) 2.0.1's Free-for-all: our Free for all 3 / 4 |
-| 871 | `tt_vs_ffa_players` | int tt_vs_ffa_mode(void) { int f = s_vs_mode == 0 ? vs_format_cur() : -1; return f == 2 \|\| f == 3 \|\| ((s_vs_mode == 1 \|\| getenv("TT_VS_TROLL")) && vs_troll_np() &gt; 2); } /* (C1) 2.0.1's Free-for-all: our Free for all 3 / 4 |
-| 875 | `vs_hero_mode_ok` | who may be which: the extra heroes with the Extra heroes mod on; player 1 on Weathertop as Aragorn or an extra * hero (the level has no Legolas, Gimli or Isildur of its own); never both the same |
-| 899 | `vs_hero_ok` | (block 8) Heroes vs Villains: player 1 any; player 3 of his side, players 2 and 4 of the other |
-| 909 | `vs_arena_list` | (block 7: the mode's arenas open to player 1's hero) |
-| 912 | `vs_arena_roll` | (block 7) Random: one of them drawn at the start (TT_VS_ARENAROLL=n: a fixed draw, testing) |
-| 974 | `vs_picks_load` | (The128ReBits v2) the picks kept: [Versus] p1_hero..p4_hero (the heroes' names), arena (the level), rounds (3, 5, 7), * mode (0 Deathmatch, 1 Troll Battle) -- read when the Versus menu opens, written as they change and at Start |
-| 996 | `vs_picks_save` |  |
-| 1011 | `vs_hero_raw` | (TT_VS_HERO1..4: test runs; a test run of three or four without HERO3/4: players 1 and 2's) |
-| 1025 | `tt_vs_hero_yard` | (B18) the yard troll: the cave troll ("troll") to the game, his look apart (tt_vs_hero_yard, heroes.c) |
-| 1026 | `tt_vs_hero_name` | (B18) the yard troll: the cave troll ("troll") to the game, his look apart (tt_vs_hero_yard, heroes.c) |
-| 1050 | `tt_vs_survival` | (B19) Survival |
-| 1051 | `tt_vs_conquest` | (B28) Conquest: from its own menu item (TT_VS_CONQUEST=1 for the bots) |
-| 1052 | `tt_vs_surv_best` | (B19) the waves survived: the best on record before ([Versus] survival_best); a better one kept |
-| 1060 | `tt_vs_arena_level` | (the game's level index, table 0x17B7A4) |
-| 1062 | `c6s_on` | (C6S) the sides by map: the good one and the evil one each level is about. TT_VS_OLDC6S=1: no factions |
-| 1063 | `tt_cq_faction_at` | (C6S) the sides by map: the good one and the evil one each level is about. TT_VS_OLDC6S=1: no factions |
-| 1074 | `c6s_menu` | (simple Conquest's menu) |
-| 1075 | `c6s_menu_faction` | static int c6s_menu(void) { return c6s_on() && s_vs_mode == 3 && vs_cqm() && !vs44_cqclassic(); } /* (simple Conquest's menu) |
-| 1077 | `fin9_on` | (FIN9) simple Conquest's menu: only the side (no hero grid) -- P1 that side's soldier, ascending to its hero. TT_VS_OLDFIN9: the grid |
-| 1078 | `fin9_side` | (FIN9) simple Conquest's menu: only the side (no hero grid) -- P1 that side's soldier, ascending to its hero. TT_VS_OLDFIN9: the grid |
-| 1079 | `tt_vs_cq_side_menu` |  |
-| 1086 | `cm_rows` |  |
-| 1311 | `vg_on` |  |
-| 1322 | `vg_side_row` | (CQXM) Use the spare Rounds row for Side when Army is shown. |
-| 1327 | `vg_hide` | (B22) the Survival menu: no Mode row, no rows for players not playing; the rest packed up |
-| 1337 | `vg_vy` |  |
-| 1338 | `vg_n` |  |
-| 1341 | `vg_list` | (the mode's heroes; block 8: the other side's dimmed) |
-| 1342 | `vg_pos` | static int vg_list(int *out) { int h, n = 0; for (h = 0; h &lt; VS_NHERO; h++) if (vs_hero_mode_ok(1, h)) out[n++] = h; return n; } /* (the mode's heroes; block 8: the other side's dimmed) |
-| 1343 | `vg_compact` | static int vg_list(int *out) { int h, n = 0; for (h = 0; h &lt; VS_NHERO; h++) if (vs_hero_mode_ok(1, h)) out[n++] = h; return n; } /* (the mode's heroes; block 8: the other side's dimmed) |
-| 1344 | `vg_reset` |  |
-| 1352 | `vg_b_local` | B kept on the page (a choice to give back, or the settings to leave): menus' B (tt_opt_filter) goes to the main menu |
-| 1365 | `vg_tex` | the pictures: a 64 x 64 swizzled 32-bit texture each, made once -- a copy of the Options markers' texture object and * header (64 x 64) with our own pixels, as the background's (draw_coopmenu); never written again (the renderer knows a * texture by a few hund… |
-| 1391 | `vg_quad` |  |
-| 1399 | `vg_frame` |  |
-| 1405 | `vg_value` |  |
-| 1428 | `vg_atex` | static uint32_t s_vg_atex[VS_NARENA + 1]; static signed char s_vg_atex_st[VS_NARENA + 1]; /* ([VS_NARENA]: Random's) |
-| 1451 | `vg_gallery` |  |
-| 1452 | `vg_gallery_list` | the mode's arenas, then Random (VS_NARENA); *cur the chosen one's place |
-| 1460 | `vg_draw_gallery` |  |
-| 1483 | `vb_grid_on` | ---- (The128ReBits v2, B10b) the character select's additions: a Random cell after the heroes (one drawn for the player * choosing); Y (the I key, or a click on its hint at the bottom left) fills the places not chosen with the CPU (the level of * the CPU alre… |
-| 1484 | `vb_text_on` |  |
-| 1485 | `vb_ncell` |  |
-| 1486 | `vb_random` |  |
-| 1487 | `vb_side` |  |
-| 1493 | `vg_choice_status` |  |
-| 1505 | `vb_taken` |  |
-| 1506 | `vb_fill` |  |
-| 1535 | `vb_lock` | (vg_row_change) 1: the change not made, its reason shown |
-| 1548 | `vb_lockval` |  |
-| 1554 | `vb_reason` |  |
-| 1570 | `vb_help_draw` |  |
-| 1582 | `vb_hint` |  |
-| 1593 | `vb_after_match` | (the Versus menu opened) |
-| 1625 | `vg_name` | (B16) a name with no picture in its cell: a word a line; one word with a hyphen ("Uruk-hai"), split after it |
-| 1637 | `vg_draw` |  |
-| 2121 | `vg_start` | (The128ReBits v2) the Versus character select's input (vg_draw): the pad's presses and the mouse |
-| 2133 | `vg_unready` | (block 8) a chosen hero changed by vs_fix (player 1 to the other side in Heroes vs Villains): that player chooses again |
-| 2141 | `vg_pick` |  |
-| 2168 | `vg_undo` | B: the settings left, or the last choice given back |
-| 2178 | `c6s_side_change` | (C6S) the other side: the hero he last had there, else the first open one (no giants) |
-| 2192 | `vg_row_change` |  |
-| 2217 | `vg_tick` |  |
-| 2245 | `vg_mouse` |  |
-
-## `twotowers/src/split_probe.inc` (33)
+## `twotowers/src/heroes_busts.inc` (4)
 
 | Line | Function | Comment |
 |---:|---|---|
-| 33 | `split_req` |  |
-| 47 | `split_players` | players with a view now (0: no split screen this frame) |
-| 55 | `tt_split_on_now` |  |
-| 56 | `split_rect` |  |
-| 64 | `split_pb_rect` | the view's rectangle into the game's own pushbuffer (D3D's way: room made by 0x11ABA0 when the write pointer * [dev] reaches [dev+4], which keeps 0x200 bytes spare); 0 0 0 0 = the whole frame |
-| 77 | `split_view_rebuild` |  |
-| 93 | `split_near_for` |  |
-| 104 | `split_persp_near` | the projection's shape for the views (the shot's own arguments again, as coop_persp_reapply does); near: the * view's near plane (0: the game's) |
-| 117 | `split_persp` |  |
-| 131 | `split_cam_save` |  |
-| 132 | `split_cam_restore` |  |
-| 145 | `split_cam_cfg` |  |
-| 153 | `split_foe` |  |
-| 164 | `split_heading_step` | each frame of views: every player's heading a step on (sf: the shared camera's forward heading) |
-| 192 | `tt_split_stick` | (pad read, vs_pad_rules) a person's sticks turned to his own camera; slot: the player the pad is read for |
-| 210 | `split_cam_player` | player p's camera from the shared one (saved): its pitch; the heading his own (PD3) or the shared one; centred on him |
-| 237 | `split_end` | back to one view: the whole frame, the shared camera |
-| 249 | `split_pblog` |  |
-| 255 | `sub_0011AFC0` |  |
-| 256 | `sub_0011B030` |  |
-| 257 | `sub_0011AD50` |  |
-| 264 | `split_522` |  |
-| 296 | `sub_000522E0` | F1310's 0x522E0 (after the last view's objects): the frame whole again |
-| 317 | `split_hud_box` |  |
-| 322 | `split_bar` |  |
-| 326 | `split_hud_publish` |  |
-| 366 | `tt_split_marks_views` |  |
-| 373 | `tt_split_mark_begin` |  |
-| 374 | `tt_split_mark_end` |  |
-| 376 | `tt_split_project` | coop_project_old's way, through view tt_split_mark_v's camera |
-| 394 | `split_frame` | the frame drawn as n players' views (in place of one F1240 call from F1310; ret 4 done by the caller below) |
-| 432 | `sub_000F1240` |  |
-| 471 | `split_pb_arg` | (U203) 2.0.3 wraps CreatePushBuffer itself (8 MB above the window): this only changes the asked size when TT_SPLIT_PBMB is set, then the 2.0.3 path stays out |
+| 38 | `bust_tex` | his texture as fig_tex, and the swizzled 32-bit one of Aragorn and Gimli |
+| 47 | `bust_find` |  |
+| 55 | `bust_tri` | one triangle, normals and texture by the pixel; img: r, g, b floats a pixel (r &lt; 0: nothing there) |
+| 87 | `bust_pixels` | character g's bust, N x N (128 at most) linear, opaque, into out; 0: it could not be made |
 
-## `twotowers/src/twotowers_manual.c` (159)
+## `twotowers/src/heroes_kits.h` (1)
 
 | Line | Function | Comment |
 |---:|---|---|
-| 710 | `tt_sim_tick` | uint32_t tt_net_seed_v = 0x5EED1234u; /* (online: the host's, for every machine's "random" choices) |
-| 3491 | `coop_bot_route` |  |
-| 4195 | `coop14v_melee_detour` | CQ14V: companions check the wall before committing to melee. For a blocked * enemy, take a real detour or give the next enemy a chance. |
-| 4387 | `vs_b5_dz` | static char vs_b5_why[VS_MAXP]; /* (block 5, log only: each frame's way out of vs_cpu_drive, [B5] IDLE) |
-| 4407 | `now_edge_log` | static int vs_round; /* (below: the round) |
-| 4408 | `vs_cpu_rand` |  |
-| 4410 | `vs_cpu_stick` | the stick toward a way on the ground (camera-relative) |
-| 4469 | `vs_style` | { "rohanarcher", 1.8f, -5, 0, 30, 0.2f, 150, { "AAY", "AAA", "YY", "AAY", 0 }, 100, 0, "Rohan archer (bow, keeps off)" } }; /* (B17) |
-| 4477 | `vs_combo_ix` | (v2) a string's combo tracker (0x43B264 + 4 i: the five strings the trackers complete, read from 0x99EF0 / 0x99FE0): after its * k-th button taken the tracker holds k; the last one taken pays the string and puts the trackers to 100 (0x98B70). -1: none |
-| 4499 | `vs_award_str` | (the strings' awards: Codex's sweep) |
-| 4500 | `vs_cpu_judge` | static int vs_award_str(uint32_t id) { return id == 2 \|\| id == 3 \|\| id == 27 \|\| id == 28 \|\| id == 30; } /* (the strings' awards: Codex's sweep) |
-| 4521 | `vs_cpu_attack` |  |
-| 4563 | `vs_cpu_ranged_pref` | how much a hero's fight is his ranged weapon |
-| 4564 | `vs_cpu_big` | static float vs_cpu_ranged_pref(const char *n) { return vs_style(n)-&gt;ranged; } /* how much a hero's fight is his ranged weapon |
-| 4565 | `vs_cpu_paused` | static float vs_cpu_ranged_pref(const char *n) { return vs_style(n)-&gt;ranged; } /* how much a hero's fight is his ranged weapon |
-| 4566 | `tt_vs_cpu_shots` |  |
-| 4568 | `vs_edge_ok` |  |
-| 4572 | `vs_cpu_edge` | (v2, AI) the CPU kept on the ground: the stick's way (back from camera-relative) probed on the level's pathmaps 1.2 and 2.4 * units on; walled or off them, the nearest way that is open (30-degree steps either side, to 120), else it stands. Only from * open gr… |
-| 4599 | `vs14r_has_barrier` | CQ14R: a close XY distance across a wall or a floor is not melee contact. |
-| 4616 | `vs_b5_drive_in` | one frame of side me's CPU at level lvl into o (zeroed by the caller). 1: the frame is the CPU's |
-| 5049 | `vs_cpu_drive` | (The128ReBits, block 5, log only: TT_VS_B5LOG) a CPU within 0.5 units of one spot for 1 s while the round is live: [B5] IDLE * with each frame's way out of vs_b5_drive_in in that time (N no one standing, R no round / down, D thrown down, F its target * down,… |
-| 5137 | `vs_b5_lat` | (block 5, log only) a CPU's press and its actor's answer: the first change of state after it, in ms |
-| 5158 | `c2k_cpu_env` |  |
-| 5264 | `vs_b5_tgtlog` | uint8_t tt_vs_lt[2]; /* (Versus) each player's left trigger (the bow drawn) this frame |
-| 5281 | `vs_b5_facelog` |  |
-| 5303 | `vs_b5_movelog` |  |
-| 5495 | `c2k_old` | (C2k) Versus players 5-8 (slots 3-6): the game reads 4 ports, so slots 3 and up share port 4's (port 3) record -- each * his own copy, put in place with his slot (coop_slot_set) and once more for each in the poll (c2k_poll_extra, as B12's * vs8_poll_extra). T… |
-| 5497 | `c2k_pad_res` |  |
-| 5508 | `coop_slot_port` | (C2k) the port of the slot in place |
-| 5510 | `c2k_poll_extra` | static uint32_t coop_slot_port(void) { return coop_slot_cur &gt;= 3 ? 3u : (uint32_t)coop_slot_cur + 1u; } /* (C2k) the port of the slot in place |
-| 5613 | `vs_combo_ctr` | (v2) player me's (0 player 1, 1 the one whose identity is in place) combo tracker i: live when his state is the one in * play (player 1 outside player 2's context, the other inside it), else from his saved state |
-| 5750 | `vs_cq_army_cut` | (C7L1) Conquest from a clean level: of the campaign's villains, one of each kind in TT_VS_CQARMYDIV (6), at most * TT_VS_CQARMY (20) in all; the rest are not made. TT_VS_CQOLDARMY=1: all of them, as before |
-| 5956 | `tt_cqx_on` | (CQX) Conquest on Amon Hen from scratch (2026-12-01, the user's design: none of the level's own cast, the armies made * from 0; Rohan vs Isengard). Of the level's cast only the two fellows are made (gimliObj and legolasObj: the side's 2 * heroes) and, for Ise… |
-| 5961 | `tt_cqx_size` |  |
-| 5966 | `cqx_cut` | 1 cut, 0 kept, -1 not ours |
-| 5992 | `cqx_rohan_keys` | the Rohan soldier's model: player 1's record when he is the rohanwarrior hero, else the skin heroes.c added to the level |
-| 6001 | `cqx_build_rohan` |  |
-| 6025 | `tt_cqx_soldier` |  |
-| 6027 | `tt_sv_horde` | (C34H) Survival's horde: how many orcs in all (the level's 8 and their copies) -- TT_VS_SVHORDE (64, 8..120; 0: as before) |
-| 6033 | `tt_sv_horde_clone` |  |
-| 6034 | `sv_build_horde` |  |
-| 6062 | `sub_000B6D80` | (CQXQ) 0x000B6D80, a timed queue item's step (queue 0x47BFF0): it reads the facing (+0xE8) of the character its * +0x18 block's +4 points at. With Amon Hen's from-scratch armies one of those pointed at junk after ~140 s and the game * crashed (cqx3, fault 0xC… |
-| 6077 | `cq_build_hole_party` |  |
-| 7299 | `vs4_note_attacker` | (free-for-all: each his own side) |
-| 7300 | `c2k_vs_np` | (C2k2) the players 2.0.1's loops go over: 5-8 too |
-| 7400 | `coop14x_threat_target` | CQ14X: an ordinary campaign enemy can finish the fight on its * floor instead of pursuing a co-op hero directly above or below it. |
-| 8124 | `tt_vs_banner` |  |
-| 8139 | `vs10e_off` | (The128ReBits v2, B10b) the end of a match's buttons (versus_end10.inc; the pads and the mouse in menus.c): tt_vs_end_choice * 1 Rematch, 2 Swap sides, 3 Change heroes -- live 1.5 s after the match is won (a blow pressed at the end chooses nothing); * the res… |
-| 8142 | `tt_vs_results_age` |  |
-| 8143 | `tt_vs_end_shown` |  |
-| 8144 | `vs10e_live` |  |
-| 8145 | `tt_vs_end_live` |  |
-| 8146 | `vs10e_wait` |  |
-| 8147 | `vs10e_frame` |  |
-| 8167 | `vs_notice_end` |  |
-| 8174 | `vs_notice_start` |  |
-| 8185 | `vs_notice_tick` |  |
-| 8209 | `vs_notice_reset` |  |
-| 8218 | `vs_notice_post` |  |
-| 8268 | `vs_say` |  |
-| 8269 | `vs_say_big` | (B10a) a round's notice: big letters (vs10_banner); TT_VS_OLD10BIG: as vs_say |
-| 8284 | `vs_shot_dmg` | (C2g) the 40 was for 1000 health: scaled by the round's (2000: 80), as "ten shots, at most half" meant |
-| 8548 | `vs_blow_ms` | (v2, AI) when a judged blow lands after its box: the game's own hits measured (two-player Amon Hen, [HITTIME]) -- a light * blow ~265 ms, a heavy ~344, the string's finisher ~550, the rising attack ~560; one 450 for all had the light ones felt late * and the… |
-| 8560 | `vs_on_ground` | (v2, AI) a hero falling or lying (47, 48) is not hit: the game's own blows almost never land there (2 of ~60 measured); ours * did, and a fallen hero took the next blows of a three- or four-player crowd. TT_VS_HITDOWN: as before |
-| 9075 | `vs_set_position` |  |
-| 9122 | `vs_shield_mode` | (v2: not with 3 or 4) |
-| 9153 | `vs_hero_pct` | (B16) each hero's share of the damage he takes in Versus, from the bot leagues (B11, B13b, B15): the strong take more, * the weak less. TT_VS_OLDBAL: everyone 100. TT_VS_TAKE="key:pct,...": overrides (tuning) |
-| 9171 | `vs_take_pct` |  |
-| 9178 | `vs_give_pct` | (B16) a duel only: the attacker is the other player |
-| 9185 | `tt_vs_dmg_scale_pct` |  |
-| 10163 | `vs_union_rim_z` | (v2, AI) 1: a pathmap at that height has a rim cell (open, byte&3 set) there |
-| 10192 | `vs_camera_legacy` |  |
-| 10334 | `vs_ray1` | The game's own ray query (0x44760, the one its geometry tests use): one ray a-&gt;b against the level's triangles. * The record (guest memory): +0 start, +0x10 end, +0x20 end-start (w 1), +0x30 radius, +0x44 mask, +0x48 ~0; * out: +0x6C bit 0 hit, +0x5C t (0..1)… |
-| 10347 | `vs_ray` |  |
-| 10361 | `vs_cam_live` |  |
-| 10366 | `vs_cam_fit` |  |
-| 10391 | `vs_cam_pitch_cap` | A ceiling the level's collision triangles do not have (Balin's Tomb: an eye above it saw the roof from outside, * the ray going through): the eye kept at most this far above the look-at, the view flatter rather than nearer. |
-| 10404 | `vs_cam_eval` |  |
-| 10438 | `vs_camera_before_b2` |  |
-| 10567 | `vs_sv_cam_who` | the one the campaign camera follows, or -1 (B21: alone; or a person with a bot partner, on "Follow player") |
-| 10577 | `sv_cam_native` | return n == 1 ? w : -1; /* (two people: the Versus camera) |
-| 10579 | `sv_cam_name` | a plane named ...cam...: a camera's |
-| 10586 | `sv_cam_plane_d` | his distance from a plane's quad (squared), the foot's place along it |
-| 10594 | `sv_cam_cross` | the plane crossed again, from the other side into his (0x93B10) |
-| 10612 | `sv_zonecam` | (B24) the level's camera on his zone after a jump; 1: B23's camera this frame (the safety net) |
-| 10674 | `vs_camera_solo` |  |
-| 10734 | `vs_camera` |  |
-| 10750 | `tt_vs_camera_after` |  |
-| 10751 | `vs_arena_r` | (1.9.9: none -- Amon Hen had 50 units, the rest of its map drawn now, every sector and its props out of the way) |
-| 10756 | `vs_split_free` | (PD3) in split screen each one has his own view: no leash between the players (the map's and the arena's edges stay). * TT_SPLIT_LEASH=1 keeps it |
-| 10917 | `tt_vs_shield_take` | (the game's blow: "player 2" is the slot in his place) |
-| 10918 | `vs_shield_take_abs` | int tt_vs_shield_take(int v, int dmg) { return vs_shield_take_abs(v == 1 && vs_cur_slot &gt;= 2 ? vs_cur_slot : v, dmg); } /* (the game's blow: "player 2" is the slot in his place) |
-| 12097 | `vs4_hud_rect` |  |
-| 12101 | `vs4_hud_text` |  |
-| 12108 | `vs4_hud_frame` | once a frame, game side |
-| 12507 | `vs13_ntags` | (B13) the head markers drawn: all the players (5-8 too, 8 elements); TT_VS_OLD13=1: 4 at most, as before |
-| 12787 | `vs4_swords_post` |  |
-| 12796 | `vs4_swords_pre` |  |
-| 16597 | `coop_is_rng_copy` | (v2) every player's ranged copies this level, whoever's identity is in place (coop_rng_* are each player's: vs_id_vars), * so player 3's build does not take player 2's copy for a level weapon |
-| 16604 | `coop_rng_note` |  |
-| 16986 | `vs_b2_decor_survey` |  |
-| 17121 | `vs_army_owns_death` |  |
-| 19370 | `coop_slot_ptr` | slot k's copy of the slot variable at p, to read or write (p itself: the slot in place, or not one) |
-| 19379 | `vs_nslots` | the players our vs4 module runs (2: none of its own -- 2.0.1's Versus up to four) |
-| 19386 | `tt_vs_nslots` |  |
-| 19387 | `tt_vs_cur_slot` |  |
-| 19388 | `vs_slot_var` |  |
-| 19389 | `vs_actor` |  |
-| 19390 | `vs_twin_of` |  |
-| 19391 | `tt_vs_actor` |  |
-| 19392 | `vs_down_abs` |  |
-| 19393 | `tt_vs_down_abs` |  |
-| 19394 | `vs_skin_abs` |  |
-| 19401 | `tt_vs_skin_abs` |  |
-| 19402 | `tt_vs_take_port` |  |
-| 19404 | `vs_slot_swap` | static int vs_swap_prev = -1; /* (C2) our old swap, on 2.0.1's slots: the first call puts player k's slot in place, the second puts the previous one back |
-| 19412 | `vs_ai_n` | (C2h) the CPU's count: every player in the match -- vs_nslots() is 2 up to four (2.0.1's Versus runs 3-4) |
-| 19415 | `vs_pick_foe` |  |
-| 19445 | `vs4_foes` | (C2h: 2.0.1's sides) |
-| 19447 | `vs4_slot_of` | the player (0-3) whose actor or twin o is; -1 none |
-| 19456 | `vs4_set_down` |  |
-| 19461 | `vs4_guard_t` |  |
-| 19462 | `vs4_body` |  |
-| 19463 | `vs4_reach` |  |
-| 19473 | `vs4_alive` |  |
-| 19481 | `tt_vs_hero_pct` |  |
-| 19491 | `tt_vs_guess_attacker` | the game's own hit on player v (0-based): who landed it; -1 unknown |
-| 19502 | `tt_vs_hero_dmg` | damage dmg landed by player p (0-based, -1 unknown): his per cent |
-| 19515 | `vs_b3_guard_damage` | static int vs4_out_was[VS_MAXP]; /* (v2, B5: out of the round, last frame) |
-| 19547 | `vs4_ready` | (v2, B5) every player's hero built (FFA3 is not started as two); one built late set out now |
-| 19562 | `vs4_front_foe` | the other side's player nearest in front of player me, within r units (cosine at least cmin); -1 none |
-| 19575 | `v8_swing` |  |
-| 19602 | `vs4_push_start` |  |
-| 19610 | `vs4_push_frame` |  |
-| 19622 | `vs_heavy_kind` | (v2, AI) the blows that throw him down |
-| 19625 | `v8_hurt` | static uint32_t vs4_kd_t[VS_MAXP]; static int vs4_kd_k[VS_MAXP]; /* (v2, AI, a look) when each was thrown down; the next of the state checks |
-| 19642 | `v8_swings_due` |  |
-| 19697 | `vs4_shot` | #include "split_probe.inc" /* (PD0: split screen probe) |
-| 19713 | `vs4_shots_due` |  |
-| 19728 | `vs4_down_pose` | players 3 and 4 down: their fall, as coop_down_pose's for players 1 and 2 (INP_KNOCKDOWN, lying until the next round) |
-| 19749 | `vs4_leash` | players 3 and 4 kept on the map's walkable ground and within the leash of the others (as vs_leash does players 1 and 2) |
-| 19775 | `vs4_frame` | every frame of a 3- or 4-player match (vs_frame) |
-| 19829 | `vs4_side` | (block 8) the sides' names: HEROES / VILLAINS in Heroes vs Villains (options.c, tt_vs_side_name), else TEAM 1 / TEAM 2 |
-| 19830 | `vs4_win_head` |  |
-| 19835 | `vs4_score_text` |  |
-| 19843 | `vs4_round_end` | else { int k; size_t L; snprintf(t, sz, "%s", head); for (k = 0; k &lt; n && (L = strlen(t)) + 1 &lt; sz; k++) snprintf(t + L, sz - L, "%sP%d %d", k ? " " : "", k + 1, vs4_score[k]); } /* (B13: 5 to 8) |
-| 19870 | `vs4_level_spot` | (The128ReBits, block 5, build 24) player k's start at one of the level's own points (as the random starts'): on its ground * at its own height, 6 units at least from those set already, the nearest to x0, y0 within 20. Set at the others' height + 8 * while pla… |
-| 19896 | `vs4_spread_spot` | (B13b) 5 to 8 players, free for all: a start as far as can be from those already set. The level's points ran out after * 3 or 4 of them, and the rest went to the fallbacks, the first of which is out past player 1, 8 units from him: bots, 8 heroes, * 33 rounds… |
-| 19924 | `vs4_round_start` | the round's start for players 3 and 4 (vs_round_start, after players 1 and 2's): up again, full health and ammo; on the * first round (or after a fall) set beside his side's player (2 vs 2) or across the middle from the other two |
-| 19973 | `vs4_banner_round` |  |
-| 19980 | `vs4_other` | the lock (vs_targets) and a shot's homing (tt_vs_proj_foe) with more than two: the other side's nearest |
-| 19989 | `vs4_cam_mid` | the camera on the players standing (all of them, if none is) |
-| 19997 | `vs4_cam_sep` |  |
-| 20009 | `vs4_tag_col` | the head markers' colours (ABGR) for players 3 and 4: 2 vs 2, a lighter shade of their side's (P1 red, P2 orange); * free for all, green and blue |
-| 20017 | `vs4_tag_text` | players 3 and 4 have no gauge of their own: their health in their head marker's words, "P3 72%" ("P3 KO" down) |
-| 20029 | `vs4_cam_pull` | the camera drawn in while a wall hides most of those standing: their head markers' depth probes (coop_tags; with the * markers off there are none, and the camera stays as it is). With four the eye is held well back, and the arena's walls * stood between it an… |
-| 20043 | `vs4_big_extra` | a big hero (troll, Ent) among players 3 and 4 with none among 1 and 2: the eye back and up as vs_camera does for theirs |
-| 20051 | `vs4_results` | the results for three and four (vs_results_hud): the winner, then each player's numbers in his column, his marker's colour |
-| 20089 | `sub_0005C160` | (C3b) sub_0005C160 adds the object [esp+4] to a list of the object in ecx: 64 slots at +0x7C, count at +0x17C, * with no check. Conquest puts more than 64 in it: entry 65 overwrote the count with a pointer and the next one * wrote outside memory (c3b_conq). N… |
+| 50 | `kit_blow` | what slot s is for guest g, and the piece of motion it plays |
 
-## `twotowers/src/versus.c` (1)
+## `twotowers/src/heroes_signature.inc` (7)
 
 | Line | Function | Comment |
 |---:|---|---|
-| 427 | `tt_vs_sv32_vox` | B32: bridge to the PRIVATE named-bank decoder; no foreign-bank fallback. |
+| 47 | `sig_of` | the power is the move's, not the blow's: in Perfect a bought combo that comes to its strike (280 ms in) gives it whether * or not somebody stands there; once a move, and 3.5 s of rest between one and the next |
+| 55 | `sig_note` | a bought blow of guest g's landed (once a blow): noted here, inside the game's damage, and done on its next step |
+| 67 | `sig_move` |  |
+| 92 | `sig_part` |  |
+| 101 | `tt_sig_light` |  |
+| 106 | `sig_rain` |  |
+| 123 | `tt_sig_tick` |  |
 
-## `twotowers/src/versus_ai5.inc` (23)
-
-| Line | Function | Comment |
-|---:|---|---|
-| 37 | `vs_b5_body` | { "Gimli's", { 0, 59, 30, 10 }, { 2, 3 }, { 60, 59, 33, 37, 17, 30, 9, 10, 12, 13, 14 } } }; /* (press 60; B 17; Y 9&gt;12&gt;13, held 9&gt;10) |
-| 44 | `vs_b5_busy` |  |
-| 46 | `vs_b5_off` |  |
-| 47 | `vs_b5_human` |  |
-| 48 | `vs_b5_b24` |  |
-| 50 | `vs_b5_los` | the ground between them: points on the pathmaps (off them: a wall, a gap), and a step up or down |
-| 60 | `vs14ad_los` | CQ14AD: nearby pad polls share the same line-of-sight probes for * this pair. Refresh early if either fighter moves to another spot. |
-| 94 | `vs_b5_pick` |  |
-| 129 | `vs_b5_lock` | the lock and a shot's homing for a CPU (vs4_other): the one it fights, not the nearest (its bow waits for its lock on him) |
-| 135 | `vs_b5_cue` | his swing seen from df: 1 a miss to run in on (no one of his foes in his reach); else logged, no run in |
-| 151 | `vs_b5_strgo` | mid-string, the next button: while he is in reach (before: up to reach + 2.5, a third of those at the air) |
-| 161 | `vs_b5_norest` | Hard and Expert: no rest after a run of blows. 1: none |
-| 168 | `vs_b5_pid` | a projectile's id for its damage: player 1's non-caster 15 as the others' 13 |
-| 176 | `vs_b5_hit1` | (log, TT_VS_B5LOG) two players: each hit that counts |
-| 183 | `vs_b5_round1` | (log, TT_VS_B5LOG) two players: a round's end, its winner and its length |
-| 189 | `vs_b5_round_tick` | a round's sums of the techniques, once it is over (the next round's first CPU frame) |
-| 200 | `vs_b5_stab` | (log) a kill move's thrust reached him (two players: from the stab rule, before its guard and cap) |
-| 209 | `vs_b5_guard` | his swing seen: the guard (its reaction after). Its level's chance, as before; from Hard up also mid-string once its own blow is * out -- its last press 250 ms back or more: a player sees the swing coming and leaves the rest of the string (before: no guard *… |
-| 226 | `vs_b5_bow_ok` | (build 24) the bow: with more than two, a lock on any of its foes counts (the cone's best was seldom the one it fights: it * aimed up to 2.9 s for nothing, standing -- a playtest: "it stands still, then reacts"); given up with no lock 0.8 s after LT, * after… |
-| 227 | `vs_b5_bow_quit` |  |
-| 245 | `vs_b5_flank` | (build 24, from the game's own enemies: they come at a hero from round him, not in a file) two or more CPUs on one foe with * more than two players: the further one (14 off at most) goes for his side away from the nearer one's -- round him on its own * side -… |
-| 267 | `vs_b5_drop` | (build 24) off a ledge to him: the edge check held it 1.5 s within half a unit (turned back or stopped at every way down), * him 2-12 units under it and 16 off at most -- 1.2 s with no edge check (a bot test: Legolas on a ledge of Balin's Tomb, * 4.8 over the… |
-| 285 | `vs_b5_tech_run` | a technique under way: its buttons, and the game's state watched for it. 1: the frame is its |
-
-## `twotowers/src/versus_ai9.inc` (23)
+## `twotowers/src/heroes_troll_log.h` (1)
 
 | Line | Function | Comment |
 |---:|---|---|
-| 25 | `vs9_lv` | static const Vs9Level vs9_levels[5] = { /* (index 0: Normal, as vs_b5_levels) |
-| 26 | `vs9_off` |  |
-| 35 | `vs9_part` |  |
-| 38 | `vs9_dist` |  |
-| 44 | `vs9_pct` |  |
-| 45 | `vs9_mate` |  |
-| 46 | `vs9_piled` |  |
-| 48 | `vs9_counts` | 1 the split: does q count on a target of me's (with sides, its own side only) |
-| 50 | `vs9_full` | 1 enough on p already (on: those counted, cap5: block 5's cap) |
-| 67 | `vs9_guard` | 2 its human: points off foe p's score (p after the human of its side nearest it) |
-| 83 | `vs9_finish` | 5 one under a quarter: points off his score (Normal up) |
-| 89 | `vs9_sep` | 3 room: off a team mate too near, off the line of his blow. Its stick only, never its buttons, nor mid-string |
-| 120 | `vs9_retreat` | 4 low health: to its team mate. 1: the frame is the retreat's |
-| 149 | `vs9_cue_lvl` | 5 his swing at the air: Normal runs in too (40 %); Hard and Expert always, as before. 1: in |
-| 156 | `vs9_cue_on` |  |
-| 158 | `vs9_hold` | 5 where it would stand (its plan "hold"), near him: circling him (Normal up). 1: the stick set |
-| 168 | `vs9_rp` | 5 an archer's bow on a foe its team mate fights: its chance times 2.5 |
-| 179 | `vs9_swing` | [STATS] a new press of an attack button (vs_pad_rules): at the air when no foe of his is within his reach + 1 |
-| 186 | `vs9_add` |  |
-| 191 | `vs9_print` |  |
-| 201 | `vs9_winner` |  |
-| 214 | `vs9_upfix` | (block 9b) a fighter lying in the fight (state 50, the death's end) with health and not KO'd: stood up as the round * start does players 1 and 2 (47, block mask cleared, INP_RESSURECT 28). Seen: P3 Legolas, down at a round's end in 57, * revived, then the dea… |
-| 233 | `vs9_stats_frame` |  |
+| 42 | `clog_active` |  |
 
-## `twotowers/src/versus_ai_probe.inc` (4)
+## `twotowers/src/lang.c` (11)
 
 | Line | Function | Comment |
 |---:|---|---|
-| 8 | `vs_b5_swing_seen` | The128ReBits: block 5 traces, log only. (1) Each attack press of an opponent a CPU sees (vs_swing_t: any new press of * A, B, X or Y), classed by where the presser's blow could go: at the observer, at a third player within the presser's * reach (4 players), o… |
-| 49 | `vs_b5_meter` |  |
-| 50 | `vs_b5_inp` | from 0x53090: player 1's inputs while the sweep runs |
-| 60 | `vs_b5_sweep_pad` |  |
+| 113 | `load_lines2` | (more: its lines only fill what is missing: a second file read after the first) |
+| 152 | `load_lines` |  |
+| 429 | `tt_lang_code` | (a pack made from a PAL disc is "pal-es": the language is what comes after) |
+| 476 | `tt_i18nmodes_find` |  |
+| 483 | `tt_mode_text_i18nmodes` |  |
+| 541 | `acc_letter` | our own words are written plain ("CAPITAN", "SCHLAEGE"); the game's fonts do have the Latin-1 letters, so what is shown gets * them back: whole words (or phrases) of tt_accents[], in the case they were written in. In place, up to max units with the * ending 0… |
+| 542 | `tt_accents16` | our own words are written plain ("CAPITAN", "SCHLAEGE"); the game's fonts do have the Latin-1 letters, so what is shown gets * them back: whole words (or phrases) of tt_accents[], in the case they were written in. In place, up to max units with the * ending 0… |
+| 583 | `tt_own16` | one of our texts in the game's characters, with its accents |
+| 593 | `tt_own8` | the same for the port's own fonts, which read UTF-8 (the pause's note) |
+| 1273 | `redirect_all_base` | (SVDONOR) existing hero/language redirects |
+| 1287 | `redirect_all` | (SVDONOR) Opt-in final overlay, after heroes and localization. |
 
-## `twotowers/src/versus_arena.inc` (14)
-
-| Line | Function | Comment |
-|---:|---|---|
-| 7 | `vs_arena_n` | (C2e) every player in the match: vs_nslots() is 2 up to four (2.0.1's Versus runs 3-4), but the arena -- ours -- * places, frames and leashes them all |
-| 27 | `vs_arena_old` | static void vs_arena_grid(void); static void vs_toggles_log(void); /* (block 6, versus_arena_grid.inc) |
-| 28 | `vs_arena_floats` |  |
-| 42 | `vs_arena_trim` |  |
-| 48 | `vs_arena_load` |  |
-| 137 | `vs_arena_inside` |  |
-| 149 | `vs_arena_ground` |  |
-| 160 | `vs_arena_spawns` | (B12: 5-8, no spawn table yet) |
-| 161 | `vs_arena_defer_revive` | static int vs_arena_spawns(void) { return vs_arena_n() &lt;= 4 && vs_arena.loaded && vs_arena.ns[vs_arena_n()] == vs_arena_n(); } /* (B12: 5-8, no spawn table yet) |
-| 162 | `vs_arena_spawn_index` | static int vs_arena_spawns(void) { return vs_arena_n() &lt;= 4 && vs_arena.loaded && vs_arena.ns[vs_arena_n()] == vs_arena_n(); } /* (B12: 5-8, no spawn table yet) |
-| 171 | `vs_place` | Separate low-level SetPosition from the single policy entry point vs_place(slot, reason). |
-| 196 | `vs_arena_ready` |  |
-| 237 | `vs_arena_soft_leash` |  |
-| 269 | `vs_arena_edit` |  |
-
-## `twotowers/src/versus_arena_grid.inc` (2)
+## `twotowers/src/menu_modes.inc` (35)
 
 | Line | Function | Comment |
 |---:|---|---|
-| 8 | `vs_toggles_log` | (block 6) once: the TT_VS* variables set (docs/modding/SWITCHES.md lists them all) |
-| 26 | `vs_arena_grid` |  |
+| 18 | `vm_on` |  |
+| 21 | `vm_measure` | the game's own measure; were it not there, a guess on the wide side |
+| 30 | `vm_width` |  |
+| 32 | `vm_text` | al 0: from x; 1: in the middle of x..x+w; 2: ending at x+w. w 0: no limit. The width it took |
+| 53 | `vm_wrap` | the lines used |
+| 73 | `vm_panel` |  |
+| 76 | `vm_hero` | ---- pictures ---- |
+| 77 | `vm_pic` | h &lt; 0: the unknown one's |
+| 86 | `vm_how` |  |
+| 92 | `vm_name` | (the two Gandalfs told apart) |
+| 98 | `vm_side_name` |  |
+| 107 | `vm_cw` | ---- the players' cards' places (the mouse's too) ---- |
+| 108 | `vm_cx` | ---- the players' cards' places (the mouse's too) ---- |
+| 109 | `vm_cy` |  |
+| 110 | `vm_ch` |  |
+| 112 | `vm_gcols` | the arenas' pictures, larger than the characters': 5 across |
+| 113 | `vm_gpitch` | the arenas' pictures, larger than the characters': 5 across |
+| 114 | `vm_gcell` |  |
+| 117 | `vm_grid` | ---- the grid, and who is under the cursor ---- |
+| 150 | `vm_gallery` |  |
+| 170 | `vm_soldier_key` | the class's soldier (the pike's of Rohan has the warrior's look) |
+| 174 | `vm_class_name` |  |
+| 180 | `vm_conquest` |  |
+| 207 | `vm_card_conquest` |  |
+| 224 | `vm_ctrl` | who plays; small: the short name, for four cards |
+| 233 | `vm_card` |  |
+| 279 | `vm_label` | ---- the settings, and what the chosen one does ---- |
+| 298 | `vm_arena` | the arenas' names for the narrow column (the whole name is at the top of the page), by the level's index |
+| 310 | `vm_value` |  |
+| 337 | `vm_help` |  |
+| 383 | `vm_settings` |  |
+| 427 | `vm_class_page` | ---- the class page and the rules ---- |
+| 452 | `vm_rules` |  |
+| 485 | `vm_hint` | Y's, at the bottom left |
+| 497 | `vm_draw` |  |
 
-## `twotowers/src/versus_arrow.inc` (11)
-
-| Line | Function | Comment |
-|---:|---|---|
-| 8 | `vs_b4_on` |  |
-| 9 | `vs_b4_height` |  |
-| 10 | `vs_b4_capture` |  |
-| 16 | `vs_b4_direction` |  |
-| 24 | `vs_b4_pick` |  |
-| 46 | `vs_b4_target` |  |
-| 61 | `vs_b4_launch_pre` |  |
-| 78 | `vs_b4_finish` |  |
-| 83 | `vs_b4_launched` |  |
-| 96 | `vs_b4_contact` |  |
-| 118 | `vs_b4_frame` | return 1; /* own normalized damage; never double with native hero damage |
-
-## `twotowers/src/versus_arrow_probe.inc` (5)
-
-| Line | Function | Comment |
-|---:|---|---|
-| 4 | `vs_b4_trace_launch` |  |
-| 11 | `vs_b4_trace_step` |  |
-| 18 | `vs_b4_trace_hit` |  |
-| 24 | `vs_b4_probe_pad` |  |
-| 57 | `vs_b4_trace_pre` |  |
-
-## `twotowers/src/versus_camera.inc` (11)
-
-| Line | Function | Comment |
-|---:|---|---|
-| 3 | `vs_b2_old` | The128ReBits mod v2: bounded arena camera. OLD2 retains the pre-block camera. |
-| 4 | `vs_b2_min` |  |
-| 5 | `vs_b2_max` |  |
-| 6 | `vs_b2_head` |  |
-| 13 | `vs_b2_box_hit` |  |
-| 22 | `vs_b2_occ` |  |
-| 37 | `vs_b2_bound_eye` |  |
-| 54 | `vs_b2_balin_walk` |  |
-| 64 | `vs_b2_eval` |  |
-| 105 | `vs_b2_selection` |  |
-| 130 | `vs_camera_arena` |  |
-
-## `twotowers/src/versus_camera_audit.inc` (3)
+## `twotowers/src/menus.c` (9)
 
 | Line | Function | Comment |
 |---:|---|---|
-| 5 | `vs_b2_depth_point` |  |
-| 19 | `vs_b2_view_audit` |  |
-| 29 | `vs_b2_audit` |  |
+| 229 | `tt_menu_kb` |  |
+| 1347 | `pick_keep` |  |
+| 1431 | `tt_roster_allowed` | (2.0.6) may the roster be opened now: the ring up and nobody's choice made, none of our own presses under way; and whose * turn it is (0: one player) |
+| 1439 | `tt_roster_turn` |  |
+| 1684 | `p1s_now` | static DWORD p1s_still; /* (the pause: the game takes no steps there, its screens still draw) |
+| 1688 | `p1s_level` | (test) the level is there to be played: its flag, or the HUD on screen (Fangorn's stays 0 after its film) |
+| 3218 | `tt_svshop_eat` | (jefes22 SVSHOP2) Survival's shop open: player 1's presses go to the shop, not to his hero (X bought and swung, B closed and * rolled, the stick moved the row and the hero). The shop reads them raw (tt_svshop_raw); the game gets Start and the camera * stick o… |
+| 3219 | `tt_svshop_raw` |  |
+| 3230 | `svshop_filter` |  |
 
-## `twotowers/src/versus_combat.inc` (2)
-
-| Line | Function | Comment |
-|---:|---|---|
-| 4 | `vs_b3_native` |  |
-| 5 | `vs_b3_contact` |  |
-
-## `twotowers/src/versus_combat_probe.inc` (6)
-
-| Line | Function | Comment |
-|---:|---|---|
-| 5 | `vs_b3_old` | static void vs_hit_assist_end(VsCombatProbe *p); static int vs_hit_flag_begin(uint32_t box, uint32_t a); static void vs_hit_flag_end(uint32_t a, int on); /* (hits block 1, versus_hit_assist.inc) |
-| 6 | `vs_b3_probe_finish` | static void vs_hit_assist_end(VsCombatProbe *p); static int vs_hit_flag_begin(uint32_t box, uint32_t a); static void vs_hit_flag_end(uint32_t a, int on); /* (hits block 1, versus_hit_assist.inc) |
-| 14 | `vs_b3_probe_box` |  |
-| 26 | `vs_b3_probe_active` |  |
-| 39 | `vs_b3_probe_frame` |  |
-| 50 | `vs_b3_probe_hit` |  |
-
-## `twotowers/src/versus_conquest.inc` (370)
+## `twotowers/src/options.c` (18)
 
 | Line | Function | Comment |
 |---:|---|---|
-| 1343 | `cq_on` | (The128ReBits v2, B27) Conquista fase 1: motor de batalla; * off unless TT_VS_CONQUEST=1. |
-| 1350 | `cq44_simple` | B44: the only gameplay selector. CLASSIC=1 projects to 28a17be. |
-| 1355 | `cq43_solo` |  |
-| 1356 | `cq_player_villain` |  |
-| 1366 | `cq_spawn_menu_on` |  |
-| 1371 | `tt_cq_friendly_hit` | (C35FF) v is on player 1's side (not player 1) |
-| 1379 | `cq_merit_enabled` |  |
-| 1383 | `cq_earn_merit` |  |
-| 1392 | `cq6s_on` | (C6S) the factions by map (options.c) |
-| 1393 | `cq_fac` | (C6S) the factions by map (options.c) |
-| 1400 | `cq7h_on` | #define CQ_MAXPTS 5 /* (C7H) Amon Hen's five |
-| 1501 | `cq13n_quiet` | (CQ13N) fewer Conquest notices: the ones that tell nothing new or change nothing go quiet; the effects stay. TT_VS_OLDCQ13N=1 all as before |
-| 1505 | `cq9s_rate` | (CQ9S) an uncontested capture's step a second, by the men on the point |
-| 1547 | `cqd_kill` |  |
-| 1548 | `cqd_level` |  |
-| 1549 | `cqd_edge_pct` |  |
-| 1550 | `cqd_wait` | a dead soldier's wait before his side's wave takes him back |
-| 1552 | `cqd_hunting` | static uint32_t cqd_wait(int villains) /* a dead soldier's wait before his side's wave takes him back |
-| 1555 | `cqx3_on` | (CQX3) Amon Hen CQX: the three middle points (the old B, C, D, now A, B, C), the same walk from both bases. TT_VS_OLDCQX3: five |
-| 1556 | `cq45_npoints` | (CQX3) Amon Hen CQX: the three middle points (the old B, C, D, now A, B, C), the same walk from both bases. TT_VS_OLDCQX3: five |
-| 1563 | `cq_party_actor` |  |
-| 1568 | `cq_alive` |  |
-| 1581 | `cq_soldier` | Side 0: villain soldiers; side 1: ally soldiers. |
-| 1587 | `cq_hole_troll` |  |
-| 1593 | `cq_hole_companion` |  |
-| 1602 | `cq_outcome_text` |  |
-| 1608 | `cq_hole_roster` |  |
-| 1636 | `cq_class_damage0` |  |
-| 1713 | `cq_class_damage` | (CQ9C) the spawn shield, the last stand |
-| 1720 | `cq_distance2` |  |
-| 1727 | `cq_nearest` |  |
-| 1749 | `cq_engage` |  |
-| 1811 | `cq40_bleed_ms` | (B40) Map-specific heroes' point bleed; actor lives stay with B29. |
-| 1833 | `cq29_up` |  |
-| 1842 | `cq29_d2` |  |
-| 1849 | `cq44_cpu_goal` | CPU-only objective target. Human movement is never changed here. |
-| 1895 | `cq29_in` |  |
-| 1908 | `cqx_r_on` | (CQXR) Amon Hen CQX: a soldier comes back at his own side's base, spread around it, out of sight when it can (the * respawns at the front, around player 1 or by the points stood in pits and on rocks: 60 % still against 20 % for * the first life, walked from t… |
-| 1909 | `cqx_base_spawn` | (CQXR) Amon Hen CQX: a soldier comes back at his own side's base, spread around it, out of sight when it can (the * respawns at the front, around player 1 or by the points stood in pits and on rocks: 60 % still against 20 % for * the first life, walked from t… |
-| 1942 | `c34r_ground` | (C34R) the respawn's last ground test: sv26_ground26 (Survival's zones, pathmap heights) turned down every Amon Hen base * site; now the base spawn's own -- a walkable cell and a floor 1 over / 3 under. TT_VS_OLDC34R: as before |
-| 1957 | `cq_hole_admit_troll` |  |
-| 1990 | `cq_point_rival` |  |
-| 2013 | `cq48_observe` |  |
-| 2061 | `cqw_on` | (C7W) Conquest's armies by squads and the fallen by waves. Side: 0 the villains, 1 the heroes (cq_soldier's) |
-| 2066 | `cqw_held` | a squad still waiting at its base |
-| 2073 | `cqw_period` |  |
-| 2078 | `cqw_id` |  |
-| 2079 | `cqw_open` | the first 2 s of each period: the wave comes in |
-| 2083 | `cqw_spread` | the wave's k-th around its site (the golden angle), not on one spot |
-| 2107 | `cq14e_reinforce_route` |  |
-| 2123 | `cq44_recycle` |  |
-| 2199 | `c7c0_on` |  |
-| 2204 | `c7c0_base` |  |
-| 2211 | `c7c0_dump` |  |
-| 2257 | `cq_asc_on` |  |
-| 2263 | `cq_asc_skin` |  |
-| 2269 | `cq_asc_log` |  |
-| 2277 | `cq_swap_roles` | P1 &lt;-&gt; hidden twin. tag: the log prefix. Returns 0 (nothing changed) when an actor is missing. |
-| 2346 | `sv_rise_swap` |  |
-| 2360 | `cq_asc_promote` |  |
-| 2367 | `cq_asc_demote` |  |
-| 2376 | `cq_asc_frame` |  |
-| 2398 | `c7k_on` | static int c7k_xprev, c7k_xcount; /* (C7C2) press edge + log budget |
-| 2404 | `c7k_xdist` | (C7C2) TT_VS_C7KXDIST: X distance threshold (default 6.0). TT_VS_C7KNOSWAP=1: same probe, no swap. |
-| 2409 | `c7k_noswap` |  |
-| 2414 | `c7k_log` |  |
-| 2444 | `c7k_pad` | The normal pad entry point supplies these test inputs only during the probe. |
-| 2514 | `c7k_frame` |  |
-| 2572 | `cq7h_snap` | static int cq7h_at[CQ_MAXPTS] = { 0, 7, 10, 14, 16 }; /* (CQX3) not const: CQX uses { 7, 10, 14 } |
-| 2578 | `cq7h_route` | the next node of the chain towards the point: the one past his nearest when he is already between them |
-| 2609 | `c33e_start_spot` | (C33E) Amon Hen CQX: P1's Rohan base respawn by the campaign start, where its camera frames him |
-| 2629 | `cq7h_spawn` |  |
-| 2674 | `cq7h_owned` |  |
-| 2678 | `cq_f1w_frac` | (F1W) the share of a ring around p (radius r) the pathmaps leave open |
-| 2687 | `cq_f1w_fix1` | (F1W) a point or base walled in (or most of its ring): to the best open spot within 16 u; 1 when moved |
-| 2711 | `cq_f1w_fix` |  |
-| 2725 | `cq14ab_party_start` | CQ14AB: set the companions' initial formation on the same walk as P1. * The generic Versus grid was set around the old P1 position. |
-| 2773 | `cq29_reset` |  |
-| 2943 | `cq29_front` | Own point nearest a non-owned or contested point; enemy base breaks the * all-owned/no-front case. Stable A/B/C order breaks equal distances. |
-| 2962 | `cq29_death` | Pointer-keyed, bounded ledger; no charge on first observation or on * disappearance. Keep missing entries so a roster reorder cannot double debit. |
-| 3002 | `cq_respawn_threat` |  |
-| 3021 | `cq_respawn_log` |  |
-| 3031 | `cq_player_spawn` |  |
-| 3059 | `cq29_respawn` |  |
-| 3108 | `cq29_end` | (B38) the end: 5 s of VICTORIA/DERROTA, then the match's results and the menu (vs_state 2, as Survival's end) |
-| 3124 | `cq_match_ms` |  |
-| 3130 | `cq38_results` |  |
-| 3145 | `cq38_hold_ms` |  |
-| 3162 | `cq14d_post` |  |
-| 3200 | `cq14d_tick` |  |
-| 3221 | `cq29_frame` |  |
-| 3515 | `cq_party_respawn` |  |
-| 3551 | `cq29_round` | Suppress ordinary Versus round scoring/automatic menu exit. Use the same * resurrection helper as sv_revive/sv_rise; phase 2 has two hero slots. |
-| 3636 | `rev4a_cq_low` | (REV4A) the Versus banner's text box (HUD units, set where it is drawn, w 0: none) and the labels under it not drawn |
-| 3637 | `rev4a_hide` |  |
-| 3644 | `cq_hud_wtext` |  |
-| 3654 | `cq_hud_bar` |  |
-| 3668 | `rev4l_bw` | (REV4L) the score box's width: room for both names |
-| 3674 | `cq_hud_live` |  |
-| 3751 | `cq7f_flags` | (C7F) the points' flags in the world: a pole, a cloth in the owner's colour with the letter, the capture's progress |
-| 3791 | `cq9q_avoid` | (U203H) a label not over a point's letter at the edge ("FOES 60" on "B 71") |
-| 3800 | `cq9q_edge` |  |
-| 3851 | `cq29_draw` |  |
-| 3943 | `f1a_level` |  |
-| 3951 | `f1a_pm` |  |
-| 3956 | `f1a_cell` |  |
-| 3963 | `f1a_byte` |  |
-| 3970 | `f1a_walk` |  |
-| 3975 | `f1a_at` |  |
-| 3983 | `f1a_pos` |  |
-| 3990 | `f1a_grid` |  |
-| 4040 | `f1a_dump` |  |
-| 4072 | `f1a_order` |  |
-| 4097 | `f1a_follow` |  |
-| 4133 | `cqx_pmq` | (CQXPM) the pathmap whose open cell holds q (-1: none) |
-| 4138 | `cqx_jit` |  |
-| 4149 | `cqx_ground_near` |  |
-| 4165 | `cqx_pm_any` | (C33C) the rescue's ground: sv26_ground26's chain, but the pathmap test takes the cell's pathmap over its whole height * range (vs_spot_ok keeps a start near a pathmap's lowest height: Amon Hen's slope by C, z -39, was out of every one) |
-| 4179 | `cqx_rescue_ground` |  |
-| 4196 | `cqx_rescue_spot` | (C33A) the node rescue's spot: the next node toward the goal, else the ones past it (never past the goal), each first with the * tight search, then a wider one (ground up to 8 over / 12 under the node). The CQX32 rescue tried one spot only: a Rohan soldier *… |
-| 4215 | `cqx_lane_spot` |  |
-| 4230 | `cqx_reseat` |  |
-| 4237 | `cqx_dir_on` |  |
-| 4238 | `cq33_move` |  |
-| 4274 | `cq33_pushing` | B27 side numbering: 0 villains, 1 allies. |
-| 4285 | `cq14n_clear_melee` | CQ14N: a reachable rival in melee range takes priority over march orders. |
-| 4294 | `cq14n_contact` |  |
-| 4317 | `cq14ae_other_order` | CQ14AE: the periodic march refresh respects a later assignment * from the hunter, escort, counterattack or held-reinforcement logic. |
-| 4323 | `cq33_frame` |  |
-| 4548 | `cql2_spot` | (C7L2) Conquest's armies in their bases: once a level, every soldier of each side on the wall at its base, spread * over the walk graph's nodes 3-20 units from it (a ground grid without a graph), woken and sent to its attack point |
-| 4610 | `cql2_place` |  |
-| 4652 | `cq_rev3c_masks` | (REV3C) player 1 a villain: he strikes Rohan and the elves, not the orcs (+0x3A4, 1 &lt;&lt; role) |
-| 4674 | `cq_soldier_pad` |  |
-| 4701 | `fin10p_node` | (FIN10P probe) the graph node under an actor, -1 none |
-| 4708 | `fin10i_step` | (FIN10I) a straight step to 2 u short of player 1 |
-| 4751 | `fin10k_field` |  |
-| 4775 | `fin10k_left` | the walk left to player 1 on the graph, 1e30 none |
-| 4784 | `fin10k_step` | the next node on the walk to player 1, a few short ones skipped |
-| 4802 | `cq14af_hop_clear` | CQ14AF: the next graph node can lie across a corner from where a * companion is standing. Try a reachable entrance to the same route. |
-| 4811 | `cq14af_party_detour` |  |
-| 4832 | `cq14ag_party_short_clear` | CQ14AG: a pathmap rim is a hint. A short graph step can cross it * when the actual collision floor is present all the way to its endpoint. |
-| 4854 | `cq14p_party_goal` | CQ14P: co-op allies in the Wall follow the existing field rooted at P1. |
-| 4892 | `fin10k_hop_next` | the next node toward a point, or toward player 1 (FIN10K_P1); -1 none |
-| 4929 | `cqd_frame` | (C7H3) |
-| 5115 | `cqs_frozen` | (C7I2) stuck 16 s away from his point: not counted at a point |
-| 5124 | `cqs_frame` | (C7H4) Amon Hen: the stuck, the fallen, the stalemate. TT_VS_CQNOSTUCK off |
-| 5224 | `cq_unstick` | (C7T6) player 1 held in a state waiting for INP_EXPIRED: the T-pose |
-| 5252 | `rev4f_watch` | (REV4F) player 1 frozen: the stick held, no press, no blow taken, the same state, not moving -- logged, and the ways out raised |
-| 5288 | `cq12_lean_init` | (CQ12L) the lean Conquest: the CQ10/CQ11 specials off through their own switches; TT_VS_OLDCQ12L=1 all on as before |
-| 5302 | `cq_frame` |  |
-| 5822 | `cq_block_end` |  |
-| 5840 | `cq_block_failcam` | (B27) The mission-failed camera (Eye, mode 20) is prepared by sub_000695F0, called from the * damage code (0x843B0) when a protected actor of type 2 dies. In conquest, with P1 alive, skip * it (the override pops ret 16 = 20 bytes). Args: [esp+4] the actor tha… |
-| 5855 | `cq9_on` |  |
-| 5856 | `cq9_sync` | a new match: all afresh |
-| 5864 | `cq9_add` | tickets given, never past the start |
-| 5873 | `cq9_kill` |  |
-| 5902 | `cq9o_on` | (CQ9O) the dawn: once a match, a side far behind gets its help |
-| 5903 | `cq9o_frame` |  |
-| 5933 | `cq9p_on` | (CQ9P) the spawn screen: where player 1 comes back |
-| 5934 | `cq9p_down` |  |
-| 5935 | `cq9p_get` |  |
-| 5944 | `cq9p_frame` |  |
-| 5974 | `cq9p_hud` |  |
-| 6005 | `cq9z_on` | (CQ9Z) where a blow on player 1 came from: a red mark at the side of the screen, the foe out of sight |
-| 6006 | `cq9z_edge` | (CQ9Z) where a blow on player 1 came from: a red mark at the side of the screen, the foe out of sight |
-| 6022 | `cq9z_damage` |  |
-| 6034 | `cq9z_draw` |  |
-| 6060 | `cqdir_wait` | 1: hold this start back; self 1 pennant, 2 messenger, 0 other, -1 objective (no spacing) |
-| 6069 | `cqdir_mark` |  |
-| 6070 | `cq10d_on` |  |
-| 6071 | `cq10d_own` |  |
-| 6072 | `cq10d_damage` |  |
-| 6080 | `cq10d_goal` | his nearest own point, or -1 |
-| 6092 | `cq10d_end` |  |
-| 6098 | `cq10d_place` |  |
-| 6126 | `cq10d_frame` |  |
-| 6215 | `cq10d_draw` |  |
-| 6254 | `cq10f_on` |  |
-| 6255 | `cq10f_hash` |  |
-| 6261 | `cq10f_aim` | the next stone's place; 0: none to aim at |
-| 6293 | `cq10f_land` |  |
-| 6321 | `cq10f_frame` |  |
-| 6352 | `cq10f_draw` |  |
-| 6376 | `cq10e_on` | (CQ10E) the messenger: an allied soldier runs for a point not his -- see him there |
-| 6377 | `cq10e_is` |  |
-| 6382 | `cq10e_damage` |  |
-| 6390 | `cq10e_end` |  |
-| 6396 | `cq10e_start` | cq33_push = now - 4001u; /* (back to the point orders at once) |
-| 6426 | `cq10e_frame` |  |
-| 6480 | `cq10e_draw` |  |
-| 6509 | `cq10b_on` | (CQ10B) "follow me": D-pad left, the allied soldiers near player 1 escort him for 25 s |
-| 6510 | `cq10b_live` |  |
-| 6511 | `cq10b_follows` |  |
-| 6518 | `cq10b_damage` |  |
-| 6528 | `cq10b_end` |  |
-| 6536 | `cq10b_frame` | cq33_push = now - 4001u; /* (back to the points at once) |
-| 6614 | `cq10b_draw` |  |
-| 6636 | `cq10a_on` | (CQ10A) spotting: D-pad right marks the foes ahead for 10 s -- they take more, and slain they pay |
-| 6637 | `cq10a_sync` |  |
-| 6642 | `cq10a_marked` |  |
-| 6649 | `cq10a_damage` |  |
-| 6657 | `cq10a_slain` |  |
-| 6669 | `cq10a_frame` |  |
-| 6734 | `cq10a_draw` |  |
-| 6756 | `cq9y_on` | (CQ9Y) Kill Confirmed: player 1's kills leave a token to pick up; the enemy denies it by stepping on it |
-| 6757 | `cq9y_sync` |  |
-| 6762 | `cq9y_drop` |  |
-| 6775 | `cq9y_frame` |  |
-| 6816 | `cq9y_draw` |  |
-| 6838 | `cq9x_on` | (CQ9X) wanted: 6 in a row puts a price on player 1's head for 30 s |
-| 6839 | `cq9x_live` | (CQ9X) wanted: 6 in a row puts a price on player 1's head for 30 s |
-| 6840 | `cq9x_damage` |  |
-| 6848 | `cq9x_mark` |  |
-| 6856 | `cq9x_frame` |  |
-| 6879 | `cq9x_draw` |  |
-| 6891 | `cq9w_on` | (CQ9W) the forge: the middle point of three or more; its holder hits 20 % harder |
-| 6892 | `cq9w_point` | (CQ9W) the forge: the middle point of three or more; its holder hits 20 % harder |
-| 6893 | `cq9w_owner` |  |
-| 6899 | `cq9w_damage` |  |
-| 6912 | `cq9w_frame` |  |
-| 6932 | `cq9w_draw` |  |
-| 6951 | `cq9v_on` | (CQ9V) overtime: time up, player 1's side not winning, he on a point not his -- it goes on while he holds there |
-| 6952 | `cq9v_overtime` | (CQ9V) overtime: time up, player 1's side not winning, he on a point not his -- it goes on while he holds there |
-| 6993 | `cq9u_on` |  |
-| 6994 | `cq9u_frame` |  |
-| 7051 | `cq9u_draw` |  |
-| 7072 | `cq9t_on` |  |
-| 7073 | `cq9t_ok` |  |
-| 7074 | `cq9t_fall` |  |
-| 7080 | `cq9t_frame` |  |
-| 7131 | `cq9t_draw` |  |
-| 7159 | `cq9m_on` | (CQ9M) the blitz: player 1's captures in a chain |
-| 7160 | `cq9m_capture` |  |
-| 7181 | `cq9m_count` |  |
-| 7182 | `cq9_capture` |  |
-| 7199 | `fin5_need` | (FIN5) domination needs longer (45 s, 60 s with &lt;=2 points) and can't end a match before 90 s of play |
-| 7208 | `cq9_frame` | 1: the match won by domination |
-| 7321 | `cq9k_foe` | (CQ9K) player 1's foes as cq_soldier's side (0 = villain soldiers, 1 = allies) |
-| 7325 | `cq10q_taken` | (CQ10Q) one role per foe: is he already the captain, the horn blower, the healer or the veteran? |
-| 7331 | `cq9b_on` |  |
-| 7332 | `cq9b_sync` |  |
-| 7338 | `cq9b_last_min` |  |
-| 7345 | `cq9b_multi` |  |
-| 7366 | `cq9b_cap_end` |  |
-| 7376 | `cq9b_frame` |  |
-| 7436 | `cq9b_draw` | "CAPITAN" over his head, gold |
-| 7460 | `cq13h_on` |  |
-| 7462 | `cq13h_name` | #define CQ13H_MUL (getenv("TT_VS_OLDC35D") ? 3 : 5) /* (C35D) the AI hero's health: x5 (was x3) |
-| 7463 | `cq13h_restore` | his health as before, if he is still the one we raised |
-| 7473 | `cq13h_sync` |  |
-| 7482 | `cq13h_tally` |  |
-| 7483 | `cq13h_credit` | k felled someone: one more on his tally |
-| 7497 | `cq13h_watch` | everyone who fights: up -&gt; down, and who did it |
-| 7520 | `cq13h_real_lurtz` |  |
-| 7526 | `cq13h_frame` |  |
-| 7598 | `cq13h_damage` | the hero's blows x1.5 |
-| 7608 | `c35d_hero_blow` | (C35D) a hero fells a soldier in 2 blows |
-| 7626 | `cq13h_draw` | the hero's name over his head: gold for theirs, green for ours |
-| 7662 | `cq10l_on` |  |
-| 7663 | `cq10l_sync` |  |
-| 7669 | `cq10l_damage` |  |
-| 7678 | `cq10l_frame` |  |
-| 7734 | `cq10l_draw` | "CORNETA n" over his head, orange; at the screen's edge when out of sight |
-| 7758 | `cq10n_on` |  |
-| 7759 | `cq10n_sync` |  |
-| 7765 | `cq10n_damage` | (the wounded one takes half: time to reach him) |
-| 7771 | `cq10n_frame` |  |
-| 7828 | `cq10n_draw` | "HERIDO n" over him, green; "SALVANDO n%" while player 1 is by him; at the edge out of sight |
-| 7853 | `cq10o_on` |  |
-| 7854 | `cq10o_sync` |  |
-| 7860 | `cq10o_heal` |  |
-| 7877 | `cq10o_frame` |  |
-| 7931 | `cq10o_draw` | "CHAMAN" over him, purple (pale while he heals); at the screen's edge out of sight |
-| 7954 | `cq10p_on` |  |
-| 7955 | `cq10p_sync` |  |
-| 7963 | `cq10p_restore` | his health as before |
-| 7973 | `cq10p_credit` | one of ours fell to k |
-| 7992 | `cq10p_watch` | our soldiers: up -&gt; down, and who did it |
-| 8013 | `cq10p_frame` |  |
-| 8069 | `cq10p_draw` | "VETERANO n" over him, red-orange; at the screen's edge out of sight |
-| 8090 | `cq10r_on` |  |
-| 8091 | `cq10r_assist` |  |
-| 8106 | `cq10r_frame` |  |
-| 8147 | `cq10s_on` |  |
-| 8148 | `cq10s_pay` |  |
-| 8157 | `cq10s_frame` |  |
-| 8190 | `cq10t_frame` | (CQ10T) the lead changes, called: by 3 tickets or more, 25 s apart at least |
-| 8214 | `cq10u_frame` | (CQ10U) the capture's last seconds: one of ours falling (red), one almost ours (green) |
-| 8242 | `cq10z_frame` | (CQ10Z) the half-time report: tickets and points held, once, at half the battle |
-| 8262 | `cq11a_frame` | (CQ11A) the battle's arc: the widest lead and the deepest hole in tickets, for the results |
-| 8275 | `cq11a_ok` |  |
-| 8278 | `cq11b_frame` | (CQ11B) player 1's lives: time alive in play, the 3 and 6 minute marks, the longest and the average for the results |
-| 8309 | `cq11b_ok` |  |
-| 8310 | `cq11b_line` |  |
-| 8320 | `cq11c_last` | (CQ11C) the last point: one short of domination, either way -- told 2.5 s late, 40 s between two of a kind |
-| 8343 | `cq9n_on` | (CQ9N) the war cry: player 1's third kill in a row heals his soldiers near and fires them up |
-| 8344 | `cq9n_cry` |  |
-| 8364 | `cq9n_damage` | (in cq9c_damage: the blow's maker already found) |
-| 8380 | `cq9c_on` |  |
-| 8381 | `cq9c_sync` |  |
-| 8389 | `cq9c_frame` |  |
-| 8419 | `cq9c_damage` |  |
-| 8439 | `cq9l_count` | static int cq9l_mine; static uint32_t cq9l_epoch; /* (CQ9L2) the crates taken (defined with CQ9L) |
-| 8440 | `cq9f_medals` | (CQ9F) "MEDALLAS: A, B, C" or 0 |
-| 8478 | `cq11d_parse` |  |
-| 8486 | `cq11d_io` | 0: read the file (none: an empty table); 1: write it whole. 1 if it went well |
-| 8535 | `cq11d_find` |  |
-| 8543 | `cq11d_kills` |  |
-| 8544 | `cq11d_frame` |  |
-| 8562 | `cq11d_end` |  |
-| 8578 | `cq11d_ok` |  |
-| 8581 | `cq11e_first` | (CQ11E) first blood: the battle's first death, told once |
-| 8600 | `cq11f_on` | (CQ11F) the bow (as SV's F11C): a kill 7 u off within 3 s of an arrow loosed is the bow's; 3, 6, 9... in a row pay arrows and a ticket (a merit at 6, 12...); a bow kill 20 u off is a long shot (45 s apart) |
-| 8601 | `cq11f_frame` |  |
-| 8611 | `cq11f_slain` |  |
-| 8645 | `cq11g_damage` | (CQ11G) the flank (as SV's F11D): player 1's own blow on an enemy soldier still whole, struck from behind (its back to him, 6 u or nearer), lands twice; every 5th pays a ticket |
-| 8670 | `cq11h_on` | (CQ11H) the sweep (as SV's F11E): 3 or more enemy soldiers player 1's own blows land on, 6 u or nearer, within 0.4 s of the first; 4 or more pay a ticket (30 s apart) |
-| 8671 | `cq11h_damage` |  |
-| 8684 | `cq11h_frame` |  |
-| 8700 | `cq11i_damage` | (CQ11I) adrenaline (as SV's F11F): player 1 at a quarter of his health or less strikes half again as hard |
-| 8719 | `cq11j_damage` | (CQ11J) the counter (as SV's F11G): the one whose blow just landed on player 1, struck back by him within 1.5 s, takes the blow twice; one counter a blow taken; every 10th pays a ticket |
-| 8745 | `cq11k_damage` | (CQ11K) the finishing blow (as SV's F11H): player 1's own blow that would leave an enemy soldier at 15 % of its health or less finishes it; every 25th pays a ticket |
-| 8768 | `cq11l_damage` | (CQ11L) the clean rhythm (as SV's F11I): every 8th blow player 1 lands on enemy soldiers in a row without taking one himself lands twice; every 10th critical pays a ticket |
-| 8797 | `cq11m_damage` | (CQ11M) the bastion: inside a point his own side holds, player 1 takes a quarter less and strikes a quarter harder |
-| 8822 | `cq11n_damage` | (CQ11N) the opening blow (as SV's F11K): player 1's first blow on an untouched enemy soldier lands half again as hard; every 30th pays a ticket |
-| 8844 | `cq11o_damage` | (CQ11O) the pincer (as SV's F11L): player 1's blow on an enemy soldier one of his own soldiers struck less than 1.5 s ago lands 30 % harder; every 30th pays a ticket |
-| 8873 | `cq11p_damage` | (CQ11P) in formation (as SV's F11M): with 2 or more of his own soldiers within 6 units, a blow on player 1 lands 15 % softer |
-| 8904 | `cq11q_damage` | (CQ11Q) no let up (as SV's F11N): player 1's third and later blow in a row on the same enemy soldier (less than 2 s apart) lands 20 % harder; every 40th pays a ticket |
-| 8929 | `cq11r_frame` | (CQ11R) the breather (as SV's F11O): player 1 below half health, no blow for 8 s and no enemy soldier within 10 units: 1 % of his health back a second, up to half |
-| 8961 | `cq11s_damage` | (CQ11S) the charge (as SV's F11P): player 1's first blow on an enemy soldier in each life opens 10 s in which his blows land 25 % harder |
-| 8983 | `cq11t_damage` | (CQ11T) grit (as SV's F11Q): player 1 struck 3 times with less than 1.5 s between blows takes half damage for 3 s (then 10 s before it can come again) |
-| 9009 | `cq11u_damage` | (CQ11U) covering fire (as SV's F11R): player 1's blow on an enemy soldier that struck one of his side's soldiers in the last 3 s lands 30 % harder |
-| 9041 | `cq10y_grade` |  |
-| 9048 | `cq9c_line` | the results' i-th line: its colour, 0 past the last |
-| 9090 | `cq9g_on` |  |
-| 9091 | `cq9g_sync` |  |
-| 9092 | `cq9g_arm` |  |
-| 9102 | `cq9g_frame` |  |
-| 9136 | `cq9f_on` |  |
-| 9137 | `cq9f_watch` | a point of ps' lost since the last frame, or -1 |
-| 9147 | `cq9d_on` |  |
-| 9148 | `cq9d_sync` |  |
-| 9154 | `cq14l_objective_stamp` | cq9d_kind = 0; cq9f_end = 0; cq9f_retaken = 0; memset(cq9f_prev, 0x7F, sizeof cq9f_prev); /* (CQ9F) |
-| 9161 | `cq9d_frame` |  |
-| 9213 | `cq9d_hud` |  |
-| 9227 | `cq10i_on` | (CQ10I) to the fight: 12 s with no foe within 25 u -- a mark on the nearest fight |
-| 9228 | `cq10i_frame` |  |
-| 9266 | `cq10i_draw` |  |
-| 9291 | `cq9e_on` |  |
-| 9292 | `cq9e_sync` |  |
-| 9297 | `cq9e_who` | a blow's maker: an arrow's, its owner |
-| 9303 | `cq9e_frame` |  |
-| 9350 | `cq9e_slain` | an enemy player 1 slew |
-| 9364 | `cq9e_draw` | "VENGANZA" over the nemesis, red |
-| 9382 | `cq9r_hud` | (CQ9R) low health: where to heal |
-| 9417 | `cq9l_on` |  |
-| 9418 | `cq9l_place` |  |
-| 9439 | `cq9l_frame` |  |
-| 9492 | `cq9l_draw` |  |
-| 9517 | `cq9j_on` |  |
-| 9518 | `cq9j_update` |  |
-| 9542 | `cq9j_extra` |  |
-| 9547 | `cq9j_draw` |  |
-| 9571 | `cq9i_on` |  |
-| 9572 | `cq9i_sync` |  |
-| 9576 | `cq9i_bar` | once a second, each point: the bar it moves to |
-| 9605 | `cq9i_draw` |  |
-| 9630 | `cq9h_draw` | (CQ9H) the objective's mark in the world |
-| 9652 | `cq6s_capture` |  |
-| 9662 | `cq6s_low_check` | (C6S) a quarter of the tickets left: once per side |
+| 371 | `hub_n` | (the Athelas edition: no co-op) |
+| 646 | `tt_newmodes_on` | Survival and Conquest (menus.c mm_sv_on): on; TT_VS_NEWMODES=0: not there |
+| 798 | `cq3_menu_class` |  |
+| 803 | `cq3_menu_set` |  |
+| 811 | `tt_vs_cq_class` |  |
+| 827 | `cq3_class_name` |  |
+| 857 | `vs_villain_name` |  |
+| 983 | `cq19u_cursor` | CQ19U: pointer_frame owns the cursor each frame. Override only while the * CQ loading screen owns focus. Do not change the Win32 ShowCursor counter. |
+| 1013 | `tt_cq19u_loaded` |  |
+| 1440 | `vg_class_row` | (CQ3) simple Conquest's Class in the Camera row's place (hidden there) |
+| 1463 | `vg_seven` | (2.0.6) a sixth row would run under the players' cards: 7 across at 48 |
+| 1464 | `vg_eight` | (2.0.6) the new page has two lines of text under the grid: 8 across, five rows at most |
+| 1498 | `vg_tex_have` | static uint32_t ro_tex_have(const char *vskey); /* (2.0.6, roster.inc) the campaign's select has made it already |
+| 1724 | `cqpick_on` | (CQPICK, 2026-12-20) the user: picking the class in a menu row is "muy cutre", he wants it "al iniciar la partida y que te * diga las cosas". Start Match in simple Conquest (the Class row shown) opens this page first, in the rules' place * (s_vg_help 2, so ev… |
+| 1728 | `cqpick_draw` |  |
+| 2318 | `vg_go` | (CQPICK) Start Match: the class page first; 1 when the page opened |
+| 2796 | `tt_tas_menu` | (TAS, versus_tas.inc) every choice of the menus a match is made from, as numbers: set 0 into w (their count returned), * 1 from it (n of them; a file with fewer leaves the rest). New ones go at the end |
+| 2819 | `tt_tas_ini` |  |
 
-## `twotowers/src/versus_conquest_b48_nav.inc` (3)
+## `twotowers/src/roster.inc` (39)
 
 | Line | Function | Comment |
 |---:|---|---|
-| 31 | `cq48_move_record` |  |
-| 341 | `ia_side` |  |
-| 343 | `ia7_bomber` |  |
+| 19 | `ro_t` |  |
+| 73 | `ro_index` |  |
+| 74 | `ro_vskey` | (the Versus list's name for him) |
+| 75 | `ro_name` | static const char *ro_vskey(int i) { return !strcmp(s_ro[i].key, "troll2") ? "yardtroll" : s_ro[i].key; } /* (the Versus list's name for him) |
+| 102 | `tt_roster_title` | (heroes.c: the name over the character wheel) |
+| 110 | `ro_up` | (open, a stall of the disc's must not shut it) |
+| 111 | `tt_roster_open` | static int ro_up(void) { return s_ro_t && (int32_t)((uint32_t)GetTickCount() - (uint32_t)s_ro_t) &lt; (s_ro_open ? 3000 : 400); } /* (open, a stall of the disc's must not shut it) |
+| 113 | `ro_count` | extern int tt_not_ours(const char *n); /* (the Athelas edition: heroes.c) |
+| 114 | `ro_at` | extern int tt_not_ours(const char *n); /* (the Athelas edition: heroes.c) |
+| 116 | `ro_all` |  |
+| 118 | `ro_side` | the sides with somebody in them, in order: the k-th; how many; and where side g stands |
+| 119 | `ro_sides` | the sides with somebody in them, in order: the k-th; how many; and where side g stands |
+| 120 | `ro_side_at` |  |
+| 126 | `ro_tex_ok` | #define RO_F256 0x09810629u /* 256 x 512 |
+| 127 | `ro_tex_make` | #define RO_F256 0x09810629u /* 256 x 512 |
+| 143 | `ro_tex_have` | static uint32_t s_ro_tex[RO_N + 1]; static signed char s_ro_tex_st[RO_N + 1]; /* [RO_N]: white |
+| 145 | `ro_tex` | static int s_ro_made; /* a picture made this frame: the next ones wait theirs, no hitch |
+| 161 | `ro_figure` |  |
+| 183 | `ro_el` | the Options page's elements as they are in the executable, until that page has been made |
+| 184 | `ro_quad` | the Options page's elements as they are in the executable, until that page has been made |
+| 192 | `ro_fill` |  |
+| 193 | `ro_frame` |  |
+| 216 | `ro_hint_y` | (co-op: its two lines are at 84 and 110) |
+| 217 | `ro_key` | what is pressed for it: the pad's button or the key |
+| 222 | `ro_draw_grid` |  |
+| 292 | `ro_draw_mode` |  |
+| 327 | `ro_mode_ok` | may the mode be chosen: on the ring, by the first player, and not online (there everybody has everybody) |
+| 328 | `ro_free` | may the mode be chosen: on the ring, by the first player, and not online (there everybody has everybody) |
+| 330 | `tt_roster_draw` | menus.c: after the character select's last element |
+| 356 | `tt_roster_filter` | the controller: the grid's while it is up, and Y on the select (any player's: menus.c has put them together) |
+| 374 | `ro_open_now` |  |
+| 381 | `ro_close` | (the pick may have stalled a while -- the names' search, the discs -- and the press that made it is still not the ring's: it went through to Continue, "Aragorn" over the Ent) |
+| 382 | `ro_choose` | static void ro_close(void) { s_ro_open = 0; s_ro_block = 1; s_ro_t = GetTickCount() \| 1; } /* (the pick may have stalled a while -- the names' search, the discs -- and the press that made it is still not the ring's: it went through to Continue, "Aragorn" over… |
+| 390 | `ro_mode_open` | static int s_ro_from, s_ro_wait; /* the choice of mode was called up from the grid; the buttons are to be let go of first |
+| 391 | `ro_mode_choose` | (everybody: straight to them) |
+| 392 | `ro_mode_back` | static void ro_mode_choose(void) { if (tt_roster_set_mode(s_ro_card)) { if (s_ro_card) ro_open_now(); else { move_sound(); ro_close(); } } } /* (everybody: straight to them) |
+| 393 | `ro_group` | static void ro_mode_choose(void) { if (tt_roster_set_mode(s_ro_card)) { if (s_ro_card) ro_open_now(); else { move_sound(); ro_close(); } } } /* (everybody: straight to them) |
+| 395 | `tt_roster_tick` | a frame (menus.c's tick) |
+| 446 | `tt_roster_mouse` | the pointer, in 640 x 480 (menus.c): 1 = ours |
 
-## `twotowers/src/versus_end10.inc` (1)
-
-| Line | Function | Comment |
-|---:|---|---|
-| 6 | `vs10e_draw` | (The128ReBits v2, B10b) the end of a match: under the results' panel the MVP and three buttons -- A Rematch (the same * match again, tt_vs_restart_req = 1), X Swap sides (back to the Versus menu, the heroes of the two sides swapped, all ready), * B Change her… |
-
-## `twotowers/src/versus_hit_assist.inc` (5)
-
-| Line | Function | Comment |
-|---:|---|---|
-| 10 | `vs_hit_assist_on` | its maker's @FlagAttacking (+0x466) is up: player 1's from the box's first frame, the others' (their own motions in * player 1's hero machine) for 100-150 ms of it. Bot runs (b9an): 2 swings in 3 by players 2-4 passed a foe within reach * in front, untouched;… |
-| 11 | `vs_hit_flag_on` | its maker's @FlagAttacking (+0x466) is up: player 1's from the box's first frame, the others' (their own motions in * player 1's hero machine) for 100-150 ms of it. Bot runs (b9an): 2 swings in 3 by players 2-4 passed a foe within reach * in front, untouched;… |
-| 13 | `vs_hit_flag_begin` | sub_000BE0D0: player 2-4's box tested with the flag up (1), to be put back after (vs_hit_flag_end) |
-| 23 | `vs_hit_flag_end` |  |
-| 24 | `vs_hit_assist_end` |  |
-
-## `twotowers/src/versus_hit_feel.inc` (8)
-
-| Line | Function | Comment |
-|---:|---|---|
-| 11 | `vs_feel_off` | - TT_VS_NOHITSTOP: a hit-stop -- the world's time slowed to TT_VS_HITSTOPK (0.15) for TT_VS_HITSTOPMS (60 ms; a heavy * blow, 12 per cent of his health or more, 1.6 times that), only when a person struck or was struck (TT_VS_HITSTOPALL: the * CPU's blows amon… |
-| 16 | `vs_feel_col` | (a slot's head marker colour, ABGR, as coop_tags) |
-| 23 | `vs_feel_timek` | the world's time this frame (tt_frametime): 1, or the hit-stop's |
-| 31 | `vs_feel_rumble` |  |
-| 38 | `vs_feel_hit` |  |
-| 62 | `vs_feel_frame` | each frame, after the blows (vs4_frame): the health each fighter lost |
-| 78 | `vs_feel_tagcol` | a head marker's colour (coop_tags): white for a moment when he is hit |
-| 85 | `vs_feel_draw` | the numbers (after the head markers, tt_coop_hud_pre): the template a HUD text element |
-
-## `twotowers/src/versus_ia_nativa.inc` (17)
-
-| Line | Function | Comment |
-|---:|---|---|
-| 18 | `ia_log` | remembers the admission; ia2_tick, 120 ms / 700 ms / 1.5 s later, puts the target back, drops a leader * that is not a character and refills the arrows (OnSpawn does not: word +0x304, max +0x306). * ia2_recent lets the order dedupes (IA1, CQ14O, cq_engage) re… |
-| 19 | `ia_is_char` | remembers the admission; ia2_tick, 120 ms / 700 ms / 1.5 s later, puts the target back, drops a leader * that is not a character and refills the arrows (OnSpawn does not: word +0x304, max +0x306). * ia2_recent lets the order dedupes (IA1, CQ14O, cq_engage) re… |
-| 40 | `ia4_archer` | IA4 An archer (arrows left: word +0x304, max +0x306) chased into melee never shoots: its brain's MOVEOUT walks to a * fire point and only aims on ARRIVED, and every chase cancels that walk. With the target 3-25 u away, in sight * and less than 8 u above/below… |
-| 47 | `ia4_in_range` |  |
-| 58 | `ia1_live` |  |
-| 65 | `ia1_slot` |  |
-| 84 | `ia1_keep` | 1: the running chase of this brain already goes to this hero, is younger than 6 s and is making progress (or is * younger than 1.5 s): re-sending it would only cancel it. |
-| 101 | `ia1_chase` |  |
-| 130 | `ia2_note` |  |
-| 144 | `ia2_recent` |  |
-| 153 | `ia2_fix` |  |
-| 182 | `ia2_tick` |  |
-| 212 | `ia6_tick` | IA6 Three engine rules only ever served P1 (INFORME_IA_NATIVA): * - the 15 u bubble (float 0x43B1C8, set at 0x97DDA): inside it a candidate of the attacker's own team scores x0.1 * (0x58A99), so soldiers near P1 ignore each other; 0 turns it off (the test ski… |
-| 236 | `ia8_bad_target` | IA8 A soldier whose brain target (+0x98) is not a character - the Courtyard's escuderos get BarricadeTargetMelee2, * a @SetDamageProxy stand-in, and swing at the air - gets a real one: in Survival the nearer hero, in Conquest * the nearest rival (versus_conqu… |
-| 244 | `ia8_alive` | return MEM32(t) != 0x1741C0u; /* a character of a class the lists missed is left alone |
-| 249 | `ia8_retarget` | Target, alert, leader and chase on t. |
-| 259 | `ia8_sv_tick` |  |
-
-## `twotowers/src/versus_ko.inc` (7)
+## `twotowers/src/tt_hwatch.inc` (6)
 
 | Line | Function | Comment |
 |---:|---|---|
-| 3 | `vs_b3_draw` | The128ReBits mod: settled KO actors stop updating until the next round. |
-| 4 | `vs_b3_read_alpha` |  |
-| 5 | `vs_b3_alpha` |  |
-| 10 | `vs_b3_ko_step` |  |
-| 52 | `vs_b3_ko_hidden` |  |
-| 53 | `vs_b3_ko_frozen` |  |
-| 59 | `vs_b3_unko_all` |  |
+| 10 | `hw_veh` |  |
+| 24 | `hw_set` |  |
+| 32 | `tt_hwatch` |  |
+| 40 | `tt_hwatch_jump` |  |
+| 42 | `tt_hwatch` |  |
+| 43 | `tt_hwatch_jump` |  |
 
-## `twotowers/src/versus_metrics.inc` (3)
-
-| Line | Function | Comment |
-|---:|---|---|
-| 10 | `vs_metrics_reset` |  |
-| 16 | `vs_metrics_hit` |  |
-| 39 | `vs_metrics_frame` |  |
-
-## `twotowers/src/versus_survival.inc` (449)
+## `twotowers/src/twotowers_manual.c` (72)
 
 | Line | Function | Comment |
 |---:|---|---|
-| 23 | `sv_old20` |  |
-| 78 | `sv10p` |  |
-| 86 | `sv_cleared` | (B20) the last wave cleared; none: 0 |
-| 103 | `sv_old21` |  |
-| 106 | `sv_old22` | (B22) the whole map (no arena profile), a new wave anywhere on it, and lives: a fall with no one to stand by you spends one, * up again at a random point of the map. TT_VS_OLD22=1: as in B21; TT_VS_SVARENA=1: the arena kept; TT_VS_SVLIVES: how many (2) |
-| 107 | `tt_vs_sv_whole` | (B22) the whole map (no arena profile), a new wave anywhere on it, and lives: a fall with no one to stand by you spends one, * up again at a random point of the map. TT_VS_OLD22=1: as in B21; TT_VS_SVARENA=1: the arena kept; TT_VS_SVLIVES: how many (2) |
-| 110 | `sv_old23` | (B23) a playtest: the orcs on your track (the hunt), one thing a wave at most, said plainly, one event a wave at most; * alone, no P2 on the HUD; the camera nearer and lower, as the game's own. TT_VS_OLD23=1: as in B22 |
-| 111 | `sv_old24` | (B23) a playtest: the orcs on your track (the hunt), one thing a wave at most, said plainly, one event a wave at most; * alone, no P2 on the HUD; the camera nearer and lower, as the game's own. TT_VS_OLD23=1: as in B22 |
-| 113 | `sv_old25` | (B25) leave all earlier opt-outs intact, including their historical behaviour. |
-| 114 | `sv_oldhunt25` | (B25) leave all earlier opt-outs intact, including their historical behaviour. |
-| 115 | `sv_move25` |  |
-| 128 | `sv_event_enabled25` |  |
-| 136 | `sv_hold_active25` |  |
-| 144 | `sv_zones` |  |
-| 145 | `sv_zone_open` |  |
-| 154 | `sv_gate_open` |  |
-| 169 | `sv_evil` |  |
-| 171 | `sv_patrol` |  |
-| 173 | `sv_rand` |  |
-| 174 | `sv_on` |  |
-| 175 | `sv_solo` | (B20) alone: P2 out |
-| 177 | `sv_fix25` | B25 fixes: selection is valid before vs_have/countdown/placed_lv. |
-| 179 | `sv_p2_block25` |  |
-| 189 | `sv_p2_hide25` |  |
-| 199 | `sv_ally25` |  |
-| 206 | `sv_allies25` |  |
-| 232 | `sv_variant_kind25` | Names come from local placement/actor objects, never a donor model. * Captain admission is conservative: only a run starting on a boss wave. * At most VARMAX distinct actors per wave; survival never recycles variants. |
-| 248 | `sv_variant_actor25` |  |
-| 254 | `sv_variant_ok25` |  |
-| 273 | `sv_variants25` |  |
-| 286 | `sv_noup` |  |
-| 287 | `sv_noloot` |  |
-| 289 | `sv_dn` | down in the game (alone, P2's own downing is no fall) |
-| 290 | `sv_bench` | (B20) alone: P2 out of the game -- held down (his hits off), not drawn, set far off at each wave |
-| 301 | `sv_bench_away` |  |
-| 308 | `sv_msg` |  |
-| 309 | `sv_find` |  |
-| 310 | `sv_is_foe` |  |
-| 314 | `tt_sv_mute_emitter` | No camera/frustum test: an ordinary orc behind the camera still speaks. * Only the caller with a proven actor in ESI may call this predicate. * This prevents NEW emissions; already-started voices have no actor handle here. |
-| 329 | `sv44_play` | B44: experimental gameplay requires an explicit exact value of 1. |
-| 336 | `sv44_notice` |  |
-| 368 | `sv41_on` |  |
-| 375 | `sv41_diff` |  |
-| 383 | `sv42_safe` | B42A safety has its own rollback, independent from score and pace. |
-| 384 | `sv41_cap` | B42A safety has its own rollback, independent from score and pace. |
-| 398 | `sv_f4d` | (F4D) the 5.4 curve in normal play |
-| 399 | `sv_f4d_wave` | static int sv_f4d(void) { return !getenv("TT_VS_OLDF4D") && !sv44_play(); } /* (F4D) the 5.4 curve in normal play |
-| 400 | `sv41_refill` | static int sv_f4d(void) { return !getenv("TT_VS_OLDF4D") && !sv44_play(); } /* (F4D) the 5.4 curve in normal play |
-| 423 | `sv42_number` |  |
-| 435 | `sv42_record_line` |  |
-| 446 | `sv42_record_merge` |  |
-| 494 | `sv44_records_impl` |  |
-| 605 | `sv41_records` |  |
-| 636 | `sv41_award` | static int sv10u_near; /* (F10U) "in sight" said this run |
-| 660 | `sv41_begin` |  |
-| 682 | `sv41_health` |  |
-| 694 | `sv41_clear` |  |
-| 709 | `sv_note` | the level's enemies as they are first seen standing: their own health kept |
-| 719 | `sv_owner` | (B24) the spawner whose ready list holds him (a node: +4 the next, +0xC the character), or 0 |
-| 726 | `sv_hp_for` | an orc's health this wave |
-| 757 | `sv42_boss_on` |  |
-| 758 | `sv42_boss_say` |  |
-| 765 | `sv12b_boss_wave` | (SV12B) the boss waves: every third wave played (TT_VS_OLDSV12B=1: every fifth wave) |
-| 771 | `sv12b_boss_n` | (SV12B) which boss of the run: 1, 2... |
-| 772 | `sv42_boss_name` | static int sv12b_boss_n(void) { return getenv("TT_VS_OLDSV12B") ? sv_wave / 5 : (sv_wave - sv_base) / 3; } /* (SV12B) which boss of the run: 1, 2... |
-| 778 | `sv42_boss_reset` |  |
-| 784 | `sv42_boss_percent` | sv42_escorts = sv42_escort_goal = sv42_boss_on() && sv_boss_required ? 2 + ((sv12b_boss_n() &gt; 0 ? sv12b_boss_n() : 1) - 1) % 3 : 0; /* (SV12B) |
-| 791 | `sv42_escort` |  |
-| 899 | `sv_foe_dmg` | (tt_vs_hit_by_foe) an orc's blow on a hero this wave |
-| 928 | `sv_alive` |  |
-| 933 | `sv_spot_add_pt` | Where the slain get up: ground a character has stood on -- the orcs where the level put them, then where orcs and heroes * walked (every 2.5 s, 3 units apart at least, 64 kept). (The arenas' few points of their own put them all on one spot, * and a random poi… |
-| 942 | `sv_spot_add` |  |
-| 943 | `sv_spot_sample` |  |
-| 953 | `sv_spot_pick` | a place lo..hi from the nearer hero, at random (else the nearest to lo past lo/2) |
-| 979 | `sv_spot` |  |
-| 990 | `sv_pm_walk25` | (B25) walkable cell (0 or 2, as tt_vs_set_pm) on pathmap pm |
-| 1001 | `sv_pm_near25` | (B25) the pathmap of the hero nearest p (~0: none) |
-| 1010 | `sv_pm_ok25` | (B25) on the hero's pathmap (any spot when he has none) |
-| 1012 | `sv_gdump25` | (B25 research, TT_VS_SVGRAPH) one dump per brain graph |
-| 1034 | `sv_put` |  |
-| 1058 | `sv_ruins_ok25` | (B25) heroes stay put now: only the closed ruins are kept out, not the zones |
-| 1060 | `sv_distance25` | static int sv_ruins_ok25(const float *p) /* (B25) heroes stay put now: only the closed ruins are kept out, not the zones |
-| 1070 | `sv_ground25` |  |
-| 1076 | `sv_hidden25` |  |
-| 1099 | `sv_candidate25` |  |
-| 1107 | `sv_spot25` |  |
-| 1160 | `sv_fetch25` | static unsigned sv_fetchnone25; /* (B25) fetch rounds with no spot found |
-| 1180 | `sv_fin3_spot` | (FIN3) by a hero, behind him if it can, on ground a ray finds at his height and his pathmap |
-| 1199 | `sv_u203w` | (U203W) an orc dropping through the floor (Westfold) goes back to a hidden spot at once |
-| 1220 | `sv_onscreen25` |  |
-| 1227 | `sv_pull25` | (B25) an orc that does not come is walked to the hero by us, off screen only |
-| 1269 | `sv_walktrace25` | (B25 research, B25_CAMINAR.md 8) |
-| 1289 | `sv_heal` |  |
-| 1300 | `sv_ammo` |  |
-| 1306 | `sv_ammo_add` |  |
-| 1315 | `sv_revive` | a fallen hero up, at half health |
-| 1325 | `sv_rise` | (B22) a life spent: the fallen up again at a random point of the map, away from the orcs |
-| 1353 | `sv12_lean_init` | (SV12A) the lean Survival: the F9-F11 specials off through their own switches; TT_VS_OLDSV12=1 all on as before |
-| 1368 | `sv9_on` | (F9A) Black Ops' power-ups: the loot on the ground, taken by stepping on it; new kinds. TT_VS_OLDF9A=1: off |
-| 1392 | `sv9c_on` | static int sv9c_bcombo[2], sv9c_trials, sv9c_boxes; /* (F9C) the end's stats |
-| 1395 | `sv9d_on` | static int sv9d_sharp, sv9d_carriers; /* (F9D) the blade's level (player 1), carriers slain |
-| 1399 | `sv9e_on` | static void sv9e_frame(uint32_t now); /* (F9E) |
-| 1433 | `sv10q_taken` | (F10Q) one role per orc: is he already a special (carrier, banner, sapper, named nemesis, horn, shaman)? |
-| 1447 | `sv9d_hit` | a blow player 1 landed: the blade's extra; the health after |
-| 1458 | `sv9x_hit` | (F9X) MIRUVOR: a blow player 1 landed +50 %; the health after |
-| 1469 | `sv9_name` |  |
-| 1476 | `sv9_col` | ABGR |
-| 1481 | `sv9_ok` |  |
-| 1499 | `sv9_roll` |  |
-| 1514 | `sv9_spawn` | the loot laid where the orc fell |
-| 1531 | `sv9_frame` | taken by stepping on it; gone after 25 s |
-| 1558 | `sv9_apply_new` | the kinds Black Ops lent: WRATH, BOUNTY, ATHELAS |
-| 1615 | `sv_loot_end` | Finish timed loot also on replacement, wave reset and run end: no lost measurements. |
-| 1625 | `sv_loot_clear` |  |
-| 1634 | `sv9r_shield` | (F9R) 1: a blow on a hero under the cloak, to be 0 |
-| 1640 | `sv_loot_frame` |  |
-| 1744 | `sv_upgrade` | (F8J) an element colour is ABGR; TT_VS_OLDF8J=1: the old (red and blue swapped) value |
-| 1766 | `sv_loot` |  |
-| 1804 | `sv_drop` | a slain orc's reward, now and then (an elite: always) |
-| 1817 | `sv_boss_slain` |  |
-| 1839 | `sv42_boss_tick` |  |
-| 1876 | `sv13g_keep` | (SV13G) the boss parked/lost mid-fight: the next one keeps the health left, not a full new bar. TT_VS_OLDSV13G=1: the old full bar. |
-| 1885 | `sv_boss_frame` |  |
-| 1927 | `sv_mech3_announcements` |  |
-| 1940 | `sv_kill` | (the slain tracker) an orc slain: whose, the kill counted |
-| 1998 | `sv_note_hit` |  |
-| 2007 | `sv_pick_wave` | the wave's kind and boon, drawn |
-| 2061 | `sv_tone25` | B25: a short brass-like horn, generated once, no external WAV dependency. * Host APU only; all guest game calls below go through tt_gcall. |
-| 2084 | `sv_snd_rd25` |  |
-| 2086 | `sv_snd_file25` |  |
-| 2098 | `sv_snd_load25` |  |
-| 2134 | `sv_snd_play25` |  |
-| 2148 | `sv_sfx25` |  |
-| 2178 | `sv_event_horn25` |  |
-| 2184 | `sv_event_hero25` |  |
-| 2191 | `sv_event_begin25` |  |
-| 2209 | `sv_event_spots25` | Exact radius for AMBUSH; compact files for the others. A rear arc is the * camera-safe part of the ring: a full 360-degree circle would be visible. * HORDE saves a world direction, never picks another side for later batches. |
-| 2233 | `sv_event_batch25` |  |
-| 2305 | `sv_event_frame25` |  |
-| 2340 | `sv8e_hint` | (F8E) after "WAVE N: KIND", what the kind does |
-| 2355 | `sv_wave_start` | (vs_round_start) the next wave: its text in t |
-| 2525 | `sv_cap` | at most so many standing (the first waves lighter); (B20) alone: 2 + N |
-| 2534 | `sv_hero` |  |
-| 2535 | `sv_near_d` | (B21) the nearer hero standing to p: how far, which |
-| 2542 | `sv_dir` | (B21) which way p is from hero w, as the camera looks (as vs_cpu_stick) |
-| 2552 | `sv_cache_name` |  |
-| 2553 | `sv_say_ev` |  |
-| 2554 | `sv_standing` |  |
-| 2555 | `sv_ev_start` |  |
-| 2585 | `sv_ev_frame` | (B21, sv_frame) the wave's events: one drawn when due, the one under way followed |
-| 2630 | `sv_ev_line` | (B21) the line on screen while an event is under way |
-| 2647 | `sv_hold_draw25` |  |
-| 2667 | `sv13_status` | (SV13A) the wave's line said only "QUEDAN N": the boss (name, health, rage) and this wave's boon now stay on it. * Playtest 11-28: "no hay bosses, no hay bonificacion por rondas" -- both existed, neither was on screen. TT_VS_OLDSV13A=1: off |
-| 2679 | `sv41_draw` |  |
-| 2825 | `sv9o_nudge` | (F9O) none on another |
-| 2840 | `sv_draw` | (B21, the HUD as the damage numbers) the event's mark: "!" over the banner-bearer, "V" over the cache |
-| 2889 | `sv_far_d` | (B23) the hunt (a playtest: "the enemies should know where you are and come after you, as the zombies of Black Ops"): * every 0.5 s each orc standing is set on the nearer hero in the game (the game's target setter 0x53AE0, thiscall, as the * co-op's threat st… |
-| 2890 | `sv_pm_join25` | (B25) the orc onto its hero's pathmap, when that one has its spot |
-| 2898 | `sv_f4c_busy` | (F4C) the attackers a hero has now: standing orcs within 14 u whose brain is in attack mode on him (c+0x108 set) |
-| 2909 | `sv_hunt` | static float sv_f4g_reach = 2.5f; static uint32_t sv_f4g_gap = 1500u; static int sv_f4g_far; /* (F4G) |
-| 3172 | `sv45_sites` |  |
-| 3188 | `sv26_skip26` |  |
-| 3189 | `sv26_skipdump26` |  |
-| 3213 | `sv26_gate26` |  |
-| 3214 | `sv26_checkpoint26` |  |
-| 3216 | `sv26_option26` |  |
-| 3221 | `sv26_on` |  |
-| 3233 | `sv26_total26` |  |
-| 3235 | `sv26_zone` |  |
-| 3255 | `sv26_open_point` |  |
-| 3259 | `sv26_reachable26` | Enemy eligibility only; the heroes still use sv26_open_point unchanged. |
-| 3270 | `sv26_enemy_point26` |  |
-| 3272 | `sv26_xyz26` |  |
-| 3274 | `sv26_distance` |  |
-| 3281 | `sv26_nearest26` |  |
-| 3283 | `sv26_foe26` |  |
-| 3286 | `sv26_find26` |  |
-| 3288 | `sv26_active` |  |
-| 3295 | `sv26_count` |  |
-| 3297 | `sv26_cap` |  |
-| 3309 | `vs_bad_npc_ground` | Require a persistent bad position before recovering an actor. |
-| 3314 | `sv26_ground26` |  |
-| 3332 | `sv_f4e_hidden` | static int sv_f4e_occl; /* (F4E) set: a spot the frustum holds but a wall or the ground hides counts as unseen |
-| 3341 | `sv26_seen` |  |
-| 3363 | `sv26_weapons26` |  |
-| 3385 | `sv_f4j_on` | (F4J) spawn spots whose orc got stuck, banned for 45 s |
-| 3387 | `sv_r3_trap` | static struct { float p[3]; unsigned lv; } sv_r3_ban[32]; static unsigned sv_r3_n; /* (REV3S) spots where an orc was trapped: banned for the level |
-| 3389 | `sv_r3_banned` |  |
-| 3398 | `sv26_park26` |  |
-| 3426 | `sv26_register26` |  |
-| 3445 | `sv26_scan26` |  |
-| 3468 | `sv26_view26` |  |
-| 3485 | `sv26_credit` |  |
-| 3495 | `sv26_assigned26` |  |
-| 3508 | `sv26_candidate26` | (B35) TT_VS_SV26CANDLOG: each candidate site and why it failed (first 4000) |
-| 3523 | `sv_f4h_on` |  |
-| 3524 | `sv_f4h_open` |  |
-| 3525 | `sv_f4h_reach` | 1 reachable, 0 not, -1 unknown |
-| 3564 | `sv26_candraw26` |  |
-| 3658 | `sv41_drought_candidate` |  |
-| 3662 | `sv41_drought` |  |
-| 3763 | `sv45_pick` | {5u, {-13.010f, -460.140f, 21.830f}}, /* successes 1; cell -3,-77,3 |
-| 3791 | `sv26_spot26` |  |
-| 3924 | `sv26_admit` |  |
-| 4200 | `sv26_reset` |  |
-| 4234 | `sv26_place` |  |
-| 4295 | `sv26_round26` |  |
-| 4330 | `sv26_hit26` |  |
-| 4334 | `sv26_invalidate26` |  |
-| 4348 | `c6e_on` | static int c6e_any; /* (C6E) the shop opened with BACK, away from its spots |
-| 4354 | `sv30_restore` |  |
-| 4365 | `sv30_enabled` |  |
-| 4373 | `sv30_reset` |  |
-| 4384 | `sv30_drop` |  |
-| 4401 | `sv30_xp` | static double sv8h_gain; static uint32_t sv8h_t; /* (F8H) the points just gained, and when |
-| 4425 | `sv9_bonus` | (F9A) points given outright, shown as "+N" (F8H) |
-| 4433 | `sv9_pts_ok` |  |
-| 4438 | `sv9b_on` | static int sv9b_chain[2], sv9b_kind, sv9b_ready, sv9b_state, sv9b_goal, sv9b_ri, sv9b_best; /* state: 0 running, 1 done, 2 failed |
-| 4441 | `svdir_on` | (F10G) the event director: a few specials a wave, 8 s apart |
-| 4442 | `svdir_sync` |  |
-| 4443 | `svdir_hold` | 1: another special began under 8 s ago |
-| 4449 | `svdir_full` | 1: the wave has its specials (F9B's trial counts) |
-| 4459 | `svdir_mark` |  |
-| 4460 | `sv9b_reward` |  |
-| 4475 | `sv9b_fail` |  |
-| 4481 | `sv9b_wave_start` |  |
-| 4488 | `sv9b_frame` |  |
-| 4512 | `sv9b_kill` |  |
-| 4542 | `sv9b_wave_done` |  |
-| 4549 | `sv9b_hud` | never more than it wrote |
-| 4557 | `sv9b_hud1` |  |
-| 4577 | `sv30_observe` | Learn only IDs actually queried by native combat branches, never arbitrary * shop IDs (life/arrow capacity are not established). The ranges are already * documented by coop_moves_hero_swap in manual.c. |
-| 4590 | `sv30_combo` |  |
-| 4600 | `sv30_shop_point` | Reuse the same seed order, ray, rings and angles as placement, without * editing it. Exactly three sites: Z1, Z2 and last zone, for each B26 map. |
-| 4621 | `sv30_gatefree` |  |
-| 4632 | `sv30_gate_ready` |  |
-| 4641 | `sv30_atgate` | Detect the actual zone boundary from the unchanged zone classifier. * No hardcoded portal coordinates; probe 4 u around P1, at his own height. * Restrict to the current frontier: an old shared border cannot open remotely. |
-| 4652 | `sv30_probe_gate` |  |
-| 4701 | `sv9t_price` | (F9T) the box's price now: 100 at the fair |
-| 4706 | `sv9c_isbox` |  |
-| 4707 | `sv9c_up` | one random upgrade for P1: its index, or -1 when none is left |
-| 4717 | `sv9c_box` |  |
-| 4756 | `sv9d_rows` | static int sv9l_on(void); /* (F9L) the oil trap's row |
-| 4757 | `sv9d_issharp` | static int sv9l_on(void); /* (F9L) the oil trap's row |
-| 4758 | `sv9d_price` |  |
-| 4759 | `sv9d_buy` |  |
-| 4772 | `sv9d_text` |  |
-| 4778 | `sv9d_frame` |  |
-| 4826 | `sv9d_kill` |  |
-| 4838 | `sv9d_draw` | "BOTIN" over the carrier, gold |
-| 4862 | `sv9e_up` | one random upgrade for w: its index, or -1 |
-| 4872 | `sv9e_place` |  |
-| 4892 | `sv9e_frame` |  |
-| 4946 | `sv9e_hud` | " - RELIQUIAS 1/3 52 S", never more than it wrote |
-| 4955 | `sv9e_draw` |  |
-| 4984 | `sv9f_on` | static int sv10r_blk[SV_MAXF], sv10r_broke; /* (F10R) the shield: blows blocked; shields broken |
-| 4985 | `sv9f_trait` | 0 BLINDADO, 1 REGENERA, 2 FURIOSO, 3 ESCUDO (F10R); -1 none |
-| 4993 | `sv9f_hit` | the health after the trait |
-| 5035 | `sv9f_label` | the trait's name over the bar |
-| 5072 | `sv9g_on` |  |
-| 5073 | `sv9g_place` |  |
-| 5092 | `sv9g_frame` |  |
-| 5124 | `sv9g_kill` |  |
-| 5130 | `sv9g_hud` | " - EN PODER", never more than it wrote |
-| 5138 | `sv9g_draw` |  |
-| 5163 | `sv9i_on` | (F9I) the nemesis |
-| 5164 | `sv9i_who` | a blow's maker among the orcs: an arrow's, its owner |
-| 5171 | `sv9i_frame` |  |
-| 5200 | `sv9i_kill` |  |
-| 5211 | `sv9i_draw` |  |
-| 5239 | `sv9j_on` |  |
-| 5240 | `sv9j_blow` |  |
-| 5247 | `sv9j_frame` |  |
-| 5290 | `sv9k_on` |  |
-| 5291 | `sv9k_wave_start` | (F9K2) up, they stay |
-| 5292 | `sv9k_place` | static void sv9k_wave_start(void) { if (getenv("TT_VS_OLDF9K2")) { sv9k_up = 0; sv9k_in = 0; sv9k_held = 0; sv9k_t = 0; } sv9k_wave = -1; } /* (F9K2) up, they stay |
-| 5309 | `sv9k_frame` |  |
-| 5343 | `sv9k_hud` | " - AGUILAS 62 S" / " - EXTRACCION 8 S" |
-| 5352 | `sv9k_draw` |  |
-| 5381 | `sv9n_on` |  |
-| 5382 | `sv9n_live` |  |
-| 5383 | `sv9n_foe_mult` |  |
-| 5384 | `sv9n_pts_mult` |  |
-| 5385 | `sv9n_wave_start` |  |
-| 5386 | `sv9n_heroes` |  |
-| 5387 | `sv9n_place` |  |
-| 5404 | `sv9n_frame` |  |
-| 5448 | `sv9n_wave_done` |  |
-| 5460 | `sv9n_hud` | " - PALANTIR 25" / " - PACTO" |
-| 5470 | `sv9n_draw` |  |
-| 5499 | `sv9l_on` |  |
-| 5500 | `sv9l_istrap` |  |
-| 5501 | `sv9l_text` |  |
-| 5506 | `sv9l_buy` |  |
-| 5522 | `sv9l_frame` |  |
-| 5547 | `sv9u_on` | (F9U) the Phial of Galadriel (Cold War's field upgrade): player 1's kills fill it, D-pad down spends it |
-| 5548 | `sv9u_kill` |  |
-| 5559 | `sv9u_frame` |  |
-| 5600 | `sv9x_on` | (F9X) the Ents' elixirs (Black Ops' GobbleGum): one every 3 waves from the 4th, D-pad left drinks it |
-| 5601 | `sv9x_short` | (F9X) the Ents' elixirs (Black Ops' GobbleGum): one every 3 waves from the 4th, D-pad left drinks it |
-| 5605 | `sv9x_long` |  |
-| 5609 | `sv9x_guard` |  |
-| 5614 | `sv9x_frame` |  |
-| 5654 | `sv9y_on` | (F9Y) the last breath: a deadly blow leaves 1, then 3 s untouched and 30 % back; once in 2 waves a hero, from the 3rd |
-| 5655 | `sv9y_last` | (F9Y) the last breath: a deadly blow leaves 1, then 3 s untouched and 30 % back; once in 2 waves a hero, from the 3rd |
-| 5669 | `sv9y_frame` |  |
-| 5688 | `sv9z_on` | (F9Z) where a blow came from: a red mark at the side of the screen, the orc out of sight |
-| 5689 | `sv9z_edge` | (F9Z) where a blow came from: a red mark at the side of the screen, the orc out of sight |
-| 5704 | `sv9z_note` |  |
-| 5714 | `sv9z_draw` |  |
-| 5744 | `sv10a_on` |  |
-| 5745 | `sv10a_name` |  |
-| 5752 | `sv10a_place` |  |
-| 5771 | `sv10a_frame` |  |
-| 5828 | `sv10a_draw` |  |
-| 5855 | `sv10j_on` |  |
-| 5856 | `sv10j_name` |  |
-| 5860 | `sv10j_place` |  |
-| 5880 | `sv10j_shoot` | one bolt from the engine: the orcs struck (0: none in its line, no bolt) |
-| 5929 | `sv10j_frame` |  |
-| 5972 | `sv10j_draw` |  |
-| 6001 | `sv10l_on` |  |
-| 6002 | `sv10l_foe_mult` |  |
-| 6007 | `sv10l_frame` |  |
-| 6050 | `sv10l_kill` |  |
-| 6061 | `sv10l_draw` |  |
-| 6088 | `sv10n_on` |  |
-| 6089 | `sv10n_hero` |  |
-| 6090 | `sv10n_aim` | the next volley at its hero, give or take 2.5 u; 0: he is gone |
-| 6100 | `sv10n_land` |  |
-| 6131 | `sv10n_frame` |  |
-| 6155 | `sv10n_draw` |  |
-| 6182 | `sv10s_on` |  |
-| 6183 | `sv10s_pay` |  |
-| 6197 | `sv10s_frame` |  |
-| 6239 | `sv10s_reset` | (F10S) a new game |
-| 6245 | `sv10t_wave_done` | (F10T) the swift wave: cleared under par (2.5 s an orc needed + 15 s), points |
-| 6259 | `sv10v_kill` | (F10V) the run's kill milestones: 50, then each 100 -- a notice and points |
-| 6271 | `sv10w_wave_done` | (F10W) the co-op rivalry: at a wave cleared, a change of kill leader (a lead of 3+) is told |
-| 6288 | `sv10o_on` |  |
-| 6289 | `sv10o_heal` |  |
-| 6314 | `sv10o_frame` |  |
-| 6349 | `sv10o_kill` |  |
-| 6360 | `sv10o_draw` |  |
-| 6385 | `sv10b_on` |  |
-| 6386 | `sv10b_name` |  |
-| 6390 | `sv10b_volley` |  |
-| 6420 | `sv10b_frame` |  |
-| 6471 | `sv10d_on` | (F10D) the named nemesis (Shadow of Mordor): the orc you did not avenge comes back, stronger each time he wins |
-| 6472 | `sv10d_nm` | (F10D) the named nemesis (Shadow of Mordor): the orc you did not avenge comes back, stronger each time he wins |
-| 6479 | `sv10d_ep` |  |
-| 6492 | `sv10d_foe_mult` |  |
-| 6499 | `sv10d_drop` |  |
-| 6510 | `sv10d_up` | a level more (and his life up by 30 % if he stands) |
-| 6522 | `sv10d_kill` |  |
-| 6540 | `sv10d_frame` |  |
-| 6593 | `sv10d_draw` |  |
-| 6621 | `sv10e_on` | static float sv10e_p[3]; static uint32_t sv10e_out; /* (F10F) where to hold, since when out of it |
-| 6622 | `sv10f_on` | static float sv10e_p[3]; static uint32_t sv10e_out; /* (F10F) where to hold, since when out of it |
-| 6623 | `sv10e_short` |  |
-| 6634 | `sv10e_close` |  |
-| 6654 | `sv10e_kill` |  |
-| 6668 | `sv10e_hit` |  |
-| 6677 | `sv10e_frame` |  |
-| 6747 | `sv10e_draw` |  |
-| 6797 | `sv9l_hud` |  |
-| 6805 | `sv9l_draw` |  |
-| 6825 | `sv9v_on` | (F9V) the Shield of Rohan (Black Ops' buildable): three pieces from elites and bosses, then a shield that soaks blows |
-| 6826 | `sv9v_kill` | (F9V) the Shield of Rohan (Black Ops' buildable): three pieces from elites and bosses, then a shield that soaks blows |
-| 6838 | `sv9v_frame` |  |
-| 6870 | `sv9v_absorb` |  |
-| 6883 | `sv9v_draw` |  |
-| 6904 | `sv9m_on` | (F9M) the banner bearer |
-| 6905 | `sv9m_frame` |  |
-| 6952 | `sv9m_kill` |  |
-| 6973 | `sv9m_draw` |  |
-| 6994 | `sv9w_on` | (F9W) the sapper of Isengard (Helm's Deep's bomb; Black Ops' exploding zombie): kill him far off, or he goes off by you |
-| 6995 | `sv9w_kill` | (in sv_kill: the blast waits for the next frame) |
-| 7002 | `sv9w_blast` |  |
-| 7044 | `sv9w_frame` |  |
-| 7101 | `sv9w_draw` |  |
-| 7122 | `sv30_buy` |  |
-| 7157 | `sv30_frame` |  |
-| 7348 | `sv30_banner` |  |
-| 7368 | `sv30_text16` |  |
-| 7377 | `sv30_gate_draw` |  |
-| 7408 | `sv26_complete` |  |
-| 7422 | `sv26_hud` |  |
-| 7451 | `sv_f4m_on` |  |
-| 7452 | `sv_f4m_step` |  |
-| 7479 | `sv26_pullstep26` |  |
-| 7549 | `sv48_hide` | O3 S1/S2: gameplay is independent of SV48DIAG. |
-| 7561 | `sv48_height` |  |
-| 7577 | `sv48_reconcile` |  |
-| 7607 | `sv48_reach` |  |
-| 7634 | `sv26_tick` |  |
-| 7960 | `sv26_sound` |  |
-| 8009 | `sv28_old` | (B28) the closed zones' edge, seen and soft: the wall slides the hero along it (the step kept along the edge, only the * part into the closed zone taken off; INVESTIGACION_BARRERAS_B28.md D) instead of putting him back where he last stood, * and the game's ow… |
-| 8010 | `sv28_flame` | (B28) the closed zones' edge, seen and soft: the wall slides the hero along it (the step kept along the edge, only the * part into the closed zone taken off; INVESTIGACION_BARRERAS_B28.md D) instead of putting him back where he last stood, * and the game's ow… |
-| 8030 | `sv28_edge_pt` | the edge between open p and closed a (XY; p's height): 6 halvings |
-| 8038 | `sv28_marks` | every 250 ms: of 12 ways around the hero, those whose ground 4.5 units off is a closed zone get a flame on the edge (3 at most) |
-| 8054 | `sv28_ok` | an XY point open and standing (ground within 1.5 of z) |
-| 8056 | `sv26_wall` |  |
-| 8125 | `sv11a_watch` | (F11A) waves without falling: who went down this wave, the run paid at 3, 5, 10, 15... |
-| 8135 | `sv11a_wave_done` |  |
-| 8149 | `sv11b_watch` | (F11B) the boss on the clock: his coming seen here, his fall timed in sv11b_slain, the notice 2.5 s late |
-| 8159 | `sv11b_slain` |  |
-| 8180 | `sv11c_on` | (F11C) the bow: a kill 7 u off within 3 s of an arrow loosed is the bow's; 3, 6, 9... in a row (no blade kill between) pay points and 2 arrows back; one bow kill 20 u off a wave is a long shot |
-| 8181 | `sv11c_watch` | (F11C) the bow: a kill 7 u off within 3 s of an arrow loosed is the bow's; 3, 6, 9... in a row (no blade kill between) pay points and 2 arrows back; one bow kill 20 u off a wave is a long shot |
-| 8193 | `sv11c_kill` |  |
-| 8231 | `sv11d_on` | (F11D) the flank: a hero's first blow on an orc still whole, struck from behind (its back to him, 6 u or nearer), lands twice and pays 40 |
-| 8232 | `sv11d_hit` | (F11D) the flank: a hero's first blow on an orc still whole, struck from behind (its back to him, 6 u or nearer), lands twice and pays 40 |
-| 8270 | `sv11e_on` | (F11E) the sweep: 3 or more orcs a hero strikes or slays 6 u or nearer within 0.4 s of the first |
-| 8271 | `sv11e_note` | (F11E) the sweep: 3 or more orcs a hero strikes or slays 6 u or nearer within 0.4 s of the first |
-| 8283 | `sv11e_hit` | (in the health loop: struck, still standing) |
-| 8291 | `sv11e_frame` |  |
-| 8312 | `sv11f_on` | (F11F) adrenaline: a hero at a quarter of his health or less strikes half again as hard |
-| 8313 | `sv11f_hit` | (F11F) adrenaline: a hero at a quarter of his health or less strikes half again as hard |
-| 8342 | `sv11g_on` | (F11G) the counter: the orc that has just struck a hero, struck back by him within 1.5 s, takes the blow twice |
-| 8343 | `sv11g_hit` | (F11G) the counter: the orc that has just struck a hero, struck back by him within 1.5 s, takes the blow twice |
-| 8377 | `sv11h_on` | (F11H) the finishing blow: a hero's blow that leaves an orc at 15 % of its health or less finishes it |
-| 8378 | `sv11h_hit` | (F11H) the finishing blow: a hero's blow that leaves an orc at 15 % of its health or less finishes it |
-| 8409 | `sv11i_on` | (F11I) the clean rhythm: every 8th blow a hero lands in a row without losing health lands twice |
-| 8410 | `sv11i_hit` | (F11I) the clean rhythm: every 8th blow a hero lands in a row without losing health lands twice |
-| 8446 | `sv11j_on` | (F11J) the last one standing (coop): while his partner is down, a hero strikes half again as hard |
-| 8447 | `sv11j_hit` | (F11J) the last one standing (coop): while his partner is down, a hero strikes half again as hard |
-| 8473 | `sv11k_hit` | (F11K) the opening blow: a hero's first blow on an untouched orc lands half again as hard |
-| 8503 | `sv11l_hit` | (F11L) the pincer (coop): a blow on the orc the partner struck less than 1.5 s ago lands a third harder |
-| 8535 | `sv11m_close` | (F11M) back to back (coop): both heroes up and within 6 units of each other: an orc's blow lands 20 % softer |
-| 8554 | `sv11n_hit` | (F11N) no let up: a hero's third and later blow in a row on the same orc (less than 2 s apart) lands 20 % harder |
-| 8585 | `sv11o_frame` | (F11O) the breather: below half health, no blow for 8 s and no orc within 10 units: 1 % of his health back a second, up to half |
-| 8618 | `sv11p_hit` | (F11P) the charge: the heroes' first blow of each wave opens 10 s in which their blows land 25 % harder |
-| 8643 | `sv11q_grit` | (F11Q) grit: a hero struck 3 times with less than 1.5 s between blows takes half damage for 3 s (then 10 s before it can come again) |
-| 8666 | `sv11r_note` | (F11R) covering fire (coop): a hero's blow on an orc that struck his partner in the last 3 s lands 30 % harder |
-| 8674 | `sv11r_hit` |  |
-| 8702 | `sv10z_gap` | (F10Z) the next wave's warning: 3 s before the pause ends |
-| 8716 | `vs_respawn_buttons` | These menus read the real pad, which stays available while a hero is down. |
-| 8744 | `sv_rise_rows` |  |
-| 8750 | `sv_rise_menu` |  |
-| 8813 | `sv_frame` | (vs_frame, the enemies placed) the wave: the slain back, revives, rewards, the line on screen |
-| 8964 | `sv9k_end` | (F9K) the eagles took them: the end, won |
-| 8983 | `sv_round_end` | (vs_frame, state 0) both down: the end; the kills made: the wave cleared |
-| 9053 | `sv_f4i_gap` | (F4I) the pause between rounds; 0: the old one |
-| 9058 | `sv8i` | (F8I) the panel in the game's language |
-| 9062 | `sv9p_medals` | (F9P) the medals; how many |
-| 9092 | `sv10x_grade` | (F10X) the run's rating: a grade from the waves and the feats |
-| 9100 | `sv10y_secs` | (F10Y) the run's clock: seconds from the new game to the end (0 if unknown) |
-| 9107 | `sv_results` | (vs_results_hud) Survival's own panel |
-| 9235 | `tt_vs_surv_kills` |  |
+| 733 | `tt_sim_tick64` | (TAS: its start may be under 0) |
+| 738 | `coop_rand` | (2.1) the co-op code's own "random" numbers: the same on every machine online (the C library's rand() is not the same * on Windows and Linux -- an enemy turned on a different player on each, and the games parted) |
+| 1158 | `tt_dspack` | (DSPACK) DirectSound's effect-image download (0x0012BF9A) writes command 3 at its block + 0x810 and spins until the * sound chip clears it. The runtime clears one fixed address (RECOMP_DSP_ACK, 0x82E90810); the block is a heap * allocation, and when it lands… |
+| 2370 | `fx_node_ok` | (FXBAD) a free emitter whose memory was written over (its vtable gone: Conquest in Isengard, 2.0.5 build): starting it * skipped three virtual calls, which left the stack off by their arguments, and the hit's code then read junk and crashed. * Such an emitter… |
+| 2378 | `fx_bad_log` |  |
+| 2386 | `fx_drop_bad` |  |
+| 2400 | `tt_fx_watch` |  |
+| 3222 | `svcombos_yes` | (SVCOMBOS, J38U 2026-12-21) Survival's combos were never the hero's: SV30's shop sold them one by one, so the * line below that gives Versus and Conquest every move left Survival out; then G8P (combos from the start, their power earned) * turned the shop's CO… |
+| 3478 | `tt_net_lockstep` | (2.1; TAS) online play: every machine the same game |
+| 4665 | `vs_lrn_on` | (VSLEARN, jefes38) the bot learns its strings: "currate la IA ... que sepan los ataques" (the user, 2026-12-21). Bots J35/J36: * one gap for every string (Hard 300 ms) and a blind pick from the style's list -- Gimli's YY taken whole most times, his AAY * brok… |
+| 4671 | `vs_lrn_hero` |  |
+| 4678 | `vs_lrn_note` | res 2 whole, 1 broken, 0 not taken |
+| 4702 | `vs_lrn_pick` | static int vs_br_on(void); /* (BOTREACH) below |
+| 4752 | `vs_cs_on` | (COMBOSYNC, J38U 2026-12-21) the game keeps ONE press: a third button given before it has taken the second * (its tracker still 0) writes over it, and the string breaks. J38U's traces, Gimli's AAY: all 6 broken had the Y in with the * tracker at 0, both whole… |
+| 4759 | `vs_cs_gate` | 0: press now, 1: wait, 2: the string is gone |
+| 4837 | `vs_br_on` | (BOTREACH, J38 2026-12-21) the bot fights in Survival and Conquest as in Versus. There it lets the stick go in * reach and through a string and turns to its foe before the first button; in SV and CQ it held the stick at him all along, * from 5.5 u: J38's AAY… |
+| 4843 | `vs_cpu_melee` |  |
+| 6344 | `cqx_arc_keys` | (CQVARN) player 1 the rohanarcher and Uruk01 made before him (his record not set yet): no archers were counted * and the archers made later came on top (n + n/5 of Rohan). Now counted all the same: his record will give them. And the count * a missing archer l… |
+| 6355 | `cqx_build_class` |  |
+| 6380 | `cqx_build_rohan` |  |
+| 6394 | `cqvar_build_archers` | (CQVAR) the first kept Uruk archer of Amon Hen's CQX: Rohan's archers from it |
+| 6410 | `cqvar_dress` | (CQVAR) Isengard's heavy Uruk-hai: every other kept swordsman of Amon Hen's CQX (not the Rohan soldiers' template, not * the archers or the bosses) is made wearing the urukhai hero heroes.c added (slot 2: Helm's Deep's Uruk-hai) in place of * the scout's mode… |
+| 6424 | `cqvar_undress` |  |
+| 6435 | `g5_take` | (G5) the Breached Wall's Rohan men, made from nothing (the user's "empty map" design, Gumpolas 2.0.4): the level has no Rohan * soldier, so player 1 of Rohan fought alone (0 allies) and one of Isengard against orcs turned Rohan (FIN10D) -- the "Aragorn" * who… |
+| 7889 | `coop_oc_weapons` | (CQCOPYWPN, 2026-12-22) the copies' own weapons, once a frame: the original's weapon out of their list, breaking, the original's * numbers. These three parts stood inside coop_threat_apply past its Conquest return, so in Conquest (nearly every soldier a copy)… |
+| 7922 | `coop_threat_apply` | after the game's arbitration: point each enemy at its top-threat player |
+| 9639 | `vs_put628` | (WARGPUT, 2026-12-22) one of the copies of an actor's place set by our own movers is +0x628: his brain's +0xE8, the brain right after a * body of 0x540. A warg's body is 0x560 long: the place landed on another field of his brain (+0xC8). For him the brain's +… |
+| 10575 | `tas_seed_modes` | (TAS, versus_tas.inc) |
+| 10583 | `vs_strip_on` | (STRIPC, Claude 19) cq_soldier asks this for every pair of soldiers each frame: the two switches read once, the mode * tests live. TT_VS_OLDSTRIPC=1: read on every call, as Codex 19 wrote it. |
+| 10594 | `vs_strip_actor` |  |
+| 10608 | `vs_strip_script` |  |
+| 10617 | `vs_strip_log` |  |
+| 10626 | `vs_strip_level` |  |
+| 11290 | `sv_cam_native` | return n == 1 ? w : -1; /* (two people: the Versus camera) |
+| 11778 | `judged_as` | one with a club put back in his hand). His hands are placed and kept out of the way as in Versus, so that what breaks * breaks, and his attack boxes strike the enemies before him: the game's own message of a blow (0xC7610, as its * contact test sends it), so… |
+| 11779 | `ent_campaign` |  |
+| 11780 | `tt_ent_judged` | (heroes.c) this one's blows on the enemies are judged here |
+| 11785 | `ent_send` |  |
+| 11801 | `ent_blow` |  |
+| 14879 | `tt_actor_rec` | (G4B) each character the loader builds and its placement record (+0x44: its model key), newest last: what a raised * Conquest hero wears (the Deeping Wall's variableFellowObj is the fellow the player did not pick) |
+| 16734 | `a9rt_on` |  |
+| 16735 | `a9rt_note` |  |
+| 16740 | `a9rt_dump` | the last 64 operations, oldest first; 6 dumps a run at most |
+| 16748 | `a9rt_pool_of` |  |
+| 16755 | `a9rt_pool_base` |  |
+| 16763 | `a9rt_gen_of` |  |
+| 16764 | `a9rt_live_order` |  |
+| 16766 | `a9rt_route_check` | 0 = the brain's own route; else the reason (a9rt_why) |
+| 16779 | `a9rt_conflict` | return 0; /* linked outside the wrapped makers: header and owner alone |
+| 16793 | `a9rt_endmark` | the route's 0x40 set by one of the wrapped functions |
+| 16799 | `a9rt_link` | after 0xB71B0/0xB72F0: order o of brain br, its route in br+0xC |
+| 16809 | `a9rt_sweep` | after a list pass: the linked entries retired or reused since |
+| 16824 | `a9rt_stats` |  |
+| 16835 | `sub_000C7860` | 0x000C7860: the pool's allocator (ecx = pool, no args, plain ret); eax = the entry, 0 when the pool is full |
+| 16849 | `sub_000C79B0` | 0x000C79B0: one list's pass (ecx = list: +4 head, +8 pool), retiring the entries marked 0x40 |
+| 16860 | `sub_000B64C0` | 0x000B64C0: makes a route (ret 40; [esp+4] = actor); eax = the route |
+| 16869 | `sub_000B71B0` | 0x000B71B0: an order after a target (ret 36; [esp+4] brain, [esp+8] target, byte [esp+0x14] = with a route). With a * route it marks the brain's old route 0x40 unchecked: checked first, a foreign one unlinked instead of marked |
+| 16882 | `sub_000B72F0` | 0x000B72F0: an order after a position (ret 48; [esp+4] brain); with a route it overwrites br+0xC (the old one not marked) |
+| 16892 | `sub_000B7420` | 0x000B7420: an order's step (ret 4; [esp+4] = order, brain = order+0x18). It marks/clears brain+0xC on its timer * (0xB7440..), copies the actor's and the target's positions into route+0x14/+0x24 at 0xB7751 and marks route and order * at its end (0xB7A6A). (C… |
+| 17438 | `tt_tall_camera` | the campaign alone, as one far taller than the four heroes: the view opened, so that his head is in it (TT_TALLZOOM=&lt;x&gt;: another, 1 none) |
+| 19244 | `tt_sig_perfect` | (2.0.7) for heroes_signature.inc: is player w in Perfect mode (his record's +0x5C, the seconds left of it), "more" seconds * added to it (never past a whole one, +0x60) |
+| 19262 | `tt_sig_foes` | the foes within r of him (not the one he just struck): dmg of damage by the game's own, in his name, and down -- or stopped, the * heavy ones (a troll, a captain) neither. How many it reached |
+| 19276 | `tt_sig_near` | the foes within r of him, the nearest first, up to max (the archers' rain, heroes_signature.inc) |
+| 19288 | `tt_sig_arrow` | one of his own arrows let fly from a place at a speed (0xD4460: the game's shot with no one locked). 0: no projectile free |
+| 20621 | `a9dr_enabled` | guards sub_00052090_gen puts in front of its own three lists (R5:20154-20158,20200-20203,20239-20242) and no * check at all against the 36-group table (0x18F018; confirmed by reading the header addresses themselves: * 0x18F01C,0x18F0AC,0x18F13C,0x18F1CC,0x18F… |
+| 20630 | `a9dr_vbucket` | static int a9dr_grpfull_warned; /* one-shot: the 36-group table reached its structural limit |
+| 20631 | `a9dr_note` | static int a9dr_grpfull_warned; /* one-shot: the 36-group table reached its structural limit |
+| 20645 | `a9dr_log` |  |
+| 20664 | `sub_0004FCD0` |  |
+| 20691 | `sub_00052090` |  |
+| 20775 | `sub_00052230` |  |
+| 20794 | `sub_00051B20` |  |
 
-## `twotowers/src/versus_sv_bloque3.inc` (8)
+## `twotowers/src/versus_aim.inc` (10)
 
 | Line | Function | Comment |
 |---:|---|---|
-| 4 | `sv32_on` |  |
-| 10 | `sv32_off` |  |
-| 16 | `sv32_noaim` |  |
-| 27 | `sv32_events` | Bounded FIFO: preserve simultaneous start/boss/clear across the cooldown. |
-| 68 | `sv32_box` |  |
-| 78 | `sv9_draw` | (F9A) the loot on the ground: its name over it, in its colour (blinking its last 6 s); the wave's last 3 orcs: a red V |
-| 124 | `sv13_boss_tag` | (SV13D) the boss marked over his head while in view (up to 80 u): "JEFE 80%", gold; red blinking once enraged. * Before, only a gold frame on his small bar within 18 u told him apart -- the same as any elite. TT_VS_OLDSV13D=1: off |
-| 152 | `sv32_draw` |  |
+| 6 | `aim_on` | (AIM, 2026-12-21) "esta el enemigo detras tuyo y no se entera o ataca al aire": nobody turned a fighter toward his foe -- the * native turn is slow, and an orc whose hero stepped round him swung at where the hero had been. Shared by Survival and Conquest: * a… |
+| 13 | `aimyaw_on` | (AIMYAW, 2026-12-22) our turns did not last: the game keeps a fighter's heading as a yaw (+0xE8, the wanted one +0x158: heading * less 90 degrees) and builds the matrix from it, so a facing written in the matrix alone was undone. jefes40, Amon Hen, 95 s: 44 o… |
+| 14 | `aim_face` | (AIMYAW, 2026-12-22) our turns did not last: the game keeps a fighter's heading as a yaw (+0xE8, the wanted one +0x158: heading * less 90 degrees) and builds the matrix from it, so a facing written in the matrix alone was undone. jefes40, Amon Hen, 95 s: 44 o… |
+| 19 | `aim_turn` |  |
+| 30 | `aim_behind` | e in h's back arc (more than ~105 degrees off his facing) |
+| 37 | `aim_log` |  |
+| 57 | `w10h_on` | static unsigned w10h_n[5]; /* noted, marched, retried, back in 10 after the march, ran out on the hub |
+| 58 | `w10h_uruk` |  |
+| 59 | `w10h_note` | p: a march to a point (CQ); else the chase of hero (SV) |
+| 70 | `w10h_frame` |  |
 
-## `twotowers/src/versus_ui10.inc` (10)
-
-| Line | Function | Comment |
-|---:|---|---|
-| 5 | `vs10_off` | B10a (the Versus interface, in the match): the sides' colours (2 vs 2: player 2's side blue, apart from player 1's reds), each * player's hero by his sword ("P1 ARAGORN"), a knockout feed under player 4's sword (3 and 4 players), the round's notices in big *… |
-| 8 | `vs10_p2col` | player 2's colour (ABGR) for his marker, numbers and name: orange; 2 vs 2 (and Heroes vs Villains) blue, his side's, and * player 4 light blue (vs4_tag_col) -- red and pink against orange and yellow were told apart only by looking hard |
-| 13 | `vs10_col` |  |
-| 15 | `vs10_name` | "P3 LEGOLAS": the player and his hero's title (options.c's list; the key itself if not in it), in capitals as the HUD's text |
-| 22 | `vs10_hud_ok` |  |
-| 29 | `vs10_names_draw` | players 1 and 2: the name over his sword, in his colour (a shade off the marker's, ^040404: told by its colour the renderer * would keep it centred, away from the sword it belongs to, in widescreen; so it goes with the sword's group), grey while down |
-| 46 | `vs10_tag34` | players 3 and 4: their sword's label (vs4_swords_pre) with the hero's name; 0: as before ("P3") |
-| 57 | `vs10_feed_add` | the knockout feed: "P2 ISILDUR &gt; P1 ARAGORN" (the knocker's colour), "P3 LEGOLAS FELL" (off an edge, his own), newest on * top, 5 s each, 4 at most; under player 4's sword (the right edge's group in widescreen). From vs4_frame's "out of the round" |
-| 65 | `vs10_feed_draw` |  |
-| 93 | `vs10_banner` | a round's notice (vs_say_big): its first part (up to two spaces) in the countdown's big letters, in the winner's colour, in * the middle; the rest (the score) under it in the HUD's text. 0: not one (the banner as before) |
-
-## `twotowers/src/versus_voices_c6.inc` (8)
+## `twotowers/src/versus_conquest.inc` (113)
 
 | Line | Function | Comment |
 |---:|---|---|
-| 39 | `c6v_load` |  |
-| 61 | `c6v_on` |  |
-| 70 | `c6v_log` |  |
-| 72 | `c6v_rand` | (local: never the match's sv_rand) |
-| 83 | `c6v_get` |  |
-| 110 | `c6v_gap` | static uint32_t c6v_due, c6v_quiet_until, c6v_end; /* (C6Vd: c6v_end, the line's end by the clock) |
-| 113 | `c6v_event` | an event: a line chosen a moment later (c6v_tick). evil: the player on the evil side (silent) |
-| 122 | `c6v_tick` |  |
+| 1415 | `cq19_seven` |  |
+| 1416 | `cq19_east` |  |
+| 1516 | `cq19_hero` |  |
+| 1518 | `cq19_menu_on` |  |
+| 1524 | `cq19_classes` |  |
+| 1529 | `tt_cq19_class_live` |  |
+| 1595 | `cqshare_on` | static int cqshare_low[2]; /* 0 heroes, 1 villains: cornered (written by the drain, below) |
+| 1608 | `cqx5_on` | (CQX5, 2026-12-20) the user: "aprovecharlo todo y que hayan 5 puntos", 15 vs 15. Five flags along the whole walk between * the bases (nodes 4 and 17, 727 u of chain): nodes 6, 8, 10, 12, 14 = 92, 216, 341, 478, 600 u from Rohan's base (127 u * from Isengard's… |
+| 1693 | `cqth_on` | (CQTHREAT, 2026-12-20) see cqth_frame below; TT_VS_OLDCQTHREAT=1: as before |
+| 1694 | `cqth_diff` | (CQTHREAT, 2026-12-20) see cqth_frame below; TT_VS_OLDCQTHREAT=1: as before |
+| 1746 | `g3_slot` |  |
+| 1759 | `g3_window_open` | (A9AR) 1 while actor e may move instead of being held for shooting rival; read by ia_cq_hold (N) and * ia1_keep/ia1_chase (I). Conquest-only; off under TT_VS_OLDG3A/TT_VS_OLDA9AR. Does not create the window: only * ia_cq_hold opens it, from its own per-tick d… |
+| 1855 | `cq19_hit` | static void cqd25_hit(uint32_t v, uint32_t a, int d); /* (CQHITFIX, jefes25) versus_cqduel.inc |
+| 1875 | `cqdw_hit` | who hits: by the attacker's name, blows and arrows apart (the first t19 match: Rohan's soldiers 175 blows, 42 of them forced by CQDUEL) |
+| 1883 | `cqdm_hit` |  |
+| 2006 | `cqbl_on` | (CQBLEED15, J38 2026-12-21) the tickets for the 15 minutes of CQLEN15: they were still the 10-minute ones, 240 * and the point difference (the key point counting two) every 6 s. J38 cq_r4, 2 flags to 5: 4-5 tickets every 6 s, over by * tickets at 519 s of 900… |
+| 2246 | `cqfifo_sort` | (CQFIFO, jefes43) a wave took the first of the list who had waited enough, so those at its end were passed over: one came back 3 times * in 15 minutes, 56 s of mean wait, while others came back 14 times after 17 (Q20A r4, up to 110 s). Longest dead first, bot… |
+| 2374 | `g7b_out` | (G7B) Survival's "variants" (archers, berserkers, the captain) were left out of Conquest's recycling, so a dead archer * never came back: on the Breached Wall 4 of the 6 orcs kept are archers or the captain (g7a10_cqr10: 42 [G7R] "variant"). * Only the named… |
+| 2573 | `cq19_default_class` |  |
+| 2597 | `cq19_park` | static uint32_t cq19_hold_e; static float cq19_hold_p[3]; /* (CQ19H2) the last actor parked and his bench |
+| 2617 | `cq19_hold` | (CQ19H2, Claude 19) the soldier who accepted the hero menu is parked under the base with his body still simulated: with no * floor under him he may fall, be taken for "fell off the map" and be set back, unseen, in the fight. While the voluntary * menu is open… |
+| 2732 | `cq19_open` |  |
+| 2741 | `cq19_choice` |  |
+| 3173 | `a9op_old` | (A9OP) state for the Amon Hen opening; a9op_open (defined below a9sp_place_ok) does the work. * TT_VS_OLDA9OP=1: skip it entirely, same as not having this task at all. |
+| 3191 | `cqpr_is` |  |
+| 3192 | `cqpr_draw` |  |
+| 3202 | `cqpr_update` | once a second |
+| 3213 | `cqpr_blow` | x1.3, both sides |
+| 3214 | `cqpr_bar` | the bar's step doubled, whoever takes it (cq29_points[j].bar: where it was) |
+| 3219 | `cqpr_gap` | the wait to the next crate (CRATES) or key point (KEY) |
+| 3753 | `cq19u_on` | CQ19U: use the native slot and its existing pending array, including G8. * One transient headline, one contextual line. Never build a second backlog. |
+| 3759 | `cq19u_menu` |  |
+| 3760 | `cq19u_loading_bow` |  |
+| 3764 | `cq19u_rank` |  |
+| 3776 | `cq19u_hint` | Only one secondary line survives a frame. The highest priority wins. |
+| 3782 | `cq19u_select` |  |
+| 3800 | `cq19u_push` |  |
+| 3811 | `cq19u_y` |  |
+| 3812 | `cq19u_log` |  |
+| 4361 | `cqlay_notice_y` | (CQLAYOUT2, 2026-12-20) the capture panel (bar 371-416, "CAPTURING A" at 375) was drawn this frame: BANLOW's low notice * (y 400, twotowers_manual.c) would sit on it; cqlay_notice_y() gives the y under it (424) while it shows, else 0 (BANLOW's own) |
+| 4382 | `cqhl_enabled` |  |
+| 4383 | `cqhl_glyphs` |  |
+| 4389 | `cqhl_add` |  |
+| 4390 | `cqhl_place` |  |
+| 4411 | `cqhud3_on` | (CQHUD3, jefes25) the score as one framed strip, top right where the box was (the native health bar is top left): * the two sides' names over their tickets, the clock always between them (red, blinking, the last minute), the * bleeding side's -N beside its ti… |
+| 4412 | `cqhl_begin` | (CQHUD3, jefes25) the score as one framed strip, top right where the box was (the native health bar is top left): * the two sides' names over their tickets, the clock always between them (red, blinking, the last minute), the * bleeding side's -N beside its ti… |
+| 4476 | `cqhud3_strip` |  |
+| 5038 | `cq19_risk` |  |
+| 5077 | `g2v_note` | (G2V, research) every Conquest reinforcement's spot checked against the level's pathmaps: the count, and each one off them |
+| 5093 | `a9sp_old` | (U==1, not -1 "unknown/transient"; ray; zone; vs_spot_ok via sv26_ground26, which already requires * U==1) plus the Breached Wall's side band (cq_hole_band) when it applies. p is adjusted in place to * the ray's actual height (as sv_put's own +0.5 vertical of… |
+| 5095 | `a9sp_place_ok` |  |
+| 5128 | `a9op_open` | instead of the native march across most of the map (puntos.tsv testA/testB, both already union=1 * with a short dz there). Both centers are re-validated here through the very same gate the other * six A9SP sites use (ground + union + hole_band): if either fai… |
+| 5191 | `a9op_hit` | (A9OP, review) the first exchange, as the task measures it: battle time of P1's first blow on an enemy soldier * and of the first enemy blow on P1, once per battle on Amon Hen. Observer only: never changes the damage. * Logged also when the opening did not fi… |
+| 5221 | `cq19_node` | C33A already probes three nodes. Probe the actual walk grid first, * then a legal transfer to a different grid, with a ray in both cases. |
+| 5234 | `cq19_safe_spawn` |  |
+| 5240 | `cq19_detour` |  |
+| 5265 | `cqx_rescue_spot` | (C33A) the node rescue's spot: the next node toward the goal, else the ones past it (never past the goal), each first with the * tight search, then a wider one (ground up to 8 over / 12 under the node). The CQX32 rescue tried one spot only: a Rohan soldier *… |
+| 5315 | `cqov_on` | (CQOV, 2026-12-20) soldiers inside one another (jefes15, a playtest video). The rescues put a soldier on a route node itself * when cqx_jit found no spot round it: 81F60E00, 81F60680 and 81F7EC40 all at 477.0 -116.0 (node 12, 0.00 u, CQ2U/CQ2F), two at * 551.… |
+| 5316 | `cqov_busy` | (CQOV, 2026-12-20) soldiers inside one another (jefes15, a playtest video). The rescues put a soldier on a route node itself * when cqx_jit found no spot round it: 81F60E00, 81F60680 and 81F7EC40 all at 477.0 -116.0 (node 12, 0.00 u, CQ2U/CQ2F), two at * 551.… |
+| 5327 | `cqov_spread` |  |
+| 5369 | `cqhop_on` | (CQHOP, 2026-12-22) J41I_cq_r4 (jefes40, 17 min): Uruk12 stood 236 s at 515.1 -181.0 with the order to march, 43 of the 150 reports of a * soldier over 20 s in place, 115 refusals for 16 soldiers: CQ2A holds the jump to the next node while a player is within… |
+| 5370 | `cqhop_spot` | (CQHOP, 2026-12-22) J41I_cq_r4 (jefes40, 17 min): Uruk12 stood 236 s at 515.1 -181.0 with the order to march, 43 of the 150 reports of a * soldier over 20 s in place, 115 refusals for 16 soldiers: CQ2A holds the jump to the next node while a player is within… |
+| 5388 | `cqsp2_on` | static int cqpmx_pm_at(const float *q); /* (below) |
+| 5389 | `cqsp2_settle_on` | static int cqpmx_pm_at(const float *q); /* (below) |
+| 5391 | `cqsp2_near_player` |  |
+| 5411 | `cqsp3_on` |  |
+| 5412 | `cqsp3_score` |  |
+| 5431 | `cqsp3_free` | nobody standing there |
+| 5439 | `cqsp3_pick` | the node taken, -1 none |
+| 5463 | `cqsp4_on` | (CQSP4, jefes43 t27) more places. The 18 route nodes gave the same one 64 times in a match (Q25A). Now up to 26 points of the ring * 52-84 u round player 1 are drawn as well (ten of them round the squad's own site when its next man is due) and stand beside th… |
+| 5465 | `cqsp4_note` |  |
+| 5466 | `cqsp4_was_near` |  |
+| 5468 | `cqsp4_spot` |  |
+| 5521 | `cqsp2_spot` |  |
+| 5560 | `cqsp2_charge` |  |
+| 5576 | `cqfl_on` | (CQFLOAT, 2026-12-20) soldiers in the air (jefes7, a playtest: "enemigos y aliados que estan en el aire"). A soldier put on a * node by a jump (C33A: 81F57800 and 81F55A00 at node 11, 411 -118, z -17) walked on at that height: 490 -122 and 517 -131 at * -15.8… |
+| 5577 | `cqfl_drop` | (CQFLOAT, 2026-12-20) soldiers in the air (jefes7, a playtest: "enemigos y aliados que estan en el aire"). A soldier put on a * node by a jump (C33A: 81F57800 and 81F55A00 at node 11, 411 -118, z -17) walked on at that height: 490 -122 and 517 -131 at * -15.8… |
+| 5597 | `cqx_dir_on` | (CQXDV, 2026-12-22) the director only ran when player 1 was of Rohan (tt_cqx_on). As Isengard, on the same map with the same * flags and squads, the soldiers were walked by the older marches: Q19A i4 had 777 idle samples against 198 in r4, three * quarters of… |
+| 5615 | `cq2u_frame` | ~150 hp): no blow lands on a foe at the same spot. Two soldiers under 0.8 u apart for 2 s: the later one steps 2 u away * (away from the other, else round), on walkable ground at his height, and is sent at his foe again. * TT_VS_OLDCQ2U=1: as before. * (CQ2F)… |
+| 5688 | `cqpmx_on` | stretch past B on 5 (P2 put back at 409 -115 "pathmap 5"), C on 6. An order to a node on another map walks nowhere, so the * allies sent to C at t 16 s stood at 324-440 until the stuck rescue jumped them a node on (C33A 30+ times "stuck ... next * node", 13-1… |
+| 5689 | `cqpmx_pm_at` | the pathmap with an open cell at q, the nearest to its height (4 u slack; -1 none) |
+| 5701 | `cqpmx_seam` | the cell open on both maps (and a step inside the goal's) within 64 u of him that makes the shortest way him -&gt; cell -&gt; goal |
+| 5724 | `cqpmx_fix` | 1: walk to out (a seam) instead of p; 2: now on the goal's map |
+| 5825 | `a10cm_busy` |  |
+| 5838 | `a10cm_swing` |  |
+| 5880 | `cqth_step` |  |
+| 5899 | `cqth_frame` |  |
+| 5956 | `cqaim_frame` | (CQAIM, 2026-12-21) every frame, a soldier whose target (a soldier or player 1) is within 5.5 u (archers 25 u) turns to him at * about 400 deg/s, 520 in the first quarter second of a swing. (CQSENSE) four times a second, a foe of player 1 within 4.5 u * of hi… |
+| 6508 | `cql2_retry` | (A9SP) cql2_place's leftovers, one bounded try per side per call (this file's own 1 Hz cadence * in cq_frame already paces it -- never a blocking loop here). |
+| 6825 | `cq10p2_slot` | (CQ10P2) Breached Wall, bots L_cq_r10: "[CQ14AA] hunter keeps walking the route at 14.7 u" hundreds of times; CQ14AA keeps a * FIN10K walker on the walk while 10 u or more of it is left and never asks whether it shrinks; three hunters stood 10-15 u * from pla… |
+| 6840 | `cq10p2_on` |  |
+| 6841 | `cq10p2_noroute` | 1: no FIN10K walk for this hunter now |
+| 6846 | `cq10p2_banned` | 1: not to be picked as a hunter now |
+| 6851 | `cq10p2_stalled` | the FIN10K walk gains nothing |
+| 6868 | `cq10p2_release` | the straight step failed too, inside the no-walk time |
+| 6882 | `cq10p3_frame` | (CQ10P3) Breached Wall, bots L_cq_r10: two Isengard soldiers stood the whole match at (-4.6, 7.0) / (-2, 3), 15 u short of B. * The walking graph has them on component 2, three cells (152, 153, 192 at x -6..-3, y 2..7) with no walk out to the main * component… |
+| 7328 | `cqrw_on` | node 9 (280 -95) or 10 (342 -102), unlogged: 30 such puts in jefes34's log (28 in the one before), on the main road, often * before P1's eyes. And cq2_watch, run next, took each put for a native jump (over 15 u in a frame): within 40 u of a player * and in vi… |
+| 7330 | `cqrw_mark` |  |
+| 7338 | `cqrw_walk` |  |
+| 7365 | `cqrd_on` | (CQRISKDIR, 2026-12-21) jefes35's bots: CQ19B's exit node goes by where the soldier is, not where he walks. * The big box (285-325) lies across the road between B and C: an Isengard soldier walking west who stepped in at 322 was set * back on node 10 (342 -10… |
+| 7367 | `cqrd_seen_out` | the side of the crossing he came from: kept while he walks the north strip over the box |
+| 7368 | `cqrd_pick` | static void cqrd_seen_out(int i, uint32_t e, const float *p) { if (i &gt;= 0 && i &lt; COOP_MAXCHARS && (cqrd_e[i] != e \|\| p[0] &gt; 325.0f \|\| p[0] &lt; 285.0f)) { cqrd_e[i] = e; cqrd_x[i] = p[0]; } } /* the side of the crossing he came from: kept while he walks the nort… |
+| 7384 | `cqwk_on` | (CQWAKE, 2026-12-22) most of the soldiers standing still 5 s (Q20A: 554 lines as Rohan, 272 as Isengard) had a flag or a foe to go to * and a sleeping brain: idle 0/1/2 (or 8/9/10 of the Uruk graph), or a foe within 28 u behind a corner, which the reorder bel… |
+| 7385 | `cqwk_go` | (CQWAKE, 2026-12-22) most of the soldiers standing still 5 s (Q20A: 554 lines as Rohan, 272 as Isengard) had a flag or a foe to go to * and a sleeping brain: idle 0/1/2 (or 8/9/10 of the Uruk graph), or a foe within 28 u behind a corner, which the reorder bel… |
+| 7414 | `cq19_watch` |  |
+| 7470 | `cqpat_walk` | (CQPATROL, 2026-12-21) "que no esten quietos cuando esten en el punto que vayan paseando sabes? y buscando enemigos": a soldier on * his flag (the director's "on the flag, taking it") stood still up to 15 s. Now every 3.5-6.5 s he walks to another spot of the… |
+| 8232 | `cqrf_on` | (CQREFUND, 2026-12-22) some 40 rewards give tickets back, nearly all to player 1's side: in Q21A as Isengard 65 men * died and 110 tickets came back, so its count stood at 290 of 300 after 15 minutes. Each side now gets back at most half of all it has * lost.… |
+| 8309 | `cq9p_down` | (CQ9P) the spawn screen: where player 1 comes back |
+| 9370 | `cqtw_on` | static uint32_t cqtw_won; /* the match (cq44_start) player 1 took in overtime |
+| 9371 | `cqtw_winner` | static uint32_t cqtw_won; /* the match (cq44_start) player 1 took in overtime |
+| 9932 | `a9id_old` | static uint32_t cq13h_rec[2], cq13h_gen[2], cq13h_key[2]; /* (A9ID) the title is bound to this reign's actor instance: the placement-record snapshot read when he rises (cq13h_rec), a per-side rise counter as its generation (cq13h_gen) and the model key kept f… |
+| 9935 | `cq13h_look` | static int a9id_n_look, a9id_n_drop; /* (A9ID) rate-limited log counters: resolutions (rise) and drops (stale instance) |
+| 9956 | `cq13h_name` | : (strstr(n, "lurtz") ? 0 : 4); /* (A9ID) a generic Uruk-hai captain is not Lurtz: EL CAPITAN ORCO unless truly unambiguous |
 
-## `xboxrecomp-0.12.0/src/kernel/nv2a_d3d11.inc` (1)
+## `twotowers/src/versus_conquest_b48_nav.inc` (29)
 
 | Line | Function | Comment |
 |---:|---|---|
-| 3263 | `gpu_draw_split_bars` | (The128ReBits, split screen PD2) the black bars between the views (xbox_split_bars, 640x480 frame units, as the * views themselves: not narrowed in a widened frame), drawn on the finished frame with a 1x1 black texture |
+| 16 | `cq48_move_record` |  |
+| 19 | `cq14o_move_slot` | 0x53CC0 flags the previous move as canceled before queuing a replacement. |
+| 27 | `cq14o_native_move` |  |
+| 33 | `cq14o_same_move` |  |
+| 52 | `cq14o_move_store` |  |
+| 72 | `ia3_point` | { 11u, { 39.342f, -63.994f, 13.815f }, { 39.0f, -65.0f, 12.917f } } /* Courtyard A, low |
+| 96 | `ia3_goal` | The approach cell when p is a capture centre that has one. |
+| 105 | `ia3_bases` | Two bases whose grid has a walk out to the flags but none back (Amon Hen base 0, Deeping Wall west). |
+| 128 | `ia5_spot` | (IA5) The last 20 u of a march to a flag: every soldier aimed at the same cell and the side piled up on it. * Each soldier now gets its own spot 1-2.8 u around the cell (fixed per actor, so the CQ14O dedupe still matches), * on ground, in sight of the cell an… |
+| 171 | `ia_side` | (IA7) The 62 Breached Wall bombers (urukHaiBomber*, profile 12) follow WaypointObj37 to the wall whatever the flags * say. Up to TT_VS_IA7MAX (12) live ones at a time get their own job: the leader becomes the nearest rival and * they chase it; the flag march… |
+| 172 | `ia7_bomber` |  |
+| 175 | `ia_cq_hold` | 1: cq33_move must not send this soldier to a flag now (a bomber on its job, or an archer that has a rival to shoot). |
+| 255 | `ia_cq_tick` |  |
+| 307 | `cq48_nearest` |  |
+| 322 | `cq48_unit` | B48 A3'/A5: one identity ledger survives replans and reinforcements. |
+| 337 | `cq48_retire` |  |
+| 347 | `cq48_wake` |  |
+| 354 | `cq48_recover_allowed` |  |
+| 365 | `cq48_recovered` |  |
+| 374 | `cq48_safety` |  |
+| 412 | `cq48_hole_allies` | A6(a): +114 is the faction used by native actor filters and CQ's B33 roster. |
+| 448 | `cq48_prepare` |  |
+| 526 | `cq14t_step_clear` | CQ14T: a move that ends inside the engine's 2 u arrival disc cannot * carry a soldier down a chain of short edges. Only join witnessed graph * nodes when the direct walk has floor and is clear at body height. |
+| 540 | `cq14t_short_step` |  |
+| 556 | `cq48_route` |  |
+| 668 | `cq48_cpu_waypoint` |  |
+| 688 | `cqfh_on` | (CQFOEHALF, 2026-12-21) a reinforcement in the foe's base (J36 bots, the Breached Wall, L8 cq_r10f): Isengard's front is B, * its own flag; with a player at B, every node within 60 u of it was seen or too near, and FIN10B's last ring (the whole walk, * neares… |
+| 690 | `cqfh_foe_half` |  |
+| 697 | `cq48_spawn` |  |
 
-## `xboxrecomp-0.12.0/src/kernel/nv2a_pb_exec.c` (4)
+## `twotowers/src/versus_contact.inc` (6)
 
 | Line | Function | Comment |
 |---:|---|---|
-| 440 | `vtx_diag_note` |  |
-| 457 | `vtx_diag_bad` |  |
-| 2008 | `hud_split_on` |  |
-| 2009 | `hud_split_find` |  |
+| 27 | `ctr_on` | (CTREACH) |
+| 29 | `cto_on` | static int ctr_on(void) { static int v = -1; if (v &lt; 0) v = !getenv("TT_VS_OLDCTREACH"); return v; } /* (CTREACH) |
+| 30 | `ct_apart` | (CTOVER) |
+| 41 | `ct_on` |  |
+| 50 | `ct_blow` | called as an ordered blow starts |
+| 64 | `ct_frame` |  |
 
-## `xboxrecomp-0.12.0/src/kernel/nv2a_pb_scan.c` (4)
-
-| Line | Function | Comment |
-|---:|---|---|
-| 357 | `xbox_pb_trueget` |  |
-| 362 | `cp_advance` |  |
-| 374 | `cp_push` |  |
-| 565 | `xbox_pb_ring_fill` | (RECOMP_VTX_DIAG) |
-
-## `xboxrecomp-0.12.0/src/kernel/xbox_memory_layout.c` (1)
+## `twotowers/src/versus_cq10v10.inc` (9)
 
 | Line | Function | Comment |
 |---:|---|---|
-| 938 | `xbox_Nv2aSetGet` | (split screen, The128ReBits) RECOMP_GPU_TRUEGET: the render thread, having executed up to the end of a run, * publishes the GET that run was scanned to. Not under pb_lock: a title spinning on GET may hold it. |
+| 11 | `cq10v10_on` | Rohan allies were capped at the 7 alive at the start of a roster of 10. Here, on the yard and Amon Hen (4) -- and on the * Deeping Wall (9) only with TT_VS_CQ10V10WALL=1, an experiment: its necks are 5-8 u --: * + a wave takes back by pressure: up to 2 when 1… |
+| 17 | `cq10v10_preset` |  |
+| 26 | `cqv_id` |  |
+| 27 | `cqv_quota` |  |
+| 28 | `cqv_reset_level` |  |
+| 39 | `cq10v10_more` | one taken back (side as cq_soldier's: 0 Isengard, 1 Rohan); in_call = how many this call has taken so far, this one * included. 1: the caller may take another in the same call |
+| 54 | `cq10v10_open` | may a wave still take one more (the old rule took one a call; the quota is checked here for the first of a call too) |
+| 61 | `cq10v10_census` |  |
+| 79 | `cq10v10_ally_cap` | the yard's ally cap: the preset within the roster (the men not alive at the start come in as reinforcements) |
 
-## `xboxrecomp-0.12.0/src/video/gfx_menu.c` (2)
+## `twotowers/src/versus_cq2.inc` (22)
 
 | Line | Function | Comment |
 |---:|---|---|
-| 1079 | `xbox_BannerSet3` | static char s_ban_t[96], s_ban_l[160], s_ban_d[160]; /* (The128ReBits v2, B10b: d, a third smaller line -- the Versus pause's bots) |
-| 1090 | `xbox_BannerSet` |  |
+| 8 | `cq2_on` | (CQ2) Conquest rework, Dec 2026 ("los enemigos reaparecen JUSTO EN TU CARA y no van a A, B o C"): * - CQ2SP: every enemy that comes back to life or jumps more than 15 u in one frame is logged with its distance to the * players and whether a camera sees it (th… |
+| 10 | `cq2w_on` | (CQ2W) the watch and its put-back (CQ2J) on every simple Conquest: Amon Hen as Isengard and the other maps too |
+| 14 | `cq2_player_d` | the nearest human player to p |
+| 28 | `cq2_owner_hostile` | owner as the spawns have it (+1 Rohan, -1 Isengard): the players' foes? |
+| 30 | `cq2_actor_hostile` | an actor of the players' foes (by its side, alive or not) |
+| 38 | `cq2_spawn_fit` | a spot fit for a foe's spawn: far from every player and (strict) out of every camera's view |
+| 48 | `cq2_reseat_ok` | (CQ2G) a rescue's teleport of a foe: 0 when it would land in front of a player |
+| 70 | `cqgnd_on` | (CQGND, 2026-12-20) the soldiers in the air (jefes15, a playtest video: "estan en el aire los enemigos"). vs_set_position sets * an actor 1.2 u over the ground (TT_VS_PLACEUP: a short drop, for a hero, who falls it); a soldier does not: he walked on at * that… |
+| 72 | `cqgnd_settle` | down onto the floor right under him |
+| 99 | `cqgnd_put` | static void cqov_spread(uint32_t e, float *p); /* (CQOV) versus_conquest.inc: not on top of another soldier |
+| 112 | `cq2_watch` |  |
+| 192 | `cq2m_home` | (CQ2M) a rematch starts on the battlefield as the last match left it (no level load: L8_L_cq_r10f, matches 3-6 opened * with all 6 Rohan men standing on B, Isengard's point, and won by domination at 150 s, the earliest). At each match's * start every soldier… |
+| 205 | `cq2m_frame` |  |
+| 230 | `cq2_census` | (CQ2C) the census |
+| 264 | `cq2_anchor_spawn` | (CQ2R) a player camps the side's base: the foe comes back by another point the side holds, far from the players and * out of view, the one nearest the side's own base first (behind its lines) |
+| 306 | `cq2i_on` |  |
+| 316 | `cq2is_on` | (CQ2IS, 2026-12-20) a small squad's flag stays its flag for its 20 s: with 5-7 villains alive the second flag's quota went * 0 &lt;-&gt; 2 at every death or spawn (a squad under 2 goes to the front), and the whole squad turned back and forth (jefes7: * A 0+2 -&gt; 0+0… |
+| 322 | `cqpush_on` | (CQPUSH, 2026-12-22) one side held six flags for five minutes with 6-7 men on the other's last one (Q19A i4: deaths 65 * and 70, tickets 228 to 2: all of it the flags' drain) and the cornered side split its few men over two flags. Now, until * the last charge… |
+| 324 | `cq2i_foes_on` |  |
+| 325 | `cq2i_plan` |  |
+| 456 | `cq2i_pick` | (CQ2I) his job: the flag (-1 the hunt, -3 none: the old orders); def 1 to hold it; flank 1 when bound for a flag * that is not the front one and still 40+ u from it |
+| 473 | `cq2i_spawn` | (CQ2IR) a fallen man back by the flag of his side's nearest the front (held 10 s, no foe on it or within 40 u, * nearer the front than the base), out of the ring like CQ2R; the players' foes 50+ u from them and unseen. * Every spawn was at the base, 150-200 u… |
+
+## `twotowers/src/versus_cqboss.inc` (31)
+
+| Line | Function | Comment |
+|---:|---|---|
+| 13 | `cqb_on` | - P1's blows on a boss (the enemy AI hero, Lurtz) are whole, not halved (promoted: x2.5 as before); * - the AI hero's health x3 (TT_VS_OLDCQBOSSHP=1: x5); * - his name and health bar at the top while he is near (45 u) or for 8 s after P1 hit him. * CQCLASS (T… |
+| 17 | `cq3_cls` | (CQ3) the menu's class (options.c tt_vs_cq_class: 0 sword, 1 archer, 2 pike; -1 none) -- the stats then on either side, * the respawn menu or not; PIKE: blows x0.85 at reach (the victim 2.5 u or more away: the lunge's tip), x0.55 close in, * takes 60 %, healt… |
+| 18 | `cq3_pike` | (CQ3) the menu's class (options.c tt_vs_cq_class: 0 sword, 1 archer, 2 pike; -1 none) -- the stats then on either side, * the respawn menu or not; PIKE: blows x0.85 at reach (the victim 2.5 u or more away: the lunge's tip), x0.55 close in, * takes 60 %, healt… |
+| 19 | `cqb_class_on` |  |
+| 26 | `cq3t_on` | (CQ3T) the three classes as a triangle (LOTR Conquest's warrior/archer/scout, Chivalry's footman/vanguard/archer, Mount & Blade's * spears against the big ones): the sword's shield takes the arrows and he cuts archers down, the pike outreaches and fells * bos… |
+| 31 | `cq3f_say` | (CQ3F, 2026-12-20) the class you can feel: a playtest (jefes7) "no he visto una diferencia entre uno y otro" -- the CQ3T * edges are numbers in the damage only. Now each one says so when it works, a short line (one kind each 12 s, any 5 s): * the sword's shie… |
+| 40 | `cq3t_archer_foe` |  |
+| 41 | `cqb_boss` |  |
+| 56 | `cqb_name` |  |
+| 76 | `cqbr_on` | and no blow of P1's landed on him for 700 ms: the game's own damage call (0x84220, 60, attacker P1 at +0x4BC), so * every Conquest rule (class, openings, the cap, merit, the kill) runs as for a native blow; one each 450 ms; a native * blow that lands within 3… |
+| 77 | `cqbr_note` | (from cqb_damage) |
+| 84 | `cqbr_hit` |  |
+| 92 | `cqbr_facing` | a's forward on (dx,dy) |
+| 98 | `cqbr_frame` |  |
+| 143 | `cq19_body` |  |
+| 166 | `cq19_change` |  |
+| 213 | `cq19_run` |  |
+| 231 | `cq19_bonus` |  |
+| 238 | `cqb_damage` |  |
+| 343 | `cqb_frame` | once a life: the class's health |
+| 371 | `cqb_class_line` |  |
+| 392 | `cqb_draw` | the bar: the boss P1 hit in the last 8 s, else the enemy AI hero within 45 u |
+| 418 | `cq19_escort` | CQ19J. Keep a phase clock per opponent. Movement never jumps over a * blocked ray, an unwalkable tile or an edge. Damage uses the normal hook. |
+| 438 | `cq19_threat` |  |
+| 496 | `jf_cq_frame` |  |
+| 559 | `cqdbg_on` | (CQDBG, 2026-12-20) test lines on the screen for a recorded playtest: what the code believes (P1, the boss and his * logical distance, the blows that counted, where each side's men are), so the video shows it next to what is drawn. * Off unless TT_VS_CQDEBUG=… |
+| 561 | `cqdbg_match` |  |
+| 567 | `cqdbg_hit` | from cq_class_damage: every Conquest blow that landed (in: as the game dealt it, out: after Conquest's rules) |
+| 582 | `cqdbg_side` | "H15 A3 B2 C1 b4 x5": alive, at each point, at the base, elsewhere |
+| 599 | `cqdbg_side2` | (CQLAYOUT) the same counts in two short lines for the screen's corner: "H15 b4 x5" and "A3*B2C1D0E0" |
+| 615 | `cqdbg_draw` |  |
+
+## `twotowers/src/versus_cqduel.inc` (32)
+
+| Line | Function | Comment |
+|---:|---|---|
+| 35 | `cqah_on` |  |
+| 37 | `cqd25_on` |  |
+| 43 | `cqd25_fixon` |  |
+| 44 | `cqd25_hash` |  |
+| 45 | `cqd25_hit` | from cq19_hit: a soldier's blow reached v's damage |
+| 54 | `cqd25_dmg` |  |
+| 66 | `cqd2_on` | (CQDUEL2, J38 2026-12-21) cq_r4 (Amon Hen, P1 Rohan): most of the duel's time was "far": a man stepped in 3 u at * most, or was blocked once, and then stood 3.3-8 u from his rival for good (never again at that rival). Every blow took its kind * from one count… |
+| 67 | `cqd2_dmg` | a saved blow |
+| 79 | `cqch_on` | (CQCHARGE, J38 2026-12-21) P1 of Isengard, cq_i11: 13 blows of his Uruk-hai on Rohan against 321. 40 s of the * running game: Rohan's 11 men began 465 swings, the Uruk-hai 22; with their rival held at 4-6 u they stood in state 10 of their * graph (28 states)… |
+| 80 | `cqd25_attackers` |  |
+| 86 | `cqd25_fit` |  |
+| 93 | `cqd25_pick` |  |
+| 107 | `cqd25_step` |  |
+| 130 | `cqd25_face` |  |
+| 137 | `cqd25_owns` | the duel has this soldier: A10CM's push leaves him |
+| 144 | `cqd25_rival` |  |
+| 159 | `cqrn_on` |  |
+| 160 | `cqrn_go` |  |
+| 177 | `cqrn_there` | he is at his rival |
+| 182 | `cqd25_frame` |  |
+| 324 | `cqv25_on` |  |
+| 325 | `cqv25_ground` |  |
+| 334 | `cqv25_frame` |  |
+| 393 | `cqd25_dir_on` | (CQDIR2, jefes25) one director. CQ2I shares each side's men out over the flags every 2 s (the flags held under attack * first, then the front, a cap per flag), and CQXD and cq33 march them by it; but CQMIND's Conquerors and Defenders chose * their own flag, a… |
+| 394 | `cqd25_dir_flag` | (CQDIR2, jefes25) one director. CQ2I shares each side's men out over the flags every 2 s (the flags held under attack * first, then the front, a cap per flag), and CQXD and cq33 march them by it; but CQMIND's Conquerors and Defenders chose * their own flag, a… |
+| 412 | `cqsw_near` | the nearest living foe (soldier or hero), flat distance; 0 = none in 12 u |
+| 426 | `cqsw_count` | static unsigned cqsw_arch[2], cqsw_cd[2][6]; /* contacts by the distance to who was touched: &lt;2.5, &lt;3.6, &lt;5, &lt;6, &lt;8, more |
+| 477 | `cqfu_on` | static unsigned cqfu_n[2][5]; /* begun from the decision (24), from the march (3, 4), from elsewhere, stopped at three, stopped with nobody near |
+| 478 | `cqfu_hold` | static unsigned cqfu_n[2][5]; /* begun from the decision (24), from the march (3, 4), from elsewhere, stopped at three, stopped with nobody near |
+| 480 | `cqsi_on` | static unsigned cqsi_n[2][6]; /* own blows, already the duel's, at his foe, at another, at a hero, nobody near |
+| 481 | `cqsi_fit` | static unsigned cqsi_n[2][6]; /* own blows, already the duel's, at his foe, at another, at a hero, nobody near |
+| 486 | `cqsi_frame` |  |
+
+## `twotowers/src/versus_cqempty.inc` (9)
+
+| Line | Function | Comment |
+|---:|---|---|
+| 11 | `cqe_on` | melee, archer, special (shield, bomber, captain, berserker) -- and the army is copies of those templates, so the size and the * mix no longer hang on how the mission names its men (the Yard's 6 archers of 10: orcArcher#, orcArcherObj#, orcArcher11s). * Size:… |
+| 23 | `cqe_level` |  |
+| 36 | `cqe_want` | the side's size: Isengard (0) as CQ12P's orcs, Rohan (1) as its allies; 0 = this side is not ours (the Breached Wall's Rohan: G5) |
+| 57 | `cqe_side` |  |
+| 59 | `cqe_role` | -1 not a soldier of the army (cut as before: trolls, Lurtz, the lesser orcs), else 0 melee / 1 archer / 2 special |
+| 71 | `cqe_count` | how many of a role, the template included |
+| 80 | `cqe_cut` | the loader's record: 1 = not made (cut), 0 = made (a template), -1 = not ours (the old path decides) |
+| 102 | `cqe_build` | after the template is made (coop_last_char = orig): its copies |
+| 130 | `tt_cqempty_copy` |  |
+
+## `twotowers/src/versus_cqflank.inc` (10)
+
+| Line | Function | Comment |
+|---:|---|---|
+| 15 | `cqf_on` | than a third of them by the second (occupancy), never under player 1's CQ9U order to that point, not within 25 u * of the point, and only if his own way by it is &lt;= 135 % of the first. Kept 8 s (hysteresis), then picked again. * - Defence: a point of the side… |
+| 28 | `cqf_log` |  |
+| 31 | `cqf_dijkstra` | static int cqr_post_pick(uint32_t e, int point, uint32_t now, const int **nx, const float **ds); /* (CQROLES) versus_cqroles.inc |
+| 49 | `cqf_walk` | the true length from node a along a next table to goal; &lt;0: no way (or a loop) |
+| 61 | `cqf_prepare` |  |
+| 117 | `cqf_side` |  |
+| 118 | `cqf_fighting` |  |
+| 121 | `cqf_pick` | cq48_route, for a soldier (not the CPU's P1 waypoint): the next-hop and distance tables of his route |
+| 159 | `cqf_defending` |  |
+| 165 | `cqf_frame` | cq33_frame, after the planner: the reserve for a threatened flag, and the stats |
+
+## `twotowers/src/versus_cqmarch.inc` (6)
+
+| Line | Function | Comment |
+|---:|---|---|
+| 15 | `cqmr_on` |  |
+| 16 | `cqmr_goal` | cq33_move took or keeps this march |
+| 26 | `cqmr_open` |  |
+| 37 | `cqmr_search` |  |
+| 80 | `cqmr_step` |  |
+| 97 | `cqmr_frame` |  |
+
+## `twotowers/src/versus_cqmind.inc` (26)
+
+| Line | Function | Comment |
+|---:|---|---|
+| 29 | `cqm_all_on` |  |
+| 30 | `cqm_a_on` |  |
+| 31 | `cqm_u_on` |  |
+| 32 | `cqm_h_on` |  |
+| 33 | `cqm_rand` |  |
+| 40 | `cqm_reset` |  |
+| 53 | `cqm_bind` |  |
+| 80 | `cqm_enemy` |  |
+| 84 | `cqm_is_enemy` |  |
+| 88 | `cqm_enemy_count_for` |  |
+| 96 | `cqm_pick_enemy` |  |
+| 114 | `cqm_flag_foes` |  |
+| 115 | `cqm_pick_flag` |  |
+| 132 | `cqm_log_choice` |  |
+| 139 | `cqm_choose` |  |
+| 145 | `cqm_crowded` |  |
+| 155 | `cqm_priority` |  |
+| 161 | `cqm_target_valid` |  |
+| 170 | `cqm_route_flag` |  |
+| 179 | `cqm_near_enemy` |  |
+| 190 | `cqm_send_enemy` |  |
+| 198 | `cqm_attacking` |  |
+| 203 | `cqm_unstack` |  |
+| 233 | `cqm_apply` |  |
+| 241 | `cqm_frame` |  |
+| 273 | `cqm_damage` |  |
+
+## `twotowers/src/versus_cqphase.inc` (12)
+
+| Line | Function | Comment |
+|---:|---|---|
+| 14 | `cqph_on` |  |
+| 20 | `cqph_live` |  |
+| 21 | `cqph_act` |  |
+| 22 | `cqph_held` | Lurtz before his act |
+| 26 | `cqph_home` | the flag nearest the side's base |
+| 32 | `cqph_middle` |  |
+| 42 | `cqph_horn` |  |
+| 53 | `cqph_lurtz` |  |
+| 60 | `cqph_enter` |  |
+| 80 | `cqph_big` | the great one of side s (cq_soldier's side) |
+| 96 | `cqph_veterans` | 3 of the losing side's soldiers with twice the health |
+| 116 | `cqph_frame` |  |
+
+## `twotowers/src/versus_cqroles.inc` (10)
+
+| Line | Function | Comment |
+|---:|---|---|
+| 11 | `cqr_part` | to 45 s, then the flag itself for 30 s. Log at release: time held, a rival in range seen, a blow landed (G3A). * R retreat: a soldier at &lt;= 25 % health walks to a flag of his side with no foe on it (&gt;= 15 u away), 8 s, then the * planner again; never the last… |
+| 17 | `cqr_log` |  |
+| 27 | `cqr_prepare` |  |
+| 72 | `cqr_retreating` |  |
+| 74 | `cqr_following` |  |
+| 81 | `cqr_busy` |  |
+| 82 | `cqr_release` |  |
+| 94 | `cqr_post_pick` | cqf_pick, first: an archer marching to a flag takes its post's tables near it. 1: tables replaced. |
+| 130 | `cqr_fight_since` |  |
+| 132 | `cqr_frame` | cq33_frame, next to cqf_frame |
+
+## `twotowers/src/versus_g8.inc` (28)
+
+| Line | Function | Comment |
+|---:|---|---|
+| 47 | `a9cb_old` | TT_VS_OLDA9CB=1: keep g8s's G8R (shared budget, hashed cooldown cache, cooldown marked before acting, queue never cleared on its own) exactly, for before/after comparison. Default (0): the fixes below. |
+| 58 | `a9cb_log` | one [A9CB] log line, rate-limited and counted apart per player (J1-J4); -1 in a field means "not applicable here" |
+| 66 | `g8_mode` |  |
+| 67 | `g8c_on` |  |
+| 74 | `g8p_on` |  |
+| 81 | `g8_prog` | (G8C or G8P: the steps are counted) |
+| 86 | `g8r_on` | static void g8r_reset(const char *why); /* (A9CB, review) forward declaration: g8c_newgame calls it before the G8R section |
+| 92 | `g8_diff` | (Conquest: its menu difficulty -- cq41_diff sits in the B44 archive, #if 0) |
+| 99 | `g8c_total` |  |
+| 104 | `g8c_next` |  |
+| 110 | `g8c_reset` |  |
+| 118 | `g8c_goal` | how many combos player p has earned so far |
+| 126 | `g8c_catchup` |  |
+| 143 | `g8c_answer` | sub_0009CAB0: the answer for a move picker's ask, or -1 (leave it) |
+| 163 | `g8c_shop` | the Survival shop's COMBO: one more combo (1: done, 0: none left) |
+| 164 | `g8c_buy` |  |
+| 171 | `g8c_newgame` | (A9CB) isolate G8R by match too |
+| 182 | `g8r_reset` | (A9CB) G8R's own level/round tracking: independent of g8c_level/g8c_vst, so the queue and cooldown cache are cleared on a level or round change even with both G8C and G8P off (g8c_reset was never called then) |
+| 190 | `g8r_cool` | (A9CB) e's cooldown: an exact address match (replaces (e&gt;&gt;4)&63, where two actors 0x400 apart could evict each other's entry and lose the cooldown early). mark=1 only when the caller is about to actually emit the swing/walk-in (see g8r_react below), not merel… |
+| 207 | `g8_foe` |  |
+| 212 | `g8r_react` |  |
+| 230 | `g8_hit` | sub_00084220, after the hit: kills for G8C, the hurt enemy for G8R |
+| 245 | `g8r_frame` |  |
+| 290 | `g8p_pct` | ---------------- G8P ---------------- |
+| 291 | `g8p_catchup` | ---------------- G8P ---------------- |
+| 309 | `g8p_note` | (sub_00053090) a player's machine gets INP_COMBO1-4 |
+| 319 | `g8p_dmg` | (sub_00084220, before the hurt) a player's combo hit on an enemy: its damage at the earned power |
+| 343 | `g8_frame` |  |
+
+## `twotowers/src/versus_gravity.inc` (5)
+
+| Line | Function | Comment |
+|---:|---|---|
+| 8 | `gvb_on` | GRAVBACK (2026-12-22): every character that moves is on one of the game's lists (the object at [0x49E8D8], run once a * frame by 0x000C79B0), and only the ones on it fall, land and follow the ground (0x000B9530). OnSpawn (0x80E50 -&gt; * 0xB8E40) puts him there;… |
+| 9 | `gvb_floor` | the floor to stand on: just below, else the one he is buried under |
+| 19 | `gravback_run` |  |
+| 72 | `gvc_set` | GRAVCATCH (2026-12-22): a soldier back on the list whose feet are a hair under the floor (carried up a slope with an old * height, or put down across a seam) starts the ball sweep of 0xB9530 beneath it, meets nothing and falls for ever: from 6 * to 49 a match… |
+| 83 | `gvc_step` | GRAVHOLD (2026-12-22): in the i4 match of t25 the net brought one man (Gimli) back 1461 times in 9 minutes: the ball sweep never met * the floor for him, though it was there. Now the place kept as "where he stood" must have a floor under it, and after three f… |
+
+## `twotowers/src/versus_ia_nativa.inc` (1)
+
+| Line | Function | Comment |
+|---:|---|---|
+| 128 | `ia1_forget` | (SVDIR) the next chase is sent |
+
+## `twotowers/src/versus_jefes.inc` (42)
+
+| Line | Function | Comment |
+|---:|---|---|
+| 8 | `jf0_find` |  |
+| 29 | `jf0_dump_bank` |  |
+| 48 | `jf_boss_frame` |  |
+| 108 | `jf_hp_max` | (JF3) Conquest: its boss (versus_cqboss.inc jf_cq_frame picks him: the enemy AI hero or Lurtz, near P1 or hit by him) |
+| 114 | `jf1_on` |  |
+| 115 | `jf1_log` |  |
+| 116 | `jf1_clip_bytes` |  |
+| 130 | `jf1_rd32` |  |
+| 132 | `jf1_bad_clip` | the clip's own checks: why it cannot be used, or NULL |
+| 151 | `jf1_name_match` |  |
+| 164 | `jf1_pick_body` |  |
+| 177 | `jf_lvl_on` | static void jfpre_forget(void); /* (JFPREARM) |
+| 178 | `jf_level_check` | static void jfpre_forget(void); /* (JFPREARM) |
+| 189 | `jf1_bank_ok` | (JFLVL) a bank still a bank: header, table inside it |
+| 197 | `jf1_give_back` |  |
+| 217 | `jf1_release` |  |
+| 228 | `jf1_tick` | every Survival frame: the bosses no longer bosses get their native bank back (3 s on, after their fall) |
+| 236 | `jf1_boss` |  |
+| 327 | `jf1_slot_ms` |  |
+| 334 | `jf1_force_test` | (testing, TT_VS_JF1FORCE) how to make him play a slot: 1 the request words (+0x2D4 slot, +0x2CC flag), 2 the playing words |
+| 368 | `jf2_unswap` | the slot that showed his charge gets its own clip back |
+| 380 | `jfpre_on` |  |
+| 381 | `jfpre_forget` |  |
+| 382 | `jfpre_undo` | slots 41 and 43 get their own clips back |
+| 388 | `jf2_on` |  |
+| 389 | `jf2_kind_now` |  |
+| 400 | `jf2_phase_now` | 0 not his own clip, 1 telegraph, 2 impact, 3 vulnerable, 4 recovery, 5 roar, 6 stun, 7 death |
+| 416 | `jf19_stats` |  |
+| 421 | `jf2_boss_start` |  |
+| 434 | `jf2_boss_end` |  |
+| 448 | `jf2_loops` | (JF3N) the instance: +0x258 set by the game at a one-shot clip's end (it moves on no more), +0x25C the clip loops. * A clip we start took both from the one before: the roar looped (walking's flag), standing after a clip's end stood * at 35 ms (the end flag) -… |
+| 449 | `jf2_loco` | (JFRATK3) stand / walk / run / turn |
+| 450 | `jf2_play` | static int jf2_loco(uint32_t s) { return s == 0u \|\| s == 1u \|\| s == 2u \|\| s == 9u \|\| s == 10u \|\| s == 33u \|\| s == 34u; } /* (JFRATK3) stand / walk / run / turn |
+| 462 | `jf2_free` | free to be made to roar / be stunned: standing, walking or running (his native idle / walk slots), not knocked |
+| 475 | `jfidle_on` | (JFIDLE, jefes30, COMMON) jefes23's Survival log: of 120 one-second looks at Lurtz in his 132 s fight, 22 in slot 74 (a stance * transition) and 13 in slot 110 (a tired slump), most 4.5-12 u from P1 -- and both the forced blow (SVBOSSATK) and the attack * ord… |
+| 476 | `jfidle_slot` |  |
+| 485 | `jf_boss_can_swing` | (SVBOSSATK) not in his roar, stun or one of his own clips |
+| 493 | `jf2_frame` |  |
+| 813 | `jf2_boss_hit` | a blow on the boss (the damage call, SVBO2's hook): counted for the stun; its factor (1.5 in an opening) |
+| 840 | `jf2_gb_stat` | (JFGUARDBREAK) for versus_sv_bo2.inc |
+| 847 | `jf2_counter` | (JFCOUNTER, 2026-12-21) after his guard, his blow back: the next attack order (JFAGGR, one every 0.8 s) comes 0.2 s after a * blocked blow. Taken from the Versus CPU (twotowers_manual.c, vs_cpu: "after either it goes straight back at him (the * counter)" -- a… |
+| 855 | `jf2_foe_blow` | his blow on a hero: nothing in his roar, stun or death, nor out of his attack's hit window |
+
+## `twotowers/src/versus_respawn.inc` (3)
+
+| Line | Function | Comment |
+|---:|---|---|
+| 9 | `rsok_on` | floor a hero can reach, and does a body fit. Until now each chooser had its own tests and none asked the heroes' floor of the * Blender export (versus_zona.inc, only the pulls did) nor for room round the body: soldiers and orcs came up past the map's * edge,… |
+| 12 | `rsok_room_at` | 0 fits, 1 a wall by him, 2 a roof on him |
+| 20 | `rsok` |  |
+
+## `twotowers/src/versus_ruta.inc` (8)
+
+| Line | Function | Comment |
+|---:|---|---|
+| 28 | `ruta_on` |  |
+| 34 | `ruta2_on` |  |
+| 40 | `ruta_shut` |  |
+| 47 | `ruta_fill` | every cell reachable from a (stops at b); the count, the cells in ruta_q, where each was come from in ruta_par |
+| 66 | `ruta_line` | a straight line from (x0,y0) to (x1,y1), in cells, that goes through no wall |
+| 83 | `ruta_solve` | whole = 1 (another map than the game asked for): only a full way between two points on it |
+| 141 | `ruta_other` | the map the game asked for does not hold both: one that does, with a whole way between them |
+| 153 | `sub_0005F130` |  |
+
+## `twotowers/src/versus_survival.inc` (121)
+
+| Line | Function | Comment |
+|---:|---|---|
+| 198 | `sv_rand` |  |
+| 208 | `svhd_on` | 8-11 on: SVPRESS halved the blows of a hero under attack, 10 orcs at most took turns, SVTHREAT's blows * stopped at x1.5, the base blow grew by 4 a wave past 20. Waves 1-3 stay near what they were; from there on nothing levels off: * - SVPRESS's cut fades: ha… |
+| 232 | `svpr_k` |  |
+| 233 | `svpr_wave` | sv_wave is set, its size not yet: a restarted wave keeps its theme |
+| 245 | `svpr_elite` | beside the wave's own elites, never the boss (he is chosen later, from any of them) |
+| 485 | `sv_wave_now` | (SVWAKEUP) |
+| 787 | `svpay_on` | (SVPAY, jefes28) the shop was useless (jefes23 log: wave 2, 21 kills and points for 1; wave 3, 32 kills and points * for 1): the shop's points came only from the native experience, which most kills never give, and the wave bonus went * to the score alone. Now… |
+| 788 | `svpay_give` |  |
+| 834 | `svbhp_boss` | (jefes23 SVBOSSHP) the boss's health: was his wave's health x4 (Lurtz 7936 at wave 3 = some 200 blows of a hero's ~40, * "infinite health", a playtest). Now x1.25, kept between 18 and 36 blows (+8 a boss after the first, at most 80; x1.6 with * two heroes) of… |
+| 857 | `svth_mult` | (jefes23 SVTHREAT) every wave played makes the orcs harder on top of the old curves (the climb was hard to feel, a * playtest: "more health, more strength every round"): health x(1 + 0.07 a wave after the first, at most x1.8), blows * x(1 + 0.05 a wave, at mo… |
+| 922 | `svpace_on` | (SVPACE) the run's pace: few gifts and few words in the first waves, more as they climb (Black Ops: a few drops a round, the strong ones later; Gears' Horde: the bonus waves later; Halo's Firefight: one thing at a time). TT_VS_OLDSVPACE=1: as before |
+| 923 | `svpace_p` | the waves played, this one counted |
+| 924 | `svpace_drop_pct` | was 15 % a kill |
+| 925 | `svpace_drop_cap` | the loot a wave (was 4, elites 8) |
+| 930 | `svpace_specials` | the director's specials a wave |
+| 932 | `svpace_once` | 1 the first time this wave (the rest: done, unsaid) |
+| 1767 | `droplife_over` | (DROPLIFE, jefes42) the frame's `now` is taken at its start and an orc slain later in the same frame stamped its loot some ms ahead: the unsigned age was * huge and the loot was gone two lines later, untaken (20 and more in the bots' matches, 2 in a played on… |
+| 2100 | `svbr_step` | minutes), outside both reaches -- SVBOSSATK swings at 3.4 u, the hero's sword reaches about 3 -- so his blows fell short and * the hero hit him 9 times in 80 s ("muchos golpes tuyos no le encajan", "la pelea es demasiado larga"). Two closings, on the * boss o… |
+| 2122 | `svbr_pull_frame` | #include "versus_contact.inc" /* (SVCONTACT, CQCONTACT) blows that reach |
+| 2159 | `svbl_on` | static int jf2_hold; /* (tentative, versus_jefes.inc) his roar / stun |
+| 2170 | `svbw_tick` | static uint32_t jf1_inst; /* (tentative, versus_jefes.inc) |
+| 2205 | `svbf_on` | (SVBOSSFACE, 2026-12-22) jefes40 bots, Lurtz in wave 9 at 24 fps: 126 s of fight, 22 ways in, 1 reached the hero, no blow landed * (the common orcs, at the same 5 u/s, reach him 47 % of the time). Sampled, each swing of his began facing 88-177 degrees off the… |
+| 2206 | `svbf_face` | (SVBOSSFACE, 2026-12-22) jefes40 bots, Lurtz in wave 9 at 24 fps: 126 s of fight, 22 ways in, 1 reached the hero, no blow landed * (the common orcs, at the same 5 u/s, reach him 47 % of the time). Sampled, each swing of his began facing 88-177 degrees off the… |
+| 2223 | `ords_on` |  |
+| 2225 | `ords_blow` |  |
+| 2243 | `svbl_tick` |  |
+| 2409 | `svlz_on` | (SVLURTZ, 2026-12-20) the boss of Amon Hen is Lurtz, not a promoted orc ("los jefes no valen para nada es la misma skin de * orco normal... estaria bien que fueran pues villanos", a playtest of jefes7). His placement record (lurtzObj1) is kept at the * load (… |
+| 2410 | `svlz_is` | (SVLURTZ, 2026-12-20) the boss of Amon Hen is Lurtz, not a promoted orc ("los jefes no valen para nada es la misma skin de * orco normal... estaria bien que fueran pues villanos", a playtest of jefes7). His placement record (lurtzObj1) is kept at the * load (… |
+| 2411 | `svlz_pass` |  |
+| 2412 | `svlz_wait` |  |
+| 2425 | `svw10_hold` | (SVW10, 2026-12-21) jefes23's log: of 59 "still passive" orcs within 12 u that went AWAY from the hero, * 20 sat in brain state 10. Conquest's CQXW10 found the Uruk graph (28 states) drops its hub 8 to 10 whenever input 6 * is not held, and 10 has no way back… |
+| 2522 | `svbup_try` | static int32_t svbo2_cap(uint32_t v); /* (SVBOSSUP) versus_sv_bo2.inc |
+| 2960 | `sv19_hud` | static int sv_cap(void); /* (B24) wave-start modifier log uses the actual cap |
+| 2969 | `sv19_bar` |  |
+| 2975 | `sv19_shop_panel` |  |
+| 2980 | `sv19_phase_log` |  |
+| 3008 | `sv19_intro_draw` | sv_draw runs during the countdown, before sv_frame is available. The host * posts its long introduction after sv8e_hint. Never queue it ahead of 3-2-1. |
+| 3682 | `svair_on` | (SVAIRSWING, 2026-12-21) the J35 bot runs, Amon Hen wave 4 (le_ah): the last two orcs circled the hero 25 s at 5-9 u in the * brain's state 4 (attacking) and no blow landed either way; SVDIR's turns stood at 70 for 30 s, its longest wait 3.7 s against * a pat… |
+| 3707 | `svai_on` | - a walk order is "kept" while the orc has moved 1 u (IA1), circling counts as moving: 6 s of no orders. * Now every standing orc keeps a clock of his last act (a swing seen, a turn, a walk in). Within 9 u: past the wave's * patience (5 s, 0.3 s less a wave,… |
+| 3711 | `svdr_real` | (SVDIRREACH) swinging for real: the brain's swing or @FlagAttacking, not state 4 alone |
+| 3716 | `svai_busy` | return ords_blow(e, c, 0, coop_now()); /* (ORDSTALE) |
+| 3730 | `svai_walk` |  |
+| 3749 | `svlg_on` | - a frame with no time passed is no failure; * - from up to 9 u (it was 7: 7-9 u was one more walk order), with the time that way takes at 5 u/s plus 0.4 s; * - the brain is told too (the attack edge 0x14: its charge, state 4), so he runs instead of sliding,… |
+| 3759 | `svtn_on` | way blocked) cost the orc his whole patience again and kept the swinger's place for 1.2 s; a lunge was begun with a rock or a * comrade's ledge between; and the next one waited for the lunge clock whatever his own wait. Now: * - a failed turn gives the place… |
+| 3763 | `svai_pat` | how long an orc beside a hero waits for his turn |
+| 3772 | `svtn_fail` |  |
+| 3777 | `svtn_clear` | 1: floor and air all the way to the hero |
+| 3784 | `svtn_round` | to the emptiest side of his hero |
+| 3804 | `svdr_swing` |  |
+| 3811 | `svdr_frame` | 1: the lunge has this frame |
+| 3847 | `svhog_on` | (SVHOG, 2026-12-22) the turn goes to the longest-waiting orc within 9 u, but only svai_step hands turns out, and the hunt skips it * for an archer who shoots from where he stands (SVBOW) and for an orc on his way to a seam (SVPMX). Such a one never took his *… |
+| 3848 | `svai_step` |  |
+| 3934 | `svpmx_on` | (sub_00056260: 0.9 against 1.0, 0.0 when he has none). jefes10's log: of 137 "still passive" checks, 104 had the orc on * another map than the hero (37.5 u off on average, 79 walking away), 33 on the same (12.7 u). Amon Hen's survival ground is * four maps (1… |
+| 3938 | `svpmx_hold` | 1: walking to a seam just now, leave his order alone |
+| 3948 | `svpmx_zok` | his height inside the pathmap's (4 u slack): not a map of another floor |
+| 3954 | `svpmx_move` | cq33_move: walk to a spot, his own pathmap |
+| 3964 | `svpmx_seam` | the cell on both maps (walkable on pe and ph) within 48 u of the orc that makes the shortest way orc -&gt; cell -&gt; hero |
+| 4011 | `svrk_on` |  |
+| 4012 | `svrk_cx` |  |
+| 4013 | `svrk_cy` |  |
+| 4014 | `svrk_get` | the field to use, NULL none |
+| 4024 | `svrk_active` |  |
+| 4025 | `svrk_tick` | each frame: the field made or kept up |
+| 4071 | `svrk_cell` | his cell on the field, or one beside it, at his height; -1 |
+| 4080 | `svrk_pm` | a pathmap that holds both spots: the hero's, his own, any; ~0 |
+| 4088 | `svrk_spot` | a spot on the field out of sight, 16-60 u of way from the hero, the shortest of a few |
+| 4104 | `svrk_spot_any` |  |
+| 4105 | `svrk_hold` |  |
+| 4111 | `svrk_drop` |  |
+| 4113 | `svrk_step` | 1: this tick is his (on the way by the ground, or set down on it) |
+| 4155 | `svpmx_step` | 1: this tick is his (walking to a seam, or just brought), the rest of the hunt leaves him |
+| 4237 | `svch_on` | holds. Now an Uruk (28-state graph) charging a hero from under 9 u, on his level, keeps mode 3 and input 6 every frame until the * blow, while fewer than the director's cap are at that hero (2 + wave, 3 to 10; hard +2, easy -1). TT_VS_OLDSVCHARGE=1: as before… |
+| 4238 | `svch_frame` | holds. Now an Uruk (28-state graph) charging a hero from under 9 u, on his level, keeps mode 3 and input 6 every frame until the * blow, while fewer than the director's cap are at that hero (2 + wave, 3 to 10; hard +2, easy -1). TT_VS_OLDSVCHARGE=1: as before… |
+| 4273 | `svdr_tick` | (SVDIRREACH) each frame: the lunges under way (the hunt itself is a 0.5 s tick) |
+| 4292 | `svpmx_log` |  |
+| 4301 | `svaim_frame` | (SVAIM, 2026-12-21) every frame, an orc after a hero within 5.5 u (archers 25 u) turns to him at about 400 deg/s, and in the * first quarter second of his swing at 520 deg/s (later in the swing he keeps his line: the hero can still step out of it). * Not the… |
+| 4324 | `svaim_reach` |  |
+| 4333 | `svbow_on` | static unsigned svbow_n[4]; /* arrived, bolts, forced, bolts within 1.5 s of a forced one |
+| 4334 | `svbow_recent` | shot in the last 8 s: SVFROZEN leaves him |
+| 4340 | `svbow_note` | from svvar_note_shot: a real bolt |
+| 4348 | `svbow_step` | 1: he shoots from here, the hunt lets him be |
+| 4823 | `svrohan_on` | (SVROHAN) 16ROHAN1 Survival by five phases; TT_VS_OLDSVROHAN=1: the old free arena |
+| 4938 | `sv_settle_on` | (SVSETTLE, 2026-12-20; from the CQ session's CQGND) vs_set_position leaves an actor at floor + 1.2 u (TT_VS_PLACEUP: a hero drops it, * an orc does not, he walks on floating at that height): the game's SetPosition at z itself, and every copy of his place |
+| 4939 | `sv_settle_at` | (SVSETTLE, 2026-12-20; from the CQ session's CQGND) vs_set_position leaves an actor at floor + 1.2 u (TT_VS_PLACEUP: a hero drops it, * an orc does not, he walks on floating at that height): the game's SetPosition at z itself, and every copy of his place |
+| 4959 | `svgr_deep` | (SVGRDEEP, J36 2026-12-21) An orc knocked down on Amon Hen's slopes (x 130-180, y -140..-173) ends 1.1-6 u under the * floor the heroes stand on, often on a cell off the walk union (0/-1). SVGR's snap needs a walkable cell and casts its ray * from only 3 u ov… |
+| 4998 | `vs_ground_rescue` |  |
+| 5145 | `sv_r3_trap2` | (SVBAN) REV3S banned those spots for the whole level, for good (and across matches on the same level: coop_level_n * stays). "Trapped" also fires on an orc that only stood idle, so a good site got banned too; up to 32 spots of 8 u * piled up and the longer on… |
+| 5157 | `sv_r3_trap` |  |
+| 5214 | `sv_closed_near` | (SVCLOSEDNEAR) the Westfold runs: 292 of 431 'closed' parks were within 20 u of a hero (the boss three times, full life). * Zones are the nearest seed, so 15 u off a hero can read as a shut zone, and a hero who goes down drops out of the * reachable count at… |
+| 5226 | `sv_nearkeep_on` | (SVNEARKEEP, 2026-12-22) the J39 bot hour: 47 live orcs parked 'standoff' 9 u off the hero on average, every one behind the * camera: the orc at your back was gone. Within 15 u an unseen orc is now brought in like a seen one (sv_f4m_step, over checked * groun… |
+| 5227 | `sv_nearkeep` | (SVNEARKEEP, 2026-12-22) the J39 bot hour: 47 live orcs parked 'standoff' 9 u off the hero on average, every one behind the * camera: the orc at your back was gone. Within 15 u an unseen orc is now brought in like a seen one (sv_f4m_step, over checked * groun… |
+| 5234 | `sv_seen_hold` |  |
+| 5251 | `sv_badput_mark` | (SVBADPUT) from sv_tail_bring |
+| 5318 | `sv19_ghost` |  |
+| 5331 | `sv19_react` |  |
+| 5434 | `svseeds_pm` | the first pathmap whose open cell holds p (its Z range too), -1 none |
+| 5449 | `svseeds_on` |  |
+| 5454 | `svseeds_init` |  |
+| 5475 | `svseeds_off` | back to the old table for this row |
+| 5481 | `svseeds_tick` | sv_frame, every frame: cheap unless the level changed |
+| 5514 | `svrohan_tick` | (SVROHAN) once per level 7 load: each row's ground, label and reach, for the log only |
+| 5534 | `sv19_seed_ok` | SVSEEDZ: a path test of -1 is not proof of connectivity across floors. * Check both the seed/substitute and the final ground returned by the ray. |
+| 5696 | `a9sv_old26` |  |
+| 5718 | `a9sv_sub_lookup26` | which-th substitute row for (level, origxy); 0 when exhausted. |
+| 5929 | `svstg_on` | (SVSTG) a playtest of jf4j: "between rounds every enemy pops out of thin air at once". The horde refilled every * 250 ms, up to 6 a refill, all 6 at the refill's one site (sv26_admit reuses a site within the same tick): a wave * of 12-20 appeared in about a s… |
+| 5930 | `svstg_cut` | (SVSTGCUT, jf4n) the far-only tries: 30 of 40, 18 of 24 (was 30 of 24: never the nearer fallback) |
+| 5932 | `svstg_close_recent` | static int svstg_cut(int bo2) { return getenv("TT_VS_OLDSVSTGCUT") ? 30 : (bo2 ? 30 : 18); } /* (SVSTGCUT, jf4n) the far-only tries: 30 of 40, 18 of 24 (was 30 of 24: never the nearer fallback) |
+| 5939 | `svstg_note_site` |  |
+| 5942 | `svll_now` | (SVLULL, 2026-12-22) no orc within 26 u of any standing hero for 3 s with kills still to come: the reinforcement comes every 0.2 s, * from 40 u (still out of sight) and the short walks first, until one is on him again. TT_VS_OLDSVLULL=1: as before. Log [SVLUL… |
+| 5956 | `svstg_gap` |  |
+| 5978 | `sv26_spot26b` |  |
+| 6600 | `svpay_points_now` | (SVPAY) for its log, above |
+| 6611 | `svshop2_on` | static uint32_t svshop2_buy_t; /* (SVSHOP2) the last buy press: its answer is shown for a moment, then the shop again |
+| 6618 | `svshop3_on` | (SVSHOP3, jefes25) the jefes23 playtest ("la tienda no vale para nada", log: "press 6" = A and the stick down in one frame, * so the row moved before the buy; BACK pressed again and again: the open shop was one line among the notices): * a buy press moves no… |
+| 9455 | `svshop4_on` |  |
+| 9456 | `svshop4_watch` | the opening and the closing, whoever did it |
+| 9710 | `svshop3_panel` | (SVSHOP3, jefes25) the open shop as a panel: title and points, one row per item (name; price green if it can be * paid, red if not, grey if sold out), the chosen row lit, the keys (or the last buy's answer) in its foot. * Split screen keeps the old line (the… |
+| 9715 | `svshop3_draw` |  |
+| 9761 | `sv19_shop` |  |
+| 11418 | `a10wd_bring` | ledge, a pathmap apart) nothing ever moves them, and "WAVE N" sits on screen with nobody to fight (user: "tras 3 rondas * no salen enemigos"). So, a kill clock of its own: * 40 s with no kill: every 3 s the farthest standing orc past 32 u is set down by a her… |
+| 11429 | `sv_a10wd` |  |
+
+## `twotowers/src/versus_sv50.inc` (28)
+
+| Line | Function | Comment |
+|---:|---|---|
+| 40 | `sv50_on` | static unsigned char sv50_in_file[16]; /* the rows the last archive copy holds |
+| 46 | `sv50_wanted` |  |
+| 54 | `sv50_row_name` | the row of an object's name, or -1 |
+| 61 | `sv50_live` |  |
+| 65 | `sv50_big_body` | (SV50WARG) the game builds the warg kinds (+2F0 = 0B or 5E) as 0x560 bytes: sub_000BC750 keeps the last two places of * their run at +540..+54C and counts from +550. A warg put on an orc's 0x540 wrote those over the brain that sits right * after him (round 26… |
+| 71 | `tt_sv50_body` |  |
+| 72 | `sv50_body_made` |  |
+| 80 | `sv50_row` |  |
+| 86 | `sv50_keep` | -2 this does not apply; else what svvar_keep_placement answers |
+| 101 | `sv50_copies` | sv_build_horde: how many more of this placement, or -1 when the rows are not in use |
+| 110 | `sv50_record` | ---- the archive ---- |
+| 128 | `sv50_want` | the resource `key` of any of the types, from `src`, into the set unless the level has it already |
+| 142 | `sv50_redirect` |  |
+| 208 | `sv50_reset` |  |
+| 217 | `sv50_contig` |  |
+| 225 | `sv50_str` | a string of the state, made there when it has none; 0 without room |
+| 239 | `sv50_find` |  |
+| 245 | `sv50_global` |  |
+| 261 | `sv50_state` |  |
+| 296 | `sv50_ready` | the row's table in the other level's state, under this level's name and with this level's objects in it |
+| 326 | `sv50_mask` |  |
+| 332 | `sv50_machine` |  |
+| 360 | `sv50_brain_own` |  |
+| 362 | `sv50_machine_swap` | the queue's "this movement/brain machine to this actor": the row's own |
+| 372 | `sv50_event` | a script event (sub_0009E9D0): 1 when it ran in the other level's state |
+| 397 | `sv50_hw_ptr` | testing (TT_SV50_HWATCH=&lt;address&gt;): the processor watches that word (a brain's first); a coordinate written * there is logged with who wrote it. Costs nothing when unset. |
+| 398 | `sv50_hw_arm` | testing (TT_SV50_HWATCH=&lt;address&gt;): the processor watches that word (a brain's first); a coordinate written * there is logged with who wrote it. Costs nothing when unset. |
+| 408 | `sub_00054450` | the brain's frame (sub_00054450, ECX the brain): his pointers to other objects are sound, whatever machine runs him. The warg of * Rohan crashed the game here with a coordinate in one of them. Says which, once a second, and clears it. |
+
+## `twotowers/src/versus_sv50b.inc` (38)
+
+| Line | Function | Comment |
+|---:|---|---|
+| 20 | `sv50b_on` | static uint32_t svb5_reel[SV_MAXF], svb5_reel_e[SV_MAXF]; /* reeling: until when, who |
+| 21 | `sv50b_row` | static uint32_t svb5_reel[SV_MAXF], svb5_reel_e[SV_MAXF]; /* reeling: until when, who |
+| 22 | `svb5_is_boss` |  |
+| 23 | `svb5_min` |  |
+| 25 | `sv50b_big` | he is one of those with a fight of his own |
+| 26 | `svb5_slot` | he is one of those with a fight of his own |
+| 35 | `svb5_pct` |  |
+| 42 | `svb5_hero` | the nearest hero who stands |
+| 52 | `svb5_sees` |  |
+| 53 | `svb5_brain` |  |
+| 54 | `svb5_busy` |  |
+| 55 | `svb5_snd` |  |
+| 56 | `svb5_say` | one of these at a time; the same warnings do not pile up |
+| 61 | `svb5_cap_hp` |  |
+| 69 | `sv50b_cap` | (sv_foe_dmg) the last word on a boss's or a big one's blow |
+| 77 | `svb5_cap_near` | a captain within 20 u of him |
+| 86 | `sv50b_mult` | (sv_foe_dmg) |
+| 95 | `sv50b_partner_hp` | the partner's life: a brother or a second chief is no common soldier |
+| 105 | `sv50b_gap` | (svbl_tick) the rest between blows of THE boss |
+| 115 | `sv50b_hold` | (svbl_tick) 1: his own move has him now |
+| 122 | `sv50b_blow` | (svbl_tick) THE boss has given a blow |
+| 127 | `svb5_open` |  |
+| 133 | `svb5_strike` | a boss's own blow on a hero: a guard takes 60 % of it |
+| 145 | `svb5_orc` | an orc or another big one in the way |
+| 156 | `svb5_place` | a place on the floor r u from the hero, k eighths of a turn from where he stands |
+| 166 | `svb5_away` | he draws off a while, and comes back |
+| 172 | `svb5_cry` | the Nazgul's cry: a flinch for those near who do not guard, harder blows for 6 s |
+| 183 | `svb5_new_wave` |  |
+| 189 | `svb5_charges` |  |
+| 190 | `svb5_slams` |  |
+| 192 | `svb5_one` | a big one's frame. dt in ms |
+| 275 | `svb5_turns` | several Nazgul: one attacks at a time, 6 s each (hard menu 4.5); the others go round |
+| 283 | `svb5_circle` |  |
+| 290 | `sv50b_step` | (sv_hunt, each 0.5 s) a big one who is not THE boss: 1, his own move or his turn has him |
+| 301 | `sv50b_killed` | (sv50r_killed) |
+| 321 | `sv50b_quota` | (sv50r_want) how many of a "so many in the round" row may be in by now: the lord of the Nazgul calls them himself |
+| 328 | `sv50b_late` | (sv50r_boss_ok, sv50r_want) Mauhur comes with the fight begun, not first |
+| 329 | `sv50b_frame` | (sv50r_boss_ok, sv50r_want) Mauhur comes with the fight begun, not first |
+
+## `twotowers/src/versus_sv50r.inc` (27)
+
+| Line | Function | Comment |
+|---:|---|---|
+| 66 | `sv50r_on` | static int32_t sv50b_partner_hp(uint32_t e); static int sv50b_quota(int i, int n), sv50b_late(uint32_t now), sv50b_row(void); static void sv50b_killed(uint32_t e); /* (SV50BOSS) versus_sv50b.inc |
+| 67 | `sv50r_row` | static int32_t sv50b_partner_hp(uint32_t e); static int sv50b_quota(int i, int n), sv50b_late(uint32_t now), sv50b_row(void); static void sv50b_killed(uint32_t e); /* (SV50BOSS) versus_sv50b.inc |
+| 76 | `sv50r_res` |  |
+| 82 | `sv50r_boss` | -1 the table does not apply |
+| 83 | `sv50r_boss_k` | static int sv50r_boss(int w) { return sv50r_on() ? sv50r_row(w)-&gt;boss &gt;= 0 : -1; } /* -1 the table does not apply |
+| 84 | `sv50r_lurtz` | static int sv50r_boss(int w) { return sv50r_on() ? sv50r_row(w)-&gt;boss &gt;= 0 : -1; } /* -1 the table does not apply |
+| 85 | `sv50r_boss_name` |  |
+| 86 | `sv50r_title` |  |
+| 87 | `sv50r_zone` |  |
+| 88 | `sv50r_kind` |  |
+| 90 | `sv50r_own_boss` | a boss of another level: his own moves, not the boss sets made for the uruk's body |
+| 92 | `sv50r_big` | a wraith or a troll who is not THE boss: a big one all the same |
+| 93 | `sv50r_boss_hp` | a wraith or a troll who is not THE boss: a big one all the same |
+| 103 | `sv50r_late` |  |
+| 106 | `sv50r_past` | (SV50EYE) past round 50 the Eye weighs on the heroes too: -1.5 % of their blows a round (half at most), -2 % of the shield of Rohan (30 % left at least); TT_VS_OLDSV50EYE=1 as before |
+| 107 | `sv50r_mine` | (SV50EYE) past round 50 the Eye weighs on the heroes too: -1.5 % of their blows a round (half at most), -2 % of the shield of Rohan (30 % left at least); TT_VS_OLDSV50EYE=1 as before |
+| 108 | `sv50r_shield` |  |
+| 109 | `sv50r_eye` | the health a blow leaves him, the weight on the hero counted |
+| 117 | `sv50r_begin` | the wave has begun: the numbers, in sight |
+| 126 | `sv50r_gap` | (SV50GAP) the rest after a round: 20 s, 30 after a boss, 40 before the two hard blocks' bosses, 60 before the last one |
+| 133 | `sv50r_pick_wave` | the wave's number: SVHARD's, by the hardness of who comes (at the end of sv_pick_wave) |
+| 153 | `sv50r_killed` |  |
+| 154 | `sv50r_admitted` |  |
+| 162 | `sv50r_want` | the kind whose turn it is, or -1 nobody's |
+| 195 | `sv50r_allow` |  |
+| 201 | `sv50r_boss_ok` | the boss is one of his kind; after 15 s without him, whoever there is |
+| 208 | `sv50r_refill` | -2 the table does not apply; else what svvar_refill answers |
+
+## `twotowers/src/versus_sv_bo2.inc` (23)
+
+| Line | Function | Comment |
+|---:|---|---|
+| 26 | `svbo2_on` | static int svbo2_near; /* 1 while the boss / a tail orc is brought: the nearest site, the old way |
+| 33 | `svbo2_choose` | (1) among sv45_pick's valid sites: a random one 40-85 u off he can reach, then 34-120; -1: none (the nearest stays) |
+| 54 | `svbo2_is_boss` | (4) the boss's cap |
+| 58 | `svbo2_cap` |  |
+| 66 | `tt_sv_boss_hit` | the hit message (0x103) on its way in, as the Versus kill-move rule: +0x14 the damage, +0x18 the kind (6: the kill move) |
+| 99 | `svcl_apply` | static void jf2_counter(void); /* (JFCOUNTER) versus_jefes.inc: his attack order soon after a blocked blow |
+| 130 | `svcl_frame` | jf2_counter(); /* (JFCOUNTER) a stun just given (jf2_hold) leaves it out |
+| 144 | `tt_sv_boss_after` |  |
+| 199 | `svbo2_dmg` | the same cap on the damage call itself (0x84220), for blows that come another way |
+| 222 | `svpmf_on` | kills in 221 s, wave 6 352 s): the hero up on the rock at 100 -103 (z 11, pathmap 11) and the orcs at its foot, 10 u lower, * inside the rock's grid on the map. SVBO2's join (and SVPMX's (a)) gave them the rock's map every 1.7 s; the engine cannot * walk them… |
+| 223 | `svpmf_roof` | stone within 23 u over his head |
+| 228 | `svpmf_other_floor` | 1: the orc is not on the hero's floor, whatever the grid says |
+| 246 | `svbo2_pm_join` | (2) a passive orc's pathmap: the hero's, when the orc's spot lies on it (sv_pm_join25 without its research switch) |
+| 259 | `svbo2_passive` | (2) passive three times running, out of sight, past 20 u: a nearer hidden site |
+| 277 | `sv19_site` | Shared floor and connectivity test. Do not reuse the infantry's site cache. |
+| 309 | `sv19_in2` | reachable site at 25-40 u (a narrow map, the hero in a corner) = no boss ever and the wave waiting for him; * - the candidate was an orc already standing, set down 25-40 u away even when he was in sight or trading blows; * - the search (up to 37 ground and re… |
+| 310 | `sv19_enter` | reachable site at 25-40 u (a narrow map, the hero in a corner) = no boss ever and the wave waiting for him; * - the candidate was an orc already standing, set down 25-40 u away even when he was in sight or trading blows; * - the search (up to 37 ground and re… |
+| 330 | `sv19_enter2` | Lurtz's admission: 1 a hidden site in p, 0 wait, -1 (SVBOSSIN2) 5 s without one: the ledger's ordinary site |
+| 339 | `sv19_promote` | 1 set down at a hidden site and sent in, 0 no site yet, -1 (SVBOSSIN2) in sight or in combat: not moved |
+| 351 | `svbopm_step` |  |
+| 377 | `svbo2_boss` | (3) the boss passive: not 3 u nearer in 10 s, more than 12 u off, out of sight -&gt; brought by the hero |
+| 434 | `svbo2_near_set` |  |
+| 441 | `svarm_frame` | (SVBOSSARM, 2026-12-20) the boss's health, whatever the way of the blow: jefes7's playtest "mueren de 3 golpes". The cap above * holds the blow (83 of 1192), but Survival's own extras (fury, criticals, finishers, oil...) take their share straight off * his he… |
+
+## `twotowers/src/versus_sv_class.inc` (7)
+
+| Line | Function | Comment |
+|---:|---|---|
+| 15 | `svcl_on` | static int svcl_told; /* the classes already announced this match (bits) |
+| 16 | `svcl_kind` | static int svcl_told; /* the classes already announced this match (bits) |
+| 45 | `svcl_hp_mult` |  |
+| 52 | `svcl_dmg_mult` |  |
+| 56 | `svcl_gap` | the blow cadence |
+| 66 | `svcl_label` | the class over the bar (no trait there) |
+| 91 | `svcl_wave_log` | how the wave came out, once a wave |
+
+## `twotowers/src/versus_svbomb.inc` (9)
+
+| Line | Function | Comment |
+|---:|---|---|
+| 10 | `svbm_on` |  |
+| 11 | `svbm_is` |  |
+| 12 | `svbm_slot` |  |
+| 20 | `svbm_hp` | (svcl_hp_mult) his own base health is 1 or 2: a shot from anyone |
+| 26 | `svbm_blast` |  |
+| 53 | `svbm_kill` | (sv_kill) slain before his fuse: he goes off where he fell, on the next frame |
+| 63 | `svbm_frame` | each frame: the fuses and the blasts put off |
+| 83 | `svbomb_step` | 1: he is a bomber, the hunt's sword rules pass him by |
+| 105 | `svbm_draw` | "BOMB" over him, quick with the fuse lit |
+
+## `twotowers/src/versus_svhud5.inc` (21)
+
+| Line | Function | Comment |
+|---:|---|---|
+| 11 | `svh5_on` | - under it one box per live effect (WRATH, X2, PHIAL...), its own box emptying or filling; * - the boss at the bottom centre: name in gold, a thin red bar between two bronze rhombs, no number; what he has just * lost stays pale for a moment; the second one of… |
+| 18 | `svh5_demo` | TT_SVHUD5_DEMO=1 (tests): 12 s of play with invented effects and boss, 12 s with the shop open, and round again |
+| 23 | `svh5_shop_open` |  |
+| 24 | `svh5_use` |  |
+| 25 | `svh5_bar_on` |  |
+| 26 | `svh5_fallen` |  |
+| 34 | `svh5_tw` | the font's own widths, measured on the captures of H43B (MANO 56, ARMADURA 100, COFRE MISTERIOSO 160): the box centres its words, * so left and right edges need them, and a word that does not fit is not drawn (MANO BLANCA lost its second with 11 px a letter) |
+| 43 | `svh5_t` | align -1: from x, 0: about x, 1: up to x |
+| 48 | `svh5_rhomb` |  |
+| 54 | `svh5_frame` | the bar's picture fades at its top and bottom: three make it even |
+| 62 | `svh5_notice` | the frame behind a notice |
+| 69 | `svh5_share` | "PHIAL 45%", "PIECES 1/3", "WRATH 7": how full its box is |
+| 86 | `svh5_panel` | the panel; returns the y under it |
+| 154 | `svh5_behind` |  |
+| 156 | `svh5_lag` | the boss, bottom centre between the corner gauges (x 170..470) |
+| 165 | `svh5_one` |  |
+| 179 | `svh5_boss` |  |
+| 199 | `svh5_item` | struct svh5_row { char name[40]; const char *what; int price, ok, lvl; }; /* ok: 1 can be paid, 0 not enough, -1 sold out; lvl: -1 no levels |
+| 227 | `svh5_wrap` | words into lines of maxw px |
+| 244 | `svh5_shop` |  |
+| 304 | `svh5_block` | the block's name each five rounds; past 50 how much stronger they are |
+
+## `twotowers/src/versus_svring.inc` (4)
+
+| Line | Function | Comment |
+|---:|---|---|
+| 10 | `svrg_blow` | static struct { unsigned blows, live, reach, hit, other, near_s, still, act, w[4]; uint32_t wmax; } svrg_m, svrg_w; /* since the log / this wave |
+| 21 | `svrg_hit` | from sv_foe_dmg: his blow, shot or kick did reach a hero |
+| 27 | `svrg_near` | the hunt's tick, each orc |
+| 38 | `svrg_frame` |  |
+
+## `twotowers/src/versus_svrole.inc` (7)
+
+| Line | Function | Comment |
+|---:|---|---|
+| 13 | `svrole_on` |  |
+| 14 | `svrl_hero_ok` |  |
+| 15 | `svrole_low` |  |
+| 16 | `svrl_go` |  |
+| 26 | `svrl_floor` |  |
+| 33 | `svrole_step` | (sv_hunt, 4 a second) 1: he has something of his own to do now |
+| 92 | `svrole_frame` | every frame: how the heroes play, and the heavy blow |
+
+## `twotowers/src/versus_svspawn.inc` (8)
+
+| Line | Function | Comment |
+|---:|---|---|
+| 11 | `svss_on` |  |
+| 12 | `svss_death` |  |
+| 17 | `svss_note` |  |
+| 22 | `svss_way` | the walk from there to him in u over his flood; -1 none, -2 not known |
+| 38 | `svss_wway_on` |  |
+| 39 | `svss_warg_turn` |  |
+| 40 | `svss_line` | open floor all along |
+| 47 | `svss_score` |  |
+
+## `twotowers/src/versus_svstates.inc` (8)
+
+| Line | Function | Comment |
+|---:|---|---|
+| 20 | `svst_on` |  |
+| 21 | `svst_row` |  |
+| 28 | `svst_charge` |  |
+| 29 | `svst_stand` |  |
+| 30 | `svst_circ` |  |
+| 31 | `svst_leave` |  |
+| 32 | `svst_wake` | the input that wakes him; 0: he is awake |
+| 38 | `svst_kind_walks` | he circles: not a bomber nor an archer |
+
+## `twotowers/src/versus_svtail.inc` (28)
+
+| Line | Function | Comment |
+|---:|---|---|
+| 28 | `svpmj_on` | (SVPMJ) a brought orc / the boss takes the hero's pathmap when his spot lies on it: else he walks back into his own (L6 coop * Amon Hen: the captain on pathmap 2, the heroes on 9/10, brought by them 26 times in 3 min, each time back to 90 -65, the wave * 404… |
+| 29 | `sv_tail_on` | (SVPMJ) a brought orc / the boss takes the hero's pathmap when his spot lies on it: else he walks back into his own (L6 coop * Amon Hen: the captain on pathmap 2, the heroes on 9/10, brought by them 26 times in 3 min, each time back to 90 -65, the wave * 404… |
+| 30 | `sv_tail_bar_on` |  |
+| 41 | `svtp2_on` | (SVTAILPARK2) one counter for all: a failed bring does not break the loop, so with two orcs no site could take * the next one reset it (A, B, A, B: never 6) and neither was parked; and a parked mark left on a dead orc parked the copy that * reused him waves l… |
+| 42 | `svtp2_take` | parks him now? (the mark goes either way) |
+| 48 | `svtp2_try` | one more failed try for sv_f[i]; 1 = the sixth this wave: marked |
+| 60 | `sv_tail_boss_name` |  |
+| 73 | `sv_tail_hero` | the nearest hero still up, and how far |
+| 85 | `sv_tail_chase` |  |
+| 93 | `now_ms_svtail` | static void sv_badput_mark(uint32_t e); /* (SVBADPUT) versus_survival.inc, after the ledger |
+| 96 | `sv_badput_last` |  |
+| 103 | `svnb_on` | (SVNEARBRING, 2026-12-21) jefes34's log: of 32 "passive orc" brings, 17 left the orc FARTHER from his hero * than before (20 -&gt; 94 u, 25 -&gt; 77, 26 -&gt; 69): SVBRINGFAR turns svbo2_near off inside every bring, so sv26_spot26 picks the * horde's spots 42-101 u of… |
+| 110 | `svsp_taken` | (SVSPREAD, J36 2026-12-21) svnb_spot takes the first good cell of a fixed ring order, so orcs brought in the same breath * all land on one point: j36_sv_le_ah wave 3, 6 orcs and Lurtz set down at 77 -107 within 2 s, a stack that walks in as * one and blocks i… |
+| 119 | `svsp_note` |  |
+| 120 | `svnb_spot` |  |
+| 150 | `svnb2_on` | (SVNEARBRING2, 2026-12-21) jefes35's bots (Gimli, Amon Hen): SVNEARBRING refused an orc on another pathmap * than his hero's: Uruk01 set down on the ledge at 55 -78 (pathmap 12, the hero on 9) stood 16-22 u off, so only the 16 u * ring was "nearer", hidden sp… |
+| 152 | `svnb_pick` | sv26_spot26, never farther (SVNEARBRING) |
+| 177 | `sv_tail_bring` | out of sight, set him down at a hidden reachable spot by the hero and send him in |
+| 222 | `sv_tail_new_wave` |  |
+| 229 | `sv_tail_boss` | sv_boss_frame, the boss standing (when sv42 is not driving him) |
+| 260 | `sv_tail_frame` | (SVBOSSDROP2, J36 2026-12-21) SVBOSSDROP's blow goes by the game's damage call, and that call's hook caps a blow on the boss * (svbo2_dmg, 7 % of his health): the blow meant to end him took 172 of 1729 and he stood on. J36 bots, Aragorn + Eomer on Amon * Hen:… |
+| 321 | `tt_bossbar_draw` | (BOSSBAR) a name and a health bar at the top, centred; y0 from the caller |
+| 342 | `sv19_mark` |  |
+| 424 | `sv_tail_draw` |  |
+| 467 | `svdbg_on` | (SVDBG, 2026-12-20) Survival's test lines on screen, as Conquest's (TT_VS_CQDEBUG): a playtest asked for them "where they do * not get in the way". TT_VS_SVDEBUG=1 (or TT_VS_CQDEBUG=1): ten short lines (14 letters at most, ~10 HUD units a letter), * right-ali… |
+| 472 | `svdbg_match` |  |
+| 479 | `svdbg_hit` | from the damage call (sub_00084220): every blow that landed in Survival, hb the victim's health before it |
+| 490 | `svdbg_draw` |  |
+
+## `twotowers/src/versus_svvar.inc` (43)
+
+| Line | Function | Comment |
+|---:|---|---|
+| 3 | `svvar_switch` | (SVVAR) Native survival variants. All changes are opt-in. The placement * quotas were measured in every retail BFA/BFL/BFG/BFI for the SV arenas. |
+| 9 | `svvar_on` |  |
+| 14 | `svvar_dump_on` |  |
+| 61 | `svvar_tpl` |  |
+| 68 | `svvar_package` |  |
+| 75 | `svvar_lower_name` |  |
+| 81 | `svvar_kind_name` |  |
+| 96 | `svvar_log_placement` |  |
+| 106 | `svvar_keep_placement` |  |
+| 146 | `svvar_is_enemy` |  |
+| 151 | `svvar_actor_name` |  |
+| 156 | `svvar_kept_index` |  |
+| 164 | `svvar_model` |  |
+| 169 | `svvar_native_approved` |  |
+| 197 | `svvar_role_index` |  |
+| 207 | `svvar_wave_start` |  |
+| 232 | `svvar_life` |  |
+| 251 | `svvar_class` |  |
+| 259 | `svvar_admitted` |  |
+| 278 | `svvar_note_shot` | Native launch and 0x103 message telemetry. A contact alone is not damage. |
+| 287 | `svvar_source_actor` | Resolve the exact owner carried by the game's hit message. |
+| 293 | `svvar_note_contact` |  |
+| 308 | `svvar_contact_attacker` |  |
+| 320 | `svvar_foe_candidate` |  |
+| 324 | `svvar_hit_before` |  |
+| 330 | `svvar_hit_after` |  |
+| 360 | `svvar_draw_entry_ok` | #define SVVAR_DRAW_COUNT 1000u /* 0x42900: 0x11940-byte table, 0x3E7 links |
+| 365 | `svvar_draw_entry` |  |
+| 372 | `svvar_relink_draw` |  |
+| 391 | `svvar_legacy_visibility` |  |
+| 417 | `svvar_frame` |  |
+| 470 | `svvar_refill` | static int sv50r_refill(uint32_t now); /* (SV50R) versus_sv50r.inc |
+| 516 | `svvar_rd32` |  |
+| 520 | `svvar_wr32` |  |
+| 524 | `svvar_read_host` |  |
+| 537 | `svvar_archive_open` |  |
+| 552 | `svvar_archive_entry` |  |
+| 556 | `svvar_archive_end` |  |
+| 565 | `svvar_archive_find` |  |
+| 576 | `svvar_archive_has` |  |
+| 585 | `svvar_archive_placement` |  |
+| 601 | `svvar_cache_file` |  |
+| 629 | `tt_svvar_redirect` | Called by lang.c after its existing redirects, before the game reads bytes. * The retail archives, hero caches and language caches are never edited. |
+
+## `twotowers/src/versus_svwarg.inc` (7)
+
+| Line | Function | Comment |
+|---:|---|---|
+| 15 | `svwg_on` |  |
+| 16 | `svwg_is` |  |
+| 23 | `svwg_in` |  |
+| 24 | `svwg_engage` |  |
+| 37 | `svwg_floor` | (WARGFLOOR) R50F round 26: put right now, but 15-120 s later one in three was 30-300 u under the floor at the map's edge (his * runs carry him with no pathmap) and was parked, his turn lost. His last two firm places a second apart are kept; 4 u under * the la… |
+| 61 | `svwg_ptr` | 1: he is a warg, the hunt's orc rules pass him by |
+| 62 | `svwarg_step` |  |
+
+## `twotowers/src/versus_tas.inc` (33)
+
+| Line | Function | Comment |
+|---:|---|---|
+| 49 | `tas_ms` |  |
+| 50 | `tas_play_screen` |  |
+| 53 | `tas_key` | the header's "k=" value, or NULL |
+| 59 | `tas_key_u` |  |
+| 60 | `tas_load` |  |
+| 81 | `tas_exe_id` | the exe's file summed up (its link stamp is 0): another sum is another build |
+| 89 | `tas_dir` |  |
+| 97 | `tas_add` |  |
+| 98 | `tas_open` |  |
+| 137 | `tas_f32` | ---- one step's record ---- |
+| 138 | `tas_u32` | ---- one step's record ---- |
+| 140 | `tas_predict` | the clock word k as the game makes it from those before it in tas_order: only the ones not so are written |
+| 148 | `tas_write` |  |
+| 161 | `tas_take` |  |
+| 162 | `tas_read` | 0: no whole record left |
+| 177 | `tas_init` | ---- the state ---- |
+| 189 | `tt_tas_active` |  |
+| 190 | `tt_tas_on` |  |
+| 191 | `tt_tas_entry` |  |
+| 192 | `tas_seeds` |  |
+| 201 | `tas_end` |  |
+| 217 | `tas_arm` | a match chosen, before it is set up (sub_000D1C10) |
+| 233 | `tas_enter` |  |
+| 248 | `tas_step` | once a step, before its times |
+| 273 | `tas_times` | the clock's words, once the game has made them |
+| 280 | `tas_clock` | the sim clock's part of this step: 1 when it is ours |
+| 288 | `tas_fake` | (test) TT_TAS_FAKEPAD=1: a hand on player 1's pad while recording, never the same twice; a pause at 40 s |
+| 302 | `tas_pad_filter` |  |
+| 324 | `tas_pad_hook` |  |
+| 337 | `tas_cam_cut` | ---- the camera's search, cut by the real time: at the same view again. k views tried, late: over its time ---- |
+| 343 | `tas_cam_done` |  |
+| 351 | `tas_hash_due` | ---- the check: the characters' state every 16 steps ---- |
+| 352 | `tas_hash` | ---- the check: the characters' state every 16 steps ---- |
+
+## `twotowers/src/versus_walkdump.inc` (28)
+
+| Line | Function | Comment |
+|---:|---|---|
+| 39 | `wd_enabled` |  |
+| 46 | `wd_freq` |  |
+| 52 | `wd_free` |  |
+| 60 | `wd_pmsum` |  |
+| 66 | `wd_abort` |  |
+| 72 | `wd_ready` | the rays answer: the arena is up and playing |
+| 78 | `wd_add_anchor` |  |
+| 86 | `wd_add_actor` |  |
+| 93 | `wd_new_job` |  |
+| 118 | `wd_pm_site` | the pathmaps over a point at its height (3 units either way, as vs_union_walk_z) and over it at any height |
+| 136 | `wd_push` |  |
+| 143 | `wd_ray` |  |
+| 144 | `wd_sample_col` |  |
+| 163 | `wd_find` |  |
+| 164 | `wd_union` |  |
+| 165 | `wd_has` |  |
+| 166 | `wd_link_pair` |  |
+| 179 | `wd_link_col` |  |
+| 188 | `wd_anchor_find` |  |
+| 206 | `wd_anchors` |  |
+| 228 | `wd_anchor_ix` |  |
+| 229 | `wd_put` |  |
+| 237 | `wd_reach` |  |
+| 242 | `wd_open_file` |  |
+| 258 | `wd_write_col` |  |
+| 278 | `wd_summary` | the largest components of the ext and geo graphs |
+| 292 | `wd_finish` |  |
+| 309 | `wd_tick` |  |
+
+## `twotowers/src/versus_zona.inc` (10)
+
+| Line | Function | Comment |
+|---:|---|---|
+| 14 | `zona_on` | cells), with the lowest/highest floor of every 4 u block. Cells a hero has stood on this level count too (doors, bridges, * ladders: not in the static collision). * zona_check: 0 inside, 1 off the heroes' floor, 2 under it (4.5 u), 3 over it (6 u); -1 no data… |
+| 17 | `zona2_on` | (ZONA2, jefes33) from jefes32's playtest log: two cells of slack, falls only below 30 u, and no put-back to a spot more than * 16 u away (a soldier the game moved, a respawn, a rescue: one went back 263 u). TT_VS_OLDZONA2=1: as jefes32 |
+| 22 | `zona3_on` | (ZONA3) zona_guard kept each fighter in slot (e &gt;&gt; 4) & 127 of 128: two fighters on one slot wiped each other's * record every frame (good_t 0 = "never inside lately"), so neither was ever put back -- with 60 fighters about a third of them * had no guard at a… |
+| 24 | `zona_map` |  |
+| 38 | `zona_bit` |  |
+| 45 | `zona_learn_heroes` | the cells the heroes stand on (alive, on the floor: not in a jump) |
+| 57 | `zona_check` |  |
+| 79 | `zona_hero_near` | a hero within 6 u at that height: he is there, so it is floor |
+| 90 | `zona_reject` |  |
+| 100 | `zona_guard` | 0 as he is, 1 put back, 2 put back the third time (send him away) |
 

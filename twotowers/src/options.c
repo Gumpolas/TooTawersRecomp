@@ -368,7 +368,7 @@ extern int tt_coop_active(void);
  * machine's own, set before), no Co-op Options (bots, teleport: not online's) */
 static const char *s_hub_net[3] = { "General Options", "Controls", "Online Options" };
 static int hub_net(void) { extern int tt_net_on(void); return tt_net_on(); }
-static int hub_n(void) { uint32_t fe = G32(0x4AD050u); if (hub_net()) return 3; return fe == 6 || fe == 8 ? (tt_coop_active() ? 4 : 3) : 4; }
+static int hub_n(void) { extern int tt_athelas(void); uint32_t fe = G32(0x4AD050u); if (hub_net() || tt_athelas()) return 3; /* (the Athelas edition: no co-op) */ return fe == 6 || fe == 8 ? (tt_coop_active() ? 4 : 3) : 4; }
 static int hub_page(int i) { if (hub_net()) return i == 0 ? PG_GENERAL : i == 1 ? PG_CONTROLS : PG_ONLINE; return i == 0 ? PG_GENERAL : i == 1 ? PG_DISPLAY : i == 2 ? PG_CONTROLS : PG_COOP; }
 static int s_online_hub;   /* (Online Options opened from the hub: Back goes there) */
 static const char *hub_label(int i) { return hub_net() ? s_hub_net[i < 3 ? i : 2] : s_hub[i]; }
@@ -455,7 +455,7 @@ static void net_top_action(int i)   /* Host Game / Join Game, Start Game / Leave
 static const Row s_netrows[] = { { "", 0, K_NET, { 0 } }, { "", 1, K_NET, { 0 } }, { "", 2, K_NET, { 0 } }, { "", 3, K_NET, { 0 } },
     { "", 4, K_NET, { 0 } }, { "", 5, K_NET, { 0 } }, { "", 6, K_NET, { 0 } }, { "Online Options", 0, K_ONLINEPG, { 0 } } };
 extern const char *tt_vs_mode_label(int mode);
-#define VS_NHERO 24
+#define VS_NHERO 32   /* (NPC1: 24 with the yard troll; 31 with the playable extras; 32 with Gandalf the White) */
 static const char *const s_vs_heroes[VS_NHERO][2] = {   /* (name for heroes.c and the co-op, title) */
     { "aragorn", "Aragorn" }, { "legolas", "Legolas" }, { "gimli", "Gimli" }, { "isildur", "Isildur" },
     { "boromir", "Boromir" }, { "gandalf", "Gandalf" }, { "frodo", "Frodo" }, { "lurtz", "Lurtz" },
@@ -467,7 +467,10 @@ static const char *const s_vs_heroes[VS_NHERO][2] = {   /* (name for heroes.c an
     { "urukhai", "Uruk-hai" },   /* (B14: Helm's Deep's Uruk-hai -- Versus only; TT_VS_OLD14 not in the list) */
     { "urukarcher", "Uruk Archer" },   /* (B15: Amon Hen's Uruk-hai archer -- Versus only; TT_VS_OLD15 not in the list) */
     { "rohanwarrior", "Rohan Warrior" }, { "rohanarcher", "Rohan Archer" },   /* (B17: the Rohirrim footmen -- Versus only; TT_VS_OLD17 not in the list) */
-    { "yardtroll", "Yard Troll" } };   /* (B18: the Westfold yard's troll -- Troll Battle only, the cave troll with his look; TT_VS_OLD18 not in the list) */
+    { "yardtroll", "Yard Troll" },   /* (B18: the Westfold yard's troll -- Troll Battle only, the cave troll with his look; TT_VS_OLD18 not in the list) */
+    { "orcmelee", "Orc Warrior" }, { "goblin", "Lesser Orc" }, { "goblinshield", "Orc Shieldbearer" }, { "orcarcher", "Orc Archer" },
+    { "bomber", "Uruk Bomber" }, { "scout", "Uruk Scout" }, { "elfarcher", "Elven Archer" }, { "gandalfwhite", "Gandalf the White" } };   /* (NPC1: the levels' fighting extras -- Versus only; TT_VS_OLDNPC not in the list) */
+#define VS_NPC1_HERO 24   /* (NPC1) the first of them */
 #define VS_ENT_HERO 18
 #define VS_URUKHAI_HERO 19
 #define VS_URUKARCHER_HERO 20
@@ -640,7 +643,7 @@ static int vs_arena_cq(int i) {
 static int vs_arena_mode(int i) { return s_vs_mode == 1 ? (vs_arena_troll(i) ? 1 : -1) : s_vs_mode == 2 ? (vs_arena_surv(i) ? 2 : -1) : s_vs_mode == 3 ? (vs_arena_cq(i) ? 3 : -1) : 0; }
 extern int tt_heroes_on(void);
 static int vs_old19(void) { return getenv("TT_VS_OLD19") != NULL; }   /* (B19) rollback: no Survival */
-int tt_newmodes_on(void) { static int v = -1; if (v < 0) { const char *e = getenv("TT_VS_NEWMODES"); v = e && atoi(e) == 1; } return v; }   /* (2.0.4) Survival and Conquest: off (menus.c mm_sv_on) */
+int tt_newmodes_on(void) { static int v = -1; if (v < 0) { const char *e = getenv("TT_VS_NEWMODES"); v = !e || atoi(e) == 1; } return v; }   /* Survival and Conquest (menus.c mm_sv_on): on; TT_VS_NEWMODES=0: not there */
 static int vs_mode_open(int m) { if (m >= 2 && !tt_newmodes_on()) return 0; if (vs_cqm()) return m == 3; if (vs_svm()) return m == 2; if (m == 3) return 0; return m == 0 || (m == 1 && tt_heroes_on()) || (m == 2 && !vs_old19() && !vs_b22()); }   /* (B22: Survival from the main menu, the Versus menu without it) */
 #define VS_NARENA ((int)(sizeof s_vs_arenas / sizeof s_vs_arenas[0]))
 /* (The128ReBits v2, block 7) the map selector: Random, an arena of the mode drawn at the start ([Versus] arena_random=1),
@@ -772,11 +775,13 @@ int tt_vs_cq_party(void)
 }
 /* (CQX) Amon Hen's Conquest from scratch: each army's size, 10 or 15 a side (the ini's [Versus] cqsize; the Versus menu's
  * "Army" item sets it; TT_VS_CQSIZE overrides) */
+static int s_tas_cqsize;   /* (TAS) a recording's, while it plays */
 int tt_vs_cqx_menu_size(void)
 {
     char ini[MAX_PATH]; int v;
+    if (s_tas_cqsize) return s_tas_cqsize;
     coop_ini(ini, sizeof ini);
-    v = (int)GetPrivateProfileIntA("Versus", "cqsize", 10, ini);
+    v = (int)GetPrivateProfileIntA("Versus", "cqsize", getenv("TT_VS_OLDCQ15") ? 10 : 15, ini);   /* (CQ15) Amon Hen: 15 vs 15 unless picked (TT_VS_OLDCQ15=1: 10) */
     return v >= 13 ? 15 : 10;
 }
 void tt_vs_cqx_menu_set(int v)
@@ -784,6 +789,44 @@ void tt_vs_cqx_menu_set(int v)
     char ini[MAX_PATH], t[8];
     coop_ini(ini, sizeof ini); snprintf(t, sizeof t, "%d", v >= 13 ? 15 : 10);
     WritePrivateProfileStringA("Versus", "cqsize", t, ini);
+}
+/* (CQ3) simple Conquest's classes: 0 sword (the side's soldier), 1 archer (its archer), 2 pike (long lunges: Rohan's soldier
+ * on his lunge, Isengard's Uruk scout) -- the body P1 plays the whole match, chosen in the menu's "Class" row (the ini's
+ * [Versus] cqclass; TT_VS_CQCLASS overrides, the bots). -1: no classes (another mode, TT_VS_OLDCQ3) */
+static int s_cq3_class = -1;
+int tt_vs_cq_side_menu(void);
+static int cq3_menu_class(void)
+{
+    if (s_cq3_class < 0) { char ini[MAX_PATH]; coop_ini(ini, sizeof ini); s_cq3_class = (int)GetPrivateProfileIntA("Versus", "cqclass", 0, ini); if (s_cq3_class < 0 || s_cq3_class > 2) s_cq3_class = 0; }
+    return s_cq3_class;
+}
+static void cq3_menu_set(int v)
+{
+    char ini[MAX_PATH], t[8];
+    s_cq3_class = (v % 3 + 3) % 3;
+    coop_ini(ini, sizeof ini); snprintf(t, sizeof t, "%d", s_cq3_class);
+    WritePrivateProfileStringA("Versus", "cqclass", t, ini);
+    tt_dbg("[CQ3] menu class %d\n", s_cq3_class);
+}
+int tt_vs_cq_class(void)
+{
+    extern int tt_cq19_class_live(void);
+    const char *e;
+    /* (CQ19K2, Claude 19) a match started by TT_VS_CONQUEST=1 (the .bat way, no menu) has tt_vs_menu_on 0: the class picked on
+     * death was deployed (body, weapon) but the class rules stayed the menu's. tt_cq19_class_live answers only inside a
+     * Conquest match of this level. TT_VS_OLDCQ19K2=1: only matches started from the menu, as Codex 19 wrote it. */
+    if ((tt_vs_menu_on || (getenv("TT_VS_CONQUEST") && !getenv("TT_VS_OLDCQ19K2"))) && !tt_vs_start_pending && !getenv("TT_VS_OLDCQ19K")) {
+        int cls=tt_cq19_class_live();
+        if (cls>=0) return cls;
+    }
+    e = getenv("TT_VS_CQCLASS");
+    if (getenv("TT_VS_OLDCQ3")) return -1;
+    if (e && *e) { int v = atoi(e); return v < 0 || v > 2 ? -1 : v; }
+    return tt_vs_cq_side_menu() >= 0 ? cq3_menu_class() : -1;
+}
+static const char *cq3_class_name(int c)
+{
+    return c == 1 ? tt_mode_text("Archer", "Arquero") : c == 2 ? tt_mode_text("Pike", "Pica") : tt_mode_text("Sword", "Espada");
 }
 int tt_vs_n(void)
 {
@@ -804,14 +847,14 @@ static int vs_villain_name(const char *n);
 const char *tt_vs_hero_name(int pl);
 int tt_vs_sv_side(void)   /* (B21) Survival's side by P1's hero: 0 the Free Peoples, 1 Isengard's, 2 Mordor's; TT_VS_SVSIDE; TT_VS_OLD21=1: 0 */
 {
-    static const char *const ise[6] = { "lurtz", "uruk", "urukcap", "saruman", "urukhai", "urukarcher" }; const char *n; int i;
+    static const char *const ise[8] = { "lurtz", "uruk", "urukcap", "saruman", "urukhai", "urukarcher", "bomber", "scout" }; const char *n; int i;   /* (NPC1: the Uruk bomber and scout) */
     if (getenv("TT_VS_SVSIDE")) return atoi(getenv("TT_VS_SVSIDE")) % 3;
     if (vs_old21()) return 0;
     n = tt_vs_hero_name(0); if (!vs_villain_name(n)) return 0;
-    for (i = 0; i < 6; i++) if (!_stricmp(n, ise[i])) return 1;
+    for (i = 0; i < 8; i++) if (!_stricmp(n, ise[i])) return 1;
     return 2;
 }
-static int vs_villain_name(const char *n) { static const char *const v[] = { "lurtz", "sauron", "uruk", "troll", "urukcap", "saruman", "nazgul", "orc", "urukhai", "urukarcher", "yardtroll" }; int i; for (i = 0; i < 11; i++) if (n && !_stricmp(n, v[i])) return 1; return 0; }
+static int vs_villain_name(const char *n) { static const char *const v[] = { "lurtz", "sauron", "uruk", "troll", "urukcap", "saruman", "nazgul", "orc", "urukhai", "urukarcher", "yardtroll", "orcmelee", "goblin", "goblinshield", "orcarcher", "bomber", "scout" }; int i; for (i = 0; i < 17; i++) if (n && !_stricmp(n, v[i])) return 1; return 0; }
 int tt_cq_player_villain(void)
 {
     return !getenv("TT_VS_CQNOFACTIONS") && vs_villain_name(tt_vs_hero_name(0));
@@ -893,12 +936,14 @@ extern int tt_heroes_on(void);
  * hero (the level has no Legolas, Gimli or Isildur of its own); never both the same */
 static int vs_hero_mode_ok(int pl, int h)
 {
+    extern int tt_not_ours(const char *n);
     if (h < 0 || h >= VS_NHERO) return 0;
-    if (h >= 4 && !tt_heroes_on()) return 0;
+    if (h >= 4 && (!tt_heroes_on() || tt_not_ours(s_vs_heroes[h][0]))) return 0;
     if (h == VS_URUKHAI_HERO && getenv("TT_VS_OLD14")) return 0;   /* (B14) rollback: no Uruk-hai */
     if (h == VS_URUKARCHER_HERO && getenv("TT_VS_OLD15")) return 0;   /* (B15) rollback: no Uruk archer */
     if ((h == VS_ROHANWARRIOR_HERO || h == VS_ROHANARCHER_HERO) && getenv("TT_VS_OLD17")) return 0;   /* (B17) rollback: no Rohirrim */
     if (h == VS_YARDTROLL_HERO && getenv("TT_VS_OLD18")) return 0;   /* (B18) rollback: no yard troll */
+    if (h >= VS_NPC1_HERO && getenv("TT_VS_OLDNPC")) return 0;   /* (NPC1) rollback: no playable extras */
     /* (The128ReBits v2) the battles by size: Deathmatch the heroes of a man's size, Troll Battle the giants -- the cave troll and
      * the Ent (1.9.9 had the Ent in Deathmatch, but his blows go over a man's head: a playtest, "the Ent doesn't hit Aragorn").
      * The troll against the troll as in 1.9.9; [Versus] giants_in_deathmatch=1 the Ent in Deathmatch again */
@@ -933,9 +978,43 @@ static int vs_arena_ok(int i) { return !(s_vs_arenas[i].level == 1 && s_vs_hero[
 static int vs_arena_list(int *out) { int i, n = 0; for (i = 0; i < VS_NARENA; i++) if (vs_arena_mode(i) == s_vs_mode && vs_arena_ok(i)) out[n++] = i; return n; }   /* (block 7: the mode's arenas open to player 1's hero) */
 static void vs_fix(void);
 /* (block 7) Random: one of them drawn at the start (TT_VS_ARENAROLL=n: a fixed draw, testing) */
+/* CQ19U: pointer_frame owns the cursor each frame. Override only while the
+ * CQ loading screen owns focus. Do not change the Win32 ShowCursor counter. */
+static void cq19u_cursor(int start)
+{
+    extern volatile int xbox_fb_hide_cursor;
+    extern int xbox_InputGameInFront(void), xbox_GfxMenuIsOpen(void);
+    static int loading;
+    static DWORD began;
+#if defined(_WIN32)   /* (elsewhere fb_present.c's SDL cursor follows xbox_fb_hide_cursor by itself) */
+    static HCURSOR saved;
+#endif
+    if (start>0 && s_vs_mode==3 && vs_cqm() && !getenv("TT_VS_OLDCQ19U")) {
+        loading=1; began=GetTickCount();
+        tt_dbg("[CQ19U] cursor loading\n");
+    }
+    if (!loading) return;
+    if (start<0 || !vs_cqm() || s_vs_mode!=3 || GetTickCount()-began>120000u ||
+        (!start && !tt_vs_start_pending && !tt_coop_menu_go && G32(0x4AD050u)!=6u && GetTickCount()-began>1500u)) {
+        loading=0;
+#if defined(_WIN32)
+        if (saved && !GetCursor() && xbox_InputGameInFront()) SetCursor(saved);
+        saved=NULL;
+#endif
+        tt_dbg("[CQ19U] cursor released to menu or gameplay\n");
+        return;
+    }
+    if (!xbox_InputGameInFront() || xbox_GfxMenuIsOpen()) return;
+    xbox_fb_hide_cursor=1;
+#if defined(_WIN32)
+    if (GetCursor()) saved=SetCursor(NULL);
+#endif
+}
+void tt_cq19u_loaded(void) { cq19u_cursor(-1); }
 static void vs_arena_roll(void)
 {
     int l[VS_NARENA], n; const char *e = getenv("TT_VS_ARENAROLL"); uint32_t s;
+    cq19u_cursor(1);
     if (!s_vs_arena_rand || !vs_b7_on()) return;
     if ((n = vs_arena_list(l)) <= 0) { tt_dbg("[VSMENU] arena: Random, none to draw from: %s stays\n", s_vs_arenas[s_vs_arena].name); return; }
     s = (e ? (uint32_t)atoi(e) : (uint32_t)GetTickCount()) * 2654435761u;
@@ -1040,7 +1119,10 @@ static const char *vs_hero_raw(int pl)   /* (TT_VS_HERO1..4: test runs; a test r
     if (e) return e;
     if (pl == 1 && tt_vs_survival() && tt_vs_sv_solo())
         return !_stricmp(vs_hero_raw(0), "legolas") ? "aragorn" : "legolas";
-    if (pl < 2 && tt_vs_cq_side_menu() >= 0) { int v = tt_vs_cq_side_menu(); return pl == 0 ? (v ? "urukhai" : "rohanwarrior") : (v ? "lurtz" : "aragorn"); }   /* (FIN9) the side's soldier, its hero the twin */
+    if (pl < 2 && tt_vs_cq_side_menu() >= 0) { int v = tt_vs_cq_side_menu(), c = tt_vs_cq_class();   /* (CQ3) the class's body */
+        if (pl == 0 && c == 1) return v ? "urukarcher" : "rohanarcher";
+        if (pl == 0 && c == 2) return v ? "scout" : "rohanwarrior";
+        return pl == 0 ? (v ? "urukhai" : "rohanwarrior") : (v ? "lurtz" : "aragorn"); }   /* (FIN9) the side's soldier, its hero the twin */
     if (pl >= 4) return vs_hero_raw(pl - 4);   /* (B12: players 5-8 as 1-4) */
     if (pl >= 2 && !tt_vs_menu_on) return vs_hero_raw(pl - 2);
     return s_vs_heroes[s_vs_hero[pl]][0];
@@ -1139,8 +1221,8 @@ static int cm_rtop(int nr)
 static DWORD s_drawn;            /* the Options page last drawn (ticks) */
 static volatile unsigned s_frames, s_drawn_frame;   /* (1.9.3) the game's frames, and the last with Options drawn */
 static uint32_t s_mem;           /* our elements and words, in the game's memory */
-#define MEM_SIZE 0x10000u
-#define MAX_EL   200   /* (v2: the Versus character select's pictures and cards) */
+#define MEM_SIZE 0x14000u
+#define MAX_EL   240   /* (v2: the Versus character select's pictures and cards) */
 static int s_nel;
 static uint32_t s_txt;           /* next free word */
 
@@ -1325,9 +1407,11 @@ static uint32_t vg_pcol(int k) { k &= 3; if (tt_vs_team_mode() && !getenv("TT_VS
 #define VG_X0 14                /* the grid: 5 across, 64-unit pictures 68 apart */
 #define VG_Y0 64
 static int vg_compact(void);   /* (U203) 24 heroes and Random: 6 across at 56 (the 5th row ran under the players' cards) */
-#define VG_PITCH (vg_compact() ? 56 : 68)
-#define VG_CELL (vg_compact() ? 52 : 64)
-#define VG_COLS (vg_compact() ? 6 : 5)
+static int vg_seven(void);
+static int vg_eight(void);
+#define VG_PITCH (vg_eight() ? 45 : vg_seven() ? 50 : vg_compact() ? 56 : 68)
+#define VG_CELL (vg_eight() ? 41 : vg_seven() ? 46 : vg_compact() ? 52 : 64)
+#define VG_COLS (vg_eight() ? 8 : vg_seven() ? 7 : vg_compact() ? 6 : 5)
 #define VG_PX 392               /* the settings' column (the Start marker left of it, clear of the grid) */
 #define VG_PY 64
 #define VG_PSTEP 24
@@ -1335,6 +1419,8 @@ static int vg_compact(void);   /* (U203) 24 heroes and Random: 6 across at 56 (t
 #define VG_CY 346               /* the players' cards: the player, his control, his hero, ready or not */
 #define VG_CW 148
 #define VG_CH 82
+static int vm_on(void), vm_cx(int k), vm_cw(void), vm_cy(void), vm_ch(void), vm_gcols(void), vm_gpitch(void), vm_gcell(void);   /* (2.0.6) the page drawn anew: menu_modes.inc */
+static void vm_draw(void);
 static const char *const s_vg_rowname[VG_NROW] = { "Start Match", "Players:", "Arena:", "Rounds:", "Mode:", "Camera:", "P1:", "P2:", "P3:", "P4:" };
 static int vg_on(void)
 {
@@ -1351,9 +1437,14 @@ static int vg_side_row(int r)   /* (CQXM) Use the spare Rounds row for Side when
 {
     return r == (vs_cqxm_on() ? 3 : 1) && c6s_menu();
 }
+static int vg_class_row(int r)   /* (CQ3) simple Conquest's Class in the Camera row's place (hidden there) */
+{
+    return r == 5 && vs_cqxm_on() && c6s_menu() && !getenv("TT_VS_OLDCQ3");
+}
 /* (B22) the Survival menu: no Mode row, no rows for players not playing; the rest packed up */
 static int vg_hide(int i)
 {
+    if (vg_class_row(i)) return 0;   /* (CQ3) */
     if (vs_cqxm_on()) {   /* (CQXM) Show Army and keep Side when enabled. */
         if (i == 1) return 0;
         if (i == 3) return !vg_side_row(i);
@@ -1369,6 +1460,8 @@ static int vg_n(void) { if (s_vs_mode == 3 && vs_cqm() && !vs44_cqclassic()) ret
 static int vg_list(int *out) { int h, n = 0; for (h = 0; h < VS_NHERO; h++) if (vs_hero_mode_ok(1, h)) out[n++] = h; return n; }   /* (the mode's heroes; block 8: the other side's dimmed) */
 static int vg_pos(int h) { int l[VS_NHERO], n = vg_list(l), i; for (i = 0; i < n; i++) if (l[i] == h) return i; return 0; }
 static int vg_compact(void) { static int off = -1; int l[VS_NHERO]; if (off < 0) off = getenv("TT_VS_OLDGRID") != NULL; return !off && vg_list(l) + 1 > 20; }
+static int vg_seven(void) { int l[VS_NHERO]; return vg_compact() && vg_list(l) + 1 > 30; }   /* (2.0.6) a sixth row would run under the players' cards: 7 across at 48 */
+static int vg_eight(void) { return vm_on() && vg_compact(); }   /* (2.0.6) the new page has two lines of text under the grid: 8 across, five rows at most */
 static void vg_reset(void)
 {
     s_vg_turn = 0; s_vg_focus = 0; s_vg_row = 0; s_vg_help = 0; s_vg_lock = 0;
@@ -1399,11 +1492,16 @@ static void vg_tc_watch(uint32_t obj, const char *name)
     if (tt_texcat_watch(G32(blk + 0x30), name) && nd < 96) done[nd++] = obj;
 }
 static uint32_t s_vg_tex[VS_NHERO + 1]; static signed char s_vg_tex_st[VS_NHERO + 1];
+static int s_vg_made;                               /* (2.0.6) a character's picture made this frame: the next waits its own (each reads a level's file) */
+extern int tt_picture_ready(const char *n), tt_figure_ready(const char *n), tt_pictures_next(int make);   /* (heroes.c) kept on the disc already: no wait */
+static uint32_t ro_tex_have(const char *vskey);     /* (2.0.6, roster.inc) the campaign's select has made it already */
+static uint32_t vg_tex_have(const char *vskey) { int i; for (i = 0; i < VS_NHERO; i++) if (s_vg_tex_st[i] == 1 && !strcmp(s_vs_heroes[i][0], vskey)) return s_vg_tex[i]; return 0; }
 static uint32_t vg_tex(int i)
 {
-    if (!s_vg_tex_st[i]) {
-        extern int tt_vs_portrait_pixels(const char *name, uint32_t *out);
-        static uint32_t px[64 * 64];
+    if (!s_vg_tex_st[i] && i < VS_NHERO && (s_vg_tex[i] = ro_tex_have(s_vs_heroes[i][0])) != 0) s_vg_tex_st[i] = 1;
+    if (!s_vg_tex_st[i] && (i == VS_NHERO || !s_vg_made || tt_picture_ready(s_vs_heroes[i][0]))) {
+        extern int tt_vs_portrait_pixels_n(const char *name, int N, uint32_t *out);
+        static uint32_t px[128 * 128]; const uint32_t N = i == VS_NHERO ? 64u : 128u;   /* (2.0.6) 128: his bust, clear at any size of window */
         uint32_t base = G32(T_BG + 0xB8), so = base >= 0x80000000u && base < 0x84000000u ? base + 0x40u : 0, sd = so ? G32(so + 0x10) : 0, blk, obj, k;
         s_vg_tex_st[i] = -1;
         if (!(sd >= 0x80000000u && sd < 0x84000000u && G32(sd + 4) == 64u && G32(sd + 8) == 64u)) {
@@ -1411,13 +1509,14 @@ static uint32_t vg_tex(int i)
             return 0;
         }
         if (i == VS_NHERO) { for (k = 0; k < 64u * 64u; k++) px[k] = 0xFFFFFFFFu; }
-        else if (!tt_vs_portrait_pixels(s_vs_heroes[i][0], px)) { tt_dbg("[VSGRID] %s: no picture (his name shown)\n", s_vs_heroes[i][1]); return 0; }
-        if (!(blk = xbox_ContiguousAlloc(0x80u + sizeof px, 4096u)) || !(obj = xbox_ContiguousAlloc(0x40u, 16u))) return 0;
+        else if (s_vg_made |= !tt_picture_ready(s_vs_heroes[i][0]), !tt_vs_portrait_pixels_n(s_vs_heroes[i][0], 128, px)) { tt_dbg("[VSGRID] %s: no picture (his name shown)\n", s_vs_heroes[i][1]); return 0; }
+        if (!(blk = xbox_ContiguousAlloc(0x80u + N * N * 4u, 4096u)) || !(obj = xbox_ContiguousAlloc(0x40u, 16u))) return 0;
         for (k = 0; k < 0x80u; k += 4) G32(blk + k) = G32(sd + k);
-        G32(blk + 0x38) = (G32(sd + 0x38) & ~0xFF00u) | 0x0600u;
+        G32(blk + 4) = N; G32(blk + 8) = N;
+        G32(blk + 0x38) = N == 128u ? (G32(sd + 0x38) & 0xFFu) | 0x07710600u : (G32(sd + 0x38) & ~0xFF00u) | 0x0600u;
         G32(blk + 0x3C) = 0;
         G32(blk + 0x30) = (blk + 0x80u) & 0x03FFFFFFu;
-        for (k = 0; k < 64u * 64u; k++) G32(blk + 0x80u + 4 * k) = px[k];
+        for (k = 0; k < N * N; k++) G32(blk + 0x80u + 4 * k) = px[k];
         for (k = 0; k < 0x20u; k += 4) G32(obj + k) = G32(so + k);
         G32(obj + 0x10) = blk;
         s_vg_tex[i] = obj; s_vg_tex_st[i] = 1;
@@ -1431,7 +1530,8 @@ static void vg_quad(uint32_t obj, int x, int y, int w, int h, uint32_t col)
     uint32_t e;
     if (!obj || !(e = el_from(T_BG))) return;
     G32(e + 8) = (uint32_t)x; G32(e + 0xC) = (uint32_t)(y * 14 / 15); G32(e + 0x10) = (uint32_t)w; G32(e + 0x14) = (uint32_t)((y + h) * 14 / 15 - y * 14 / 15);   /* (the background's 640 x 448 units; the text's are 640 x 480) */
-    G32(e + 0x18) = 64; G32(e + 0x1C) = 64; G32(e + 0x20) = col; G32(e + 0xB8) = obj;
+    { uint32_t tw = G32(G32(obj + 0x10) + 4); if (tw != 128u) tw = 64u; G32(e + 0x18) = tw; G32(e + 0x1C) = tw; }   /* (2.0.6: the characters' pictures are 128) */
+    G32(e + 0x20) = col; G32(e + 0xB8) = obj;
     draw(e);
 }
 static void vg_frame(int x, int y, int w, int h, int t, uint32_t col)
@@ -1447,6 +1547,7 @@ static void vg_value(int r, char *t, int n)
     t[0] = 0;
     if (r == 1 && vs_cqxm_on()) snprintf(t, n, "%s", tt_vs_cqx_menu_size() == 15 ? "15 vs 15" : "10 vs 10");   /* (CQXM) Army size in the grid. */
     else if (vg_side_row(r)) snprintf(t, n, "%s", c6s_menu_faction(vs_villain_name(s_vs_heroes[s_vs_hero[0]][0])));   /* (CQXM) Side's faction. */
+    else if (vg_class_row(r)) snprintf(t, n, "%s", cq3_class_name(cq3_menu_class()));   /* (CQ3) */
     else if (r == 1) snprintf(t, n, "%s", s_vs_mode == 3 ? (vs44_cqclassic() ? "1 vs 1" : tt_mode_text("Solo vs army", "Solo vs ejercito")) : s_vs_mode == 1 ? "1 vs 1" : s_vs_mode == 2 ? (s_vs_sv_solo && !vs_old20() ? "Solo" : "P1 + P2") : (vs_format_load(), fmt[s_vs_format]));
     else if (r == 2) {   /* (the column holds some 16 letters: the longer names shortened) */
         const char *a = s_vs_arena_rand && vs_b7_on() ? "Random" : s_vs_arenas[s_vs_arena].name;
@@ -1466,19 +1567,20 @@ static uint32_t s_vg_atex[VS_NARENA + 1]; static signed char s_vg_atex_st[VS_NAR
 static uint32_t vg_atex(int a)
 {
     if (!s_vg_atex_st[a]) {
-        extern int tt_vs_arena_pixels(int level, uint32_t *out);
-        static uint32_t px[64 * 64];
+        extern int tt_vs_arena_pixels_n(int level, int N, uint32_t *out);
+        static uint32_t px[128 * 128];   /* (2.0.6: 64 before) */
         uint32_t base = G32(T_BG + 0xB8), so = base >= 0x80000000u && base < 0x84000000u ? base + 0x40u : 0, sd = so ? G32(so + 0x10) : 0, blk, obj, k;
         const char *nm = a < VS_NARENA ? s_vs_arenas[a].name : "Random";
         s_vg_atex_st[a] = -1;
         if (!(sd >= 0x80000000u && sd < 0x84000000u && G32(sd + 4) == 64u && G32(sd + 8) == 64u)) return 0;
-        if (!tt_vs_arena_pixels(a < VS_NARENA ? s_vs_arenas[a].level : -1, px)) { tt_dbg("[B7] %s: no picture (its name shown)\n", nm); return 0; }
+        if (!tt_vs_arena_pixels_n(a < VS_NARENA ? s_vs_arenas[a].level : -1, 128, px)) { tt_dbg("[B7] %s: no picture (its name shown)\n", nm); return 0; }
         if (!(blk = xbox_ContiguousAlloc(0x80u + sizeof px, 4096u)) || !(obj = xbox_ContiguousAlloc(0x40u, 16u))) return 0;
         for (k = 0; k < 0x80u; k += 4) G32(blk + k) = G32(sd + k);
-        G32(blk + 0x38) = (G32(sd + 0x38) & ~0xFF00u) | 0x0600u;
+        G32(blk + 4) = 128u; G32(blk + 8) = 128u;
+        G32(blk + 0x38) = (G32(sd + 0x38) & 0xFFu) | 0x07710600u;   /* (2^7 x 2^7, one level) */
         G32(blk + 0x3C) = 0;
         G32(blk + 0x30) = (blk + 0x80u) & 0x03FFFFFFu;
-        for (k = 0; k < 64u * 64u; k++) G32(blk + 0x80u + 4 * k) = px[k];
+        for (k = 0; k < 128u * 128u; k++) G32(blk + 0x80u + 4 * k) = px[k];
         for (k = 0; k < 0x20u; k += 4) G32(obj + k) = G32(so + k);
         G32(obj + 0x10) = blk;
         s_vg_atex[a] = obj; s_vg_atex_st[a] = 1;
@@ -1595,6 +1697,14 @@ static void vb_reason(void)
     const char *a = NULL, *b = NULL; int lk = 0;
     if (!vb_text_on() || s_vg_focus != 1 || s_vg_help) return;
     if (s_vg_row == 1 && vs_cqxm_on()) return;   /* (CQXM) The Army row has no Side hint. */
+    if (vg_class_row(s_vg_row)) {   /* (CQ3) what the class plays like */
+        int c = cq3_menu_class();
+        a = getenv("TT_VS_OLDCQ3T") ? (c == 1 ? tt_mode_text("Bow, 60 arrows", "Arco, 60 flechas") : c == 2 ? tt_mode_text("Long lunges, hits at reach", "Estocadas largas, golpe a distancia") : tt_mode_text("Sword: tough, hard blows", "Espada: aguante, golpe fuerte"))
+            : c == 1 ? tt_mode_text("Bow: refills, strong from afar", "Arco: recarga, fuerte de lejos") : c == 2 ? tt_mode_text("Pike: fells bosses, no shield", "Pica: tumba jefes, sin escudo") : tt_mode_text("Sword: shield, hunts archers", "Espada: escudo, caza arqueros");   /* (CQ3T) */
+        b = tt_mode_text("< > to change class", "< > cambia de clase");
+        text_el(T_VALUE, VG_PX, 303, 240, 0xFF5C5850u, a); text_el(T_VALUE, VG_PX, 319, 240, 0xFF5C5850u, b);
+        return;
+    }
     if (s_vg_row == 1 && s_vs_mode == 1) { a = "Troll Battle is"; b = "1 vs 1 only"; lk = s_vg_lock == 2; }
     else if ((s_vg_row == 1 || vg_side_row(s_vg_row)) && s_vs_mode == 3 && !vs44_cqclassic()) { a = tt_mode_text("Single player", "Un jugador"); b = c6s_menu() ? tt_mode_text("< > to change side", "< > cambia de bando") : tt_mode_text("Capture the control points", "Captura los puntos"); }   /* (CQXM) Show the hint on Side's row. */
     else if (s_vg_row == 1 && s_vs_mode == 2 && vs_old20()) { a = "Survival is"; b = "P1 + P2 only"; lk = s_vg_lock == 2; }
@@ -1606,6 +1716,38 @@ static void vb_reason(void)
     text_el(T_VALUE, VG_PX, 303, 240, lk ? COL_ON : 0xFF5C5850u, a);
     text_el(T_VALUE, VG_PX, 319, 240, lk ? COL_ON : 0xFF5C5850u, b);
 }
+/* (CQPICK, 2026-12-20) the user: picking the class in a menu row is "muy cutre", he wants it "al iniciar la partida y que te
+ * diga las cosas". Start Match in simple Conquest (the Class row shown) opens this page first, in the rules' place
+ * (s_vg_help 2, so every "rules shown" guard hides the grid and the hints): the three classes side by side, what each does
+ * in numbers (CQ3T, versus_cqboss.inc), < > or a click to choose, A / START / a second click to start, B back.
+ * TT_VS_OLDCQPICK=1: Start Match starts at once, as before (the Class row stays either way) */
+static int cqpick_on(void)
+{
+    return vg_class_row(5) && !getenv("TT_VS_OLDCQPICK") && !getenv("TT_VS_CQCLASS");
+}
+static void cqpick_draw(uint32_t white)
+{
+    static const char *const en[3][5] = {
+        { "SWORD", "+25% health", "Shield: arrows 25%", "Hunts archers +50%", "Weak on bosses" },
+        { "ARCHER", "Bow, 60 arrows", "Quiver refills", "+30% from 15 u", "Dagger weak, -15% hp" },
+        { "PIKE", "Long lunge: reach", "x1.5 on bosses", "-25% hurt on a flag", "No shield: arrows 80%" } };
+    static const char *const es[3][5] = {
+        { "ESPADA", "+25% de vida", "Escudo: flechas 25%", "Caza arqueros +50%", "Floja contra jefes" },
+        { "ARQUERO", "Arco, 60 flechas", "Flechas que vuelven", "+30% desde 15 u", "Daga floja, -15% vida" },
+        { "PICA", "Estocada larga", "x1,5 a los jefes", "-25% dano en bandera", "Sin escudo: flechas 80%" } };
+    int c, i, cur = cq3_menu_class();
+    vg_quad(white, 14, 60, 612, 282, 0xE8000000u);
+    vg_frame(14, 60, 612, 282, 2, COL_ON);
+    text_el(T_LABEL, 26, 66, 590, COL_ON, tt_mode_text("CHOOSE YOUR CLASS", "ELIGE TU CLASE"));
+    for (c = 0; c < 3; c++) {
+        int x = 24 + c * 200, sel = c == cur;
+        const char *const *ln = tt_mode_text("en", "es")[1] == 's' ? es[c] : en[c];
+        vg_quad(white, x, 92, 192, 200, sel ? 0xFF3A4A20u : 0xFF202020u);
+        vg_frame(x, 92, 192, 200, sel ? 3 : 1, sel ? COL_ON : COL_OFF);
+        for (i = 0; i < 5; i++) text_el(T_VALUE, x + 8, 100 + i * 34 + (i ? 10 : 0), 180, i == 0 ? (sel ? COL_ON : 0xFFFFFFFFu) : (sel ? 0xFFFFFFFFu : COL_OFF), ln[i]);
+    }
+    text_el(T_LABEL, 26, 302, 590, 0xFFFFFFFFu, tt_mode_text("< > choose   A: start   B: back", "< > elige   A: empezar   B: volver"));
+}
 static void vb_help_draw(uint32_t white)
 {
     static const char *const ln[] = { "VERSUS RULES", "1 vs 1: knock out your rival.", "2 vs 2: P1 and P3 against P2 and P4.",
@@ -1614,6 +1756,7 @@ static void vb_help_draw(uint32_t white)
         "Y: fill empty slots with the CPU.", "Keyboard: X is J, Y is I.", "X, A or B: close this help." };
     int i;
     if (!s_vg_help) return;
+    if (s_vg_help == 2) { cqpick_draw(white); return; }   /* (CQPICK) */
     vg_quad(white, 14, 60, 612, 282, 0xE8000000u);   /* (the grid's and the settings' place: the font is wide) */
     vg_frame(14, 60, 612, 282, 2, COL_ON);
     for (i = 0; i < (int)(sizeof ln / sizeof ln[0]); i++) text_el(T_LABEL, 26, 66 + i * 20, 590, i == 0 ? COL_ON : 0xFFFFFFFFu, ln[i]);
@@ -1675,6 +1818,8 @@ static void vg_name(int x, int y, uint32_t tc, const char *nm)
 }
 static void vg_draw(void)
 {
+    if (vm_on()) { vm_draw(); return; }
+    s_vg_made = 0;   /* (2.0.6) menu_modes.inc */
     int lst[VS_NHERO], n = vg_list(lst), np = vg_n(), i, k;
     uint32_t white = vg_tex(VS_NHERO);
     char t[96];
@@ -1731,6 +1876,7 @@ static void vg_draw(void)
         const char *label = s_vg_rowname[i];
         if (i == 1 && vs_cqxm_on()) label = tt_mode_text("Army:", "Ejercito:");   /* (CQXM) Label the Army row. */
         else if (vg_side_row(i)) label = tt_mode_text("Side:", "Bando:");   /* (CQXM) Label the Side row. */
+        else if (vg_class_row(i)) label = tt_mode_text("Class:", "Clase:");   /* (CQ3) */
         text_el(T_LABEL, VG_PX, y, 0, c, i == 4 && (vs_svm() || vs_cqm()) && vs44_menu_diff(s_vs_mode) ? tt_mode_text("Difficulty:", "Dificultad:") : i == 3 && vs_svm() ? tt_mode_text("Wave:", "Oleada:") : label);
         vg_value(i, t, sizeof t);
         text_el(T_VALUE, VG_PX + 64, y, 180, vb_lockval(i, t, sizeof t) ? 0xFF5C5850u : sel ? COL_ON : off ? 0xFF5C5850u : COL_OFF, t);
@@ -1750,7 +1896,9 @@ static void vg_draw(void)
         text_el(T_VALUE, x, y + 20, VG_CW, COL_OFF, s_vs_ctrls[vs_ctrl_now(k)]);
         if (fin9_on()) {   /* (FIN9) the side, and the soldier who ascends to its hero */
             text_el(T_VALUE, x, y + 20, VG_CW, 0xFFFFFFFFu, c6s_menu_faction(fin9_side()));
-            text_el(T_VALUE, x, y + 37, VG_CW, COL_OFF, fin9_side() ? "Uruk-hai" : tt_mode_text("Soldier", "Soldado"));
+            { int c3 = tt_vs_cq_class(); const char *who = fin9_side() ? (c3 == 1 ? tt_mode_text("Uruk Archer", "Uruk arquero") : c3 == 2 ? tt_mode_text("Uruk Pikeman", "Uruk lancero") : "Uruk-hai")
+                : (c3 == 1 ? tt_mode_text("Rohan Archer", "Arquero") : c3 == 2 ? tt_mode_text("Rohan Pikeman", "Lancero") : tt_mode_text("Soldier", "Soldado"));   /* (CQ3) */
+              text_el(T_VALUE, x, y + 37, VG_CW, COL_OFF, who); }
             text_el(T_VALUE, x, y + 54, VG_CW, 0xFF80E080u, fin9_side() ? "> Lurtz" : "> Aragorn");
             continue;
         }
@@ -1916,6 +2064,7 @@ static void draw_page(void)
 /* the Options page's drawing (0x0007A4D0): 1 = ours drawn in its place */
 int tt_opt_draw(uint32_t obj)
 {
+    if (tt_vs_screen_req || tt_coop_screen_req || tt_net_screen_req) cq19u_cursor(-1);
     s_opt_obj = obj;
     /* Options just opened: the first page. (1.9.3: frames gone by without
      * it, not time -- a new full-screen resolution held the picture for
@@ -2165,6 +2314,12 @@ static void capture_poll(void)
 }
 
 /* (The128ReBits v2) the Versus character select's input (vg_draw): the pad's presses and the mouse */
+static void vg_start(void);
+static int vg_go(void)   /* (CQPICK) Start Match: the class page first; 1 when the page opened */
+{
+    if (cqpick_on() && s_vg_help != 2) { s_vg_help = 2; move_sound(); tt_dbg("[CQPICK] class page, class %d\n", cq3_menu_class()); return 1; }
+    vg_start(); return 0;
+}
 static void vg_start(void)
 {
     vs_fix(); vs_arena_roll(); vs_picks_save(); s_vg_help = 0; s_vg_lock = 0;
@@ -2249,6 +2404,7 @@ static void vg_row_change(int r, int d)
         return;
     }
     if (vg_side_row(r)) { (void)d; c6s_side_change(); return; }   /* (CQXM) Change Side before the format locks. */
+    if (vg_class_row(r)) { cq3_menu_set(cq3_menu_class() + (d < 0 ? 2 : 1)); move_sound(); return; }   /* (CQ3) */
     if (r == 4 && (vs_svm() || vs_cqm()) && vs44_menu_diff(s_vs_mode)) {
         vs42_change(s_vs_mode, d); move_sound(); return;
     }
@@ -2266,9 +2422,15 @@ static void vg_row_change(int r, int d)
 static void vg_tick(uint32_t edge)
 {
     int lst[VS_NHERO], n = vg_list(lst), np = vg_n();
+    if (s_vg_help == 2) {   /* (CQPICK) */
+        if (edge & (B_LEFT | B_RIGHT)) { cq3_menu_set(cq3_menu_class() + ((edge & B_LEFT) ? 2 : 1)); move_sound(); }
+        if (edge & (B_A | B_START)) { tt_dbg("[CQPICK] start as class %d\n", cq3_menu_class()); vg_start(); return; }
+        if (edge & B_B) { s_vg_help = 0; s_b_block = 1; move_sound(); }
+        return;
+    }
     if (s_vg_help) { if (edge & (B_A | B_B | B_X | B_START)) { s_vg_help = 0; if (edge & B_B) s_b_block = 1; move_sound(); } return; }   /* (B10b) */
     if (fin9_on()) { s_vg_ready[0] = 1; s_vg_turn = np; if (s_vg_focus == 0) { s_vg_focus = 1; s_vg_row = 0; } }   /* (FIN9) */
-    if (edge & B_START) { vg_start(); return; }
+    if (edge & B_START) { vg_go(); return; }   /* (CQPICK) */
     if (edge & B_B) { if (vg_b_local()) { vg_undo(); s_b_block = 1; } return; }
     if ((edge & B_X) && vb_text_on()) { s_vg_help = 1; move_sound(); tt_dbg("[UI10B] the rules shown (X)\n"); return; }
     if ((edge & B_Y) && vb_grid_on()) { vb_fill(); return; }
@@ -2289,19 +2451,25 @@ static void vg_tick(uint32_t edge)
         if (s_vg_row == 0) { if ((edge & B_LEFT) && s_vg_turn < np) { s_vg_focus = 0; move_sound(); } }
         else vg_row_change(s_vg_row, (edge & B_LEFT) ? -1 : 1);
     }
-    if (edge & B_A) { if (s_vg_row == 0) vg_start(); else vg_row_change(s_vg_row, 1); }
+    if (edge & B_A) { if (s_vg_row == 0) vg_go(); else vg_row_change(s_vg_row, 1); }   /* (CQPICK) */
 }
 static int vg_mouse(float x, float y, int moved, int clk)
 {
     int lst[VS_NHERO], n = vg_list(lst), np = vg_n(), i;
     if (!moved && !clk) return 1;
     if (clk && getenv("TT_MOUSELOG")) tt_dbg("[VGMOUSE] click at %.0f,%.0f: focus %d row %d cell %d gallery %d help %d\n", x, y, s_vg_focus, s_vg_row, s_vg_cur, vg_gallery(), s_vg_help);
+    if (s_vg_help == 2) {   /* (CQPICK) a click on a class: that class; on the chosen one again: start */
+        int c = x >= 24 && x < 624 && y >= 92 && y < 292 ? (int)(x - 24) / 200 : -1;
+        if (c >= 0 && c < 3 && clk) { if (c == cq3_menu_class()) vg_start(); else { cq3_menu_set(c); move_sound(); } }
+        return 1;
+    }
     if (s_vg_help) { if (clk) { s_vg_help = 0; move_sound(); } return 1; }   /* (B10b: a click closes the rules) */
     if (vg_gallery()) {   /* (block 7) an arena's picture: that arena; elsewhere over the gallery nothing */
         int l[VS_NARENA + 1], cur, na = vg_gallery_list(l, &cur);
         for (i = 0; i < na; i++) {
-            int cx = VG_X0 + (i % VG_COLS) * VG_PITCH, cy = VG_Y0 + (i / VG_COLS) * VG_PITCH;
-            if (x < cx || x >= cx + VG_CELL || y < cy || y >= cy + VG_CELL) continue;
+            int gc = vm_on() ? vm_gcols() : VG_COLS, gp = vm_on() ? vm_gpitch() : VG_PITCH, gs = vm_on() ? vm_gcell() + 4 : VG_CELL;   /* (2.0.6) */
+            int cx = VG_X0 + (i % gc) * gp, cy = VG_Y0 + (i / gc) * gp;
+            if (x < cx || x >= cx + gs || y < cy || y >= cy + gs) continue;
             if (clk && i != cur) { s_vs_arena_rand = l[i] == VS_NARENA; if (l[i] < VS_NARENA) s_vs_arena = l[i]; vs_fix(); vs_picks_save(); move_sound();
                 tt_dbg("[VSMENU] arena: %s (mouse)\n", s_vs_arena_rand ? "Random" : s_vs_arenas[s_vs_arena].name); }
             return 1;
@@ -2317,8 +2485,8 @@ static int vg_mouse(float x, float y, int moved, int clk)
         return 1;
     }
     for (i = 0; i < np; i++) {   /* a card: that player's turn */
-        int cx = 20 + i * (VG_CW + 4);
-        if (x < cx || x >= cx + VG_CW || y < VG_CY || y >= VG_CY + VG_CH) continue;
+        int cx = vm_on() ? vm_cx(i) : 20 + i * (VG_CW + 4), cw = vm_on() ? vm_cw() : VG_CW, cy = vm_on() ? vm_cy() : VG_CY, ch = vm_on() ? vm_ch() : VG_CH;   /* (2.0.6) */
+        if (x < cx || x >= cx + cw || y < cy || y >= cy + ch) continue;
         if (clk) { s_vg_ready[i] = 0; s_vg_turn = i; s_vg_focus = 0; s_vg_cur = vg_pos(s_vs_hero[i]); move_sound(); tt_dbg("[VSGRID] player %d chooses again (mouse)\n", i + 1); }
         return 1;
     }
@@ -2340,7 +2508,7 @@ static int vg_mouse(float x, float y, int moved, int clk)
             if (GetTickCount() - ht < 350u) return 1;
             hr = -1; }
         if (s_vg_focus != 1 || s_vg_row != i) { s_vg_focus = 1; s_vg_row = i; move_sound(); }
-        if (clk) { if (i == 0) vg_start(); else vg_row_change(i, x < VG_PX + 64 + 93 ? -1 : 1); }
+        if (clk) { if (i == 0) vg_go(); else vg_row_change(i, x < VG_PX + 64 + 93 ? -1 : 1); }   /* (CQPICK) */
         return 1;
     }
     return 1;
@@ -2350,6 +2518,7 @@ static int vg_mouse(float x, float y, int moved, int clk)
 void tt_opt_tick(void)
 {
     s_frames++;
+    cq19u_cursor(0);
     { extern int tt_net_chat_open(void); if (tt_net_chat_open()) return; }   /* (2.1: the online chat has the keyboard) */
     static uint32_t prev;
     static DWORD rep_t;
@@ -2621,3 +2790,34 @@ int tt_opt_mouse(float x, float y, int moved, int clk, int down)
 }
 
 int tt_coop_setting_replace(void) { return tt_coop_setting(CO_REPLACE); }
+
+/* (TAS, versus_tas.inc) every choice of the menus a match is made from, as numbers: set 0 into w (their count returned),
+ * 1 from it (n of them; a file with fewer leaves the rest). New ones go at the end */
+int tt_tas_menu(int32_t *w, int n, int set)
+{
+    int k = 0, i, v; extern volatile int tt_coop_menu_on;
+#define TAS_V(x) do { if (k < n) { if (set) x = w[k]; else w[k] = (int32_t)x; } k++; } while (0)
+    if (!set) { for (i = 0; i < CO_N; i++) (void)tt_coop_setting(i); cq3_menu_class(); vs42_load(); vs_ctrl_load(); vs_format_load(); (void)tt_vs_camera_mode(); }   /* (from the ini first) */
+    TAS_V(tt_vs_menu_on); TAS_V(tt_sv_menu_on); TAS_V(tt_cq_menu_on); TAS_V(tt_coop_menu_on); TAS_V(s_vsmenu);
+    for (i = 0; i < 16; i++) { v = i < CO_N ? s_coop_v[i] : -1; TAS_V(v); if (set && k <= n && i < CO_N) s_coop_v[i] = v; }
+    TAS_V(s_vs_goal_i); TAS_V(s_vs_sv_solo); TAS_V(s_vs_sv_start_i);
+    for (i = 0; i < 4; i++) TAS_V(s_vs_hero[i]);
+    TAS_V(s_vs_arena); TAS_V(s_vs_mode); TAS_V(s_vs_p4on); TAS_V(s_vs_tp3); TAS_V(s_vs_tp4);
+    TAS_V(vs42_difficulty[0]); TAS_V(vs42_difficulty[1]); TAS_V(vs42_loaded); TAS_V(s_vs_arena_rand);
+    for (i = 0; i < 4; i++) TAS_V(s_vs_ctrl[i]);
+    TAS_V(s_vs_cpu_over); TAS_V(s_vs_format); TAS_V(s_cq3_class); TAS_V(s_vs_camera);
+    v = tt_vs_cqx_menu_size(); TAS_V(v); if (set && k <= n) s_tas_cqsize = v;
+#undef TAS_V
+    if (set) {   /* (a file from elsewhere: nothing out of its table) */
+        if (s_vs_mode < 0 || s_vs_mode > 3) s_vs_mode = 0;
+        if (s_vs_arena < 0 || s_vs_arena >= VS_NARENA) s_vs_arena = 0;
+        for (i = 0; i < 4; i++) if (s_vs_hero[i] < 0 || s_vs_hero[i] >= VS_NHERO) s_vs_hero[i] = 0;
+        for (i = 0; i < CO_N; i++) if (s_coop_v[i] >= s_coop_cnt[i]) s_coop_v[i] = s_coop_def[i];
+        vs_px_picks(); tt_dbg("[TAS] the menu's choices put back: mode %d, arena %d, hero %d\n", s_vs_mode, s_vs_arena, s_vs_hero[0]); }
+    return k < n ? k : n;
+}
+void tt_tas_ini(char *out, int n) { coop_ini(out, n); }
+
+#include "roster.inc"      /* the campaign's character grid, over the character select */
+#include "menu_modes.inc"  /* (2.0.6) the Versus, Survival and Conquest pages */
+#include "tt_hwatch.inc"   /* (testing) who writes over a word of the game's memory */

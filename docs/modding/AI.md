@@ -103,3 +103,19 @@ These are small and each one starts with a comment that explains it in full:
 | orcs that chase better | IA1 (`ia1_chase`) and Survival's `sv_pull25()` / `sv_fetch25()` |
 | soldiers that reach the flags | IA3/IA5 and the B48 graphs (see [CONQUEST.md](CONQUEST.md)) |
 | more enemies attacking at once | IA6 (`TT_VS_IA6BUDGET`, `TT_VS_IA6ENGAGE`) |
+
+## Since 2.0.5
+
+| Part | Problem | What the mod does | Off |
+|---|---|---|---|
+| **SVAM3 / CQAM3** | the modes left the brains in mode 1, where a fighter keeps losing his foe | the campaign's fighting mode (3) is kept | `TT_VS_OLDSVAM3`, `TT_VS_OLDCQAM3` |
+| **SVPMX / CQPMX** | an order to a goal on another pathmap fails in silence, and the man stands still | the goal's pathmap is looked at first, and he is given a way there | `TT_VS_OLDSVPMX`, `TT_VS_OLDCQPMX` |
+| **RUTA** (`versus_ruta.inc`) | the game's own route search gives up at the first long wall | a full search when it does | `TT_VS_OLDRUTA` |
+| **AIM** (`versus_aim.inc`) | nobody turned toward a foe who stepped round him | fighters turn to face their foe | `TT_VS_OLDAIM` |
+| **CONTACT** (`versus_contact.inc`) | most blows stopped short | the fighter keeps closing until his weapon is live | `TT_VS_OLDSVCONTACT`, `TT_VS_OLDCQCONTACT` |
+| **ZONA** (`versus_zona.inc`) | men walked and appeared where a hero cannot be | a map of the cells a hero can reach | `TT_VS_OLDZONA` |
+| **RESPAWNOK** (`versus_respawn.inc`) | each spawn chooser had its own tests | one last question for them all: reachable floor, and room for a body | `TT_VS_OLDRESPAWNOK` |
+| **GRAVBACK** (`versus_gravity.inc`) | men raised again never fell or followed the ground | they go back on the game's own list | `TT_VS_OLDGRAVBACK` |
+| **G8** (`versus_g8.inc`) | a circle of orcs waited to be cut down one by one | an orc that is hit answers | `TT_VS_OLDG8R` |
+
+To compare two builds on the same match, `versus_tas.inc` records what a person plays (`TT_TAS=1`) and plays it again (`TT_TAS_PLAY=<file>`).

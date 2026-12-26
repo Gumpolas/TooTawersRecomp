@@ -2,7 +2,7 @@
 import os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "..", "..", "src") + "/"
-FILES = ["versus_conquest.inc", "versus_survival.inc", "versus_sv_bloque3.inc", "twotowers_manual.c", "options.c", "menus.c", "versus_end10.inc"]
+FILES = ["versus_conquest.inc", "versus_survival.inc", "versus_sv_bloque3.inc", "versus_g8.inc", "twotowers_manual.c", "options.c", "menus.c", "versus_end10.inc"]
 lit = r'"((?:[^"\\]|\\.)*)"'
 pat = re.compile(r'tt_mode_text\(\s*' + lit + r'\s*,\s*' + lit + r'\s*\)')
 seen = {}

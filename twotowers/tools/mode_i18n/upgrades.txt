@@ -1,0 +1,87 @@
+# The upgrade screen's words for the heroes who have none of their own there (UTF-8).
+# [family], then key | English | Spanish | French | German | Italian. Used by gen_upgrades.py -> src/heroes_upgrades_i18n.inc
+# English may not be longer than the retail text it stands for; "-" keeps the retail one.
+[stones]
+shot1|Crag Rocks|Rocas del risco|Pierres des crêtes|Felsbrocken|Rocce della rupe
+shot2|War Rocks|Rocas de guerra|Pierres de guerre|Kriegssteine|Rocce da guerra
+shot3|Lava Rocks|Rocas de lava|Pierres de lave|Lavasteine|Rocce di lava
+use|Hurl with the A button|Mantén apretado el gatillo izquierdo para usarlo. Arroja con el botón A (mantenlo pulsado para aumentar el daño).|Maintenez la gâchette gauche enfoncée pour l'utiliser.  Lancez avec la touche A (maintenez-la pour augmenter les dégâts).|Halte zum Benutzen den linken Trigger gedrückt.  Schleudere mit der A-Taste (gedrückt halten für mehr Schaden).|Tieni premuto il grilletto sinistro per usarlo.  Scaglia con il tasto A (tieni premuto per aumentare i danni).
+text2|Thrown like Crag Rocks, these heavy stones of war do serious damage.|Se lanzan igual que las Rocas del risco, pero son más pesadas y causan un daño considerable.|Lancées comme les Pierres des crêtes, ces lourdes pierres infligent de lourds dégâts.|Diese schweren Steine werden wie Felsbrocken geworfen und richten schweren Schaden an.|Si lanciano come le Rocce della rupe, ma questi massi pesanti infliggono danni gravi.
+text3|Molten rocks do terrible damage.  (Requires War Rocks)|Las rocas fundidas causan un daño terrible. (Requiere Rocas de guerra)|Les pierres en fusion infligent des dégâts terribles.  (Nécessite Pierres de guerre)|Glühende Steine richten furchtbaren Schaden an.  (Erfordert Kriegssteine)|Le rocce fuse infliggono danni terribili.  (Richiede Rocce da guerra)
+[logs]
+shot1|Torn Trunk|Tronco arrancado|Tronc arraché|Baumstamm|Tronco divelto
+shot2|War Trunk|Tronco de guerra|Tronc de guerre|Kriegsstamm|Tronco da guerra
+shot3|Great Oak|Gran roble|Grand chêne|Große Eiche|Grande quercia
+use|Hurl with the A button|Mantén apretado el gatillo izquierdo para usarlo. Arroja con el botón A (mantenlo pulsado para aumentar el daño).|Maintenez la gâchette gauche enfoncée pour l'utiliser.  Lancez avec la touche A (maintenez-la pour augmenter les dégâts).|Halte zum Benutzen den linken Trigger gedrückt.  Schleudere mit der A-Taste (gedrückt halten für mehr Schaden).|Tieni premuto il grilletto sinistro per usarlo.  Scaglia con il tasto A (tieni premuto per aumentare i danni).
+text2|Thrown like the Torn Trunk, a heavier trunk that does serious damage.|Se lanza igual que el Tronco arrancado, pero pesa más y causa un daño considerable.|Lancé comme le Tronc arraché, ce tronc plus lourd inflige de lourds dégâts.|Dieser schwerere Stamm wird wie der Baumstamm geworfen und richtet schweren Schaden an.|Si lancia come il Tronco divelto, ma è più pesante e infligge danni gravi.
+text3|A whole oak does terrible damage.  (Requires War Trunk)|Un roble entero causa un daño terrible. (Requiere Tronco de guerra)|Un chêne entier inflige des dégâts terribles.  (Nécessite Tronc de guerre)|Eine ganze Eiche richtet furchtbaren Schaden an.  (Erfordert Kriegsstamm)|Una quercia intera infligge danni terribili.  (Richiede Tronco da guerra)
+[darts]
+shot1|Morgul Darts|Dardos de Morgul|Dards de Morgul|Morgul-Pfeile|Dardi di Morgul
+shot2|Doom Dart|Dardo del Destino|Dard du Destin|Verderbenspfeil|Dardo del Fato
+shot3|Grave Dart|Dardo de la tumba|Dard du tombeau|Grabespfeil|Dardo della tomba
+use|Hurl with the A button|Mantén apretado el gatillo izquierdo para usarlo. Arroja con el botón A (mantenlo pulsado para aumentar el daño).|Maintenez la gâchette gauche enfoncée pour l'utiliser.  Lancez avec la touche A (maintenez-la pour augmenter les dégâts).|Halte zum Benutzen den linken Trigger gedrückt.  Schleudere mit der A-Taste (gedrückt halten für mehr Schaden).|Tieni premuto il grilletto sinistro per usarlo.  Scaglia con il tasto A (tieni premuto per aumentare i danni).
+text2|-|Se lanza igual que los Dardos de Morgul, pero causa un daño considerable.|Lancé comme les Dards de Morgul, il inflige de lourds dégâts.|Er wird wie die Morgul-Pfeile geworfen und richtet schweren Schaden an.|Si lancia come i Dardi di Morgul, ma infligge danni gravi.
+text3|-|Los dardos envenenados de Mordor causan un daño terrible. (Requiere Dardo del Destino)|Les dards empoisonnés du Mordor infligent des dégâts terribles.  (Nécessite Dard du Destin)|Die vergifteten Pfeile Mordors richten furchtbaren Schaden an.  (Erfordert Verderbenspfeil)|I dardi avvelenati di Mordor infliggono danni terribili.  (Richiede Dardo del Fato)
+[rohanbow]
+shot1|Riders' Bow|Arco de los Jinetes|Arc des Cavaliers|Reiterbogen|Arco dei Cavalieri
+shot2|Eorl Bow|Arco de Eorl|Arc d'Eorl|Eorls Bogen|Arco di Eorl
+shot3|Edoras Bow|Arco de Edoras|Arc d'Edoras|Edoras-Bogen|Arco di Edoras
+text2|Fired like the Riders' Bow, the barbed arrows of the Rohirrim do serious damage.|Se dispara igual que el Arco de los Jinetes, pero sus flechas dentadas causan un daño considerable.|Tirées comme avec l'Arc des Cavaliers, ses flèches barbelées infligent de lourds dégâts.|Seine Pfeile mit Widerhaken werden wie mit dem Reiterbogen abgeschossen und richten schweren Schaden an.|Si usa come l'Arco dei Cavalieri, ma le sue frecce uncinate infliggono danni gravi.
+text3|The iron arrows of Edoras do terrible damage.  (Requires Eorl Bow)|Las flechas de hierro de Edoras causan un daño terrible. (Requiere Arco de Eorl)|Les flèches de fer d'Edoras infligent des dégâts terribles.  (Nécessite Arc d'Eorl)|Die Eisenpfeile von Edoras richten furchtbaren Schaden an.  (Erfordert Eorls Bogen)|Le frecce di ferro di Edoras infliggono danni terribili.  (Richiede Arco di Eorl)
+[orcbow]
+shot1|Orc Bow|Arco orco|Arc orque|Orkbogen|Arco orchesco
+shot2|Horn Bow|Arco de cuerno|Arc de corne|Hornbogen|Arco di corno
+shot3|Black Bow|Arco negro|Arc noir|Schwarzer Bogen|Arco nero
+text2|Fired like the Orc Bow, its barbed arrows do serious damage.|Se dispara igual que el Arco orco, pero sus flechas dentadas causan un daño considerable.|Tirées comme avec l'Arc orque, ses flèches barbelées infligent de lourds dégâts.|Seine Pfeile mit Widerhaken werden wie mit dem Orkbogen abgeschossen und richten schweren Schaden an.|Si usa come l'Arco orchesco, ma le sue frecce uncinate infliggono danni gravi.
+text3|The black arrows of Mordor do terrible damage.  (Requires Horn Bow)|Las flechas negras de Mordor causan un daño terrible. (Requiere Arco de cuerno)|Les flèches noires du Mordor infligent des dégâts terribles.  (Nécessite Arc de corne)|Die schwarzen Pfeile Mordors richten furchtbaren Schaden an.  (Erfordert Hornbogen)|Le frecce nere di Mordor infliggono danni terribili.  (Richiede Arco di corno)
+[rohan]
+fury|Rider Fury|Furia de los Jinetes|Furie des Cavaliers|Reiterzorn|Furia dei Cavalieri
+rage|Eorlingas Rage|Rabia de los Eorlingas|Rage des Eorlingas|Wut der Eorlingas|Ira degli Eorlingas
+wrath|Wrath of Theoden|Cólera de Théoden|Courroux de Théoden|Zorn Théodens|Collera di Théoden
+force1|Strength of the Rohirrim|Fuerza de los Rohirrim|Force des Rohirrim|Stärke der Rohirrim|Forza dei Rohirrim
+force2|Strength of Eorl|Fuerza de Eorl|Force d'Eorl|Stärke Eorls|Forza di Eorl
+force3|Strength of Edoras|Fuerza de Edoras|Force d'Edoras|Stärke von Edoras|Forza di Edoras
+force4|Strength of the Hornburg|Fuerza de Cuernavilla|Force de Fort-le-Cor|Stärke der Hornburg|Forza del Trombatorrione
+[mordor]
+fury|Orc Fury|Furia orca|Furie des Orques|Orkzorn|Furia degli Orchi
+rage|Rage of the Eye|Rabia del Ojo|Rage du Grand Oeil|Wut des Auges|Ira dell'Occhio
+wrath|Wrath of Mordor|Cólera de Mordor|Courroux du Mordor|Zorn Mordors|Collera di Mordor
+force1|Strength of the Horde|Fuerza de la Horda|Force de la Horde|Stärke der Horde|Forza dell'Orda
+force2|Strength of Udun|Fuerza de Udûn|Force d'Udûn|Stärke Udûns|Forza di Udûn
+force3|Strength of Mordor|Fuerza de Mordor|Force du Mordor|Stärke Mordors|Forza di Mordor
+force4|Might of the Black Gate|Fuerza de la Puerta Negra|Force de la Porte Noire|Stärke des Schwarzen Tores|Forza del Cancello Nero
+master|Master Butcher|Maestro carnicero|Maître boucher|Meisterschlächter|Maestro macellaio
+parry|Blade Parry|Bloqueo con hoja|Parade à la lame|Klingenparade|Parata con la lama
+bane|Bane of Gondor|Azote de Gondor|Fléau du Gondor|Verderben Gondors|Flagello di Gondor
+[nazgul]
+fury|Wraith Fury|Furia espectral|Furie spectrale|Geisterzorn|Furia spettrale
+rage|-|Rabia del Anillo|Rage de l'Anneau|Ringgeisterwut|Ira dell'Anello
+wrath|-|Cólera de Angmar|Courroux d'Angmar|Zorn Angmars|Collera di Angmar
+force1|-|Fuerza de los Nueve|Force des Neuf|Stärke der Neun|Forza dei Nove
+force2|-|Fuerza de Angmar|Force d'Angmar|Stärke Angmars|Forza di Angmar
+force3|-|Poder de los Nueve|Puissance des Neuf|Macht der Neun|Potenza dei Nove
+force4|-|Fuerza de Minas Morgul|Force de Minas Morgul|Stärke von Minas Morgul|Forza di Minas Morgul
+master|-|Espadero de Morgul|Bretteur de Morgul|Morgul-Schwertmeister|Spadaccino di Morgul
+parry|-|Bloqueo con hoja|Parade à la lame|Klingenparade|Parata con la lama
+bane|-|Azote de los Hombres|Fléau des Hommes|Verderben der Menschen|Flagello degli Uomini
+[troll]
+fury|Troll Fury|Furia del troll|Furie du Troll|Trollzorn|Furia del Troll
+rage|Rage of Moria|Rabia de Moria|Rage de la Moria|Wut Morias|Ira di Moria
+wrath|Wrath of Stone|Cólera de piedra|Courroux de pierre|Zorn aus Stein|Collera di pietra
+force1|Strength of the Caverns|Fuerza de las cavernas|Force des cavernes|Stärke der Höhlen|Forza delle caverne
+force2|Strength of Stone|Fuerza de la piedra|Force de la pierre|Stärke des Steins|Forza della pietra
+force3|Strength of Moria|Fuerza de Moria|Force de la Moria|Stärke Morias|Forza di Moria
+force4|Strength of the Mountain|Fuerza de la montaña|Force de la montagne|Stärke des Berges|Forza della montagna
+master|Master Crusher|Maestro aplastador|Maître broyeur|Meisterzermalmer|Maestro frantumatore
+parry|Fist Parry|Bloqueo de troll|Parade du Troll|Trollparade|Parata del Troll
+bane|Bane of Dwarves|Azote de los Enanos|Fléau des Nains|Verderben der Zwerge|Flagello dei Nani
+[ent]
+fury|Ent Fury|Furia de los Ents|Furie des Ents|Entzorn|Furia degli Ent
+rage|Rage of Fangorn|Rabia de Fangorn|Rage de Fangorn|Wut Fangorns|Ira di Fangorn
+wrath|Wrath of Huorns|Cólera de los Huorns|Courroux des Huorns|Zorn der Huorns|Collera degli Huorn
+force1|Strength of the Forest|Fuerza del bosque|Force de la forêt|Stärke des Waldes|Forza della foresta
+force2|Strength of Roots|Fuerza de las raíces|Force des racines|Stärke der Wurzeln|Forza delle radici
+force3|Strength of Fangorn|Fuerza de Fangorn|Force de Fangorn|Stärke Fangorns|Forza di Fangorn
+force4|Strength of the Entmoot|Fuerza de la Cámara Ent|Force de la Chambre des Ents|Stärke des Entthings|Forza dell'Entaconsulta
+master|Tree Shepherd|Pastor de árboles|Berger des arbres|Baumhirte|Pastore degli alberi
+parry|Bark Parry|Bloqueo de corteza|Parade d'écorce|Rindenparade|Parata di corteccia

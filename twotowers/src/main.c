@@ -154,6 +154,7 @@ static void tt_thread_start_pin(void)
 #include <strings.h>
 #endif
 #include "twotowers_host.h"
+#include "dlss5.inc"
 
 /* (1.9.9) the launcher from the main menu (F5): mods, language and settings for those who start the game without it --
  * the AppImage and TwoTowers.sh go straight to the game. It is started on its own and the game closes; Play there starts
@@ -1310,6 +1311,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
 
     g_xbox_mem_offset = xbox_GetMemoryOffset();
     printf("Xbox memory mapped. Offset: 0x%llX\n", (unsigned long long)g_xbox_mem_offset);
+    tt_dlss5_init();
     if (getenv("RECOMP_REPLAY")) {
         extern int nv2a_replay(const char *path);
         prof_start();

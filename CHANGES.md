@@ -4255,3 +4255,57 @@ twotowers/src/twotowers_manual.c, heroes.c, menus.c, options.c, e3hud.c
     is checked (the USA retail default.xbe, by its SHA-256) and extracted into game_files at the first start, with a
     progress screen (android_main.c install_from_iso, android_tools.cpp tt_android_iso_install). The disc image reader
     moved from linux_setup.cpp into src/xiso_read.h, shared by twotowers-setup and the app.
+  - Next version, Survival and Conquest (The128ReBits; versus_survival.inc, versus_conquest.inc and the new
+    versus_*.inc): both modes are back in the Versus menu (TT_VS_NEWMODES=0 takes them out). What had them removed in
+    2.0.4: bodies that vanished or flickered at high waves (the skinned-draw pool had 64 entries, now 512: G1),
+    Conquest men entering outside the Breached Wall (G2), Amon Hen enemies that never attacked (orders sent on another
+    pathmap: SVPMX, CQPMX; brains left in mode 1: SVAM3, CQAM3) and the captain with another body.
+  - Next version, spawns: every site is asked last whether a hero can reach it and a body fits (versus_respawn.inc,
+    versus_zona.inc); men raised again fall and follow the ground (versus_gravity.inc); in Conquest nobody returns
+    within 50 units of a player or in view when another site will do (versus_cq2.inc); a wave can no longer hang on
+    orcs that went away (versus_svtail.inc).
+  - Next version, Survival: 50 rounds on Amon Hen with enemies of other levels and a boss table (versus_sv50.inc,
+    versus_sv50r.inc, versus_sv50b.inc; built from the player's own game files), enemy classes and roles, wargs and
+    bombers, prophecies, difficulty that keeps climbing, points per kill, a new shop and screen. The other maps keep
+    the open-ended waves.
+  - Next version, Conquest: matches of 15 minutes in five acts, three classes (sword, pike, archer), Lurtz as a
+    visible and mortal boss, soldiers that fight each other, second routes, archer posts, retreats, and a prophecy
+    that changes the rules half way.
+  - Next version, Survival and Conquest matches can be recorded and played again for tests (versus_tas.inc, TT_TAS=1;
+    off by default). A Conquest replay can still part from the match.
+  - Next version, Better lighting (dlss5.inc, twotowers/lighting): on Windows with Direct3D 11 the game can load
+    ReShade from <game>/lighting: contact shadows, bounced light, sun shafts, fire light and reflections. No RTX
+    needed; F8 compares; launcher check box, [Display] lighting. Without that folder nothing changes. Only the sources
+    are in the repository.
+  - Next version, languages: the PAL PS2 disc of a language adds its official texts, dubbed films and missing voices
+    (tools/regions/build_lang_packs.py --ps2, ps2_content.py, ttfmv.cs), with or without the Xbox PAL disc. Packs with
+    official text are named pal-<language>, and the game reads them as that language (lang.c).
+  - Next version, extra heroes of the campaign: every step of their light chains lands a blow, health and weight of
+    their own, Gandalf the White as a hero apart from Gandalf the Grey, upgrade screens and end-of-level records for
+    the 28 extra heroes (saved in records_extra.dat).
+  - Next version, hero selection: Y opens a grid with the 32 heroes in six groups, with portraits, a large figure,
+    how each one fights and what unlocks it (roster.inc; TT_NOROSTER=1 leaves it out).
+  - Next version, the extra heroes' combos: each of the 28 has six of his own to buy between levels, with their own
+    names and effect (the next blows harder, wounded foes, rage, foes thrown down, health back...). Slot 55 was taken
+    for the parry and opened every light chain with Aragorn's cut: each hero now has blows that were looked at and
+    measured (heroes_kits.h, heroes_combos.inc; TT_NOKIT, TT_NOCOMBOFX leave them out).
+  - Next version, a portrait for each hero, drawn from his own model: 128 x 128, face in the middle, one light, a
+    ground for his side (heroes_busts.inc).
+  - Next version, the Versus, Survival and Conquest pages drawn anew, in five languages: who each character is, what
+    the chosen setting does, cards for the players, Conquest's two sides face to face, a page for the classes and the
+    rules of each mode (menu_modes.inc; TT_VS_OLDMENU206=1 for the page before).
+  - Next version, the heroes' figures: bows, shields and long weapons hang from the hand as in the game and stay
+    clear of the ground, the troll of Fangorn has a skeleton that holds, and the figure is drawn whole from its own
+    pose (heroes.c figure_render_wh). The grid counts frames as well as time before it takes the select for gone, so
+    a slow machine reading the portraits does not close it.
+  - Next version, hero selection by sides: the grid is split into the peoples of the story (LT / RT), and the first time
+    it asks between the original characters and free mode. Y or X in the select changes it later ([Mods] roster_free).
+    Pictures are kept in heroes/pictures, so only the first opening draws them (TT_NOPICCACHE=1 draws them always).
+  - Next version, a power of their own: with the skill meter at Perfect, finishing one of the combos bought lets out the
+    hero's power (ground blow, cry that stuns, healing, fire, volley or fury), with a rest between two of them, and a
+    battle cry marks the entry into Perfect (heroes_signature.inc; TT_NOSIGNATURE=1 leaves it out).
+  - Next version, the Ent and Saruman hit in the campaign: their blows are judged by reach, as their weapons have no
+    trail the game can follow (tt_ent_judged; TT_NOENTJUDGE=1 for the way before).
+  - Next version, accents in the mod's own Spanish, French, Italian and German words (accents_i18n.h, written by
+    gen_accents.py; TT_NOACCENTS=1), and the right-hand column of the main menu fits its longest word.
+  - Next version, [Mods] athelas=1: an edition without the seven guests, co-op and Versus, for use as an Athelas mod.

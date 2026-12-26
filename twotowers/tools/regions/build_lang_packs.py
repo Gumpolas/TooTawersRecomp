@@ -6,16 +6,17 @@
                                [--pal <PAL Xbox ISO | extracted PAL folder>]
                                [--ps2 es=<ISO> it=<ISO> fr=<ISO> de=<ISO>]
                                [--voices es it fr de] [--texts all | pal-es pal-de ...]
-                               [--fmv] [--fmv-languages es de fr it uk]
+                               [--fmv] [--fmv-languages es de fr it uk] [--ttfmv <ttfmv.exe>]
                                [--community <lang folder with the community packs>]
 
 Writes <out>/lang/, ready to be copied over the port's own lang/ folder:
     lang/voz/<game>+<cine>/   voice banks for every gameplay/cutscene voice pair
                               (TT_VOICE / TT_VOICE_CINE in src/lang.c)
-    lang/pal-<code>/          official PAL text (es de fr it sv nl en), PAL credits
+    lang/pal-<code>/          official PAL text (es de fr it sv nl en), PAL credits;
+                              without the PAL Xbox disc es de fr it come from the PS2 one
     lang/fmv/<code>/          localized PAL films (TT_FMV), only with --fmv
 and next to it the receipts VOCES_ADICIONALES_PAL.json, VOCES_ADICIONALES_PS2.json,
-idiomas_instalados.json and build_lang_packs.json.
+PELICULAS_PS2.json, idiomas_instalados.json and build_lang_packs.json.
 
 Sources:
   * USA Xbox (NTSC) -- required. The only base: its default.xbe must be the USA retail
@@ -25,10 +26,11 @@ Sources:
     few voice lines the USA disc lacks (voces_pal_extra.py). The PAL XBE is never run.
   * PS2 PAL -- optional, one ISO per language (es it fr de). Fills the remaining missing
     voice lines by exact name, PS-ADPCM converted to Xbox ADPCM (voces_ps2_extra.py).
-    Only the editions in ps2_disc_catalog.json are accepted.
+    Only the editions in ps2_disc_catalog.json are accepted. The same disc also gives the
+    official text of its language when there is no PAL Xbox disc, and the dub of the films
+    (ps2_content.py; the films need ttfmv.exe, built from ttfmv.cs).
 
-The steps and their order are the same as the R8 installer (engine.py). Discs and
-folders are only read: their size and modification time are checked before and after,
+Discs and folders are only read: their size and modification time are checked before and after,
 and the output folder must be new or empty. Nothing from the discs is ever stored
 outside <out>. Pure Python standard library (3.11+).
 """
@@ -162,6 +164,7 @@ def main(argv=None):
     ap.add_argument('--texts', nargs='+', default=[], help='all, or pal-es pal-de pal-fr pal-it pal-sv pal-nl pal-en')
     ap.add_argument('--fmv', action='store_true', help='also copy the localized PAL films')
     ap.add_argument('--fmv-languages', nargs='+', choices=FMV_CODES, help='default: the chosen voices')
+    ap.add_argument('--ttfmv', help='ttfmv.exe, built from ttfmv.cs: also dub the films from the PS2 discs')
     ap.add_argument('--community', help="community packs; default: the port's own lang folder")
     a = ap.parse_args(argv)
     pl = module('pal_lang_pack')
@@ -175,14 +178,20 @@ def main(argv=None):
         code, _, path = item.partition('=')
         if code not in VOICES or not path or code in ps2:
             raise BuildError('PS2_SOURCES_BY_LANGUAGE_REQUIRED: es=<ISO> it=<ISO> ...')
-        if code not in voices:
-            raise BuildError('PS2_LANGUAGE_NOT_SELECTED: add %s to --voices' % code)
+        if code not in voices and 'pal-' + code not in texts and not (a.fmv and code in (a.fmv_languages or ())):
+            raise BuildError('PS2_LANGUAGE_NOT_SELECTED: add %s to --voices, --texts or --fmv-languages' % code)
         ps2[code] = str(Path(path).resolve())
     fmv_codes = [c for c in (a.fmv_languages or voices) if c != 'en'] if a.fmv else []
     if not (voices or texts or a.fmv):
         raise BuildError('NOTHING_TO_DO: choose --voices, --texts and/or --fmv')
-    if (texts or a.fmv) and not a.pal:
-        raise BuildError('PAL_CONTENT_SOURCE_REQUIRED: --texts and --fmv need --pal')
+    lacking = [] if a.pal else [c for c in texts if c[4:] not in ps2] + [c for c in fmv_codes if c not in ps2]
+    if lacking:
+        raise BuildError('PAL_CONTENT_SOURCE_REQUIRED: --pal, or the PS2 disc, for ' + ' '.join(lacking))
+    ps2_films = [c for c in fmv_codes if c in ps2] if a.ttfmv else []
+    if a.ttfmv and not Path(a.ttfmv).is_file():
+        raise BuildError('TTFMV_NOT_FOUND: ' + a.ttfmv)
+    if a.fmv and not a.pal and not ps2_films:
+        raise BuildError('TTFMV_REQUIRED: the films of a PS2 disc need --ttfmv')
 
     given = Path(a.game).resolve()
     game = game_folder(given).resolve()
@@ -212,12 +221,15 @@ def main(argv=None):
         if r != 'PAL':
             raise BuildError('INCOMPATIBLE_PAL: default.xbe is not the PAL retail one')
     ps2_mod = module('voces_ps2_extra') if ps2 else None
+    ps2_voices = {c: p for c, p in ps2.items() if c in voices}
     ps2_proof = {}
     for code, path in ps2.items():
         disc = ps2_mod.Disc(path, code)
         disc.unchanged()
         ps2_proof[code] = {'iso': Path(path).name, 'header_sha256': disc.header_sha}
-    reads = [game / n for n in ('SOUND', 'UI', 'Worlds', 'default.xbe')] if not inv else [game]
+    folders_read = ('sound', 'ui', 'worlds') + (('fmv',) if ps2_films else ())
+    reads = [find(game, n) for n in folders_read + ('default.xbe',)] if not inv else [game]
+    reads = [p for p in reads if p]
     reads += [p for p in (pal, community, *map(Path, ps2.values())) if p]
     before = snapshot(reads)
 
@@ -229,7 +241,7 @@ def main(argv=None):
         if inv:  # USA ISO: only the folders the tools read
             temps.append(out / '_usa_source')
             game = extract(game, temps[-1], inv,
-                           lambda r: r['path'].replace('\\', '/').split('/')[0].lower() in ('sound', 'ui', 'worlds'))
+                           lambda r: r['path'].replace('\\', '/').split('/')[0].lower() in folders_read)
         sound = find(game, 'SOUND')
         if voices:
             if sound is None:
@@ -241,13 +253,16 @@ def main(argv=None):
                 print('voices: PAL supplements', flush=True)
                 savejson(out / 'VOCES_ADICIONALES_PAL.json',
                          module('voces_pal_extra').generate(sound, pal, lang / 'voz', voices))
-            if ps2:
+            if ps2_voices:
                 print('voices: PS2 supplements', flush=True)
-                savejson(out / 'VOCES_ADICIONALES_PS2.json', ps2_mod.generate(sound, ps2, lang / 'voz', voices))
+                savejson(out / 'VOCES_ADICIONALES_PS2.json', ps2_mod.generate(sound, ps2_voices, lang / 'voz', voices))
         report = {}
         if texts or a.fmv:
             src = pal
-            if pal.is_file():
+            content = module('ps2_content') if ps2 else None
+            if ps2:
+                temps.append(out / '_ps2_source')
+            if pal and pal.is_file():
                 folders = {folder for code, folder, *_ in pl.LANGS if code in texts}
                 videos = set(fmv_codes)
 
@@ -262,18 +277,36 @@ def main(argv=None):
             for code, folder, var, comm, name in pl.LANGS:
                 if code not in texts:
                     continue
+                if not pal:
+                    print('text: %s (PS2)' % code, flush=True)
+                    row = content.build_text(game, content.Disc(ps2[code[4:]], code[4:]), community, lang,
+                                             out / '_ps2_source', report)
+                    shutil.rmtree(out / '_ps2_source')
+                    if row['cadenas_oficiales'] < 300:
+                        raise BuildError('PS2_TEXT_NOT_READABLE: %s %d' % (code, row['cadenas_oficiales']))
+                    continue
                 print('text: ' + code, flush=True)
                 pl.build(str(game), str(src), str(community), str(lang), code, folder, var, comm, name, report)
                 if not a.fmv and (lang / code / 'fmv').exists():
                     shutil.rmtree(lang / code / 'fmv')
-            fmv_dir = find(src, 'FMV') if a.fmv else None
+            fmv_dir = find(src, 'FMV') if a.fmv and pal else None
+            films = {}
             for code in fmv_codes:
+                have = []
                 for base in pl.FMV_LOCAL:
                     p = fmv_dir and find(fmv_dir, base + '_' + code + '.bik')
                     if p:
                         q = lang / 'fmv' / code / (base + '.bik')
                         q.parent.mkdir(parents=True, exist_ok=True)
                         shutil.copy2(p, q)
+                        have.append(base)
+                if code in ps2_films:
+                    print('films: %s (PS2)' % code, flush=True)
+                    films[code] = content.build_movies(game, content.Disc(ps2[code], code), lang / 'fmv' / code,
+                                                       Path(a.ttfmv).resolve(), skip=have)
+                    films[code].update({b: {'status': 'xbox_pal'} for b in have})
+            if films:
+                savejson(out / 'PELICULAS_PS2.json', films)
             savejson(out / 'idiomas_instalados.json', report)
     finally:
         for t in temps:
