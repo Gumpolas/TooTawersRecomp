@@ -41,6 +41,7 @@
  */
 #include <windows.h>
 #include <stdint.h>
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -1270,10 +1271,80 @@ static const char *vs_music_redirect(const char *xp)
     { extern void tt_dbg(const char *, ...); tt_dbg("[VS] music: %s -> %s\n", xp, out); }
     return out;
 }
+/* The films' and the voices' languages, apart from the text's: [Language] fmv=, voice= (the lines spoken in play) and
+ * voice_cine= (the scenes'), or TT_FMV, TT_VOICE, TT_VOICE_CINE. Unset: the text's language, "pal-" taken off; "en":
+ * the disc's own. The files are made by the installer from the player's discs (tools/regions):
+ *   films:  lang\pal-<fmv>\fmv\<name>, else lang\fmv\<fmv>\<name>, else lang\<fmv>\fmv\<name>
+ *   voices: lang\voz\<voice>+<voice_cine>\S_SB_<level>.xsb: the level's streamed sound bank with its spoken lines
+ *           pointing at their dubbed twins (ES_, IT_, FR_, DE_), and S_WB_<level>.xwb where waves were added to it.
+ * A bank and its waves go together: the folder is chosen once, for all of them. Nothing there: the disc's. */
+static char s_fmv[32], s_vozdir[760];
+static int media_have(const char *p) { struct stat st; return !stat(p, &st) && st.st_size > 0; }
+static void media_axis(const char *ini, const char *key, const char *env, char *out)   /* out: 32 */
+{
+    const char *e = getenv(env), *def = _strnicmp(s_code, "pal-", 4) ? s_code : s_code + 4;
+    size_t i;
+    GetPrivateProfileStringA("Language", key, "", out, 32, ini);
+    if (e && *e) snprintf(out, 32, "%s", e);
+    for (i = 0; out[i]; i++) if (!isalnum((unsigned char)out[i]) && out[i] != '-') { out[0] = 0; break; }
+    if (!out[0]) snprintf(out, 32, "%s", def);
+}
+static void media_codes(void)
+{
+    static int done;
+    char ini[700], v[32], c[32], p[800], t[4][70];
+    int i, n = 0;
+    if (done) return;
+    done = 1;
+    tt_lang_on();
+    snprintf(ini, sizeof ini, "%s/twotowers_recomp.ini", s_dir);
+    media_axis(ini, "fmv", "TT_FMV", s_fmv);
+    media_axis(ini, "voice", "TT_VOICE", v);
+    media_axis(ini, "voice_cine", "TT_VOICE_CINE", c);
+    if (_stricmp(v, "en") || _stricmp(c, "en")) {
+        snprintf(t[n++], 70, "%s+%s", v, c);
+        if (!_stricmp(v, c)) snprintf(t[n++], 70, "%s", v);
+        else {   /* one of the two not installed: the other all the same */
+            if (_stricmp(v, "en")) snprintf(t[n++], 70, "%s+en", v);
+            if (_stricmp(c, "en")) snprintf(t[n++], 70, "en+%s", c);
+        }
+    }
+    for (i = 0; i < n && !s_vozdir[0]; i++) {
+        snprintf(p, sizeof p, "%s/lang/voz/%s/S_SB_01WEAT1.xsb", s_dir, t[i]);
+        if (media_have(p)) snprintf(s_vozdir, sizeof s_vozdir, "%s/lang/voz/%s", s_dir, t[i]);
+    }
+    tt_dbg("[LANG] text %s, voices %s, scenes %s (%s), films %s\n", s_code, v, c, s_vozdir[0] ? s_vozdir : "the disc's", s_fmv);
+}
+static const char *media_redirect(const char *xp)
+{
+    static char out[900];
+    char low[300];
+    const char *b = strrchr(xp, '\\');
+    size_t i;
+    if (!b || strlen(xp) >= sizeof low || strlen(b) > 64) return NULL;
+    b++;
+    for (i = 0; xp[i]; i++) low[i] = (char)((xp[i] >= 'A' && xp[i] <= 'Z') ? xp[i] + 32 : xp[i]);
+    low[i] = 0;
+    if (strstr(low, "\\fmv\\")) {
+        static const char *const F[] = { "%s/lang/pal-%s/fmv/%s", "%s/lang/fmv/%s/%s", "%s/lang/%s/fmv/%s" };
+        media_codes();
+        if (!_stricmp(s_fmv, "en")) return NULL;
+        for (i = 0; i < 3; i++) { snprintf(out, sizeof out, F[i], s_dir, s_fmv, b); if (media_have(out)) return out; }
+        return NULL;
+    }
+    if (strstr(low, "\\sound\\") && (!_strnicmp(b, "S_SB_", 5) || !_strnicmp(b, "S_WB_", 5))) {
+        media_codes();
+        if (!s_vozdir[0]) return NULL;
+        snprintf(out, sizeof out, "%s/%s", s_vozdir, b);
+        return media_have(out) ? out : NULL;
+    }
+    return NULL;
+}
 static const char *redirect_all_base(const char *xp)   /* (SVDONOR) existing hero/language redirects */
 {
     const char *r = tt_heroes_redirect ? tt_heroes_redirect(xp) : NULL;
     { const char *v = vs_music_redirect(xp); if (v) return v; }
+    if (!r) { const char *m = media_redirect(xp); if (m) { tt_dbg("[LANG] %s -> %s\n", xp, m); return m; } }
     char src[900];
     if (!tt_lang_on() || !texty(xp)) return r;
     if (r) snprintf(src, sizeof src, "%s", r);
