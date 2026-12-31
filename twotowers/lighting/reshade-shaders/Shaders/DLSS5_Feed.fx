@@ -3356,6 +3356,10 @@ void PS_MotionVectors(float4 vpos : SV_Position, float2 uv : TEXCOORD,
     if (MV_SNAP == 1) mv_px = round(mv_px);
     vec_now = mv_px * BUFFER_PIXEL_SIZE;   // the real vector, for next frame -- whatever is sent below
     if (drop_history) mv_px = float2(BUFFER_WIDTH, BUFFER_HEIGHT) * 4.0;   // off screen from anywhere
+    // The Two Towers (The128ReBits): the game itself says which pixels are gauges, letters or panels, in the
+    // alpha of the frame (1 the scene, 0 drawn over it). No guessing: they stand still and keep no history.
+    hud = 1.0 - tex2Dlod(sDLSS5_ColorInput, float4(uv, 0.0, 0.0)).a;
+    if (hud > 0.5) { mv_px = float2(0.0, 0.0); distrust = 1.0; }
 #ifdef FITFLAG
     if (FitIsUsable()) mv_px = float2(FITFLAG, 0.0);
 #endif

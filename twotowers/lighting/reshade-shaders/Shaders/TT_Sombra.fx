@@ -39,7 +39,6 @@ texture DLSS5_Before { Width = BUFFER_WIDTH; Height = BUFFER_HEIGHT; Format = RG
 texture DLSS5_Before { Width = BUFFER_WIDTH; Height = BUFFER_HEIGHT; Format = RGBA8; };
 #endif
 sampler sTSDepth { Texture = DLSS5_Depth; MinFilter = POINT; MagFilter = POINT; MipFilter = POINT; };
-sampler sTSHud { Texture = DLSS5_Hud; };
 sampler sTSBefore { Texture = DLSS5_Before; };
 
 texture TS_AoA { Width = BUFFER_WIDTH / 2; Height = BUFFER_HEIGHT / 2; Format = RG16F; };
@@ -49,12 +48,6 @@ texture TS_LumB { Width = BUFFER_WIDTH / 4; Height = BUFFER_HEIGHT / 4; Format =
 texture TS_LumC { Width = BUFFER_WIDTH / 4; Height = BUFFER_HEIGHT / 4; Format = R16F; };
 texture TS_Adapt { Width = 1; Height = 1; Format = R16F; };
 texture TS_AdaptOld { Width = 1; Height = 1; Format = R16F; };
-texture TS_HudA { Width = BUFFER_WIDTH / 4; Height = BUFFER_HEIGHT / 4; Format = R16F; };
-texture TS_HudOld { Width = BUFFER_WIDTH / 4; Height = BUFFER_HEIGHT / 4; Format = R16F; };
-texture TS_HudFill { Width = BUFFER_WIDTH / 4; Height = BUFFER_HEIGHT / 4; Format = R8; };
-sampler sHudA { Texture = TS_HudA; };
-sampler sHudOld { Texture = TS_HudOld; };
-sampler sHudFill { Texture = TS_HudFill; };
 sampler sAoA { Texture = TS_AoA; };
 sampler sAoB { Texture = TS_AoB; };
 sampler sLumA { Texture = TS_LumA; };
@@ -65,12 +58,9 @@ sampler sAdaptOld { Texture = TS_AdaptOld; };
 
 #define TS_EPS 0.004
 #define TS_ASPECT (BUFFER_WIDTH * BUFFER_RCP_HEIGHT)
-float TS_HudArea(float2 uv)
-{
-    float r = TS_RefX(uv.x, TS_ASPECT, TS_HudCentred, 1);
-    float top = smoothstep(0.58, 0.62, r) * (1.0 - smoothstep(1.01, 1.03, r)) * (1.0 - smoothstep(0.17, 0.20, uv.y));
-    return max(top, 1.0 - TS_HudMask(uv, TS_ASPECT, TS_HudCentred));
-}
+// El juego dice que pixeles son marcador, letras o paneles en el alfa de su imagen (0 = marcador). DLSS5_Before la
+// guarda tal como llega, antes de tocarla.
+float TS_Mark(float2 uv) { return 1.0 - tex2Dlod(sTSBefore, float4(uv, 0, 0)).a; }
 #include "TT_Luz.fxh"
 float TS_Log(float3 c) { return log2(TS_Luma(c) + TS_EPS); }
 float TS_Z(float2 uv) { return 1.0 / max(tex2Dlod(sTSDepth, float4(uv, 0, 0)).x, 0.0005); }
@@ -172,48 +162,11 @@ float AdaptKeepPS(float4 vp : SV_Position, float2 uv : TEXCOORD) : SV_Target { r
 // rellena el interior de los retratos y discos.
 
 sampler sTSMv { Texture = DLSS5_MV; MinFilter = POINT; MagFilter = POINT; MipFilter = POINT; };
-// Con la camara quieta el Feed no puede distinguir el HUD: se conserva lo ultimo visto.
-float TS_Moving()
-{
-    float s = 0.0;
-    [loop] for (int i = 0; i < 16; i++)
-    {
-        float2 q = float2(frac(i * 0.618 + 0.1) * 0.8 + 0.1, (i + 0.5) / 16.0 * 0.5 + 0.3);
-        float2 v = tex2Dlod(sTSMv, float4(q, 0, 0)).xy; v *= float2(BUFFER_WIDTH, BUFFER_HEIGHT);
-        s += min(sqrt(dot(v, v)), 4.0);
-    }
-    return smoothstep(0.35, 1.2, s / 16.0);
-}
-float HudAccPS(float4 vp : SV_Position, float2 uv : TEXCOORD) : SV_Target
-{
-    if (TS_HudArea(uv) <= 0.0) return 0.0;
-    float m = 0.0;
-    [unroll] for (int y = 0; y < 4; y++) [unroll] for (int x = 0; x < 4; x++)
-        m = max(m, tex2Dlod(sTSHud, float4(uv + (float2(x, y) - 1.5) * BUFFER_PIXEL_SIZE, 0, 0)).x);
-    m = smoothstep(0.3, 0.7, m);
-    float old = tex2Dlod(sHudOld, float4(uv, 0, 0)).x, dt = min(TS_FrameTime * 0.001, 0.1);
-    return clamp(m, old - dt * lerp(0.004, 0.35, TS_Moving()), old + dt * 4.0);
-}
-float HudKeepPS(float4 vp : SV_Position, float2 uv : TEXCOORD) : SV_Target { return tex2Dlod(sHudA, float4(uv, 0, 0)).x; }
-float HudFillPS(float4 vp : SV_Position, float2 uv : TEXCOORD) : SV_Target
-{
-    if (TS_HudArea(uv) <= 0.0) return 0.0;
-    float n = 0.0;
-    [unroll] for (int k = 0; k < 16; k++)                     // rodeado de HUD = interior
-    {
-        float2 o; sincos(k * 0.3926991, o.y, o.x); o.x /= TS_ASPECT;
-        float m = 0.0;
-        [unroll] for (int i = 1; i <= 24; i++) m = max(m, tex2Dlod(sHudA, float4(uv + o * (i * 0.0046), 0, 0)).x);
-        n += smoothstep(0.1, 0.4, m);
-    }
-    return max(smoothstep(9.5, 12.5, n), smoothstep(0.1, 0.4, tex2Dlod(sHudA, float4(uv, 0, 0)).x));
-}
 float TS_HudPixel(float2 uv)
 {
-    float mark = 0.0;
-    [unroll] for (int y = -1; y <= 1; y++) [unroll] for (int x = -1; x <= 1; x++)
-        mark += tex2Dlod(sTSHud, float4(uv + float2(x, y) * 1.5 * BUFFER_PIXEL_SIZE, 0, 0)).x / 9.0;
-    return max(smoothstep(0.35, 0.7, mark), TS_HudArea(uv) * tex2D(sHudFill, uv).x);
+    float m = 0.0;
+    [unroll] for (int y = -1; y <= 1; y++) [unroll] for (int x = -1; x <= 1; x++) m += TS_Mark(uv + float2(x, y) * BUFFER_PIXEL_SIZE) / 9.0;
+    return saturate(max(TS_Mark(uv), smoothstep(0.2, 0.6, m)));
 }
 
 // DLSS 5 sube un poco los negros. Compara la luz media de cada zona oscura con la de
@@ -293,9 +246,6 @@ float4 TT_SombraPS(float4 position : SV_Position, float2 uv : TEXCOORD) : SV_Tar
 }
 technique TT_Sombra < ui_label="Las Dos Torres - Luz y sombra 3 (oclusion, rebote, fuego, contacto y relieve)"; >
 {
-    pass { VertexShader=PostProcessVS; PixelShader=HudAccPS; RenderTarget=TS_HudA; }
-    pass { VertexShader=PostProcessVS; PixelShader=HudKeepPS; RenderTarget=TS_HudOld; }
-    pass { VertexShader=PostProcessVS; PixelShader=HudFillPS; RenderTarget=TS_HudFill; }
     TL_PASSES
     pass { VertexShader=PostProcessVS; PixelShader=AoPS; RenderTarget=TS_AoA; }
     pass { VertexShader=PostProcessVS; PixelShader=AoHPS; RenderTarget=TS_AoB; }

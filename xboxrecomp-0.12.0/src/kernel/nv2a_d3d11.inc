@@ -39,7 +39,7 @@ static HWND g_sc_hwnd;
 static UINT g_sc_w, g_sc_h;
 static ID3D11VertexShader *g_vs, *g_vs_quad, *g_vs_present, *g_vs_blit;
 static ID3D11PixelShader *g_ps_sh_one, *g_ps_sh_dil, *g_ps_sh_ero, *g_ps_sh_fill, *g_ps_sh_down;   /* (1.9.3) shadow repair */
-static ID3D11PixelShader *g_ps, *g_ps_clear, *g_ps_present, *g_ps_copy, *g_ps_fxaa, *g_ps_zres, *g_ps_zprobe, *g_ps_menu;
+static ID3D11PixelShader *g_ps, *g_ps_clear, *g_ps_present, *g_ps_copy, *g_ps_fxaa, *g_ps_zres, *g_ps_zprobe, *g_ps_menu, *g_ps_hm_add, *g_ps_hm_out;
 
 /* Internal resolution: every render target and depth buffer is allocated at
  * g_rs times the size the title asked for ([Display] render_scale, env
@@ -1356,6 +1356,14 @@ static int gpu_init(void)
         ID3D11Device_CreatePixelShader(g_dev, ID3D10Blob_GetBufferPointer(b), ID3D10Blob_GetBufferSize(b), NULL, &g_ps_zres);
         ID3D10Blob_Release(b);
     }
+    if ((b = gpu_compile("ps_hm_add", g_ps_target))) {
+        ID3D11Device_CreatePixelShader(g_dev, ID3D10Blob_GetBufferPointer(b), ID3D10Blob_GetBufferSize(b), NULL, &g_ps_hm_add);
+        ID3D10Blob_Release(b);
+    }
+    if ((b = gpu_compile("ps_hm_out", g_ps_target))) {
+        ID3D11Device_CreatePixelShader(g_dev, ID3D10Blob_GetBufferPointer(b), ID3D10Blob_GetBufferSize(b), NULL, &g_ps_hm_out);
+        ID3D10Blob_Release(b);
+    }
     if ((b = gpu_compile("ps_zprobe", g_ps_target))) {
         ID3D11Device_CreatePixelShader(g_dev, ID3D10Blob_GetBufferPointer(b), ID3D10Blob_GetBufferSize(b), NULL, &g_ps_zprobe);
         ID3D10Blob_Release(b);
@@ -1657,6 +1665,136 @@ static void shadow_repair(int radius, UINT dd)
         if (sc_ok) { ID3D11DeviceContext_RSSetScissorRects(g_ctx, 1, &sc); g_sh.sc = sc; g_sh.sc_ok = 1; }
     }
 }
+/* The HUD mask. A filter over the picture (the better lighting, DLSS 5) must leave the HUD alone, and telling it from
+ * the scene by watching for still pixels marks still scenery too, a different piece each frame. Here it is known: a
+ * copy of the picture is taken before the first of a run of flat HUD pieces, and what differs at the end of the run
+ * (a scene draw, a screen-wide effect, the flip) is HUD. gpu_present puts it into the alpha of the window's picture:
+ * 1 = scene, 0 = HUD. Only with such a filter loaded (xbox_hud_no_depth). */
+static ID3D11Texture2D *g_hm_tex[2]; static ID3D11ShaderResourceView *g_hm_srv[2]; static ID3D11RenderTargetView *g_hm_rtv;
+static UINT g_hm_w, g_hm_h; static int g_hm_open, g_hm_any; static unsigned g_hm_runs;
+static void hm_free(void)
+{
+    int i;
+    if (g_hm_rtv) { ID3D11RenderTargetView_Release(g_hm_rtv); g_hm_rtv = NULL; }
+    for (i = 0; i < 2; i++) {
+        if (g_hm_srv[i]) { ID3D11ShaderResourceView_Release(g_hm_srv[i]); g_hm_srv[i] = NULL; }
+        if (g_hm_tex[i]) { ID3D11Texture2D_Release(g_hm_tex[i]); g_hm_tex[i] = NULL; }
+    }
+    g_hm_w = g_hm_h = 0; g_hm_open = g_hm_any = 0;
+}
+static int hm_make(UINT w, UINT h)   /* 0: the copy, 1: the mask */
+{
+    static UINT bad_w, bad_h;
+    D3D11_TEXTURE2D_DESC td; int i;
+    if (g_hm_w == w && g_hm_h == h && g_hm_rtv) return 1;
+    if (bad_w == w && bad_h == h) return 0;
+    hm_free();
+    memset(&td, 0, sizeof td);
+    td.Width = w; td.Height = h; td.MipLevels = 1; td.ArraySize = 1; td.SampleDesc.Count = 1; td.Usage = D3D11_USAGE_DEFAULT;
+    for (i = 0; i < 2; i++) {
+        td.Format = i ? DXGI_FORMAT_R8_UNORM : DXGI_FORMAT_B8G8R8A8_UNORM;
+        td.BindFlags = D3D11_BIND_SHADER_RESOURCE | (i ? D3D11_BIND_RENDER_TARGET : 0);
+        if (FAILED(ID3D11Device_CreateTexture2D(g_dev, &td, NULL, &g_hm_tex[i]))) { g_hm_tex[i] = NULL; hm_free(); bad_w = w; bad_h = h; return 0; }
+        ID3D11Device_CreateShaderResourceView(g_dev, (ID3D11Resource *)g_hm_tex[i], NULL, &g_hm_srv[i]);
+    }
+    ID3D11Device_CreateRenderTargetView(g_dev, (ID3D11Resource *)g_hm_tex[1], NULL, &g_hm_rtv);
+    if (!g_hm_srv[0] || !g_hm_srv[1] || !g_hm_rtv) { hm_free(); bad_w = w; bad_h = h; return 0; }
+    g_hm_w = w; g_hm_h = h;
+    return 1;
+}
+/* a run of HUD pieces begins: the picture as it stands */
+static void hm_begin(GSurf *s)
+{
+    if (g_hm_open || !g_ps_hm_add || !g_ps_hm_out || !s || s->is_depth || !s->srv || !hm_make(s->pw, s->ph)) return;
+    ID3D11DeviceContext_OMSetRenderTargets(g_ctx, 0, NULL, NULL);
+    if (s->mtex && s->ms_new)
+        ID3D11DeviceContext_ResolveSubresource(g_ctx, (ID3D11Resource *)g_hm_tex[0], 0, (ID3D11Resource *)s->mtex, 0, DXGI_FORMAT_B8G8R8A8_UNORM);
+    else ID3D11DeviceContext_CopyResource(g_ctx, (ID3D11Resource *)g_hm_tex[0], (ID3D11Resource *)s->tex);
+    g_hm_open = 1; g_hm_runs++;
+}
+/* ...and ends: what it changed, added to the frame's mask. The caller binds its own state again. */
+static void hm_end(GSurf *s)
+{
+    static ID3D11BlendState *bs; static ID3D11RasterizerState *rs;
+    float zero[4] = { 0, 0, 0, 0 }, uvs[4] = { 1, 1, 0, 0 };
+    ID3D11ShaderResourceView *two[2], *none[2] = { NULL, NULL };
+    D3D11_VIEWPORT vp;
+    if (!g_hm_open) return;
+    g_hm_open = 0;
+    if (!s || !s->srv || s->pw != g_hm_w || s->ph != g_hm_h) return;
+    if (!bs) {
+        D3D11_BLEND_DESC bd;
+        memset(&bd, 0, sizeof bd);
+        bd.RenderTarget[0].BlendEnable = TRUE;
+        bd.RenderTarget[0].SrcBlend = bd.RenderTarget[0].DestBlend = D3D11_BLEND_ONE; bd.RenderTarget[0].BlendOp = D3D11_BLEND_OP_MAX;
+        bd.RenderTarget[0].SrcBlendAlpha = bd.RenderTarget[0].DestBlendAlpha = D3D11_BLEND_ONE; bd.RenderTarget[0].BlendOpAlpha = D3D11_BLEND_OP_MAX;
+        bd.RenderTarget[0].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
+        if (FAILED(ID3D11Device_CreateBlendState(g_dev, &bd, &bs))) { bs = NULL; return; }
+    }
+    if (!rs) {
+        D3D11_RASTERIZER_DESC d;
+        memset(&d, 0, sizeof d);
+        d.FillMode = D3D11_FILL_SOLID; d.CullMode = D3D11_CULL_NONE; d.DepthClipEnable = FALSE;
+        if (FAILED(ID3D11Device_CreateRasterizerState(g_dev, &d, &rs))) { rs = NULL; return; }
+    }
+    ID3D11DeviceContext_OMSetRenderTargets(g_ctx, 0, NULL, NULL);
+    gsurf_resolve(s);
+    if (!g_hm_any) { ID3D11DeviceContext_ClearRenderTargetView(g_ctx, g_hm_rtv, zero); g_hm_any = 1; }
+    two[0] = s->srv; two[1] = g_hm_srv[0];
+    vp.TopLeftX = 0; vp.TopLeftY = 0; vp.Width = (float)g_hm_w; vp.Height = (float)g_hm_h; vp.MinDepth = 0; vp.MaxDepth = 1;
+    ID3D11DeviceContext_OMSetRenderTargets(g_ctx, 1, &g_hm_rtv, NULL);
+    ID3D11DeviceContext_RSSetViewports(g_ctx, 1, &vp);
+    ID3D11DeviceContext_RSSetState(g_ctx, rs);
+    ID3D11DeviceContext_OMSetBlendState(g_ctx, bs, NULL, 0xFFFFFFFFu);
+    ID3D11DeviceContext_OMSetDepthStencilState(g_ctx, NULL, 0);
+    ID3D11DeviceContext_UpdateSubresource(g_ctx, (ID3D11Resource *)g_cb_cl, 0, NULL, uvs, 0, 0);
+    ID3D11DeviceContext_IASetInputLayout(g_ctx, NULL);
+    ID3D11DeviceContext_IASetPrimitiveTopology(g_ctx, D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    ID3D11DeviceContext_VSSetShader(g_ctx, g_vs_present, NULL, 0);
+    ID3D11DeviceContext_VSSetConstantBuffers(g_ctx, 2, 1, &g_cb_cl);
+    ID3D11DeviceContext_PSSetShader(g_ctx, g_ps_hm_add, NULL, 0);
+    ID3D11DeviceContext_PSSetShaderResources(g_ctx, 0, 2, two);
+    ID3D11DeviceContext_Draw(g_ctx, 3, 0);
+    ID3D11DeviceContext_PSSetShaderResources(g_ctx, 0, 2, none);
+    ID3D11DeviceContext_OMSetRenderTargets(g_ctx, 0, NULL, NULL);
+}
+/* the mask into the alpha of the picture just drawn to the window (its target, viewport and uv scale still set) */
+static void hm_out(void)
+{
+    static ID3D11BlendState *bs;
+    ID3D11ShaderResourceView *none = NULL;
+    if (!g_hm_any || !g_hm_srv[1]) return;
+    if (!bs) {
+        D3D11_BLEND_DESC bd;
+        memset(&bd, 0, sizeof bd);
+        bd.RenderTarget[0].SrcBlend = bd.RenderTarget[0].SrcBlendAlpha = D3D11_BLEND_ONE;
+        bd.RenderTarget[0].DestBlend = bd.RenderTarget[0].DestBlendAlpha = D3D11_BLEND_ZERO;
+        bd.RenderTarget[0].BlendOp = bd.RenderTarget[0].BlendOpAlpha = D3D11_BLEND_OP_ADD;
+        bd.RenderTarget[0].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALPHA;
+        if (FAILED(ID3D11Device_CreateBlendState(g_dev, &bd, &bs))) { bs = NULL; return; }
+    }
+    ID3D11DeviceContext_OMSetBlendState(g_ctx, bs, NULL, 0xFFFFFFFFu);
+    ID3D11DeviceContext_PSSetShader(g_ctx, g_ps_hm_out, NULL, 0);
+    ID3D11DeviceContext_PSSetShaderResources(g_ctx, 0, 1, &g_hm_srv[1]);
+    ID3D11DeviceContext_Draw(g_ctx, 3, 0);
+    ID3D11DeviceContext_PSSetShaderResources(g_ctx, 0, 1, &none);
+    ID3D11DeviceContext_OMSetBlendState(g_ctx, NULL, NULL, 0xFFFFFFFFu);
+}
+/* A flat piece in window space (640 x 480) about to be drawn: HUD, or an effect over the screen (fog, a blur, a fade;
+ * samples: it reads a drawn frame)? Returns 1 when the draw's state has to be bound again. */
+static int hm_flat(float x0, float x1, float y0, float y1, int samples)
+{
+    int hud = !samples && x1 - x0 < 400.0f && (x1 - x0) * (y1 - y0) < 0.2f * 640.0f * 480.0f;
+    static int lg = -1, k;
+    if (lg < 0) lg = getenv("RECOMP_HUDMASK_LOG") != NULL;
+    if (lg && !hud && g_present_n % 60 == 30 && k++ < 3000)
+        fprintf(stderr, "  [HUDMASK] wide piece x %.0f..%.0f y %.0f..%.0f samples %d blend %d col %08X\n", x0, x1, y0, y1, samples, (int)s_gpu.blend_enable, vertex_color(s_gpu.idx[0]));
+    if (hud == g_hm_open) return 0;
+    if (hud) { hm_begin(g_cur_rt); return 1; }
+    hm_end(g_cur_rt);
+    return 1;
+}
+
 /* Before each draw: 1 = leave this draw out (shadows off) */
 static int shadow_hook(void)
 {
@@ -2966,14 +3104,19 @@ static void gpu_batch(void)
         g_slot_gen = (uint32_t *)calloc(SW3D_CACHE, 4);
         if (!g_slot || !g_slot_gen) return;
     }
-    if (g_mb.on && (s_last_chg == 0 || (g_mb.pooled && !(s_last_chg & ~CHG_CONST))) && s_3d.mode == 2) g_mb_skip_targets = 1;   /* (this draw may join the gathered ones: nothing to bind) */
+    if (g_mb.on && !g_hm_open && (s_last_chg == 0 || (g_mb.pooled && !(s_last_chg & ~CHG_CONST))) && s_3d.mode == 2) g_mb_skip_targets = 1;   /* (this draw may join the gathered ones: nothing to bind) */
     else {
         PT_T0(pt_tg0);
         gpu_mb_flush();
         if (!gpu_bind_targets(need_depth)) return;
         if (!gpu_set_raster()) return;
         PT_ADD(PT_TARGETS, pt_tg0);
+        if (g_hm_open && s_3d.mode == 2 && s_vpd_len > 3 && g_cur_rt->w >= 640) {   /* (the HUD mask: the scene again, the run of pieces is over) */
+            hm_end(g_cur_rt); gpu_sh_reset();
+            if (!gpu_bind_targets(need_depth) || !gpu_set_raster()) return;
+        }
     }
+    int hm = xbox_hud_no_depth && s_3d.mode == 2 && s_vpd_len <= 3 && g_frame_3d && !g_mb_skip_targets && g_cur_rt && g_cur_rt->w >= 640 && s_3d.color_mask;
     g_gen++; if (!g_gen) g_gen = 1;
     g_nidx = 0;
     if (s_3d.mode == 2 && raw_enabled()) {
@@ -2981,7 +3124,7 @@ static void gpu_batch(void)
         if (hud < 0) hud = getenv("RECOMP_HUD_STRETCH") == NULL;
         if (dbg < 0) dbg = getenv("RECOMP_BATCH_SHAPES") || getenv("RECOMP_BIGTRI") || getenv("RECOMP_GPU_SPLIT_VI");
         if (nul < 0) nul = getenv("RECOMP_GPU_NULL") != NULL;
-        if (!dbg && !nul && !(hud && g_wide_prev && s_vpd_len <= 3 && g_aspect > 1.34f) && !(s_vpd_len <= 3 && hud_split_on())) {
+        if (!dbg && !nul && !(hud && g_wide_prev && s_vpd_len <= 3 && g_aspect > 1.34f) && !(s_vpd_len <= 3 && hud_split_on()) && !hm) {
             uint32_t va0 = s_gpu.attr[0].offset | 0x80000000u;
             HwVp *hv = (xbox_gpu_cpu_hi && va0 >= xbox_gpu_cpu_lo && va0 < xbox_gpu_cpu_hi) ? NULL : hwvp_lookup();
             if (hv) {
@@ -3057,6 +3200,11 @@ static void gpu_batch(void)
                 int isd;
                 if (s_stage[st].enabled && gpu_surface_for_texture(s_stage[st].t.offset, s_stage[st].t.width, s_stage[st].t.height, &isd)) samples_frame = 1;
             }
+            if (hm && hm_flat(mnx, mxx, mny, mxy, samples_frame)) {
+                gpu_sh_reset();
+                if (!gpu_bind_targets(need_depth) || !gpu_set_raster()) return;
+            }
+            hm = 0;
             if (!samples_frame && (mxx - mnx) < 400.0f && (mxx - mnx) * (mxy - mny) < 0.2f * 640.0f * 480.0f
                 && g_cur_rt && g_cur_rt->w >= 640)
             {
@@ -3081,6 +3229,20 @@ static void gpu_batch(void)
             goto cpu_verts_ready;
         }
     }
+    }
+    if (hm) {   /* (the HUD mask, where the pieces stay as the game places them) */
+        uint32_t k; int st, isd, smp = 0; float mnx = 1e9f, mxx = -1e9f, mny = 1e9f, mxy = -1e9f;
+        gpu_transform_all(nverts);
+        for (k = 0; k < nverts; k++) if (g_vok[k]) {
+            float x = g_verts[k].p[0] / g_verts[k].p[3], y = g_verts[k].p[1] / g_verts[k].p[3];
+            if (x < mnx) mnx = x; if (x > mxx) mxx = x; if (y < mny) mny = y; if (y > mxy) mxy = y;
+        }
+        for (st = 0; st < 4; st++)
+            if (s_stage[st].enabled && gpu_surface_for_texture(s_stage[st].t.offset, s_stage[st].t.width, s_stage[st].t.height, &isd)) smp = 1;
+        if (hm_flat(mnx, mxx, mny, mxy, smp)) {
+            gpu_sh_reset();
+            if (!gpu_bind_targets(need_depth) || !gpu_set_raster()) return;
+        }
     }
     if (getenv("RECOMP_BATCH_SHAPES")) {
         /* testing: program length and window-space bounds of each batch */
@@ -3401,7 +3563,7 @@ static void gpu_draw_menu_at(int slot, const uint32_t *px, int w, int h, unsigne
         bd.RenderTarget[0].BlendEnable = TRUE;
         bd.RenderTarget[0].SrcBlend = D3D11_BLEND_SRC_ALPHA; bd.RenderTarget[0].DestBlend = D3D11_BLEND_INV_SRC_ALPHA;
         bd.RenderTarget[0].BlendOp = D3D11_BLEND_OP_ADD;
-        bd.RenderTarget[0].SrcBlendAlpha = D3D11_BLEND_ONE; bd.RenderTarget[0].DestBlendAlpha = D3D11_BLEND_INV_SRC_ALPHA;
+        bd.RenderTarget[0].SrcBlendAlpha = D3D11_BLEND_ZERO; bd.RenderTarget[0].DestBlendAlpha = D3D11_BLEND_INV_SRC_ALPHA;   /* (the HUD mask: 0 under a panel) */
         bd.RenderTarget[0].BlendOpAlpha = D3D11_BLEND_OP_ADD;
         bd.RenderTarget[0].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
         if (FAILED(ID3D11Device_CreateBlendState(g_dev, &bd, &g_menu_bs))) return;
@@ -3521,7 +3683,7 @@ static void gpu_draw_overlays(GSurf *s, int wide)
         bd.RenderTarget[0].BlendEnable = TRUE;
         bd.RenderTarget[0].SrcBlend = D3D11_BLEND_SRC_ALPHA; bd.RenderTarget[0].DestBlend = D3D11_BLEND_INV_SRC_ALPHA;
         bd.RenderTarget[0].BlendOp = D3D11_BLEND_OP_ADD;
-        bd.RenderTarget[0].SrcBlendAlpha = D3D11_BLEND_ONE; bd.RenderTarget[0].DestBlendAlpha = D3D11_BLEND_INV_SRC_ALPHA;
+        bd.RenderTarget[0].SrcBlendAlpha = D3D11_BLEND_ZERO; bd.RenderTarget[0].DestBlendAlpha = D3D11_BLEND_INV_SRC_ALPHA;   /* (the HUD mask: 0 under a panel) */
         bd.RenderTarget[0].BlendOpAlpha = D3D11_BLEND_OP_ADD;
         bd.RenderTarget[0].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
         if (FAILED(ID3D11Device_CreateBlendState(g_dev, &bd, &g_menu_bs))) return;
@@ -3817,8 +3979,12 @@ static void gpu_present(uint32_t base, uint32_t pitch)
     {
         extern int xbox_MoviePlaying(void);
         int wide = g_aspect > 1.34f && g_frame_3d && !xbox_MoviePlaying() && g_ws_cam_tick != 0;
+        int hm = xbox_hud_no_depth && g_frame_3d && !xbox_MoviePlaying();
+        if (hm) hm_begin(s);   /* (the HUD mask: the title's own pieces and these) */
         gpu_draw_split_bars(s);   /* (PD2: under the overlays, over the views) */
         gpu_draw_overlays(s, wide);
+        if (hm) { hm_end(s); gpu_sh_reset(); }
+        else g_hm_open = g_hm_any = 0;
     }
     /* this frame's texture set becomes "last frame" */
     g_fhash_cur ^= 1; g_fhash_n[g_fhash_cur] = 0;
@@ -4030,6 +4196,10 @@ static void gpu_present(uint32_t base, uint32_t pitch)
         ID3D11ShaderResourceView *none = NULL;
         ID3D11DeviceContext_PSSetShaderResources(g_ctx, 0, 1, &none);
     }
+    hm_out();
+    { static int lg = -1; static unsigned r0, k; if (lg < 0) lg = getenv("RECOMP_HUDMASK_LOG") != NULL;
+      if (lg && ++k % 300 == 0) { fprintf(stderr, "  [HUDMASK] %.2f runs a frame, mask %d\n", (g_hm_runs - r0) / 300.0, g_hm_any); r0 = g_hm_runs; } }
+    g_hm_any = 0;
     {
         const uint32_t *mpx; int mw, mh; unsigned mver;
         xbox_GfxMenuSetAvailable(1);
