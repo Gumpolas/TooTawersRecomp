@@ -14,22 +14,23 @@ static void before_effects(reshade::api::effect_runtime *runtime, reshade::api::
     auto flow = runtime->find_technique("lumenite_Kernel.fx", "Lumenite_Kernel");
     auto finish = runtime->find_technique("TT_Acabado.fx", "TT_Acabado");
     auto dark = runtime->find_technique("TT_Sombra.fx", "TT_Sombra"); // opcional: solo en la variante
-    if (!feed.handle || !flow.handle) return; // Compilacion de shaders aun pendiente.
-    // TT_Acabado y TT_Sombra son opcionales: cada preset usa uno.
+    if (!feed.handle) return; // Compilacion de shaders aun pendiente.
+    // El flujo optico externo (Lumenite), TT_Acabado y TT_Sombra son opcionales: los paquetes
+    // traen su propio estimador de movimiento y no incluyen Lumenite.
     LONG scene = InterlockedCompareExchange(&scene_state, 0, 0);
     bool skip = (protect_movies && scene == 1) || (protect_menus && scene == 2);
     if (skip && !bypass) {
         previous_feed = runtime->get_technique_state(feed);
-        previous_flow = runtime->get_technique_state(flow);
+        previous_flow = flow.handle && runtime->get_technique_state(flow);
         previous_finish = finish.handle && runtime->get_technique_state(finish);
         previous_dark = dark.handle && runtime->get_technique_state(dark);
         runtime->set_technique_state(feed, false);
-        runtime->set_technique_state(flow, false);
+        if (flow.handle) runtime->set_technique_state(flow, false);
         if (finish.handle) runtime->set_technique_state(finish, false);
         if (dark.handle) runtime->set_technique_state(dark, false);
-        reshade::log::message(reshade::log::level::info, scene == 1 ? "[TT.Guard] Pelicula Bink: Feeder y flujo optico suspendidos." : "[TT.Guard] Menu: Feeder y flujo optico suspendidos para conservar letras.");
+        reshade::log::message(reshade::log::level::info, scene == 1 ? "[TT.Guard] Pelicula Bink: iluminacion suspendida." : "[TT.Guard] Menu: iluminacion suspendida para conservar letras.");
     } else if (!skip && bypass) {
-        runtime->set_technique_state(flow, previous_flow);
+        if (flow.handle) runtime->set_technique_state(flow, previous_flow);
         runtime->set_technique_state(feed, previous_feed);
         if (finish.handle) runtime->set_technique_state(finish, previous_finish);
         if (dark.handle) runtime->set_technique_state(dark, previous_dark);

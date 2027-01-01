@@ -132,8 +132,7 @@ float TL_RawD(float2 uv) { return tex2Dlod(sTSDepth, float4(uv, 0, 0)).x; }
 float TL_Zof(float2 uv) { return 1.0 / max(TL_RawD(uv), 0.0005); }
 float3 TL_Pos(float2 uv, float z) { return float3((uv * 2.0 - 1.0) * float2(TL_ASPECT, 1.0) * 0.5 * z, z); }
 float TL_Near(float z) { return smoothstep(0.004, 0.012, 1.0 / z); }       // 0 = cielo o fondo lejano
-float TL_HudAt(float2 uv) { return saturate(max(smoothstep(0.3, 0.7, tex2Dlod(sTSHud, float4(uv, 0, 0)).x), tex2Dlod(sHudFill, float4(uv, 0, 0)).x)); }
-float TL_HudSrc(float2 uv, float3 c) { return max(TL_HudAt(uv), saturate(TS_HudArea(uv)) * (1.0 - smoothstep(1.02, 1.25, c.r / max(max(c.g, c.b), 0.01)))); }
+float TL_HudAt(float2 uv) { return TS_Mark(uv); }
 float TL_HudWide(float2 uv)
 {
     float m = TL_HudAt(uv); float2 e = BUFFER_PIXEL_SIZE * max(1.0, BUFFER_HEIGHT / 1080.0);
@@ -225,7 +224,7 @@ float4 TL_EmPS(float4 vp : SV_Position, float2 uv : TEXCOORD) : SV_Target
     {
         float2 q = uv + (float2(x + 0.5, y + 0.5) / 5.0 - 0.5) * cell;
         float3 c = tex2Dlod(ReShade::BackBuffer, float4(q, 0, 0)).rgb;
-        sum += TL_Lin(c) * TL_Emits(c) * (1.0 - TL_HudSrc(q, c));
+        sum += TL_Lin(c) * TL_Emits(c) * (1.0 - TL_HudAt(q));
         zmin = min(zmin, TL_Zof(uv + (float2(x + 0.5, y + 0.5) / 5.0 - 0.5) * cell * 3.0));   // el palo de la antorcha, no el cielo
     }
     return float4(sum / 25.0, zmin);
@@ -510,7 +509,7 @@ float4 TL_B1PS(float4 vp : SV_Position, float2 uv : TEXCOORD) : SV_Target
         float2 q = uv + (float2(x, y) * 2.0 - 1.0) * BUFFER_PIXEL_SIZE;
         float3 c = tex2Dlod(ReShade::BackBuffer, float4(q, 0, 0)).rgb;
         float l = TL_Luma(c);
-        sum += TL_Lin(c) * (TL_Emits(c) * 1.6 + 0.10 * smoothstep(0.72, 0.98, l)) * (1.0 - TL_HudSrc(q, c));
+        sum += TL_Lin(c) * (TL_Emits(c) * 1.6 + 0.10 * smoothstep(0.72, 0.98, l)) * (1.0 - TL_HudAt(q));
     }
     return float4(sum * 0.25, 1.0);
 }
@@ -772,7 +771,7 @@ float4 TL_LuzPS(float4 vp : SV_Position, float2 uv : TEXCOORD) : SV_Target
     if (TL_Debug == 9)
     {
         float dv = floor(sqrt(saturate(TL_RawD(uv) * 0.25)) * 65535.0 + 0.5), dh = floor(dv / 256.0);
-        return float4(dh / 255.0, (dv - dh * 256.0) / 255.0, tex2Dlod(sTSHud, float4(uv, 0, 0)).x, 1.0);
+        return float4(dh / 255.0, (dv - dh * 256.0) / 255.0, TS_Mark(uv), 1.0);
     }
     float z = TL_Zof(uv), hud = TL_HudWide(uv);
     float2 warp = TL_HeatAt(uv, z) * (1.0 - hud), hq = uv + warp;

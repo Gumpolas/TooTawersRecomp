@@ -275,6 +275,16 @@ static const char s_hlsl_src[] =
 "Texture2D<float> zp_tex : register(t6);\n"
 "float ps_zprobe(PV i) : SV_Target { int k = (int)i.pos.x; float2 p = k == 0 ? zp_pt[0].xy : k == 1 ? zp_pt[0].zw : k == 2 ? zp_pt[1].xy : zp_pt[1].zw;\n"
 "  return zp_tex.Load(int3(int2(p), 0)); }\n"
+/* The HUD mask (hm_ in nv2a_d3d11.inc): what the flat pieces changed of the picture, and that put into the
+ * alpha of the window's picture (0 = HUD) for the filter that reads it */
+"Texture2D<float4> hm_a : register(t0);\n"
+"Texture2D<float4> hm_b : register(t1);\n"
+"float4 ps_hm_add(PV i) : SV_Target { int3 p = int3(i.pos.xy, 0); float3 d = abs(hm_a.Load(p).rgb - hm_b.Load(p).rgb);\n"
+"  return smoothstep(1.5 / 255.0, 14.0 / 255.0, max(d.r, max(d.g, d.b))); }\n"
+"float4 ps_hm_out(PV i) : SV_Target { float2 h = float2(ddx(i.uv.x), ddy(i.uv.y)) * 0.33; float m = hm_a.SampleLevel(sm0, i.uv, 0).r;\n"
+"  m = max(m, max(hm_a.SampleLevel(sm0, i.uv + h, 0).r, hm_a.SampleLevel(sm0, i.uv - h, 0).r));\n"
+"  m = max(m, max(hm_a.SampleLevel(sm0, i.uv + float2(h.x, -h.y), 0).r, hm_a.SampleLevel(sm0, i.uv - float2(h.x, -h.y), 0).r));\n"
+"  return float4(0, 0, 0, 1 - m); }\n"
 /* (1.9.3) Character shadow repair (see shadow_hook in nv2a_d3d11.inc): the
  * shadow's stencil as a mask, closed (dilated, then eroded, one axis at a
  * time: clear_color.x the radius, .y the axis) -- the mask carries the

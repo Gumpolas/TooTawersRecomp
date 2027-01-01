@@ -51,6 +51,8 @@ static int tt_reshade_load(const wchar_t *folder, const wchar_t *const *need, in
         GetPrivateProfileStringW(L"TT_Sombra.fx", L"TS_HudCentred", L"", now, 8, path);
         if (wcscmp(now, want)) WritePrivateProfileStringW(L"TT_Sombra.fx", L"TS_HudCentred", want, path);
     }
+    /* ReShade keeps its compiled shaders here; without the folder it uses %TEMP%, which gets cleaned and makes the start slow again */
+    _snwprintf(path, MAX_PATH + 80, L"%ls\\%ls\\cache", base, folder); path[MAX_PATH + 79] = 0; CreateDirectoryW(path, NULL);
     _snwprintf(path, MAX_PATH + 80, L"%ls\\%ls\\dxgi.dll", base, folder);
     path[MAX_PATH + 79] = 0;
     if (!LoadLibraryExW(path, NULL, LOAD_WITH_ALTERED_SEARCH_PATH)) {

@@ -3276,7 +3276,7 @@ void tt_menus_tick(void)
     { extern volatile uint32_t tt_net_ms; static uint32_t was; static int n; if (tt_net_ms != was) { was = tt_net_ms; n = 0; } else if (++n > 3 && G32(FE_SCREEN) != 4) p1s_still += 17u; }   /* (test) see p1s_still */
     {
         extern void tt_dlss5_notify_movie(int movie);
-        tt_dlss5_notify_movie(xbox_MoviePlaying() ? 1 : ((G32(FE_SCREEN) != 6 && G32(FE_SCREEN) != 8) || tt_opt_up()) ? 2 : 0);
+        tt_dlss5_notify_movie(xbox_MoviePlaying() ? 1 : (G32(FE_SCREEN) != 6 && G32(FE_SCREEN) != 8) ? 2 : 0);   /* (the options over the game: the scene behind stays lit, their letters are marked) */
     }
     net_pause_note_tick();
     vs_pause_restart_tick();
